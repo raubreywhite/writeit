@@ -1,0 +1,32 @@
+Package: writeit
+Title: File Contract Between an Analysis and Its Paper
+Version: 2026.12.3
+Authors@R:
+    c(
+      person(
+        given = c("Richard", "Aubrey"),
+        family = "White",
+        email = "hello@rwhite.no",
+        role = c("aut", "cre", "cph"),
+        comment = c(ORCID = "0000-0002-6747-1726")
+      )
+    )
+Description: Defines the files that pass from an analysis to its paper. The
+    analysis writes a results file with a manifest, and a check reads the
+    results and the manifest. Blocks turn the results into a file of
+    numbers, and the text of the paper reads its numbers from that file.
+License: MIT + file LICENSE
+URL: https://www.rwhite.no/writeit/, https://github.com/raubreywhite/writeit
+BugReports: https://github.com/raubreywhite/writeit/issues
+Encoding: UTF-8
+Config/Needs/website: raubreywhite/rwtemplate
+Depends: R (>= 4.1.0)
+Suggests:
+    checkit (>= 2026.12.3),
+    testthat (>= 3.0.0),
+    withr
+Remotes:
+    raubreywhite/checkit
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1

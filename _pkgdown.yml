@@ -1,0 +1,27 @@
+url: https://www.rwhite.no/writeit/
+
+template:
+  package: rwtemplate
+  params:
+    hero:
+      overline: "R package: analysis to paper"
+      title: "One file contract between an analysis and its paper."
+      lede: >
+        writeit defines the results file, its manifest and check, the
+        blocks of numbers, and the text that reads them.
+      cta:
+        primary:
+          text: "Reference"
+          href: "reference/index.html"
+        secondary:
+          text: "Source on GitHub"
+          href: "https://github.com/raubreywhite/writeit"
+
+authors:
+  footer:
+    roles: [cre, aut]
+    text: "Crafted by"
+  sidebar:
+    roles: [cre, aut, cph]
+  Richard Aubrey White:
+    href: "https://www.rwhite.no"
