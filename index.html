@@ -78,7 +78,37 @@
 <h1 id="writeit">writeit<a class="anchor" aria-label="anchor" href="#writeit"></a>
 </h1>
 <p>writeit defines the files that pass from an analysis to its paper. The analysis writes a results file with a manifest, and a check reads them. Blocks turn the results into a file of numbers, and the text of the paper reads its numbers from that file.</p>
-<p>This version holds the package frame only. It has no functions yet.</p>
+<div class="section level2">
+<h2 id="what-it-holds">What it holds<a class="anchor" aria-label="anchor" href="#what-it-holds"></a>
+</h2>
+<p>Results:</p>
+<ul>
+<li>
+<code><a href="reference/write_results.html">write_results()</a></code>: write a results file with its manifest.</li>
+<li>
+<code><a href="reference/check_results.html">check_results()</a></code>: check a results object against the contract.</li>
+<li>
+<code><a href="reference/writeit_messages.html">writeit_messages()</a></code>: give the texts that name a function in a message.</li>
+</ul>
+<p>Blocks:</p>
+<ul>
+<li>
+<code><a href="reference/block.html">block()</a></code>: declare a block of numbers for the paper.</li>
+<li>
+<code><a href="reference/check_blocks.html">check_blocks()</a></code>: check a list of blocks.</li>
+<li>
+<code><a href="reference/make_blocks.html">make_blocks()</a></code>: make the values of the blocks and write the blocks file.</li>
+<li>
+<code><a href="reference/write_blocks.html">write_blocks()</a></code>: write the blocks file.</li>
+<li>
+<code><a href="reference/read_blocks.html">read_blocks()</a></code>: read the blocks file.</li>
+<li>
+<code><a href="reference/txt.html">txt()</a></code>: give one formatted number of a block.</li>
+<li>
+<code><a href="reference/house_formatters.html">house_formatters()</a></code>: give the house formatters.</li>
+</ul>
+<p>writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.</p>
+</div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
