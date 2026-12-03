@@ -1,0 +1,39 @@
+#' The texts that name a function in a message
+#'
+#' `writeit_messages()` gives the texts that writeit puts in a message or a
+#' finding when it names a program, a function or a file. A package that
+#' calls writeit passes its own list, so that each message names that
+#' package.
+#'
+#' @return A named list of 6 strings:
+#' - `program`: the program that writes the results file.
+#' - `writer`: the function that writes the results file.
+#' - `block`: the function that declares a block.
+#' - `make_blocks`: the function that makes the values of the blocks.
+#' - `read_blocks`: the function that reads the values of the blocks.
+#' - `formatters_file`: the file that holds the project formatters.
+#' @examples
+#' writeit_messages()$writer
+#' @family results
+#' @export
+writeit_messages <- function() {
+  return(list(
+    program = "writeit",
+    writer = "writeit::write_results()",
+    block = "writeit::block()",
+    make_blocks = "writeit::make_blocks()",
+    read_blocks = "writeit::read_blocks()",
+    formatters_file = "the file of project formatters"
+  ))
+}
+
+# The text `name` of the list `messages`. When `messages` gives no string for
+# `name`, it is the text of writeit_messages(), so a check never stops on a
+# bad list.
+message_text <- function(messages, name) {
+  text <- if (is.list(messages)) messages[[name]] else NULL
+  if (is_one_string(text)) {
+    return(text)
+  }
+  return(writeit_messages()[[name]])
+}

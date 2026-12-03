@@ -21,6 +21,9 @@ BugReports: https://github.com/raubreywhite/writeit/issues
 Encoding: UTF-8
 Config/Needs/website: raubreywhite/rwtemplate
 Depends: R (>= 4.1.0)
+Imports:
+    tools,
+    utils
 Suggests:
     checkit (>= 2026.12.3),
     testthat (>= 3.0.0),

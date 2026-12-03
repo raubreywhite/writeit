@@ -1,0 +1,17 @@
+# This file runs last, after each test file has recorded its red and green
+# findings with checkit.
+stub <- function(path, files) {
+  return(NULL)
+}
+
+test_that("each rule of check_results() has a red and a green test", {
+  registry <- list(
+    element_names = checkit::rule(fn = stub, pass_detail = "", fix = ""),
+    allowed_objects = checkit::rule(fn = stub, pass_detail = "", fix = ""),
+    no_row_per_person = checkit::rule(fn = stub, pass_detail = "", fix = ""),
+    manifest_data = checkit::rule(fn = stub, pass_detail = "", fix = ""),
+    manifest_source = checkit::rule(fn = stub, pass_detail = "", fix = ""),
+    results_current = checkit::rule(fn = stub, pass_detail = "", fix = "")
+  )
+  checkit::expect_rules_covered(registry)
+})

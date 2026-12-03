@@ -25,3 +25,9 @@ authors:
     roles: [cre, aut, cph]
   Richard Aubrey White:
     href: "https://www.rwhite.no"
+
+reference:
+  - title: Results
+    contents:
+      - check_results
+      - writeit_messages
