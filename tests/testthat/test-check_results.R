@@ -165,6 +165,24 @@ test_that("allowed_objects passes a tte_observed_var list and fails the same lis
   )
 })
 
+test_that("allowed_objects passes a POSIXlt and a package_version, and check_results does not stop on them", {
+  # Each class is a list whose `[[` method gives the same class again. The
+  # walk MUST take the elements without that method, or it never ends.
+  values <- list(
+    posixlt = as.POSIXlt("2026-01-01", tz = "UTC"),
+    package_version = package_version("1.2.3")
+  )
+  for (nm in names(values)) {
+    x <- valid_results()
+    x$extra$item <- values[[nm]]
+    status <- tryCatch(
+      status_of(check_results(x), "allowed_objects"),
+      error = function(e) return(paste("ERROR:", conditionMessage(e)))
+    )
+    expect_identical(status, "PASS", info = nm)
+  }
+})
+
 test_that("allowed_objects fails a call, a formula, an environment, an S4 object, an R6 object and an lm", {
   fit_data <- data.frame(u = 1:5, w = c(2, 4, 5, 4, 5))
   bad <- list(

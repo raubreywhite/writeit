@@ -101,7 +101,10 @@ find_paths <- function(obj, where, test) {
   }
   if (is.list(obj)) {
     for (i in seq_along(obj)) {
-      out <- c(out, find_paths(obj[[i]], child_path(obj, i, where), test))
+      out <- c(
+        out,
+        find_paths(.subset2(obj, i), child_path(obj, i, where), test)
+      )
     }
   }
   return(out)
