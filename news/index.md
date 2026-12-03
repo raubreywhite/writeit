@@ -25,3 +25,9 @@
   and read that file.
   [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
   writes no file when a block fails.
+- New [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) formats
+  the raw value of a block with a project formatter or a house
+  formatter, and returns one cell as a string. New
+  [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md)
+  gives the 5 house formatters `ci`, `p`, `effect`, `n_pct` and
+  `mean_sd`.

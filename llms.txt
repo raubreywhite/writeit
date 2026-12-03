@@ -38,4 +38,8 @@ pak::pak("raubreywhite/writeit")
   : Write the blocks file
 - [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md)
   : Read the blocks file
+- [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) : Give one
+  formatted number of a block
+- [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md)
+  : The house formatters
 

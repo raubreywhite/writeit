@@ -87,7 +87,9 @@ writes no file. No formatter runs: the blocks file holds raw values.
 Other blocks:
 [`block()`](https://www.rwhite.no/writeit/reference/block.md),
 [`check_blocks()`](https://www.rwhite.no/writeit/reference/check_blocks.md),
+[`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md),
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
+[`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
 [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
 
 ## Examples
