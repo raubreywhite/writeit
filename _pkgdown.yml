@@ -39,3 +39,5 @@ reference:
       - make_blocks
       - write_blocks
       - read_blocks
+      - txt
+      - house_formatters

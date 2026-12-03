@@ -84,7 +84,9 @@ unlink(c(blocks_file, path))
 Other blocks:
 \code{\link[=block]{block()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=read_blocks]{read_blocks()}},
+\code{\link[=txt]{txt()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }
 \concept{blocks}

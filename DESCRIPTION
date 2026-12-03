@@ -28,6 +28,7 @@ Imports:
     utils
 Suggests:
     checkit (>= 2026.12.3),
+    data.table,
     testthat (>= 3.0.0),
     withr
 Remotes:

@@ -38,8 +38,10 @@ class(b)
 \seealso{
 Other blocks:
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},
+\code{\link[=txt]{txt()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }
 \concept{blocks}
