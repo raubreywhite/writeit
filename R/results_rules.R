@@ -375,12 +375,23 @@ named_values <- function(values, nms) {
 # TRUE for a fingerprint of the data files: the columns file, size and
 # mtime, and MAY have md5 after them.
 is_data_files <- function(x) {
-  cols <- names(x)
-  ok_cols <- identical(cols, c("file", "size", "mtime")) ||
-    identical(cols, c("file", "size", "mtime", "md5"))
-  if (!is.data.frame(x) || !ok_cols) {
+  if (!is.data.frame(x) || !is_data_files_cols(names(x))) {
     return(FALSE)
   }
+  return(is_data_files_values(x))
+}
+
+# TRUE when `cols` is file, size and mtime, or those and md5, in that order.
+is_data_files_cols <- function(cols) {
+  return(
+    identical(cols, c("file", "size", "mtime")) ||
+      identical(cols, c("file", "size", "mtime", "md5"))
+  )
+}
+
+# TRUE when the values of the data.frame `x`, with the columns of
+# is_data_files_cols(), obey the rules of the rule manifest_data.
+is_data_files_values <- function(x) {
   return(
     is_file_names(x$file) &&
       is_numbers(x$size) &&

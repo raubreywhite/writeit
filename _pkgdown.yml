@@ -32,3 +32,10 @@ reference:
       - check_results
       - write_results
       - writeit_messages
+  - title: Blocks
+    contents:
+      - block
+      - check_blocks
+      - make_blocks
+      - write_blocks
+      - read_blocks
