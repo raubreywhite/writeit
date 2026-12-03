@@ -109,6 +109,7 @@ check_results(list(estimates = data.frame(term = "x", estimate = 1.2)))
 }
 \seealso{
 Other results:
+\code{\link[=write_results]{write_results()}},
 \code{\link[=writeit_messages]{writeit_messages()}}
 }
 \concept{results}

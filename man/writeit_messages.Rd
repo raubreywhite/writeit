@@ -28,6 +28,7 @@ writeit_messages()$writer
 }
 \seealso{
 Other results:
-\code{\link[=check_results]{check_results()}}
+\code{\link[=check_results]{check_results()}},
+\code{\link[=write_results]{write_results()}}
 }
 \concept{results}

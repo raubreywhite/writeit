@@ -41,7 +41,10 @@ test_that("a legacy result gives SKIP on the manifest rules, and allowed_objects
   expect_identical(detail_of(found, "results_current"), legacy_detail_text)
   # results_current gives SKIP on a legacy result with a home too.
   expect_identical(
-    status_of(check_results(legacy_results(), home = tempdir()), "results_current"),
+    status_of(
+      check_results(legacy_results(), home = tempdir()),
+      "results_current"
+    ),
     "SKIP"
   )
   expect_identical(

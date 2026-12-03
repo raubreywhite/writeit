@@ -30,4 +30,5 @@ reference:
   - title: Results
     contents:
       - check_results
+      - write_results
       - writeit_messages
