@@ -1,0 +1,41 @@
+# The texts that name a function in a message
+
+`writeit_messages()` gives the texts that writeit puts in a message or a
+finding when it names a program, a function or a file. A package that
+calls writeit passes its own list, so that each message names that
+package.
+
+## Usage
+
+``` r
+writeit_messages()
+```
+
+## Value
+
+A named list of 6 strings:
+
+- `program`: the program that writes the results file.
+
+- `writer`: the function that writes the results file.
+
+- `block`: the function that declares a block.
+
+- `make_blocks`: the function that makes the values of the blocks.
+
+- `read_blocks`: the function that reads the values of the blocks.
+
+- `formatters_file`: the file that holds the project formatters.
+
+## See also
+
+Other results:
+[`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md),
+[`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
+
+## Examples
+
+``` r
+writeit_messages()$writer
+#> [1] "writeit::write_results()"
+```
