@@ -7,7 +7,7 @@
 writeit_messages()
 }
 \value{
-A named list of 9 strings:
+A named list of 11 strings:
 \itemize{
 \item \code{program}: the program that writes the results file.
 \item \code{writer}: the function that writes the results file.
@@ -18,6 +18,9 @@ A named list of 9 strings:
 \item \code{make_checklists}: the function that writes the checklists of a draft.
 \item \code{render_built}: the function that renders a draft.
 \item \code{copy_outputs}: the function that copies the output files into a draft.
+\item \code{source_md5_out}: why a file of the blocks or the formatters MUST NOT
+change the results. Its \code{{file}} is the file.
+\item \code{block_needed}: why each block MUST be a call of the block function.
 }
 }
 \description{

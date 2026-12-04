@@ -1,0 +1,633 @@
+# The rules results_contract, results_current and check_blocks (D9).
+
+# No row of the rule `rule`: the value of a rule that passes.
+handover_none <- function(rule) {
+  return(data.frame(
+    rule = rep(rule, 0),
+    status = character(0),
+    path = character(0),
+    detail = character(0)
+  ))
+}
+
+# The rows of the rule `rule` with the statuses `status`, the paths `path`
+# and the details `detail`.
+handover_expect <- function(rule, status, path, detail) {
+  return(data.frame(
+    rule = rep(rule, length(path)),
+    status = status,
+    path = path,
+    detail = detail
+  ))
+}
+
+# Writes the object `x` to the file `rel` of `home` with qs2.
+save_at <- function(home, rel, x) {
+  dir.create(
+    dirname(file.path(home, rel)),
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
+  qs2::qs_save(x, file.path(home, rel))
+  return(invisible(file.path(home, rel)))
+}
+
+# Writes the lines `lines` to the file `rel` of `home`.
+lines_at <- function(home, rel, lines) {
+  dir.create(
+    dirname(file.path(home, rel)),
+    recursive = TRUE,
+    showWarnings = FALSE
+  )
+  writeLines(lines, file.path(home, rel))
+  return(invisible(file.path(home, rel)))
+}
+
+# The md5 of each file `rel` of `home`, named by `rel`.
+md5_at <- function(home, rel) {
+  return(stats::setNames(unname(tools::md5sum(file.path(home, rel))), rel))
+}
+
+# The findings of the checkit runner for the rule `name` with the function
+# `fn`, at the level fail.
+handover_findings <- function(home, name, fn) {
+  sets <- withr::local_tempdir()
+  writeLines(
+    c("packages: {stats: 0.0.1}", paste0(name, ": fail")),
+    file.path(sets, "checkit_2026_01_01.yml")
+  )
+  writeLines("extends: checkit_2026_01_01", file.path(home, "checkit.yml"))
+  rules <- list(checkit::rule(fn = fn, pass_detail = "passes", fix = "fix it"))
+  names(rules) <- name
+  return(checkit::folder_findings(home, rules = rules, sets = sets))
+}
+
+# A project of the writeit layout with the label v001: the source files
+# run.R and R/model.R, and results/v001/results.qs2 whose manifest holds
+# their md5.
+local_writeit_project <- function(env = parent.frame()) {
+  home <- withr::local_tempdir(.local_envir = env)
+  lines_at(home, "run.R", "x <- 1")
+  lines_at(home, "R/model.R", "model <- function() return(2)")
+  x <- valid_results()
+  x$manifest$source_md5 <- md5_at(home, c("R/model.R", "run.R"))
+  x$manifest$data_files <- NULL
+  save_at(home, "results/v001/results.qs2", x)
+  return(home)
+}
+
+# results_contract -------------------------------------------------------------
+
+test_that("results_contract gives one FAIL row and one SKIP row for a file with a FAIL and a legacy file", {
+  home <- local_writeit_project()
+  bad <- valid_results()
+  bad$model <- function() return(1)
+  save_at(home, "results/v001/extra/results.qs2", bad)
+  save_at(home, "results/v001/results.qs2", legacy_results())
+  found <- rule_results_contract(
+    home,
+    list(),
+    results = c(
+      "results/{version}/results.qs2",
+      "results/{version}/extra/results.qs2"
+    )
+  )
+  expect_identical(found$status, c("FAIL", "SKIP"))
+  expect_identical(
+    found,
+    handover_expect(
+      "results_contract",
+      c("FAIL", "SKIP"),
+      c("results/v001/extra/results.qs2", "results/v001/results.qs2"),
+      c(
+        paste0(
+          "results/v001/extra/results.qs2: allowed_objects: not allowed: ",
+          "x$model (class function): convert it to a data.frame or a plain ",
+          "list"
+        ),
+        paste0(
+          "results/v001/results.qs2: element_names: ",
+          legacy_detail_text,
+          "; manifest_data: ",
+          legacy_detail_text,
+          "; manifest_source: ",
+          legacy_detail_text
+        )
+      )
+    )
+  )
+})
+
+test_that("results_contract gives no row when each rule passes, and a FAIL for a file that qs2 cannot read", {
+  home <- local_writeit_project()
+  expect_identical(
+    rule_results_contract(home, list()),
+    handover_none("results_contract")
+  )
+  writeLines("not qs2", file.path(home, "results/v001/results.qs2"))
+  expect_identical(
+    rule_results_contract(home, list()),
+    handover_expect(
+      "results_contract",
+      "FAIL",
+      "results/v001/results.qs2",
+      "results/v001/results.qs2: qs2 cannot read it"
+    )
+  )
+})
+
+test_that("results_contract and results_current give a SKIP without a results file, and without a label", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v001"), recursive = TRUE)
+  dir.create(file.path(home, "results", "v002"))
+  save_at(home, "results/v001/results.qs2", valid_results())
+  for (rule in c("results_contract", "results_current")) {
+    fn <- if (rule == "results_contract") {
+      rule_results_contract
+    } else {
+      rule_results_current_files
+    }
+    found <- fn(home, list())
+    expect_identical(found$status, "SKIP")
+    expect_identical(
+      found,
+      handover_expect(rule, "SKIP", "", "no results file for v002")
+    )
+    expect_identical(
+      fn(withr::local_tempdir(), list()),
+      handover_expect(rule, "SKIP", "", "no version matches results/*")
+    )
+  }
+})
+
+# results_current --------------------------------------------------------------
+
+test_that("results_current gives no row for current results, a FAIL for a changed file, and leaves the names of inert out", {
+  home <- local_writeit_project()
+  expect_identical(
+    rule_results_current_files(home, list()),
+    handover_none("results_current")
+  )
+  lines_at(home, "R/model.R", "model <- function() return(3)")
+  failed <- handover_expect(
+    "results_current",
+    "FAIL",
+    "results/v001/results.qs2",
+    paste0(
+      "results/v001/results.qs2: these files differ from their md5 in the ",
+      "manifest: R/model.R"
+    )
+  )
+  expect_identical(rule_results_current_files(home, list()), failed)
+  found <- rule_results_current_files(home, list(), inert = "R/model.R")
+  expect_identical(found, handover_none("results_current"))
+})
+
+test_that("results_current gives a SKIP for a legacy file and for a file that qs2 cannot read", {
+  home <- local_writeit_project()
+  save_at(home, "results/v001/results.qs2", legacy_results())
+  expect_identical(
+    rule_results_current_files(home, list()),
+    handover_expect(
+      "results_current",
+      "SKIP",
+      "results/v001/results.qs2",
+      paste0("results/v001/results.qs2: ", legacy_detail_text)
+    )
+  )
+  writeLines("not qs2", file.path(home, "results/v001/results.qs2"))
+  expect_identical(
+    rule_results_current_files(home, list()),
+    handover_expect(
+      "results_current",
+      "SKIP",
+      "results/v001/results.qs2",
+      "results/v001/results.qs2: qs2 cannot read it"
+    )
+  )
+})
+
+# check_blocks -------------------------------------------------------------------
+
+# Writes manuscript/blocks.R of `home` with one block for each name of
+# `names`.
+write_blocks_file <- function(home, names) {
+  return(lines_at(
+    home,
+    "manuscript/blocks.R",
+    c(
+      "blocks <- list(",
+      paste0(
+        "  ",
+        names,
+        " = writeit::block(function(results) results$estimates, \"ci\")",
+        c(rep(",", length(names) - 1), "")
+      ),
+      ")"
+    )
+  ))
+}
+
+test_that("check_blocks gives a SKIP without the values file, a FAIL when the names differ, and no row when they are equal", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v001"), recursive = TRUE)
+  write_blocks_file(home, c("effect", "counts"))
+  found <- rule_check_blocks(home, list())
+  expect_identical(found$status, "SKIP")
+  expect_identical(
+    found,
+    handover_expect(
+      "check_blocks",
+      "SKIP",
+      "results/v001/blocks.qs2",
+      "results/v001/blocks.qs2 is absent"
+    )
+  )
+  values <- list(effect = data.frame(est = 1), counts = data.frame(n = 2))
+  write_blocks(rev(values), file.path(home, "results/v001/blocks.qs2"))
+  expect_identical(
+    rule_check_blocks(home, list()),
+    handover_expect(
+      "check_blocks",
+      "FAIL",
+      "results/v001/blocks.qs2",
+      paste0(
+        "results/v001/blocks.qs2: the names of the values are \"counts\", ",
+        "\"effect\", and the names of the blocks of manuscript/blocks.R are ",
+        "\"effect\", \"counts\". Make the values again"
+      )
+    )
+  )
+  write_blocks(values, file.path(home, "results/v001/blocks.qs2"))
+  expect_identical(
+    rule_check_blocks(home, list()),
+    handover_none("check_blocks")
+  )
+})
+
+test_that("check_blocks fails a values file that read_blocks() cannot read, and a blocks file without a list blocks", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v001"), recursive = TRUE)
+  write_blocks_file(home, "effect")
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v001/blocks.qs2")
+  )
+  expect_identical(
+    rule_check_blocks(withr::local_tempdir(), list()),
+    handover_expect("check_blocks", "SKIP", "", "no version matches results/*")
+  )
+  lines_at(home, "manuscript/blocks.R", "blocks <- c(1)")
+  expect_identical(
+    rule_check_blocks(home, list()),
+    handover_expect(
+      "check_blocks",
+      "FAIL",
+      "manuscript/blocks.R",
+      paste0(
+        "manuscript/blocks.R: there is no list blocks to read, which needs ",
+        "one assignment blocks <- list(...) in a file that parses"
+      )
+    )
+  )
+  writeLines("not qs2", file.path(home, "results/v001/blocks.qs2"))
+  message <- tryCatch(
+    qs2::qs_read(file.path(home, "results/v001/blocks.qs2")),
+    error = function(e) return(conditionMessage(e))
+  )
+  expect_identical(
+    rule_check_blocks(home, list()),
+    handover_expect(
+      "check_blocks",
+      "FAIL",
+      "results/v001/blocks.qs2",
+      paste0("results/v001/blocks.qs2: ", message)
+    )
+  )
+})
+
+# The checkit runner -------------------------------------------------------------
+
+test_that("the runner gives each handover rule red and green", {
+  home <- local_writeit_project()
+  current <- function(path, files) {
+    return(rule_results_current_files(path, files))
+  }
+  checkit::expect_rule_green(
+    "results_current",
+    handover_findings(home, "results_current", current)
+  )
+  checkit::expect_rule_green(
+    "results_contract",
+    handover_findings(home, "results_contract", rule_results_contract)
+  )
+  write_blocks_file(home, "effect")
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v001/blocks.qs2")
+  )
+  checkit::expect_rule_green(
+    "check_blocks",
+    handover_findings(home, "check_blocks", rule_check_blocks)
+  )
+
+  lines_at(home, "R/model.R", "model <- function() return(3)")
+  checkit::expect_rule_red(
+    "results_current",
+    handover_findings(home, "results_current", current)
+  )
+  bad <- valid_results()
+  bad$model <- function() return(1)
+  save_at(home, "results/v001/results.qs2", bad)
+  checkit::expect_rule_red(
+    "results_contract",
+    handover_findings(home, "results_contract", rule_results_contract)
+  )
+  write_blocks_file(home, c("effect", "counts"))
+  checkit::expect_rule_red(
+    "check_blocks",
+    handover_findings(home, "check_blocks", rule_check_blocks)
+  )
+})
+
+# The cases of pbn ------------------------------------------------------------------
+
+# The parity values of results_contract and results_current (D4).
+pbn_results_args <- list(
+  versions = "v*_run.R",
+  version_pattern = "^(v[0-9]{2})_run\\.R$",
+  results = c(
+    "{version}_results/*/results.qs2",
+    "{version}_results/*/sim_*/results.qs2"
+  )
+)
+
+# results_contract and results_current with the parity values.
+pbn_contract <- function(home) {
+  return(do.call(
+    rule_results_contract,
+    c(list(home, list()), pbn_results_args)
+  ))
+}
+pbn_current <- function(home, inert = character(0)) {
+  return(do.call(
+    rule_results_current_files,
+    c(list(home, list()), pbn_results_args, list(inert = inert))
+  ))
+}
+
+# A project of the layout of the tests of pbn: v01_run.R and the folder
+# v01_functions/ with three files.
+local_pbn_project <- function(env = parent.frame()) {
+  home <- withr::local_tempdir(.local_envir = env)
+  lines_at(home, "v01_run.R", c("source_all()", "run()"))
+  lines_at(home, "v01_functions/_cfg.R", "CFG <- list(n = 1)")
+  lines_at(
+    home,
+    "v01_functions/double_it.R",
+    "double_it <- function(x) return(2 * x)"
+  )
+  lines_at(home, "v01_functions/get_data.R", "get_data <- function() return(1)")
+  return(home)
+}
+
+# The valid results object of the tests of pbn.
+pbn_valid_results <- function() {
+  return(list(
+    manifest = list(
+      version = "v01",
+      scenario = "real",
+      sim = 1L,
+      sims = 1L,
+      data_files = data.frame(file = "main/d.csv", size = 120, mtime = 1.8e9),
+      fake_real_data = FALSE,
+      source_md5 = c(
+        "v01_functions/_cfg.R" = "00112233445566778899aabbccddeeff",
+        v01_run.R = "ffeeddccbbaa99887766554433221100"
+      ),
+      n_rows_data = 40L
+    ),
+    exclusions = data.frame(
+      step = c("age 18 or more", "no missing outcome"),
+      n_before = c(50, 45),
+      n_excluded = c(5, 5),
+      n_after = c(45, 40)
+    ),
+    estimates = data.frame(term = c("a", "b"), estimate = c(0.1, 0.2)),
+    tables = list(counts = data.frame(grp = c("a", "b"), n = c(20, 20))),
+    extra = list(note = "synthetic")
+  ))
+}
+
+# The source files of `version` in `home`, the run script and each file of
+# the functions folder, relative to `home`.
+pbn_source <- function(home, version = "v01") {
+  inner <- list.files(file.path(home, paste0(version, "_functions")))
+  return(sort(
+    c(
+      paste0(version, "_run.R"),
+      file.path(paste0(version, "_functions"), inner)
+    ),
+    method = "radix"
+  ))
+}
+
+# Writes `version`_results/`scenario`/results.qs2 in `home` with only a
+# manifest, as write_manifest_results() of the tests of pbn. Its source_md5
+# is `md5`, or else the md5 of the source files on the disk now.
+pbn_manifest_results <- function(home, version, scenario, md5 = NULL) {
+  if (is.null(md5)) {
+    md5 <- md5_at(home, pbn_source(home, version))
+  }
+  return(save_at(
+    home,
+    file.path(paste0(version, "_results"), scenario, "results.qs2"),
+    list(manifest = list(version = version, source_md5 = md5))
+  ))
+}
+
+test_that("pbn check_project: results_contract passes a valid results file, a file that fails exclusions_table and a file without a scenario", {
+  home <- local_pbn_project()
+  expect_identical(
+    pbn_contract(home),
+    handover_expect("results_contract", "SKIP", "", "no results file for v01")
+  )
+  save_at(home, "v01_results/real/results.qs2", pbn_valid_results())
+  expect_identical(pbn_contract(home), handover_none("results_contract"))
+  # exclusions_table and the scenario of the manifest are pbn's checks
+  # (D9), so writeit gives no row.
+  x <- pbn_valid_results()
+  x$exclusions$n_after[2] <- 41
+  save_at(home, "v01_results/real/results.qs2", x)
+  expect_identical(pbn_contract(home), handover_none("results_contract"))
+  x <- pbn_valid_results()
+  x$manifest$scenario <- NULL
+  save_at(home, "v01_results/real/results.qs2", x)
+  expect_identical(pbn_contract(home), handover_none("results_contract"))
+})
+
+test_that("pbn check_project: results_contract reads no results file directly in vNN_results/, and checks the file of each simulation", {
+  home <- local_pbn_project()
+  save_at(home, "v01_results/results.qs2", pbn_valid_results())
+  expect_identical(
+    pbn_contract(home),
+    handover_expect("results_contract", "SKIP", "", "no results file for v01")
+  )
+  x <- pbn_valid_results()
+  x$manifest$scenario <- "null"
+  x$manifest$data_files <- NULL
+  x$manifest$fake_md5 <- "fedcba9876543210fedcba9876543210"
+  x$manifest$sim <- 2L
+  x$manifest$sims <- 3L
+  x$model <- function() return(1)
+  save_at(home, "v01_results/null/sim_0002/results.qs2", x)
+  expect_identical(
+    pbn_contract(home),
+    handover_expect(
+      "results_contract",
+      "FAIL",
+      "v01_results/null/sim_0002/results.qs2",
+      paste0(
+        "v01_results/null/sim_0002/results.qs2: allowed_objects: not ",
+        "allowed: x$model (class function): convert it to a data.frame or a ",
+        "plain list"
+      )
+    )
+  )
+})
+
+test_that("pbn 2026-11-28: results_current passes current results, also beside a file that qs2 cannot read", {
+  home <- local_pbn_project()
+  expect_identical(
+    pbn_current(home),
+    handover_expect("results_current", "SKIP", "", "no results file for v01")
+  )
+  pbn_manifest_results(home, "v01", "real")
+  pbn_manifest_results(home, "v01", "known")
+  writeLines(
+    "not qs2",
+    file.path(home, "v01_results", "real", "results_gitexclude.qs2")
+  )
+  expect_identical(pbn_current(home), handover_none("results_current"))
+})
+
+test_that("pbn 2026-11-28: results_current fails results whose manifest differs from the code on the disk now", {
+  home <- local_pbn_project()
+  pbn_manifest_results(home, "v01", "real")
+  pbn_manifest_results(home, "v01", "known")
+  lines_at(
+    home,
+    "v01_functions/double_it.R",
+    "double_it <- function(x) return(3 * x)"
+  )
+  lines_at(
+    home,
+    "v01_functions/get_data.R",
+    c("get_data <- function() return(1)", "# x")
+  )
+  f_known <- "v01_results/known/results.qs2"
+  f_real <- "v01_results/real/results.qs2"
+  differ <- paste0(
+    ": these files differ from their md5 in the manifest: ",
+    "v01_functions/double_it.R, v01_functions/get_data.R"
+  )
+  expect_identical(
+    pbn_current(home),
+    handover_expect(
+      "results_current",
+      c("FAIL", "FAIL"),
+      c(f_known, f_real),
+      paste0(c(f_known, f_real), differ)
+    )
+  )
+})
+
+test_that("pbn 2026-11-28: results_current gives a SKIP for a file only in the manifest, and compares no file only on the disk", {
+  home <- local_pbn_project()
+  md5 <- md5_at(home, pbn_source(home))
+  pbn_manifest_results(
+    home,
+    "v01",
+    "real",
+    c(md5, "v01_functions/aaa_gone.R" = strrep("a", 32))
+  )
+  f <- "v01_results/real/results.qs2"
+  expect_identical(
+    pbn_current(home),
+    handover_expect(
+      "results_current",
+      "SKIP",
+      f,
+      paste0(
+        f,
+        ": these files are not in home: v01_functions/aaa_gone.R, so not ",
+        "every md5 was compared"
+      )
+    )
+  )
+  pbn_manifest_results(home, "v01", "real")
+  lines_at(home, "v01_functions/aab_new.R", "f <- function() return(1)")
+  expect_identical(pbn_current(home), handover_none("results_current"))
+})
+
+test_that("pbn 2026-11-28: results_current ignores the stale results of an older version", {
+  home <- local_pbn_project()
+  pbn_manifest_results(home, "v01", "real", c(v01_run.R = strrep("0", 32)))
+  lines_at(home, "v02_run.R", readLines(file.path(home, "v01_run.R")))
+  dir.create(file.path(home, "v02_functions"))
+  file.copy(
+    list.files(file.path(home, "v01_functions"), full.names = TRUE),
+    file.path(home, "v02_functions")
+  )
+  pbn_manifest_results(home, "v02", "real")
+  expect_identical(pbn_current(home), handover_none("results_current"))
+  pbn_manifest_results(home, "v02", "real", c(v02_run.R = strrep("0", 32)))
+  expect_identical(
+    pbn_current(home),
+    handover_expect(
+      "results_current",
+      "FAIL",
+      "v02_results/real/results.qs2",
+      paste0(
+        "v02_results/real/results.qs2: these files differ from their md5 ",
+        "in the manifest: v02_run.R"
+      )
+    )
+  )
+})
+
+test_that("pbn 2026-11-28: results_current reads the results of the disk, also when git ignores them", {
+  skip_if_not(nzchar(Sys.which("git")), "git is not installed")
+  home <- local_pbn_project()
+  lines_at(home, ".gitignore", "v01_results/")
+  withr::local_envvar(GIT_CEILING_DIRECTORIES = dirname(home))
+  system2("git", c("-C", shQuote(home), "init", "-q"))
+  pbn_manifest_results(home, "v01", "real", c(v01_run.R = strrep("0", 32)))
+  expect_identical(
+    pbn_current(home)$detail,
+    paste0(
+      "v01_results/real/results.qs2: these files differ from their md5 in ",
+      "the manifest: v01_run.R"
+    )
+  )
+})
+
+test_that("pbn 2026-11-28: results_current fails a manifest that names a file twice, also when its first md5 is current", {
+  home <- local_pbn_project()
+  md5 <- md5_at(home, pbn_source(home))
+  twice <- c(md5, md5["v01_functions/double_it.R"])
+  twice[length(twice)] <- strrep("b", 32)
+  pbn_manifest_results(home, "v01", "real", twice)
+  expect_identical(
+    pbn_current(home)$detail,
+    paste0(
+      "v01_results/real/results.qs2: these files differ from their md5 in ",
+      "the manifest: v01_functions/double_it.R"
+    )
+  )
+  # The inert names of pbn leave the files out of the comparison.
+  expect_identical(
+    pbn_current(home, inert = "v01_functions/double_it.R"),
+    handover_none("results_current")
+  )
+})

@@ -88,6 +88,17 @@
 #   for the project as `files$code`, so the two read the same files. The
 #   findings MUST be identical(). Each rule MUST give findings on one call
 #   and PASS (no row) on another.
+# - handover: rule_results_contract(), rule_results_current() and
+#   rule_blocks_list() on each call that the test_that() blocks of
+#   test-check_project.R, test-rules_2026_11_28.R and
+#   test-check_rules_code.R make, directly or through the rule runner of
+#   pbn. writeit gets the parity values of the plan contract and the
+#   checkit scope of the project; results_current gets as `inert` the
+#   files that manifest_md5_of() of pbn leaves out for the set of the call,
+#   and blocks_list gets as files$code the .R files of the newest functions
+#   folder, functions_files() of pbn. The findings MUST be identical(). For
+#   each rule, pbn MUST give a FAIL on one call and no row on another, and
+#   so MUST writeit.
 #
 # In a message, each copy of the project folder reads "<home>", so a
 # message of pbn and one of writeit compare. The drafts sections MUST each
@@ -135,7 +146,8 @@ all_sections <- c(
   "trauma",
   "built",
   "display",
-  "plots"
+  "plots",
+  "handover"
 )
 # --only MAY come more than once; each names one section.
 at_only <- which(args == "--only")
@@ -672,7 +684,9 @@ pbn_messages <- list(
   formatters_file = "vNN_functions/formatters.R",
   make_checklists = "pbn::make_checklists()",
   render_built = "pbn::render_built()",
-  copy_outputs = "pbn::copy_outputs()"
+  copy_outputs = "pbn::copy_outputs()",
+  source_md5_out = "pbn leaves {file} out of manifest$source_md5",
+  block_needed = "The rule set house_2026_11_26 needs it for each block"
 )
 
 # Pandoc writes the same .docx twice only with a fixed time.
@@ -1727,6 +1741,173 @@ section_plots <- function() {
   return(invisible(NULL))
 }
 
+# handover --------------------------------------------------------------------
+
+handover_tests <- c(
+  "test-check_project.R" = 43L,
+  "test-rules_2026_11_28.R" = 16L,
+  "test-check_rules_code.R" = 12L
+)
+handover_functions <- c(
+  "rule_results_contract",
+  "rule_results_current",
+  "rule_blocks_list"
+)
+# The parity values of the table "Rule parameters" of the plan contract
+# (D4), and the name of the writeit function of each pbn rule.
+pbn_results <- list(
+  versions = "v*_run.R",
+  version_pattern = "^(v[0-9]{2})_run\\.R$",
+  results = c(
+    "{version}_results/*/results.qs2",
+    "{version}_results/*/sim_*/results.qs2"
+  )
+)
+pbn_blocks <- list(
+  versions = "v*_functions",
+  version_pattern = "^(v[0-9]{2})_functions$",
+  blocks_file = "{version}_functions/blocks.R",
+  formatters_file = "{version}_functions/formatters.R",
+  script = "{version}_run.R",
+  block_call = "pbn::block"
+)
+handover_writeit <- c(
+  rule_results_contract = "rule_results_contract",
+  rule_results_current = "rule_results_current_files",
+  rule_blocks_list = "rule_blocks_list_static"
+)
+# The outcome of each comparison for writeit: "open" (a FAIL) or "pass"
+# (no row).
+handover_new_outcomes <- data.frame(fn = character(0), outcome = character(0))
+
+# The checkit scope of the project in `path`, with files$code the .R files
+# of the newest functions folder, as rule_blocks_list() of pbn reads them.
+handover_scope <- function(path) {
+  scope <- built_scope(path)
+  code <- pbn_fn("functions_files")(path)
+  newest <- pbn_fn("newest_version")(path)
+  if (length(newest) == 1) {
+    code <- code[dirname(code) == paste0(newest, "_functions")]
+  }
+  scope$code <- code
+  return(scope)
+}
+
+# The names of source_md5 that manifest_md5_of() of pbn leaves out for the
+# newest version of `path` under the set `set`.
+handover_inert <- function(path, set) {
+  newest <- pbn_fn("newest_version")(path)
+  if (length(newest) == 0) {
+    return(character(0))
+  }
+  return(pbn_fn("inert_source_files")(path, newest, set))
+}
+
+# Records the outcome of writeit for the rule function `fn`.
+record_handover <- function(fn, new) {
+  open <- stopped(new) || any(new$status == "FAIL")
+  pass <- !stopped(new) && nrow(new) == 0
+  handover_new_outcomes <<- rbind(
+    handover_new_outcomes,
+    data.frame(
+      fn = fn,
+      outcome = if (open) "open" else if (pass) "pass" else "other"
+    )
+  )
+  return(invisible(NULL))
+}
+
+# The functions that replace the three rule functions in the namespace of
+# pbn: each calls pbn, then writeit on the same project with the parity
+# values, compares the two, and gives the value of pbn.
+handover_wrappers <- function(originals) {
+  return(list(
+    rule_results_contract = function(path) {
+      old <- run_rule(originals$rule_results_contract(path))
+      new <- run_rule(do.call(
+        writeit_fn(handover_writeit[["rule_results_contract"]]),
+        c(
+          list(path, built_scope(path)),
+          pbn_results,
+          list(messages = pbn_messages)
+        )
+      ))
+      compare_rule("handover", "rule_results_contract", old, new)
+      record_handover("rule_results_contract", new)
+      return(finish_rule(old))
+    },
+    rule_results_current = function(path, set = "house_2026_11_28") {
+      old <- run_rule(originals$rule_results_current(path, set))
+      new <- run_rule(do.call(
+        writeit_fn(handover_writeit[["rule_results_current"]]),
+        c(
+          list(path, built_scope(path)),
+          pbn_results,
+          list(inert = handover_inert(path, set), messages = pbn_messages)
+        )
+      ))
+      compare_rule("handover", "rule_results_current", old, new)
+      record_handover("rule_results_current", new)
+      return(finish_rule(old))
+    },
+    rule_blocks_list = function(path, set = "house_2026_11_17") {
+      old <- run_rule(originals$rule_blocks_list(path, set))
+      new <- run_rule(do.call(
+        writeit_fn(handover_writeit[["rule_blocks_list"]]),
+        c(
+          list(path, handover_scope(path)),
+          pbn_blocks,
+          list(messages = pbn_messages)
+        )
+      ))
+      compare_rule("handover", "rule_blocks_list", old, new)
+      record_handover("rule_blocks_list", new)
+      return(finish_rule(old))
+    }
+  ))
+}
+
+section_handover <- function() {
+  cat("\nSection handover\n")
+  withr::local_collate("C")
+  originals <- stats::setNames(
+    lapply(handover_functions, pbn_fn),
+    handover_functions
+  )
+  swap_pbn(handover_wrappers(originals))
+  on.exit(swap_pbn(originals), add = TRUE)
+  for (file in names(handover_tests)) {
+    n <- run_draft_tests(file, handover_tests[[file]], list())
+    cat("- ", file, ": ", n, " test_that() blocks run\n", sep = "")
+  }
+  report_rule_calls("handover", handover_functions)
+  cat("Calls of writeit, by function (a FAIL / no row / other rows):\n")
+  for (fn in handover_functions) {
+    hit <- handover_new_outcomes$fn == fn
+    n_open <- sum(hit & handover_new_outcomes$outcome == "open")
+    n_pass <- sum(hit & handover_new_outcomes$outcome == "pass")
+    cat(sprintf(
+      "- %-30s %3d calls (%d FAIL, %d no row, %d other)\n",
+      fn,
+      sum(hit),
+      n_open,
+      n_pass,
+      sum(hit) - n_open - n_pass
+    ))
+    if (n_open == 0 || n_pass == 0) {
+      faults <<- c(
+        faults,
+        paste(
+          "handover has no call where writeit gives",
+          fn,
+          "a FAIL, or none where it gives no row"
+        )
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
 # The intended differences ----------------------------------------------------
 
 entry <- function(kind, fixture, rule, pbn, writeit, reason) {
@@ -1863,7 +2044,321 @@ intended <- rbind(
     "FAIL | v01_run.R | v01_run.R: no call pbn::make_outputs() before the call pbn::copy_outputs(\"v01\")",
     "",
     "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
+  ),
+  # handover.
+  entry(
+    "handover",
+    "*",
+    "rule_results_contract",
+    "",
+    "SKIP |  | no results file for v01",
+    "D9 and D1: no results file gives SKIP, never PASS; pbn gives no row"
+  ),
+  entry(
+    "handover",
+    "version_items_complete fails on a run script without functions",
+    "rule_results_contract",
+    "",
+    "SKIP |  | no results file for v02",
+    "D9 and D1: no results file gives SKIP, never PASS; pbn gives no row"
+  ),
+  entry(
+    "handover",
+    "results_contract fails on a results file that fails check_results",
+    "rule_results_contract",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: exclusions_table: n_before - n_excluded != n_after on these rows: 2",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_contract fails on a results file directly in vNN_results/",
+    "rule_results_contract",
+    "FAIL | v01_results/results.qs2 | v01_results/results.qs2: a results file in the old place. pbn writes vNN_results/<scenario>/results.qs2",
+    "SKIP |  | no results file for v01",
+    "D9 and D4: the templates of results find {version}_results/*/results.qs2 and sim_*/results.qs2 only; the old place is a pbn check"
+  ),
+  entry(
+    "handover",
+    "results_contract fails on a results file without the scenario in its manifest",
+    "rule_results_contract",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: manifest_scenario: manifest has no scenario",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_contract checks the file of each simulation",
+    "rule_results_contract",
+    "FAIL | v01_results/null/sim_0002/results.qs2 | v01_results/null/sim_0002/results.qs2: exclusions_table: n_before - n_excluded != n_after on these rows: 2",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_contract checks each file of sims_gitexclude/ that git ignores, and needs none in a clone",
+    "rule_results_contract",
+    "FAIL | v01_results/null/sims_gitexclude/sim_0002.qs2 | v01_results/null/sims_gitexclude/sim_0002.qs2: exclusions_table: n_before - n_excluded != n_after on these rows: 2",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_contract checks each file of sims_gitexclude/ that git ignores, and needs none in a clone",
+    "rule_results_contract",
+    "FAIL | v01_results/null/sims_gitexclude/sim_0002.qs2 | v01_results/null/sims_gitexclude/sim_0002.qs2: the manifest of sim_0002.qs2 names no analysis kind in sim_0002_gitexclude.qs2, so the file is from another run. Delete it, or run the scenario again",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "*",
+    "rule_results_contract",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: element_names: there is no element other than manifest; manifest_scenario: manifest has no scenario, sim, sims; manifest_data: manifest has neither data_files nor fake_md5",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "*",
+    "rule_results_current",
+    "",
+    "SKIP |  | no results file for v01",
+    "D9 and D1: no results file gives SKIP, never PASS; pbn gives no row"
+  ),
+  entry(
+    "handover",
+    "results_current passes results whose manifest holds the md5 of the code on the disk now",
+    "rule_results_contract",
+    "FAIL | v01_results/known/results.qs2 | v01_results/known/results.qs2: element_names: there is no element other than manifest; manifest_scenario: manifest has no scenario, sim, sims; manifest_data: manifest has neither data_files nor fake_md5\nFAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: element_names: there is no element other than manifest; manifest_scenario: manifest has no scenario, sim, sims; manifest_data: manifest has neither data_files nor fake_md5; the manifest of results.qs2 names no analysis kind in results_gitexclude.qs2, so the file is from another run. Delete it, or run the scenario again",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_current fails results whose manifest differs from the code on the disk now, and names the scenario and the first file that differs",
+    "rule_results_contract",
+    "FAIL | v01_results/known/results.qs2 | v01_results/known/results.qs2: element_names: there is no element other than manifest; manifest_scenario: manifest has no scenario, sim, sims; manifest_data: manifest has neither data_files nor fake_md5\nFAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: element_names: there is no element other than manifest; manifest_scenario: manifest has no scenario, sim, sims; manifest_data: manifest has neither data_files nor fake_md5",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_current fails results whose manifest differs from the code on the disk now, and names the scenario and the first file that differs",
+    "rule_results_current",
+    "FAIL | v01_results/known/results.qs2 | v01_results/known/results.qs2: the results of the scenario known come from other code than the files on the disk now. The first file that differs is v01_functions/double_it.R",
+    "FAIL | v01_results/known/results.qs2 | v01_results/known/results.qs2: these files differ from their md5 in the manifest: v01_functions/double_it.R, v01_functions/get_data.R",
+    "D9: writeit gives the detail of the 2a sub-rule results_current, which names each file that differs; pbn names the scenario and the first file"
+  ),
+  entry(
+    "handover",
+    "results_current fails results whose manifest differs from the code on the disk now, and names the scenario and the first file that differs",
+    "rule_results_current",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: the results of the scenario real come from other code than the files on the disk now. The first file that differs is v01_functions/double_it.R",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: these files differ from their md5 in the manifest: v01_functions/double_it.R, v01_functions/get_data.R",
+    "D9: writeit gives the detail of the 2a sub-rule results_current, which names each file that differs; pbn names the scenario and the first file"
+  ),
+  entry(
+    "handover",
+    "results_current names a file that is only in the manifest, or only on the disk",
+    "rule_results_current",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: the results of the scenario real come from other code than the files on the disk now. The first file that differs is v01_functions/aaa_gone.R",
+    "SKIP | v01_results/real/results.qs2 | v01_results/real/results.qs2: these files are not in home: v01_functions/aaa_gone.R, so not every md5 was compared",
+    "D9: the 2a sub-rule results_current gives SKIP when a file of the manifest is not in home"
+  ),
+  entry(
+    "handover",
+    "results_current names a file that is only in the manifest, or only on the disk",
+    "rule_results_current",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: the results of the scenario real come from other code than the files on the disk now. The first file that differs is v01_functions/aab_new.R",
+    "",
+    "D9: the 2a sub-rule results_current compares the files that the manifest names, so a file only on the disk is not compared"
+  ),
+  entry(
+    "handover",
+    "results_current ignores the stale results of an older version",
+    "rule_results_contract",
+    "FAIL | v02_results/real/results.qs2 | v02_results/real/results.qs2: element_names: there is no element other than manifest; manifest_scenario: manifest has no scenario, sim, sims; manifest_data: manifest has neither data_files nor fake_md5",
+    "",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_current ignores the stale results of an older version",
+    "rule_results_current",
+    "FAIL | v02_results/real/results.qs2 | v02_results/real/results.qs2: the results of the scenario real come from other code than the files on the disk now. The first file that differs is v02_functions/_cfg.R",
+    "FAIL | v02_results/real/results.qs2 | v02_results/real/results.qs2: these files differ from their md5 in the manifest: v02_run.R",
+    "D9: writeit gives the detail of the 2a sub-rule results_current, which names each file that differs; pbn names the scenario and the first file"
+  ),
+  entry(
+    "handover",
+    "results_current reads the results of the disk, also when git ignores them",
+    "rule_results_current",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: the results of the scenario real come from other code than the files on the disk now. The first file that differs is v01_functions/_cfg.R",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: these files differ from their md5 in the manifest: v01_run.R",
+    "D9: writeit gives the detail of the 2a sub-rule results_current, which names each file that differs; pbn names the scenario and the first file"
+  ),
+  entry(
+    "handover",
+    "results_current fails a manifest that names a file twice, also when its first md5 is current",
+    "rule_results_contract",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: element_names: there is no element other than manifest; manifest_scenario: manifest has no scenario, sim, sims; manifest_data: manifest has neither data_files nor fake_md5",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: manifest_source: manifest$source_md5 names a file more than once: v01_functions/double_it.R",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "handover",
+    "results_current fails a manifest that names a file twice, also when its first md5 is current",
+    "rule_results_current",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: the results of the scenario real come from other code than the files on the disk now. The first file that differs is v01_functions/double_it.R",
+    "FAIL | v01_results/real/results.qs2 | v01_results/real/results.qs2: these files differ from their md5 in the manifest: v01_functions/double_it.R",
+    "D9: writeit gives the detail of the 2a sub-rule results_current, which names each file that differs; pbn names the scenario and the first file"
+  ),
+  entry(
+    "handover",
+    "*",
+    "rule_blocks_list",
+    "",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list passes no blocks and a named list of functions, and fails every other blocks",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"b\" of blocks is not a function, or the name of a function of the functions folder",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"a\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list passes no blocks and a named list of functions, and fails every other blocks",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"a\" of blocks is not a function, or the name of a function of the functions folder",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"a\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list passes no blocks and a named list of functions, and fails every other blocks",
+    "rule_blocks_list",
+    "FAIL | v01_functions/more.R | v01_functions/more.R:2: blocks is assigned here. Assign it in v01_functions/blocks.R only, because pbn leaves that file out of manifest$source_md5",
+    "FAIL | v01_functions/more.R | v01_functions/more.R:2: blocks is assigned here. Assign it in v01_functions/blocks.R only, because pbn leaves that file out of manifest$source_md5\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"a\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails a name of blocks.R that another file of the folder or the run script uses, with its file and line, and passes a name after $ and an argument name",
+    "rule_blocks_list",
+    "FAIL | v01_functions/report.R | v01_functions/report.R:4: uses fmt, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move fmt to another file",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/report.R | v01_functions/report.R:4: uses fmt, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move fmt to another file",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails a name of blocks.R that another file of the folder or the run script uses, with its file and line, and passes a name after $ and an argument name",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the top level of blocks.R holds `CFG$labels <- c(x = \"X\")`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: CFG is assigned here and at v01_functions/_cfg.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5\nFAIL | v01_functions/analyses.R | v01_functions/analyses.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R | v01_functions/get_data.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R | v01_functions/get_data.R:3: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R | v01_functions/get_data.R:10: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R | v01_run.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R | v01_run.R:7: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R | v01_run.R:8: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the top level of blocks.R holds `CFG$labels <- c(x = \"X\")`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: CFG is assigned here and at v01_functions/_cfg.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5\nFAIL | v01_functions/analyses.R | v01_functions/analyses.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R | v01_functions/get_data.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R | v01_functions/get_data.R:3: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R | v01_functions/get_data.R:10: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R | v01_run.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R | v01_run.R:7: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R | v01_run.R:8: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `library(stats4)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `library(stats4)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `options(contrasts = c(\"contr.sum\", \"cont...`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `options(contrasts = c(\"contr.sum\", \"cont...`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `set.seed(1)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `set.seed(1)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `if (TRUE) x <- 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `if (TRUE) x <- 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `1 + 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `1 + 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <- sprintf`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <- sprintf`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <<- function(x) return(x)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <<- function(x) return(x)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:3: double_it is assigned here and at v01_functions/double_it.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R | v01_functions/blocks.R:3: double_it is assigned here and at v01_functions/double_it.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places",
+    "rule_blocks_list",
+    "",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "handover",
+    "under house_2026_11_26 blocks_list passes pbn::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Effect\" of blocks has a fn that is not a function, or the name of a function of the functions folder",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Effect\" of blocks has a fn that is not a function, or the name of a function that the code assigns",
+    "D4: writeit has no functions folder; the fn of a block names a function that the code assigns"
+  ),
+  entry(
+    "handover",
+    "under house_2026_11_26 blocks_list passes pbn::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal",
+    "rule_blocks_list",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Effect\" of blocks: items must be \"<id>:<item>\" strings, such as \"strobe:13a\", and \"strobe 17\" is not",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Effect\" of blocks: items must be \"<id>:<item>\" strings, such as \"guide:1a\", and \"strobe 17\" is not",
+    "D12: the item check is that of block() of writeit, whose example tag is guide:1a"
+  ),
+  entry(
+    "handover",
+    "under each older set blocks_list passes a plain function, and does not check formatters.R",
+    "rule_blocks_list",
+    "",
+    "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Effect\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/formatters.R | v01_functions/formatters.R:1: the top level of formatters.R holds `options(digits = 3)`. It MUST hold only assignments of a name to function(...), because pbn leaves it out of manifest$source_md5\nFAIL | v01_functions/uses.R | v01_functions/uses.R:1: uses own, which v01_functions/formatters.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move own to another file",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
   )
+
 )
 
 # The run ---------------------------------------------------------------
@@ -1879,7 +2374,8 @@ for (s in sections) {
     trauma = section_trauma(),
     built = section_built(),
     display = section_display(),
-    plots = section_plots()
+    plots = section_plots(),
+    handover = section_handover()
   )
 }
 
