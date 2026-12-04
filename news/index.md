@@ -1,6 +1,13 @@
 # Changelog
 
-## writeit (development version)
+## writeit 2026.12.5
+
+- The error of
+  [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
+  for a bad checklist file now names the help page
+  [`?read_guidelines`](https://www.rwhite.no/writeit/reference/read_guidelines.md).
+
+## writeit 2026.12.4
 
 - New
   [`plot_dag()`](https://www.rwhite.no/writeit/reference/plot_dag.md),
