@@ -61,6 +61,7 @@ reference:
       - make_checklists
       - copy_outputs
       - freeze_built
+      - make_styles_docx
   - title: Rules
     contents:
       - writeit_rules

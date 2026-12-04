@@ -32,7 +32,9 @@ Imports:
     stats,
     tools,
     utils,
-    yaml
+    xml2,
+    yaml,
+    zip
 Suggests:
     data.table,
     rmarkdown,
