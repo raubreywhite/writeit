@@ -52,6 +52,12 @@
   check the text of the newest draft. The Methods section holds no
   formatted block value, and the Discussion section has a heading on the
   limitations.
+- New internal rules `results_contract`, `results_current`,
+  `blocks_list` and `check_blocks` check the results files, the blocks
+  file and the values of the blocks of the newest label. A missing
+  results file or values file gives SKIP.
+  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
+  gives 2 more texts: `source_md5_out` and `block_needed`.
 
 ## writeit 2026.12.3
 

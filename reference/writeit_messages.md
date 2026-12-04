@@ -13,7 +13,7 @@ writeit_messages()
 
 ## Value
 
-A named list of 9 strings:
+A named list of 11 strings:
 
 - `program`: the program that writes the results file.
 
@@ -33,6 +33,11 @@ A named list of 9 strings:
 
 - `copy_outputs`: the function that copies the output files into a
   draft.
+
+- `source_md5_out`: why a file of the blocks or the formatters MUST NOT
+  change the results. Its `{file}` is the file.
+
+- `block_needed`: why each block MUST be a call of the block function.
 
 ## See also
 
