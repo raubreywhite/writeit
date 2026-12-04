@@ -4,7 +4,7 @@
 #' named list of [checkit::rule()] entries. [check_all()] and
 #' [check_manuscript()] run it with the rule set that `writeit.yml` names.
 #' The set `writeit_2026_12_03` holds 16 of the rules, and the set
-#' `writeit_2026_12_04` holds all 19.
+#' `writeit_2026_12_04` holds all 20.
 #'
 #' The rules of stage `"H"` check the handover from the analysis to the
 #' paper:
@@ -56,11 +56,18 @@
 #'   `patterns` find a version such as `v001`, a file name such as
 #'   `data.qs2`, the path `results/` and a name with an underscore.
 #'   `extra` holds the patterns of the project.
+#' - `cross_references_found`: each pointer of the `.md` files of the
+#'   newest draft names an item with a caption or a heading. A pointer
+#'   names a table, a figure, an Extended Data item, a Supplementary Note
+#'   or a Supplementary Methods section. A main-text "Table N", "Figure N" or
+#'   "Fig. N" needs no caption. [cross_references()] lists each pointer
+#'   beside its item.
 #'
-#' The three text rules read the `.md` files that the selection of
-#' `methods_no_results` gives, and give one SKIP row when there is none.
-#' They do not read the text of an image line, an HTML comment, an HTML tag
-#' or a math span. A line number is the line of the file. [text_notes()]
+#' The four rules `no_em_dash`, `no_list_lines`, `no_internal_names` and
+#' `cross_references_found` read the `.md` files that the selection of
+#' `methods_no_results` gives. Each gives one SKIP row when there is none.
+#' The three text rules do not read the text of an image line, an HTML
+#' comment, an HTML tag or a math span. A line number is the line of the file. [text_notes()]
 #' gives the notes for the read of the same files.
 #'
 #' With a draft and no finding, `built_layout`, `built_outputs_current` and
@@ -79,7 +86,7 @@
 #'   gives them. The rules that take the argument `messages` get it as its
 #'   default value.
 #' @return A named list of [checkit::rule()] entries: 4 rules of stage
-#'   `"H"`, then 15 rules of stage `"M"`, each of the selected stages.
+#'   `"H"`, then 16 rules of stage `"M"`, each of the selected stages.
 #' @examples
 #' names(writeit_rules())
 #' names(writeit_rules("H"))
@@ -391,7 +398,7 @@ plot_registry <- function() {
 }
 
 # The rules of stage M that read the lines of the .md files of the newest
-# draft (R/text_checks.R).
+# draft (R/text_checks.R and R/cross_references.R).
 text_check_registry <- function() {
   return(list(
     no_em_dash = checkit::rule(
@@ -417,6 +424,14 @@ text_check_registry <- function() {
         "section, holds an internal name"
       ),
       "write the name in words that a reader of the paper knows"
+    ),
+    cross_references_found = checkit::rule(
+      rule_from_yaml(rule_cross_references_found),
+      paste(
+        "each pointer of the .md files of the newest draft names an item with",
+        "a caption or a heading"
+      ),
+      "correct the pointer, or add the caption or the heading of the item"
     )
   ))
 }

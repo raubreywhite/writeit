@@ -51,7 +51,12 @@ general_names <- c(
 
 # The rules of writeit_rules() that the set writeit_2026_12_04 adds. The
 # set writeit_2026_12_03 does not hold them, so they do not run under it.
-new_rules <- c("no_em_dash", "no_list_lines", "no_internal_names")
+new_rules <- c(
+  "no_em_dash",
+  "no_list_lines",
+  "no_internal_names",
+  "cross_references_found"
+)
 
 test_that("check_all runs the H rules, then the M rules, then the general rules, each once", {
   home <- local_check_project()
@@ -257,7 +262,7 @@ test_that("the rule set holds the 12 checkit rules as checkit_2026_12_03 has the
   expect_identical(ours[general_names], theirs[general_names])
 })
 
-test_that("the rule set writeit_2026_12_04 is writeit_2026_12_03 with the three text rules at level fail", {
+test_that("the rule set writeit_2026_12_04 is writeit_2026_12_03 with the four new rules at level fail", {
   old <- yaml::read_yaml(
     system.file("rules", "writeit_2026_12_03.yml", package = "writeit")
   )
@@ -275,11 +280,16 @@ test_that("the rule set writeit_2026_12_04 is writeit_2026_12_03 with the three 
   expect_identical(set[names(old)[-1]], old[-1])
   expect_identical(
     vapply(set[new_rules], function(e) return(e$level), character(1)),
-    c(no_em_dash = "fail", no_list_lines = "fail", no_internal_names = "fail")
+    c(
+      no_em_dash = "fail",
+      no_list_lines = "fail",
+      no_internal_names = "fail",
+      cross_references_found = "fail"
+    )
   )
 })
 
-test_that("under writeit_2026_12_04, each text rule gives one SKIP row on a draft with no .md file", {
+test_that("under writeit_2026_12_04, each of the four new rules gives one SKIP row on a draft with no .md file", {
   home <- local_check_project()
   writeLines("extends: writeit_2026_12_04", file.path(home, "writeit.yml"))
   run <- run_check(check_all, home)
@@ -297,8 +307,8 @@ test_that("under writeit_2026_12_04, each text rule gives one SKIP row on a draf
       status = "SKIP",
       path = "",
       detail = paste(
-        "there is no .md file of the newest draft, so there is no text to",
-        "check"
+        "there is no .md file of the newest draft, so there is no",
+        c(rep("text to check", 3), "cross-reference to check")
       )
     )
   )
@@ -308,6 +318,6 @@ test_that("under writeit_2026_12_04, each text rule gives one SKIP row on a draf
   )
   expect_identical(
     run$out[length(run$out)],
-    "22 PASS, 0 WARN, 1 FAIL, 8 SKIP, 0 OFF"
+    "22 PASS, 0 WARN, 1 FAIL, 9 SKIP, 0 OFF"
   )
 })

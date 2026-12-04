@@ -67,3 +67,4 @@ reference:
       - check_all
       - check_manuscript
       - text_notes
+      - cross_references

@@ -1,5 +1,6 @@
 # writeit (development version)
 
+- The rule set `writeit_2026_12_04` adds the rule `cross_references_found`, which fails a pointer such as "Table S3" or "Fig. 4" to an item with no caption or heading. New `cross_references()` lists each pointer of `.md` files beside the title of its item.
 - New rule set `writeit_2026_12_04` adds the rules `no_em_dash`, `no_list_lines` and `no_internal_names`, which check the `.md` files of the newest draft. New `text_notes()` lists the unfinished markers, the mannered words and the corrective contrasts of `.md` files for a human read.
 - With a draft and no finding, the PASS lines of `built_layout`, `built_outputs_current` and `built_reads_own_version` now name the newest draft folder, such as `manuscript/built/v001_m01`. Before, they printed the template `manuscript/built/{version}`. No status changes.
 

@@ -1,9 +1,9 @@
 # The rule set writeit_2026_12_04 of writeit::check_all() and
 # writeit::check_manuscript(). It holds the 12 general rules of
 # checkit::general_rules(), with the levels and the parameters of the set
-# checkit_2026_12_03, and the 19 rules of writeit::writeit_rules(). It is
-# writeit_2026_12_03 with the rules no_em_dash, no_list_lines and
-# no_internal_names.
+# checkit_2026_12_03, and the 20 rules of writeit::writeit_rules(). It is
+# writeit_2026_12_03 with the rules no_em_dash, no_list_lines,
+# no_internal_names and cross_references_found.
 #
 # writeit never changes this file after its release. A change to the rules
 # is a new file beside it, with the date of the change in its name. A
@@ -259,3 +259,14 @@ no_internal_names:
     - '\b[A-Za-z]+_[A-Za-z0-9_]+\b'
     - 'plan\$'
   extra: []
+
+# Each pointer of the newest draft, such as "Table S3" or "Fig. 4", names an
+# item with a caption or a heading. A main-text "Table N", "Figure N" or
+# "Fig. N" needs no caption.
+cross_references_found:
+  level: fail
+  manual: manuscript/manual
+  manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+  si_pattern: _si\.docx$
+  built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
+  rendered: true

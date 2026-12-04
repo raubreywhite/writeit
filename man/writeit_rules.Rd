@@ -16,14 +16,14 @@ default value.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
-\code{"H"}, then 15 rules of stage \code{"M"}, each of the selected stages.
+\code{"H"}, then 16 rules of stage \code{"M"}, each of the selected stages.
 }
 \description{
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
 \code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
 The set \code{writeit_2026_12_03} holds 16 of the rules, and the set
-\code{writeit_2026_12_04} holds all 19.
+\code{writeit_2026_12_04} holds all 20.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
@@ -79,12 +79,19 @@ matches one of \code{patterns} or \code{extra}, outside the reference section.
 \code{patterns} find a version such as \code{v001}, a file name such as
 \code{data.qs2}, the path \verb{results/} and a name with an underscore.
 \code{extra} holds the patterns of the project.
+\item \code{cross_references_found}: each pointer of the \code{.md} files of the
+newest draft names an item with a caption or a heading. A pointer
+names a table, a figure, an Extended Data item, a Supplementary Note
+or a Supplementary Methods section. A main-text "Table N", "Figure N" or
+"Fig. N" needs no caption. \code{\link[=cross_references]{cross_references()}} lists each pointer
+beside its item.
 }
 
-The three text rules read the \code{.md} files that the selection of
-\code{methods_no_results} gives, and give one SKIP row when there is none.
-They do not read the text of an image line, an HTML comment, an HTML tag
-or a math span. A line number is the line of the file. \code{\link[=text_notes]{text_notes()}}
+The four rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names} and
+\code{cross_references_found} read the \code{.md} files that the selection of
+\code{methods_no_results} gives. Each gives one SKIP row when there is none.
+The three text rules do not read the text of an image line, an HTML
+comment, an HTML tag or a math span. A line number is the line of the file. \code{\link[=text_notes]{text_notes()}}
 gives the notes for the read of the same files.
 
 With a draft and no finding, \code{built_layout}, \code{built_outputs_current} and
