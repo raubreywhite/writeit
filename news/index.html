@@ -46,7 +46,13 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="writeit-development-version">writeit (development version)<a class="anchor" aria-label="anchor" href="#writeit-development-version"></a></h2>
 <ul><li>New <code><a href="../reference/plot_dag.html">plot_dag()</a></code>, <code><a href="../reference/plot_path_model.html">plot_path_model()</a></code> and <code><a href="../reference/panel_numbers.html">panel_numbers()</a></code> draw a causal diagram, a fitted path diagram and a table of numbers under a figure. On the inputs of the tests of pbn 2026.12.20, they give the layer data and the errors that pbn gives.</li>
+<li>New <code><a href="../reference/read_guidelines.html">read_guidelines()</a></code> reads the checklist files <code>guidelines/*.yml</code> of a project. The argument <code>keys</code> names the item keys that an entry MAY have beyond the base schema.</li>
 <li>The error of <code><a href="../reference/block.html">block()</a></code> for a bad item now gives the example <code>"guide:1a"</code> in place of <code>"strobe:13a"</code>.</li>
+<li>New <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code>, <code><a href="../reference/render_built.html">render_built()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> build a draft folder. On the inputs of the tests of pbn 2026.12.20, they write the files that pbn writes.</li>
+<li>New <code><a href="../reference/freeze_built.html">freeze_built()</a></code> writes a manifest of each file of a complete draft with <code><a href="https://www.rwhite.no/checkit/reference/freeze.html" class="external-link">checkit::freeze()</a></code>. After it, <code><a href="../reference/render_built.html">render_built()</a></code>, <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and <code><a href="../reference/freeze_built.html">freeze_built()</a></code> stop on that draft.</li>
+<li>
+<code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives 2 more texts: <code>make_checklists</code> and <code>render_built</code>.</li>
+<li>checkit moves from Suggests to Imports, at version 2026.12.4 or later.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.3" id="writeit-2026123">writeit 2026.12.3<a class="anchor" aria-label="anchor" href="#writeit-2026123"></a></h2>

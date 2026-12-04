@@ -10,10 +10,35 @@
   draw a causal diagram, a fitted path diagram and a table of numbers
   under a figure. On the inputs of the tests of pbn 2026.12.20, they
   give the layer data and the errors that pbn gives.
+- New
+  [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
+  reads the checklist files `guidelines/*.yml` of a project. The
+  argument `keys` names the item keys that an entry MAY have beyond the
+  base schema.
 - The error of
   [`block()`](https://www.rwhite.no/writeit/reference/block.md) for a
   bad item now gives the example `"guide:1a"` in place of
   `"strobe:13a"`.
+- New
+  [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md),
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  and
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  build a draft folder. On the inputs of the tests of pbn 2026.12.20,
+  they write the files that pbn writes.
+- New
+  [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
+  writes a manifest of each file of a complete draft with
+  [`checkit::freeze()`](https://www.rwhite.no/checkit/reference/freeze.html).
+  After it,
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  and
+  [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
+  stop on that draft.
+- [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
+  gives 2 more texts: `make_checklists` and `render_built`.
+- checkit moves from Suggests to Imports, at version 2026.12.4 or later.
 
 ## writeit 2026.12.3
 

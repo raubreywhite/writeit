@@ -116,6 +116,23 @@
 <li>
 <code><a href="reference/panel_numbers.html">panel_numbers()</a></code>: draw a table of numbers under a figure with the same x scale.</li>
 </ul>
+<p>Guidelines:</p>
+<ul>
+<li>
+<code><a href="reference/read_guidelines.html">read_guidelines()</a></code>: read the checklist files of a project, and stop when a file breaks the checklist schema.</li>
+</ul>
+<p>Drafts:</p>
+<ul>
+<li>
+<code><a href="reference/copy_outputs.html">copy_outputs()</a></code>: copy the output files into a draft folder, and delete each output copy that the output no longer holds.</li>
+<li>
+<code><a href="reference/render_built.html">render_built()</a></code>: render the <code>.qmd</code> files of a draft with Quarto, and move each <code>.docx</code> file to the top of the draft.</li>
+<li>
+<code><a href="reference/make_checklists.html">make_checklists()</a></code>: write the filled-in checklist of each reporting guideline for a draft.</li>
+<li>
+<code><a href="reference/freeze_built.html">freeze_built()</a></code>: write a manifest of the md5 of each file of a complete draft.</li>
+</ul>
+<p>A build runs <code><a href="reference/render_built.html">render_built()</a></code>, then <code><a href="reference/make_checklists.html">make_checklists()</a></code>, then <code><a href="reference/freeze_built.html">freeze_built()</a></code>. After the freeze, each of the three stops on that draft.</p>
 <p>writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.</p>
 </div>
 <div class="section level2">

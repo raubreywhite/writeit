@@ -34,3 +34,19 @@
   : Draw a fitted path diagram as rounded boxes and labelled arrows
 - [`panel_numbers()`](https://www.rwhite.no/writeit/reference/panel_numbers.md)
   : Draw a table of numbers under a figure with the same x scale
+
+## Guidelines
+
+- [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
+  : Read the checklist files of a project
+
+## Drafts
+
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  : Render a draft
+- [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  : Write the filled-in checklist of each reporting guideline
+- [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
+  : Copy the output files into a draft folder
+- [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
+  : Freeze a complete draft

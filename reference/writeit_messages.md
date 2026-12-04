@@ -13,7 +13,7 @@ writeit_messages()
 
 ## Value
 
-A named list of 6 strings:
+A named list of 8 strings:
 
 - `program`: the program that writes the results file.
 
@@ -26,6 +26,10 @@ A named list of 6 strings:
 - `read_blocks`: the function that reads the values of the blocks.
 
 - `formatters_file`: the file that holds the project formatters.
+
+- `make_checklists`: the function that writes the checklists of a draft.
+
+- `render_built`: the function that renders a draft.
 
 ## See also
 
