@@ -22,7 +22,7 @@
 # each rule.
 
 # The packages that this set needs, each with its minimum version.
-packages: {checkit: 2026.12.5, writeit: 2026.12.6}
+packages: {checkit: 2026.12.5, writeit: 2026.12.7}
 
 # Each package of packages is installed at its minimum version or newer.
 rule_set_pinned: fail

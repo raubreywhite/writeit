@@ -275,7 +275,7 @@ test_that("the rule set writeit_2026_12_04 is writeit_2026_12_03 with the four n
   )
   expect_identical(
     set$packages,
-    list(checkit = "2026.12.5", writeit = "2026.12.6")
+    list(checkit = "2026.12.5", writeit = "2026.12.7")
   )
   expect_identical(set[names(old)[-1]], old[-1])
   expect_identical(

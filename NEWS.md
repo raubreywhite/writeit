@@ -1,4 +1,4 @@
-# writeit (development version)
+# writeit 2026.12.7
 
 - The article "Writing a manuscript" and the README name the rule set `writeit_2026_12_04`. The article names the four new rules of that set where it describes the checks. It names `text_notes()`, `cross_references()` and `make_styles_docx()` where it describes the checks, the pointer sweep and `reference.docx`.
 - New `make_styles_docx()` writes a Pandoc `reference.docx` with the styles, theme and fonts of a coauthor's `.docx` file. It adds the Pandoc styles that the file lacks, 9 pt tables with full cell borders and the red character style `Note`.
