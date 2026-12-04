@@ -25,3 +25,17 @@
   formatted number of a block
 - [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md)
   : The house formatters
+
+## Figures
+
+- [`plot_dag()`](https://www.rwhite.no/writeit/reference/plot_dag.md) :
+  Draw a causal diagram (DAG) as rounded boxes and arrows
+- [`plot_path_model()`](https://www.rwhite.no/writeit/reference/plot_path_model.md)
+  : Draw a fitted path diagram as rounded boxes and labelled arrows
+- [`panel_numbers()`](https://www.rwhite.no/writeit/reference/panel_numbers.md)
+  : Draw a table of numbers under a figure with the same x scale
+
+## Guidelines
+
+- [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
+  : Read the checklist files of a project

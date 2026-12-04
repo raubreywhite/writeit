@@ -44,6 +44,12 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="writeit-development-version">writeit (development version)<a class="anchor" aria-label="anchor" href="#writeit-development-version"></a></h2>
+<ul><li>New <code><a href="../reference/plot_dag.html">plot_dag()</a></code>, <code><a href="../reference/plot_path_model.html">plot_path_model()</a></code> and <code><a href="../reference/panel_numbers.html">panel_numbers()</a></code> draw a causal diagram, a fitted path diagram and a table of numbers under a figure. On the inputs of the tests of pbn 2026.12.20, they give the layer data and the errors that pbn gives.</li>
+<li>New <code><a href="../reference/read_guidelines.html">read_guidelines()</a></code> reads the checklist files <code>guidelines/*.yml</code> of a project. The argument <code>keys</code> names the item keys that an entry MAY have beyond the base schema.</li>
+<li>The error of <code><a href="../reference/block.html">block()</a></code> for a bad item now gives the example <code>"guide:1a"</code> in place of <code>"strobe:13a"</code>.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.3" id="writeit-2026123">writeit 2026.12.3<a class="anchor" aria-label="anchor" href="#writeit-2026123"></a></h2>
 <ul><li>First version: the package frame.</li>
 <li>New <code><a href="../reference/check_results.html">check_results()</a></code> checks a results object on 6 rules and gives PASS, FAIL or SKIP for each. New <code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives the texts that name a function in a finding.</li>
@@ -51,7 +57,8 @@
 <li>New <code><a href="../reference/block.html">block()</a></code>, <code><a href="../reference/check_blocks.html">check_blocks()</a></code>, <code><a href="../reference/make_blocks.html">make_blocks()</a></code>, <code><a href="../reference/write_blocks.html">write_blocks()</a></code> and <code><a href="../reference/read_blocks.html">read_blocks()</a></code> declare and check the blocks, write their raw values to a blocks file, and read that file. <code><a href="../reference/make_blocks.html">make_blocks()</a></code> writes no file when a block fails.</li>
 <li>New <code><a href="../reference/txt.html">txt()</a></code> formats the raw value of a block with a project formatter or a house formatter, and returns one cell as a string. New <code><a href="../reference/house_formatters.html">house_formatters()</a></code> gives the 5 house formatters <code>ci</code>, <code>p</code>, <code>effect</code>, <code>n_pct</code> and <code>mean_sd</code>.</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

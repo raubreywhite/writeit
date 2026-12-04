@@ -35,6 +35,21 @@ Blocks:
 - [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md):
   give the house formatters.
 
+Figures:
+
+- [`plot_dag()`](https://www.rwhite.no/writeit/reference/plot_dag.md):
+  draw a causal diagram as boxes and arrows.
+- [`plot_path_model()`](https://www.rwhite.no/writeit/reference/plot_path_model.md):
+  draw a fitted path diagram with an estimate on each arrow.
+- [`panel_numbers()`](https://www.rwhite.no/writeit/reference/panel_numbers.md):
+  draw a table of numbers under a figure with the same x scale.
+
+Guidelines:
+
+- [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md):
+  read the checklist files of a project, and stop when a file breaks the
+  checklist schema.
+
 writeit assumes no folder layout. A project or package passes its own
 names as arguments: paths, block class, parsed block call, fake
 attribute and message texts.

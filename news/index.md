@@ -1,5 +1,25 @@
 # Changelog
 
+## writeit (development version)
+
+- New
+  [`plot_dag()`](https://www.rwhite.no/writeit/reference/plot_dag.md),
+  [`plot_path_model()`](https://www.rwhite.no/writeit/reference/plot_path_model.md)
+  and
+  [`panel_numbers()`](https://www.rwhite.no/writeit/reference/panel_numbers.md)
+  draw a causal diagram, a fitted path diagram and a table of numbers
+  under a figure. On the inputs of the tests of pbn 2026.12.20, they
+  give the layer data and the errors that pbn gives.
+- New
+  [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
+  reads the checklist files `guidelines/*.yml` of a project. The
+  argument `keys` names the item keys that an entry MAY have beyond the
+  base schema.
+- The error of
+  [`block()`](https://www.rwhite.no/writeit/reference/block.md) for a
+  bad item now gives the example `"guide:1a"` in place of
+  `"strobe:13a"`.
+
 ## writeit 2026.12.3
 
 - First version: the package frame.
