@@ -7,9 +7,10 @@
 # ignores the results folder.
 #
 # The first three rules read the draft folder of the newest label of
-# newest_label() only. Without a label they give no finding. A label that
-# `analysis_pattern` does not match stops the rule, because then the
-# parameters of the rule set are wrong.
+# newest_label() only. Without a label there is no draft, and each gives
+# one SKIP row, see built_skip(). A label that `analysis_pattern` does not
+# match stops the rule, because then the parameters of the rule set are
+# wrong.
 
 # The findings of the rule `rule` with the status FAIL, one row for each
 # element of `path`.
@@ -19,6 +20,24 @@ built_row <- function(rule, path, detail) {
     status = rep("FAIL", length(path)),
     path = path,
     detail = detail
+  ))
+}
+
+# The one SKIP row of the rule `rule` when no entry of `versions` matches
+# `version_pattern`: there is no draft to read. A rule with nothing to check
+# does not give PASS. When `versions` holds more than one template, the
+# detail names each, separated by ", ", so that the value stays one row.
+built_skip <- function(rule, versions, version_pattern) {
+  return(data.frame(
+    rule = rule,
+    status = "SKIP",
+    path = "",
+    detail = paste0(
+      "there is no draft, because no entry ",
+      paste(versions, collapse = ", "),
+      " matches ",
+      version_pattern
+    )
   ))
 }
 
@@ -84,7 +103,7 @@ rule_built_layout <- function(
   entries <- scope_entries(files)
   label <- newest_label(path, versions, version_pattern)
   if (is.na(label)) {
-    return(built_row("built_layout", character(0), character(0)))
+    return(built_skip("built_layout", versions, version_pattern))
   }
   built <- fill_template(draft, label)
   top <- entries[dirname(entries) == built]
@@ -130,7 +149,7 @@ rule_built_outputs_current <- function(
   rule <- "built_outputs_current"
   s <- built_selection(path, versions, version_pattern, analysis_pattern, draft)
   if (is.na(s$label)) {
-    return(built_row(rule, character(0), character(0)))
+    return(built_skip(rule, versions, version_pattern))
   }
   output <- fill_template(outputs, s$label, s$analysis)
   built <- s$draft
@@ -206,7 +225,7 @@ rule_built_reads_own_version <- function(
   entries <- scope_entries(files)
   s <- built_selection(path, versions, version_pattern, analysis_pattern, draft)
   if (is.na(s$label)) {
-    return(built_row(rule, character(0), character(0)))
+    return(built_skip(rule, versions, version_pattern))
   }
   inside <- startsWith(entries, paste0(s$draft, "/"))
   copy <- dirname(entries) == s$draft & is_output_name(basename(entries))

@@ -2476,6 +2476,14 @@ intended <- rbind(
     "",
     "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
   ),
+  entry(
+    "built",
+    "test-rules_2026_11_20.R: manual_not_ahead passes manual versions below the newest run, a name of another pattern, and a project without a run script [4]",
+    "rule_built_reads_own_version",
+    "",
+    "SKIP |  | there is no draft, because no entry v*_run.R matches ^(v[0-9]{2})_run\\.R$",
+    "2c E1: no draft gives SKIP, never PASS; pbn gives no row"
+  ),
   # handover.
   entry(
     "handover",

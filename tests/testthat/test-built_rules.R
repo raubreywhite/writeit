@@ -67,6 +67,20 @@ no_rows <- function(rule) {
   return(fail_rows(rule, character(0), character(0)))
 }
 
+# The one SKIP row of the rule `rule` with the defaults of writeit, when no
+# entry manuscript/built/* matches the default version_pattern.
+skip_rows <- function(rule) {
+  return(data.frame(
+    rule = rule,
+    status = "SKIP",
+    path = "",
+    detail = paste0(
+      "there is no draft, because no entry manuscript/built/* matches ",
+      "^(v[0-9]{3}_m[0-9]{2})$"
+    )
+  ))
+}
+
 # The findings of checkit::folder_findings() in `home` for one rule `name`
 # whose function `fn` is fn(path, files). The set of the test is in a
 # temporary folder outside `home`.
@@ -519,7 +533,7 @@ test_that("built_reads_own_version needs v001 as a whole path part: a path with 
   )
 })
 
-test_that("built_reads_own_version fails a file that R cannot parse, skips an output copy, and gives no finding without a label", {
+test_that("built_reads_own_version fails a file that R cannot parse, skips an output copy, and gives SKIP without a label", {
   home <- local_writeit_project()
   f <- "manuscript/built/v001_m01/numbers.R"
   write_lines(home, f, "x <- (")
@@ -533,7 +547,37 @@ test_that("built_reads_own_version fails a file that R cannot parse, skips an ou
     fail_rows("built_reads_own_version", f, paste0(f, ": R cannot parse it"))
   )
   unlink(file.path(home, "manuscript", "built"), recursive = TRUE)
-  expect_identical(reads_rows(home), no_rows("built_reads_own_version"))
+  expect_identical(reads_rows(home), skip_rows("built_reads_own_version"))
+})
+
+test_that("built_layout, built_outputs_current and built_reads_own_version give one SKIP row without manuscript/built/ and when manuscript/built/ holds only a folder that version_pattern does not match", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v001", "output"), recursive = TRUE)
+  expect_identical(
+    rule_rows(rule_built_layout, home),
+    skip_rows("built_layout")
+  )
+  expect_identical(
+    rule_rows(rule_built_outputs_current, home),
+    skip_rows("built_outputs_current")
+  )
+  expect_identical(
+    rule_rows(rule_built_reads_own_version, home),
+    skip_rows("built_reads_own_version")
+  )
+  write_lines(home, "manuscript/built/draft/manuscript.qmd", "# Draft")
+  expect_identical(
+    rule_rows(rule_built_layout, home),
+    skip_rows("built_layout")
+  )
+  expect_identical(
+    rule_rows(rule_built_outputs_current, home),
+    skip_rows("built_outputs_current")
+  )
+  expect_identical(
+    rule_rows(rule_built_reads_own_version, home),
+    skip_rows("built_reads_own_version")
+  )
 })
 
 test_that("built_reads_own_version matches a call by name only when its package is not installed, and stops on a bad calls or a label that analysis_pattern does not match", {

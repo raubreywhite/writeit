@@ -1,3 +1,7 @@
+# writeit (development version)
+
+- The rules `built_layout`, `built_outputs_current` and `built_reads_own_version` now give SKIP with "there is no draft" when no draft folder matches, in place of PASS. The status of a project with a draft does not change.
+
 # writeit 2026.12.5
 
 - The error of `read_guidelines()` for a bad checklist file now names the help page `?read_guidelines`.
