@@ -3014,6 +3014,14 @@ intended <- rbind(
     "FAIL | manuscript/built/v02/text.qmd: a manuscript in manuscript/built/v02/ reads only the version \"v02\", and these calls do not: pbn::txt(\"x\", version = \"v01\")",
     "PASS",
     "D4: a rule reads the draft folder of the newest label only; pbn reads each folder manuscript/built/vNN/"
+  ),
+  entry(
+    "composed",
+    "test-rules_2026_11_20.R: manual_not_ahead passes manual versions below the newest run, a name of another pattern, and a project without a run script [4]",
+    "built_reads_own_version",
+    "PASS",
+    "SKIP",
+    "2c E1: no draft gives SKIP, never PASS; pbn gives PASS"
   )
 )
 
