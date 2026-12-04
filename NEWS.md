@@ -1,4 +1,4 @@
-# writeit (development version)
+# writeit 2026.12.4
 
 - New `plot_dag()`, `plot_path_model()` and `panel_numbers()` draw a causal diagram, a fitted path diagram and a table of numbers under a figure. On the inputs of the tests of pbn 2026.12.20, they give the layer data and the errors that pbn gives.
 - New `read_guidelines()` reads the checklist files `guidelines/*.yml` of a project. The argument `keys` names the item keys that an entry MAY have beyond the base schema.
