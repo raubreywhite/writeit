@@ -1,5 +1,5 @@
 # check_all() and check_manuscript() on a small project with the rule set
-# writeit_2026_12_03, and the rule set file itself.
+# writeit_2026_12_03, and the rule set files themselves.
 
 # A project with writeit.yml on the writeit defaults, the draft
 # manuscript/built/v001_m01 and a file notes.txt at its top, which fails
@@ -49,6 +49,10 @@ general_names <- c(
   "no_absolute_paths"
 )
 
+# The rules of writeit_rules() that the set writeit_2026_12_04 adds. The
+# set writeit_2026_12_03 does not hold them, so they do not run under it.
+new_rules <- c("no_em_dash", "no_list_lines", "no_internal_names")
+
 test_that("check_all runs the H rules, then the M rules, then the general rules, each once", {
   home <- local_check_project()
   run <- run_check(check_all, home)
@@ -56,7 +60,11 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   expect_identical(names(checkit::general_rules()), general_names)
   expect_identical(
     unique(found$rule),
-    c(names(writeit_rules("H")), names(writeit_rules("M")), general_names)
+    c(
+      names(writeit_rules("H")),
+      setdiff(names(writeit_rules("M")), new_rules),
+      general_names
+    )
   )
   values <- rle(found$rule)$values
   expect_identical(anyDuplicated(values), 0L)
@@ -107,7 +115,7 @@ test_that("check_manuscript runs no H rule", {
   found <- run_check(check_manuscript, home)$found
   expect_identical(
     unique(found$rule),
-    c(names(writeit_rules("M")), general_names)
+    c(setdiff(names(writeit_rules("M")), new_rules), general_names)
   )
   expect_identical(
     intersect(found$rule, names(writeit_rules("H"))),
@@ -146,7 +154,7 @@ test_that("check_all calls checkit::check_folder once, with the rules, the sets 
       version = as.character(utils::packageVersion("writeit")),
       check_function = "writeit::check_all()",
       help = "?writeit::check_all",
-      starter_line = "extends: writeit_2026_12_03"
+      starter_line = "extends: writeit_2026_12_04"
     )
   )
   check_manuscript(home)
@@ -181,13 +189,13 @@ test_that("writeit.yml that overrides draft changes the folder that built_layout
   )
 })
 
-test_that("the rule set names each rule of writeit and of checkit, with the levels of D11", {
+test_that("the rule set writeit_2026_12_03 names each rule of writeit but the text rules, and each rule of checkit, with the levels of D11", {
   set <- yaml::read_yaml(
     system.file("rules", "writeit_2026_12_03.yml", package = "writeit")
   )
   expect_identical(
     names(set),
-    c("packages", general_names, names(writeit_rules()))
+    c("packages", general_names, setdiff(names(writeit_rules()), new_rules))
   )
   expect_identical(
     set$packages,
@@ -247,4 +255,59 @@ test_that("the rule set holds the 12 checkit rules as checkit_2026_12_03 has the
     system.file("rules", "checkit_2026_12_03.yml", package = "checkit")
   )
   expect_identical(ours[general_names], theirs[general_names])
+})
+
+test_that("the rule set writeit_2026_12_04 is writeit_2026_12_03 with the three text rules at level fail", {
+  old <- yaml::read_yaml(
+    system.file("rules", "writeit_2026_12_03.yml", package = "writeit")
+  )
+  set <- yaml::read_yaml(
+    system.file("rules", "writeit_2026_12_04.yml", package = "writeit")
+  )
+  expect_identical(
+    names(set),
+    c("packages", general_names, names(writeit_rules()))
+  )
+  expect_identical(
+    set$packages,
+    list(checkit = "2026.12.5", writeit = "2026.12.6")
+  )
+  expect_identical(set[names(old)[-1]], old[-1])
+  expect_identical(
+    vapply(set[new_rules], function(e) return(e$level), character(1)),
+    c(no_em_dash = "fail", no_list_lines = "fail", no_internal_names = "fail")
+  )
+})
+
+test_that("under writeit_2026_12_04, each text rule gives one SKIP row on a draft with no .md file", {
+  home <- local_check_project()
+  writeLines("extends: writeit_2026_12_04", file.path(home, "writeit.yml"))
+  run <- run_check(check_all, home)
+  found <- run$found
+  expect_identical(
+    unique(found$rule),
+    c(names(writeit_rules("H")), names(writeit_rules("M")), general_names)
+  )
+  rows <- found[found$rule %in% new_rules, ]
+  rownames(rows) <- NULL
+  expect_identical(
+    rows,
+    data.frame(
+      rule = new_rules,
+      status = "SKIP",
+      path = "",
+      detail = paste(
+        "there is no .md file of the newest draft, so there is no text to",
+        "check"
+      )
+    )
+  )
+  expect_identical(
+    run$out[1],
+    "Rules: writeit_2026_12_04, 0 overrides, 0 allowed paths (writeit.yml)"
+  )
+  expect_identical(
+    run$out[length(run$out)],
+    "22 PASS, 0 WARN, 1 FAIL, 8 SKIP, 0 OFF"
+  )
 })

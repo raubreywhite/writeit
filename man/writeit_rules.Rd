@@ -16,12 +16,14 @@ default value.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
-\code{"H"}, then 12 rules of stage \code{"M"}, each of the selected stages.
+\code{"H"}, then 15 rules of stage \code{"M"}, each of the selected stages.
 }
 \description{
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
-\code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set \code{writeit_2026_12_03}.
+\code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
+The set \code{writeit_2026_12_03} holds 16 of the rules, and the set
+\code{writeit_2026_12_04} holds all 19.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
@@ -66,7 +68,24 @@ has a heading that holds the word "limitation".
 \item \code{no_plot_title}, \code{no_plot_subtitle} and \code{no_plot_caption}: no \code{.R}
 file gives a figure a title, a subtitle or a caption. The legend of a
 figure belongs in the manuscript.
+\item \code{no_em_dash}: no line of the \code{.md} files of the newest draft holds an
+em dash.
+\item \code{no_list_lines}: no line of the \code{.md} files of the newest draft is a
+list line, such as \code{- item} or \verb{1. item}. A file whose name matches
+\code{supplement} MAY hold list lines. So MAY a section whose level-1 or
+level-2 heading is one of \code{lists_under}, in any case.
+\item \code{no_internal_names}: no line of the \code{.md} files of the newest draft
+matches one of \code{patterns} or \code{extra}, outside the reference section.
+\code{patterns} find a version such as \code{v001}, a file name such as
+\code{data.qs2}, the path \verb{results/} and a name with an underscore.
+\code{extra} holds the patterns of the project.
 }
+
+The three text rules read the \code{.md} files that the selection of
+\code{methods_no_results} gives, and give one SKIP row when there is none.
+They do not read the text of an image line, an HTML comment, an HTML tag
+or a math span. A line number is the line of the file. \code{\link[=text_notes]{text_notes()}}
+gives the notes for the read of the same files.
 
 With a draft and no finding, \code{built_layout}, \code{built_outputs_current} and
 \code{built_reads_own_version} each give one PASS row. Its detail names the

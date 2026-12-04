@@ -1,0 +1,266 @@
+# The text rules no_em_dash, no_list_lines and no_internal_names, and
+# text_notes(). Each reads the .md files of manuscript_files() and cleans
+# them with text_clean() first, line by line, so that a line number is the
+# line of the file.
+
+# The base patterns of no_internal_names, as in the rule set: a version, a
+# spec file, an emulated trial, a data or code file, a results path, a
+# snake_case name and a pipeline object.
+text_internal_patterns <- c(
+  "\\bv[0-9]{3}\\b",
+  "spec_v",
+  "\\bETT[0-9]",
+  "\\.(qs2|rds|xlsx|R|yaml)\\b",
+  "results/",
+  "\\b[A-Za-z]+_[A-Za-z0-9_]+\\b",
+  "plan\\$"
+)
+
+# The words and phrases of text_notes() that often mark mannered prose.
+text_mannered <- paste0(
+  "(?i)\\b(",
+  paste(
+    c(
+      "notably", "importantly", "crucially", "essentially", "indeed",
+      "moreover", "furthermore", "additionally", "in other words",
+      "it is worth", "note that", "ensures?", "robust(ly)?", "leverag\\w*",
+      "comprehensive", "serves? as", "stands? for", "underscor\\w*",
+      "highlight\\w*", "nuanced?", "delve\\w*", "pivotal", "intricate",
+      "seamless\\w*", "testament", "at a cost", "beside", "showcas\\w*",
+      "multifaceted", "foster\\w*", "enhanc\\w*", "garner\\w*",
+      "meticulous\\w*", "tapestry", "it is important to", "in summary"
+    ),
+    collapse = "|"
+  ),
+  ")\\b"
+)
+
+# The corrective contrast of text_notes(): "X, not Y", "not only", "not X
+# but Y", "rather than" and "instead of".
+text_contrast <- paste0(
+  "(?i), not (only )?\\w|\\bnot only\\b|\\bnot \\w+ but\\b|",
+  "\\brather than\\b|\\binstead of\\b"
+)
+
+# The unfinished markers of text_notes().
+text_unfinished <- "TODO|\\[VERIFY|NOTE: "
+
+# The lines `x` of an .md file, cleaned, with one element for each line:
+# - text: the lines, with an image line, an HTML comment and a display
+#   math block blank, and each HTML tag and inline math span removed. In
+#   a reference section a leading "N. " is removed.
+# - ref: TRUE for each line of a reference section, which runs from a
+#   heading that holds "references", in any case, to the next heading.
+# - lists_ok: TRUE for each line of a section whose level-1 or level-2
+#   heading is one of `lists_under`, trimmed and in any case, to the next
+#   heading.
+# Open choice: `lists_under` is a vector of names, so a name is not split
+# at commas; each name is trimmed, and an empty name is dropped.
+text_clean <- function(x, lists_under = character(0)) {
+  x[grepl("^!\\[", x)] <- ""
+  open <- cumsum(grepl("<!--", x)) - cumsum(grepl("-->", x))
+  x[open > 0 | grepl("-->", x)] <- ""
+  x <- gsub("<[^>]+>", "", x)
+  one <- grepl("^\\s*\\$\\$.*\\S.*\\$\\$\\s*$", x)
+  fence <- grepl("^\\s*\\$\\$", x) & !one
+  x[one | fence | cumsum(fence) %% 2 == 1] <- ""
+  x <- gsub("\\$[^$]+\\$|\\\\\\(.*?\\\\\\)", "", x, perl = TRUE)
+  hd <- grepl("^#", x)
+  sect <- cumsum(hd)
+  first <- match(sect, sect)
+  ref <- sect > 0 &
+    (grepl("(?i)^#.*references", x, perl = TRUE) & hd)[first]
+  x[ref] <- sub("^\\s*[0-9]+\\.\\s", "", x[ref])
+  names_ok <- tolower(trimws(lists_under))
+  names_ok <- names_ok[nzchar(names_ok)]
+  h12 <- hd & grepl("^#{1,2}\\s", x)
+  htext <- tolower(trimws(sub("^#+\\s+", "", x)))
+  lists_ok <- sect > 0 & (h12 & htext %in% names_ok)[first]
+  return(list(text = x, ref = ref, lists_ok = lists_ok))
+}
+
+# The cleaned lines of the file `file`, as text_clean() gives them.
+text_clean_file <- function(file, lists_under = character(0)) {
+  x <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  return(text_clean(x, lists_under))
+}
+
+# The first match of the regex `pattern` in each string of `x`.
+first_match <- function(x, pattern) {
+  return(regmatches(x, regexpr(pattern, x, perl = TRUE)))
+}
+
+# The rows of the rule `rule` for the .md files of manuscript_files() in
+# `path`: one SKIP row when there is no .md file, and else the FAIL rows of
+# `check` for each file. `check` is a function of the cleaned lines of
+# text_clean_file() and the file, relative to `path`, and gives a list
+# with `line`, the line numbers, and `what`, the text after the line.
+text_check_rows <- function(rule, path, files, select, check) {
+  manuscript <- do.call(manuscript_files, c(list(path, files), select))
+  md <- manuscript[grepl("\\.md$", manuscript)]
+  if (length(md) == 0) {
+    return(text_row(
+      rule,
+      "SKIP",
+      "",
+      "there is no .md file of the newest draft, so there is no text to check"
+    ))
+  }
+  out <- list(text_row(rule, "FAIL", character(0), character(0)))
+  for (f in md) {
+    hit <- check(f)
+    out[[length(out) + 1]] <- text_row(
+      rule,
+      "FAIL",
+      rep(f, length(hit$line)),
+      paste0(f, ":", hit$line, ": ", hit$what, recycle0 = TRUE)
+    )
+  }
+  return(do.call(rbind, out))
+}
+
+# The rule no_em_dash: one FAIL row for each line of each .md file of the
+# newest draft that holds an em dash. One SKIP row when there is no .md
+# file.
+rule_no_em_dash <- function(
+  path,
+  files,
+  manual = "manuscript/manual",
+  manual_pattern = text_manual_pattern,
+  si_pattern = "_si\\.docx$",
+  built_md = text_built_md,
+  rendered = TRUE
+) {
+  select <- list(manual, manual_pattern, si_pattern, built_md, rendered)
+  check <- function(f) {
+    x <- text_clean_file(file.path(path, f))$text
+    return(list(line = which(grepl("\u2014", x)), what = "an em dash"))
+  }
+  return(text_check_rows("no_em_dash", path, files, select, check))
+}
+
+# The rule no_list_lines: one FAIL row for each list line of each .md
+# file of the newest draft whose basename does not match `supplement`,
+# outside a section of `lists_under`. One SKIP row when there is no .md
+# file.
+rule_no_list_lines <- function(
+  path,
+  files,
+  manual = "manuscript/manual",
+  manual_pattern = text_manual_pattern,
+  si_pattern = "_si\\.docx$",
+  built_md = text_built_md,
+  rendered = TRUE,
+  lists_under = character(0),
+  supplement = "_si\\.md$"
+) {
+  select <- list(manual, manual_pattern, si_pattern, built_md, rendered)
+  check <- function(f) {
+    if (grepl(supplement, basename(f))) {
+      return(list(line = integer(0), what = character(0)))
+    }
+    x <- text_clean_file(file.path(path, f), lists_under)
+    list_line <- grepl("^\\s*([-*+]|[0-9]+\\.)\\s", x$text, perl = TRUE)
+    return(list(
+      line = which(list_line & !x$lists_ok),
+      what = "a list line in the main text"
+    ))
+  }
+  return(text_check_rows("no_list_lines", path, files, select, check))
+}
+
+# The rule no_internal_names: one FAIL row for each line of each .md file
+# of the newest draft, outside a reference section, that matches one of
+# `patterns` and `extra`. The detail names the first match. One SKIP row
+# when there is no .md file. Open choice: with no pattern at all, no line
+# matches.
+rule_no_internal_names <- function(
+  path,
+  files,
+  manual = "manuscript/manual",
+  manual_pattern = text_manual_pattern,
+  si_pattern = "_si\\.docx$",
+  built_md = text_built_md,
+  rendered = TRUE,
+  patterns = text_internal_patterns,
+  extra = character(0)
+) {
+  select <- list(manual, manual_pattern, si_pattern, built_md, rendered)
+  all_patterns <- c(patterns, extra)
+  check <- function(f) {
+    x <- text_clean_file(file.path(path, f))
+    if (length(all_patterns) == 0) {
+      return(list(line = integer(0), what = character(0)))
+    }
+    re <- paste(all_patterns, collapse = "|")
+    i <- which(grepl(re, x$text, perl = TRUE) & !x$ref)
+    return(list(
+      line = i,
+      what = paste0("the internal name \"", first_match(x$text[i], re), "\"")
+    ))
+  }
+  return(text_check_rows("no_internal_names", path, files, select, check))
+}
+
+#' List the notes for the read of a manuscript text
+#'
+#' `text_notes()` gives each unfinished marker, each word that often marks
+#' mannered prose and each corrective contrast of the `.md` files `files`.
+#' A note is a candidate for a human read: it is not a rule finding.
+#'
+#' `text_notes()` reads each file as the rules `no_em_dash`,
+#' `no_list_lines` and `no_internal_names` of [writeit_rules()] read it. An
+#' image line, an HTML comment and a display math block become blank lines,
+#' and each HTML tag and inline math span is removed. A line keeps its
+#' number. The kinds of note are:
+#' - `"unfinished marker"`: the line holds `TODO`, `[VERIFY` or `NOTE: `.
+#' - `"mannered prose"`: the line holds a word such as "notably",
+#'   "robust" or "highlight", in any case.
+#' - `"corrective contrast"`: the line holds ", not", "not only",
+#'   "not X but", "rather than" or "instead of", in any case.
+#'
+#' @param files The paths of the `.md` files.
+#' @return A data.frame with one row for each note. Its columns are `file`,
+#'   the path as `files` gives it, `line`, `kind` and `match`, the first
+#'   match on the line. `match` is `NA` for an unfinished marker. The rows
+#'   come by file, then by kind in the order above, then by line.
+#' @examples
+#' f <- tempfile(fileext = ".md")
+#' writeLines(
+#'   c("Notably, the risk rose. TODO", "We used counts rather than rates."),
+#'   f
+#' )
+#' text_notes(f)
+#' unlink(f)
+#' @seealso [writeit_rules()] for the text rules that read the same files.
+#' @export
+text_notes <- function(files) {
+  out <- list(notes_rows(character(0), integer(0), character(0), character(0)))
+  for (f in files) {
+    x <- text_clean_file(f)$text
+    i <- which(grepl(text_unfinished, x, perl = TRUE))
+    out[[length(out) + 1]] <- notes_rows(
+      f,
+      i,
+      "unfinished marker",
+      rep(NA_character_, length(i))
+    )
+    for (kind in c("mannered prose", "corrective contrast")) {
+      re <- if (kind == "mannered prose") text_mannered else text_contrast
+      i <- which(grepl(re, x, perl = TRUE))
+      out[[length(out) + 1]] <- notes_rows(f, i, kind, first_match(x[i], re))
+    }
+  }
+  return(do.call(rbind, out))
+}
+
+# The rows of text_notes() for the file `file`, the lines `line`, the kind
+# `kind` and the matches `match`.
+notes_rows <- function(file, line, kind, match) {
+  return(data.frame(
+    file = rep(file, length(line)),
+    line = as.integer(line),
+    kind = rep(kind, length(line)),
+    match = as.character(match)
+  ))
+}

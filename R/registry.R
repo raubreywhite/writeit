@@ -2,7 +2,9 @@
 #'
 #' `writeit_rules()` gives the rules of writeit as a registry of checkit: a
 #' named list of [checkit::rule()] entries. [check_all()] and
-#' [check_manuscript()] run it with the rule set `writeit_2026_12_03`.
+#' [check_manuscript()] run it with the rule set that `writeit.yml` names.
+#' The set `writeit_2026_12_03` holds 16 of the rules, and the set
+#' `writeit_2026_12_04` holds all 19.
 #'
 #' The rules of stage `"H"` check the handover from the analysis to the
 #' paper:
@@ -43,6 +45,23 @@
 #' - `no_plot_title`, `no_plot_subtitle` and `no_plot_caption`: no `.R`
 #'   file gives a figure a title, a subtitle or a caption. The legend of a
 #'   figure belongs in the manuscript.
+#' - `no_em_dash`: no line of the `.md` files of the newest draft holds an
+#'   em dash.
+#' - `no_list_lines`: no line of the `.md` files of the newest draft is a
+#'   list line, such as `- item` or `1. item`. A file whose name matches
+#'   `supplement` MAY hold list lines. So MAY a section whose level-1 or
+#'   level-2 heading is one of `lists_under`, in any case.
+#' - `no_internal_names`: no line of the `.md` files of the newest draft
+#'   matches one of `patterns` or `extra`, outside the reference section.
+#'   `patterns` find a version such as `v001`, a file name such as
+#'   `data.qs2`, the path `results/` and a name with an underscore.
+#'   `extra` holds the patterns of the project.
+#'
+#' The three text rules read the `.md` files that the selection of
+#' `methods_no_results` gives, and give one SKIP row when there is none.
+#' They do not read the text of an image line, an HTML comment, an HTML tag
+#' or a math span. A line number is the line of the file. [text_notes()]
+#' gives the notes for the read of the same files.
 #'
 #' With a draft and no finding, `built_layout`, `built_outputs_current` and
 #' `built_reads_own_version` each give one PASS row. Its detail names the
@@ -60,7 +79,7 @@
 #'   gives them. The rules that take the argument `messages` get it as its
 #'   default value.
 #' @return A named list of [checkit::rule()] entries: 4 rules of stage
-#'   `"H"`, then 12 rules of stage `"M"`, each of the selected stages.
+#'   `"H"`, then 15 rules of stage `"M"`, each of the selected stages.
 #' @examples
 #' names(writeit_rules())
 #' names(writeit_rules("H"))
@@ -178,7 +197,8 @@ manuscript_registry <- function(messages) {
   return(c(
     draft_registry(messages),
     text_registry(messages),
-    plot_registry()
+    plot_registry(),
+    text_check_registry()
   ))
 }
 
@@ -366,6 +386,37 @@ plot_registry <- function() {
       rule_no_plot_caption,
       "no .R file gives a figure a caption",
       fix("caption")
+    )
+  ))
+}
+
+# The rules of stage M that read the lines of the .md files of the newest
+# draft (R/text_checks.R).
+text_check_registry <- function() {
+  return(list(
+    no_em_dash = checkit::rule(
+      rule_from_yaml(rule_no_em_dash),
+      "no line of the .md files of the newest draft holds an em dash",
+      "write a colon, a comma or a full stop in place of the em dash"
+    ),
+    no_list_lines = checkit::rule(
+      rule_from_yaml(rule_no_list_lines),
+      paste(
+        "no line of the main text of the .md files of the newest draft is a",
+        "list line, outside the sections of lists_under"
+      ),
+      paste(
+        "write the list as sentences, or name its section in lists_under in",
+        "the config file"
+      )
+    ),
+    no_internal_names = checkit::rule(
+      rule_from_yaml(rule_no_internal_names),
+      paste(
+        "no line of the .md files of the newest draft, outside the reference",
+        "section, holds an internal name"
+      ),
+      "write the name in words that a reader of the paper knows"
     )
   ))
 }

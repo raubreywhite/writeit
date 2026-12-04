@@ -18,17 +18,20 @@ m_rules <- c(
   "limitations_heading",
   "no_plot_title",
   "no_plot_subtitle",
-  "no_plot_caption"
+  "no_plot_caption",
+  "no_em_dash",
+  "no_list_lines",
+  "no_internal_names"
 )
 
-# The entries of the rule set writeit_2026_12_03, as YAML reads them.
+# The entries of the rule set writeit_2026_12_04, as YAML reads them.
 checkit_set_entries <- function() {
   return(yaml::read_yaml(
-    system.file("rules", "writeit_2026_12_03.yml", package = "writeit")
+    system.file("rules", "writeit_2026_12_04.yml", package = "writeit")
   ))
 }
 
-test_that("writeit_rules gives the 4 H rules, then the 12 M rules", {
+test_that("writeit_rules gives the 4 H rules, then the 15 M rules", {
   expect_identical(names(writeit_rules()), c(h_rules, m_rules))
   expect_identical(names(writeit_rules("H")), h_rules)
   expect_identical(names(writeit_rules("M")), m_rules)
@@ -71,10 +74,13 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     limitations_heading = rule_limitations_heading,
     no_plot_title = rule_no_plot_title,
     no_plot_subtitle = rule_no_plot_subtitle,
-    no_plot_caption = rule_no_plot_caption
+    no_plot_caption = rule_no_plot_caption,
+    no_em_dash = rule_no_em_dash,
+    no_list_lines = rule_no_list_lines,
+    no_internal_names = rule_no_internal_names
   )
   expect_identical(names(fns), names(rules))
-  # Six rules take a YAML map, an empty sequence or a boolean word, and
+  # Nine rules take a YAML map, an empty sequence or a boolean word, and
   # their function holds the rule function.
   from_yaml <- c(
     "built_reads_own_version",
@@ -82,7 +88,10 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     "guidelines_valid",
     "guidelines_covered",
     "methods_no_results",
-    "limitations_heading"
+    "limitations_heading",
+    "no_em_dash",
+    "no_list_lines",
+    "no_internal_names"
   )
   for (name in names(rules)) {
     fn <- rules[[name]]$fn
@@ -147,7 +156,10 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       limitations_heading = "the Discussion section of each manuscript file has a heading that holds the word \"limitation\"",
       no_plot_title = "no .R file gives a figure a title",
       no_plot_subtitle = "no .R file gives a figure a subtitle",
-      no_plot_caption = "no .R file gives a figure a caption"
+      no_plot_caption = "no .R file gives a figure a caption",
+      no_em_dash = "no line of the .md files of the newest draft holds an em dash",
+      no_list_lines = "no line of the main text of the .md files of the newest draft is a list line, outside the sections of lists_under",
+      no_internal_names = "no line of the .md files of the newest draft, outside the reference section, holds an internal name"
     )
   )
   expect_identical(
@@ -168,7 +180,10 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       limitations_heading = "add a heading that holds that word to that section",
       no_plot_title = "remove the title, because the legend of a figure belongs in the manuscript, or allow the path in the config file",
       no_plot_subtitle = "remove the subtitle, because the legend of a figure belongs in the manuscript, or allow the path in the config file",
-      no_plot_caption = "remove the caption, because the legend of a figure belongs in the manuscript, or allow the path in the config file"
+      no_plot_caption = "remove the caption, because the legend of a figure belongs in the manuscript, or allow the path in the config file",
+      no_em_dash = "write a colon, a comma or a full stop in place of the em dash",
+      no_list_lines = "write the list as sentences, or name its section in lists_under in the config file",
+      no_internal_names = "write the name in words that a reader of the paper knows"
     )
   )
 })
