@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,6 +147,15 @@
 <li>
 <code><a href="reference/check_manuscript.html">check_manuscript()</a></code>: check a project without the rules of the handover from the analysis.</li>
 </ul>
+<p>Text:</p>
+<ul>
+<li>
+<code><a href="reference/text_notes.html">text_notes()</a></code>: list each line of <code>.md</code> files with an unfinished marker, a word that often marks mannered prose or a corrective contrast.</li>
+<li>
+<code><a href="reference/cross_references.html">cross_references()</a></code>: list each pointer of <code>.md</code> files to a table, a figure or a supplementary item, beside the title of the item.</li>
+<li>
+<code><a href="reference/make_styles_docx.html">make_styles_docx()</a></code>: write a Pandoc <code>reference.docx</code> with the styles, theme and fonts of a coauthor’s <code>.docx</code> file.</li>
+</ul>
 <p>A build runs <code><a href="reference/render_built.html">render_built()</a></code>, then <code><a href="reference/make_checklists.html">make_checklists()</a></code>, then <code><a href="reference/freeze_built.html">freeze_built()</a></code>. After the freeze, each of the three stops on that draft.</p>
 <p>writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.</p>
 </div>
@@ -154,7 +163,7 @@
 <h2 id="check-a-project">Check a project<a class="anchor" aria-label="anchor" href="#check-a-project"></a>
 </h2>
 <p>Put the file <code>writeit.yml</code> with this one line in the top folder of the project:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_03</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_04</span></span></code></pre></div>
 <p>Then run the check from that folder:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="reference/check_all.html">check_all</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>

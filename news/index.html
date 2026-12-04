@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,14 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.7" id="writeit-2026127">writeit 2026.12.7<a class="anchor" aria-label="anchor" href="#writeit-2026127"></a></h2>
+<ul><li>The article “Writing a manuscript” and the README name the rule set <code>writeit_2026_12_04</code>. The article names the four new rules of that set where it describes the checks. It names <code><a href="../reference/text_notes.html">text_notes()</a></code>, <code><a href="../reference/cross_references.html">cross_references()</a></code> and <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> where it describes the checks, the pointer sweep and <code>reference.docx</code>.</li>
+<li>New <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> writes a Pandoc <code>reference.docx</code> with the styles, theme and fonts of a coauthor’s <code>.docx</code> file. It adds the Pandoc styles that the file lacks, 9 pt tables with full cell borders and the red character style <code>Note</code>.</li>
+<li>The rule set <code>writeit_2026_12_04</code> adds the rule <code>cross_references_found</code>, which fails a pointer such as “Table S3” or “Fig. 4” to an item with no caption or heading. New <code><a href="../reference/cross_references.html">cross_references()</a></code> lists each pointer of <code>.md</code> files beside the title of its item.</li>
+<li>New rule set <code>writeit_2026_12_04</code> adds the rules <code>no_em_dash</code>, <code>no_list_lines</code> and <code>no_internal_names</code>, which check the <code>.md</code> files of the newest draft. New <code><a href="../reference/text_notes.html">text_notes()</a></code> lists the unfinished markers, the mannered words and the corrective contrasts of <code>.md</code> files for a human read.</li>
+<li>With a draft and no finding, the PASS lines of <code>built_layout</code>, <code>built_outputs_current</code> and <code>built_reads_own_version</code> now name the newest draft folder, such as <code>manuscript/built/v001_m01</code>. Before, they printed the template <code>manuscript/built/{version}</code>. No status changes.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.6" id="writeit-2026126">writeit 2026.12.6<a class="anchor" aria-label="anchor" href="#writeit-2026126"></a></h2>
 <ul><li>New article “Writing a manuscript” on the site, on how to write a manuscript from an analysis with writeit.</li>

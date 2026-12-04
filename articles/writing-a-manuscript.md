@@ -32,7 +32,7 @@ manuscript/built/v001_m01/                a draft: the .docx files and the copie
 manuscript/built/v001_m01/resources/      the sources of the draft: the .qmd files and reference.docx
 manuscript/manual/v001_m01_AB.docx        the edit of draft m01 by the coauthor AB
 guidelines/strobe.yml                     a reporting checklist, read by read_guidelines()
-writeit.yml                               extends: writeit_2026_12_03
+writeit.yml                               extends: writeit_2026_12_04
 CHANGELOG.md                              the changelog of the drafts
 ```
 
@@ -157,6 +157,8 @@ These rules apply too:
   them as `[NOTE: ...]{custom-style="Note"}`. The Word styles of the
   draft set the custom style `Note` in red, so the coauthor sees each
   note in Word.
+  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  adds this style when the coauthor’s file has no style `Note`.
 - **Two open-note forms only.** An open note is a red `NOTE:` or
   `[VERIFY]`. Never write a note as a bare bracket or with another
   label. A submitted version holds no open note.
@@ -296,18 +298,42 @@ writeit::freeze_built(draft)
 ```
 
 Before the build, put the `.qmd` files and `reference.docx` in
-`manuscript/built/v001_m01/resources/`. Make `reference.docx` from the
-Word file of the coauthor:
+`manuscript/built/v001_m01/resources/`. Name the `.qmd` of the
+supplement `<stem>_si.qmd`, such as `paper_si.qmd`. Its rendered `.md`
+is then `paper_si.md`, and the rule `no_list_lines` treats a file that
+ends in `_si.md` as the supplement. To use another pattern, set the
+parameter `supplement` of `no_list_lines` in `writeit.yml`.
 
-- **Build the Word styles from the coauthor’s file.** Keep the styles,
-  the theme and the fonts of that file. Add the Pandoc styles that it
-  lacks, and the custom style `Note` in red.
+Make `reference.docx` from the Word file of the coauthor with
+[`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md).
+In this example, the styles from the coauthor’s edit of draft m01 go
+into the next draft, `v001_m02`:
+
+``` r
+writeit::make_styles_docx(
+  "manuscript/manual/v001_m01_AB.docx",
+  "manuscript/built/v001_m02/resources/reference.docx"
+)
+```
+
+- **[`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  builds the Word styles from the coauthor’s file.** It keeps the styles
+  of that file, and its theme and font table when the file has them. A
+  font table that embeds fonts becomes the font table of Pandoc. It adds
+  the Pandoc styles that the file lacks, and the custom style `Note` in
+  red.
 - **Never pass the coauthor’s file to Pandoc as `reference-doc`.**
-  Pandoc copies its last section properties, with any tracked layout
-  change. The output is then invalid XML that Word does not open, and
-  Pandoc reports no error.
-- **Add the style `Table` to `reference.docx`.** Without it, Pandoc puts
-  each table cell on its own line.
+  Pandoc copies the last section properties of that file, with any
+  tracked layout change. The output is then invalid XML that Word does
+  not open, and Pandoc reports no error.
+  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  starts from the `reference.docx` of Pandoc, so it copies no section
+  properties of the coauthor’s file.
+- **The style `Table` MUST be in `reference.docx`.** Without it, Pandoc
+  puts each table cell on its own line.
+  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  adds the style `Table` when the coauthor’s file lacks it. In both
+  cases, it gives `Table` 9 pt text and thin black borders on each cell.
 
 Then the functions do these steps:
 
@@ -355,8 +381,11 @@ Run these checks in this order. Fix each finding before the next check.
     It runs the rules of the rule set that `writeit.yml` names. The
     handover rules check the results file and the blocks. The manuscript
     rules check the drafts, their text, the checklist files and the
-    figure code. The general rules of checkit check the code, the file
-    names and the frozen manifests. The reference page of
+    figure code. Under `writeit_2026_12_04`, the manuscript rules
+    include the text rules `no_em_dash`, `no_list_lines` and
+    `no_internal_names`, and the rule `cross_references_found`. The
+    general rules of checkit check the code, the file names and the
+    frozen manifests. The reference page of
     [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
     lists each writeit rule. In a session that is not interactive, it
     quits R with status 1 after a FAIL.
@@ -366,15 +395,19 @@ Run these checks in this order. Fix each finding before the next check.
     own script for them.
 3.  **The word count, by script.** Count the words of the main text by
     the counting rule of the journal.
-4.  **The text checks, by a script of the project.** The script fails on
-    an em dash, on a list line in the main text and on an internal name.
-    It lists each open note.
+4.  **The text notes, with
+    [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+    on the rendered `.md`.** It lists each line with an unfinished
+    marker, a word that often marks mannered prose or a corrective
+    contrast.
 5.  **The walk of the journal rubric.** Mark each criterion of the
     rubric as met, not met, or out of scope with the reason.
 6.  **An independent review by a second AI model,** against the rubric,
     in at most two rounds.
 7.  **The prose read by a fresh reader,** last but one.
-8.  **The cross-reference sweep,** last.
+8.  **The cross-reference sweep, with
+    [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+    and the rule `cross_references_found`,** last.
 
 The check script of step 2 finds these three problems:
 
@@ -391,9 +424,33 @@ three checks. Compare the md5 of the copy before and after, to show that
 the copy changed. Then the script MUST fail on the copy and pass on the
 real `.md`.
 
-The text checks of step 4 MUST pass. A submitted version also has no
-open note. Add the patterns of the study, such as its internal labels,
-to the text checks.
+The rules `no_em_dash`, `no_list_lines` and `no_internal_names` of step
+1 MUST pass. They fail on an em dash, on a list line in the main text
+and on an internal name. They read the rendered `.md` files of the
+newest draft. When the newest draft is a coauthor `.docx`, each of them
+gives SKIP.
+
+A note of
+[`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+is a candidate for the prose read of step 7, never a finding. A
+submitted version has no open note:
+[`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+gives no row of the kind `unfinished marker`.
+
+Add a regular expression for each internal label of the study to the
+parameter `extra` of `no_internal_names` in `writeit.yml`. A section
+where the journal asks for a list, such as “Key points”, MAY hold list
+lines. Put its level-1 or level-2 heading in the parameter `lists_under`
+of `no_list_lines`:
+
+``` yaml
+extends: writeit_2026_12_04
+rules:
+  no_internal_names:
+    extra: ['\bNP[0-9]{2}\b']
+  no_list_lines:
+    lists_under: [Key points]
+```
 
 In step 6, verify each finding against its source before you act on it.
 Reject a finding that only asks for more detail or more caveats, by the
@@ -404,9 +461,17 @@ add sentences. Mannered prose is most common in those new sentences. The
 section “Prose patterns” tells how to read.
 
 The cross-reference sweep of step 8 comes last, because each earlier
-edit can renumber a display or move a sentence. List each pointer to a
-table, a figure or a supplementary item beside the title of the item. A
-pointer to an item that does not exist fails.
+edit can renumber a display or move a sentence.
+[`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+lists each pointer of the rendered `.md` files to a table, a figure or a
+supplementary item, beside the title of the item. Give
+[`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+the main text and the supplement together, because a pointer can point
+to the other file. Then run
+[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+again. Its rule `cross_references_found` fails on each pointer to an
+item with no caption or heading. A main-text “Table N”, “Figure N” or
+“Fig. N” needs no caption.
 
 A pointer to the wrong item still passes the sweep. So read each line,
 and ask whether the item holds what the sentence says.
@@ -587,8 +652,10 @@ The writer checks each flag and applies the flags that hold. Then the
 writer builds the next draft and runs steps 1 to 4 of “Check the draft”
 again.
 
-A word list finds few of these patterns, because most patterns are
-sentence shapes. So a human or model reader MUST read each sentence.
+The word list of
+[`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+finds few of these patterns, because most patterns are sentence shapes.
+So a human or model reader MUST read each sentence.
 
 The patterns come from the Wikipedia page [Signs of AI
 writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing)

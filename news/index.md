@@ -1,5 +1,37 @@
 # Changelog
 
+## writeit 2026.12.7
+
+- The article “Writing a manuscript” and the README name the rule set
+  `writeit_2026_12_04`. The article names the four new rules of that set
+  where it describes the checks. It names
+  [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md),
+  [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+  and
+  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  where it describes the checks, the pointer sweep and `reference.docx`.
+- New
+  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  writes a Pandoc `reference.docx` with the styles, theme and fonts of a
+  coauthor’s `.docx` file. It adds the Pandoc styles that the file
+  lacks, 9 pt tables with full cell borders and the red character style
+  `Note`.
+- The rule set `writeit_2026_12_04` adds the rule
+  `cross_references_found`, which fails a pointer such as “Table S3” or
+  “Fig. 4” to an item with no caption or heading. New
+  [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+  lists each pointer of `.md` files beside the title of its item.
+- New rule set `writeit_2026_12_04` adds the rules `no_em_dash`,
+  `no_list_lines` and `no_internal_names`, which check the `.md` files
+  of the newest draft. New
+  [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+  lists the unfinished markers, the mannered words and the corrective
+  contrasts of `.md` files for a human read.
+- With a draft and no finding, the PASS lines of `built_layout`,
+  `built_outputs_current` and `built_reads_own_version` now name the
+  newest draft folder, such as `manuscript/built/v001_m01`. Before, they
+  printed the template `manuscript/built/{version}`. No status changes.
+
 ## writeit 2026.12.6
 
 - New article “Writing a manuscript” on the site, on how to write a

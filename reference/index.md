@@ -50,6 +50,8 @@
   : Copy the output files into a draft folder
 - [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
   : Freeze a complete draft
+- [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  : Write a Word reference file with a coauthor's styles
 
 ## Rules
 
@@ -59,3 +61,7 @@
   : Check a project against the rules of writeit
 - [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
   : Check the manuscript of a project against the rules of writeit
+- [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+  : List the notes for the read of a manuscript text
+- [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+  : List the cross-references of a manuscript beside their items

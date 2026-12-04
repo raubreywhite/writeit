@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,7 +111,7 @@ manuscript/built/v001_m01/                a draft: the .docx files and the copie
 manuscript/built/v001_m01/resources/      the sources of the draft: the .qmd files and reference.docx
 manuscript/manual/v001_m01_AB.docx        the edit of draft m01 by the coauthor AB
 guidelines/strobe.yml                     a reporting checklist, read by read_guidelines()
-writeit.yml                               extends: writeit_2026_12_03
+writeit.yml                               extends: writeit_2026_12_04
 CHANGELOG.md                              the changelog of the drafts</code></pre>
 <p><code>writeit.yml</code> names the dated rule set that
 <code><a href="../reference/check_all.html">check_all()</a></code> uses.</p>
@@ -227,7 +227,8 @@ events, and say in a table note that the rates are weighted.</li>
 <code>NOTE:</code>.</strong> Write them as
 <code>[NOTE: ...]{custom-style="Note"}</code>. The Word styles of the
 draft set the custom style <code>Note</code> in red, so the coauthor
-sees each note in Word.</li>
+sees each note in Word. <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> adds this style
+when the coauthor’s file has no style <code>Note</code>.</li>
 <li>
 <strong>Two open-note forms only.</strong> An open note is a red
 <code>NOTE:</code> or <code>[VERIFY]</code>. Never write a note as a
@@ -424,23 +425,44 @@ saved figure before you finish the draft.</p>
 <span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/freeze_built.html">freeze_built</a></span><span class="op">(</span><span class="va">draft</span><span class="op">)</span></span></code></pre></div>
 <p>Before the build, put the <code>.qmd</code> files and
 <code>reference.docx</code> in
-<code>manuscript/built/v001_m01/resources/</code>. Make
-<code>reference.docx</code> from the Word file of the coauthor:</p>
+<code>manuscript/built/v001_m01/resources/</code>. Name the
+<code>.qmd</code> of the supplement <code>&lt;stem&gt;_si.qmd</code>,
+such as <code>paper_si.qmd</code>. Its rendered <code>.md</code> is then
+<code>paper_si.md</code>, and the rule <code>no_list_lines</code> treats
+a file that ends in <code>_si.md</code> as the supplement. To use
+another pattern, set the parameter <code>supplement</code> of
+<code>no_list_lines</code> in <code>writeit.yml</code>.</p>
+<p>Make <code>reference.docx</code> from the Word file of the coauthor
+with <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code>. In this example, the styles from
+the coauthor’s edit of draft m01 go into the next draft,
+<code>v001_m02</code>:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_styles_docx.html">make_styles_docx</a></span><span class="op">(</span></span>
+<span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
+<span>  <span class="st">"manuscript/built/v001_m02/resources/reference.docx"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>
-<strong>Build the Word styles from the coauthor’s file.</strong>
-Keep the styles, the theme and the fonts of that file. Add the Pandoc
-styles that it lacks, and the custom style <code>Note</code> in
-red.</li>
+<strong><code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> builds the Word styles from
+the coauthor’s file.</strong> It keeps the styles of that file, and its
+theme and font table when the file has them. A font table that embeds
+fonts becomes the font table of Pandoc. It adds the Pandoc styles that
+the file lacks, and the custom style <code>Note</code> in red.</li>
 <li>
 <strong>Never pass the coauthor’s file to Pandoc as
-<code>reference-doc</code>.</strong> Pandoc copies its last section
-properties, with any tracked layout change. The output is then invalid
-XML that Word does not open, and Pandoc reports no error.</li>
+<code>reference-doc</code>.</strong> Pandoc copies the last section
+properties of that file, with any tracked layout change. The output is
+then invalid XML that Word does not open, and Pandoc reports no error.
+<code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> starts from the
+<code>reference.docx</code> of Pandoc, so it copies no section
+properties of the coauthor’s file.</li>
 <li>
-<strong>Add the style <code>Table</code> to
+<strong>The style <code>Table</code> MUST be in
 <code>reference.docx</code>.</strong> Without it, Pandoc puts each table
-cell on its own line.</li>
+cell on its own line. <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> adds the style
+<code>Table</code> when the coauthor’s file lacks it. In both cases, it
+gives <code>Table</code> 9 pt text and thin black borders on each
+cell.</li>
 </ul>
 <p>Then the functions do these steps:</p>
 <ol style="list-style-type: decimal">
@@ -487,11 +509,14 @@ check.</p>
 <strong><code><a href="../reference/check_all.html">check_all()</a></code>.</strong> It runs the rules of the
 rule set that <code>writeit.yml</code> names. The handover rules check
 the results file and the blocks. The manuscript rules check the drafts,
-their text, the checklist files and the figure code. The general rules
-of checkit check the code, the file names and the frozen manifests. The
-reference page of <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> lists each writeit rule.
-In a session that is not interactive, it quits R with status 1 after a
-FAIL.</li>
+their text, the checklist files and the figure code. Under
+<code>writeit_2026_12_04</code>, the manuscript rules include the text
+rules <code>no_em_dash</code>, <code>no_list_lines</code> and
+<code>no_internal_names</code>, and the rule
+<code>cross_references_found</code>. The general rules of checkit check
+the code, the file names and the frozen manifests. The reference page of
+<code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> lists each writeit rule. In a session that
+is not interactive, it quits R with status 1 after a FAIL.</li>
 <li>
 <strong>The check script of the project, on the rendered
 <code>.md</code>.</strong> <code><a href="../reference/check_all.html">check_all()</a></code> checks none of the
@@ -501,9 +526,10 @@ them.</li>
 <strong>The word count, by script.</strong> Count the words of the
 main text by the counting rule of the journal.</li>
 <li>
-<strong>The text checks, by a script of the project.</strong> The
-script fails on an em dash, on a list line in the main text and on an
-internal name. It lists each open note.</li>
+<strong>The text notes, with <code><a href="../reference/text_notes.html">text_notes()</a></code> on the
+rendered <code>.md</code>.</strong> It lists each line with an
+unfinished marker, a word that often marks mannered prose or a
+corrective contrast.</li>
 <li>
 <strong>The walk of the journal rubric.</strong> Mark each criterion
 of the rubric as met, not met, or out of scope with the reason.</li>
@@ -514,7 +540,9 @@ the rubric, in at most two rounds.</li>
 <strong>The prose read by a fresh reader,</strong> last but
 one.</li>
 <li>
-<strong>The cross-reference sweep,</strong> last.</li>
+<strong>The cross-reference sweep, with
+<code><a href="../reference/cross_references.html">cross_references()</a></code> and the rule
+<code>cross_references_found</code>,</strong> last.</li>
 </ol>
 <p>The check script of step 2 finds these three problems:</p>
 <ul>
@@ -529,9 +557,27 @@ broken copy. Copy the rendered <code>.md</code> and add one violation
 for each of the three checks. Compare the md5 of the copy before and
 after, to show that the copy changed. Then the script MUST fail on the
 copy and pass on the real <code>.md</code>.</p>
-<p>The text checks of step 4 MUST pass. A submitted version also has no
-open note. Add the patterns of the study, such as its internal labels,
-to the text checks.</p>
+<p>The rules <code>no_em_dash</code>, <code>no_list_lines</code> and
+<code>no_internal_names</code> of step 1 MUST pass. They fail on an em
+dash, on a list line in the main text and on an internal name. They read
+the rendered <code>.md</code> files of the newest draft. When the newest
+draft is a coauthor <code>.docx</code>, each of them gives SKIP.</p>
+<p>A note of <code><a href="../reference/text_notes.html">text_notes()</a></code> is a candidate for the prose read
+of step 7, never a finding. A submitted version has no open note:
+<code><a href="../reference/text_notes.html">text_notes()</a></code> gives no row of the kind
+<code>unfinished marker</code>.</p>
+<p>Add a regular expression for each internal label of the study to the
+parameter <code>extra</code> of <code>no_internal_names</code> in
+<code>writeit.yml</code>. A section where the journal asks for a list,
+such as “Key points”, MAY hold list lines. Put its level-1 or level-2
+heading in the parameter <code>lists_under</code> of
+<code>no_list_lines</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_04</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
 <p>In step 6, verify each finding against its source before you act on
 it. Reject a finding that only asks for more detail or more caveats, by
 the proportion rule. Contest a wrong finding with its source.</p>
@@ -539,9 +585,15 @@ the proportion rule. Contest a wrong finding with its source.</p>
 fixes add sentences. Mannered prose is most common in those new
 sentences. The section “Prose patterns” tells how to read.</p>
 <p>The cross-reference sweep of step 8 comes last, because each earlier
-edit can renumber a display or move a sentence. List each pointer to a
-table, a figure or a supplementary item beside the title of the item. A
-pointer to an item that does not exist fails.</p>
+edit can renumber a display or move a sentence.
+<code><a href="../reference/cross_references.html">cross_references()</a></code> lists each pointer of the rendered
+<code>.md</code> files to a table, a figure or a supplementary item,
+beside the title of the item. Give <code><a href="../reference/cross_references.html">cross_references()</a></code> the
+main text and the supplement together, because a pointer can point to
+the other file. Then run <code><a href="../reference/check_all.html">check_all()</a></code> again. Its rule
+<code>cross_references_found</code> fails on each pointer to an item
+with no caption or heading. A main-text “Table N”, “Figure N” or “Fig.
+N” needs no caption.</p>
 <p>A pointer to the wrong item still passes the sweep. So read each
 line, and ask whether the item holds what the sentence says.</p>
 <p>Keep the changelog in <code>CHANGELOG.md</code>. Each entry gives the
@@ -775,8 +827,9 @@ rewrite, and edits nothing.</p>
 <p>The writer checks each flag and applies the flags that hold. Then the
 writer builds the next draft and runs steps 1 to 4 of “Check the draft”
 again.</p>
-<p>A word list finds few of these patterns, because most patterns are
-sentence shapes. So a human or model reader MUST read each sentence.</p>
+<p>The word list of <code><a href="../reference/text_notes.html">text_notes()</a></code> finds few of these
+patterns, because most patterns are sentence shapes. So a human or model
+reader MUST read each sentence.</p>
 <p>The patterns come from the Wikipedia page <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" class="external-link">Signs
 of AI writing</a> (CC BY-SA 4.0) and the <a href="https://github.com/blader/humanizer" class="external-link">humanizer skill</a> by Siqi
 Chen (MIT licence). This section adapts them to scientific writing. Each

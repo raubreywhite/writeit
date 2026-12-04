@@ -73,6 +73,18 @@ Rules:
 - [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md):
   check a project without the rules of the handover from the analysis.
 
+Text:
+
+- [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md):
+  list each line of `.md` files with an unfinished marker, a word that
+  often marks mannered prose or a corrective contrast.
+- [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md):
+  list each pointer of `.md` files to a table, a figure or a
+  supplementary item, beside the title of the item.
+- [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md):
+  write a Pandoc `reference.docx` with the styles, theme and fonts of a
+  coauthor’s `.docx` file.
+
 A build runs
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
 then
@@ -91,7 +103,7 @@ Put the file `writeit.yml` with this one line in the top folder of the
 project:
 
 ``` yaml
-extends: writeit_2026_12_03
+extends: writeit_2026_12_04
 ```
 
 Then run the check from that folder:

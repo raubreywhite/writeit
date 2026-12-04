@@ -7,7 +7,9 @@ entries.
 [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
 and
 [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
-run it with the rule set `writeit_2026_12_03`.
+run it with the rule set that `writeit.yml` names. The set
+`writeit_2026_12_03` holds 16 of the rules, and the set
+`writeit_2026_12_04` holds all 20.
 
 ## Usage
 
@@ -33,7 +35,7 @@ writeit_rules(stage = c("H", "M"), messages = writeit_messages())
 
 A named list of
 [`checkit::rule()`](https://www.rwhite.no/checkit/reference/rule.html)
-entries: 4 rules of stage `"H"`, then 12 rules of stage `"M"`, each of
+entries: 4 rules of stage `"H"`, then 16 rules of stage `"M"`, each of
 the selected stages.
 
 ## Details
@@ -94,6 +96,43 @@ The rules of stage `"M"` check the manuscript:
   file gives a figure a title, a subtitle or a caption. The legend of a
   figure belongs in the manuscript.
 
+- `no_em_dash`: no line of the `.md` files of the newest draft holds an
+  em dash.
+
+- `no_list_lines`: no line of the `.md` files of the newest draft is a
+  list line, such as `- item` or `1. item`. A file whose name matches
+  `supplement` MAY hold list lines. So MAY a section whose level-1 or
+  level-2 heading is one of `lists_under`, in any case.
+
+- `no_internal_names`: no line of the `.md` files of the newest draft
+  matches one of `patterns` or `extra`, outside the reference section.
+  `patterns` find a version such as `v001`, a file name such as
+  `data.qs2`, the path `results/` and a name with an underscore. `extra`
+  holds the patterns of the project.
+
+- `cross_references_found`: each pointer of the `.md` files of the
+  newest draft names an item with a caption or a heading. A pointer
+  names a table, a figure, an Extended Data item, a Supplementary Note
+  or a Supplementary Methods section. A main-text "Table N", "Figure N"
+  or "Fig. N" needs no caption.
+  [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+  lists each pointer beside its item.
+
+The four rules `no_em_dash`, `no_list_lines`, `no_internal_names` and
+`cross_references_found` read the `.md` files that the selection of
+`methods_no_results` gives. Each gives one SKIP row when there is none.
+The three text rules do not read the text of an image line, an HTML
+comment, an HTML tag or a math span. A line number is the line of the
+file.
+[`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+gives the notes for the read of the same files.
+
+With a draft and no finding, `built_layout`, `built_outputs_current` and
+`built_reads_own_version` each give one PASS row. Its detail names the
+newest draft folder, such as `manuscript/built/v001_m01`. The detail of
+`built_outputs_current` also names the output folder, such as
+`results/v001/output`.
+
 The rule set gives each rule its paths and patterns as parameters, and
 `writeit.yml` MAY change them. A detail or a fix that names a function
 or a help topic takes the text from `messages`.
@@ -116,6 +155,8 @@ names(writeit_rules())
 #> [11] "guidelines_covered"      "methods_no_results"     
 #> [13] "limitations_heading"     "no_plot_title"          
 #> [15] "no_plot_subtitle"        "no_plot_caption"        
+#> [17] "no_em_dash"              "no_list_lines"          
+#> [19] "no_internal_names"       "cross_references_found" 
 names(writeit_rules("H"))
 #> [1] "results_contract" "results_current"  "blocks_list"      "check_blocks"    
 ```
