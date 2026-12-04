@@ -75,9 +75,9 @@ dir.create(home)
 writeLines("extends: writeit_2026_12_03", file.path(home, "writeit.yml"))
 found <- check_manuscript(home)
 #> Rules: writeit_2026_12_03, 0 overrides, 0 allowed paths (writeit.yml)
-#> PASS  built_layout  the top of the newest draft folder manuscript/built/{version} holds only the .docx files, the copies of writeit::copy_outputs() and the folder resources
-#> PASS  built_outputs_current  each file of results/{analysis}/output has a copy with the same md5 in the newest draft folder manuscript/built/{version}, and no other file there has an output name
-#> PASS  built_reads_own_version  each call of writeit::txt and writeit::read_blocks in the newest draft folder manuscript/built/{version} reads the analysis version of the draft
+#> SKIP  built_layout  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  built_outputs_current  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
+#> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
 #> PASS  draft_names  each folder of manuscript/built and each .docx file of manuscript/manual has a name that matches its pattern
 #> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match
 #> PASS  guidelines_valid  each guidelines/*.yml follows the checklist schema
@@ -99,10 +99,10 @@ found <- check_manuscript(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 23 PASS, 0 WARN, 0 FAIL, 1 SKIP, 0 OFF
+#> 20 PASS, 0 WARN, 0 FAIL, 4 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   23    1 
+#>   20    4 
 unlink(home, recursive = TRUE)
 ```

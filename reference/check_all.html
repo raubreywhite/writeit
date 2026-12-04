@@ -11,7 +11,7 @@ of checkit::check_folder()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,6 +20,10 @@ of checkit::check_folder()."></head><body>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/writing-a-manuscript.html">Writing a manuscript</a></li>
+  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-packages" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">packages</button>
@@ -119,9 +123,9 @@ is not interactive, it quits R with status 1 after a FAIL.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"extends: writeit_2026_12_03"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"writeit.yml"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">found</span> <span class="op">&lt;-</span> <span class="fu"><a href="check_manuscript.html">check_manuscript</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules: writeit_2026_12_03, 0 overrides, 0 allowed paths (writeit.yml)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  built_layout  the top of the newest draft folder manuscript/built/{version} holds only the .docx files, the copies of writeit::copy_outputs() and the folder resources</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  built_outputs_current  each file of results/{analysis}/output has a copy with the same md5 in the newest draft folder manuscript/built/{version}, and no other file there has an output name</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  built_reads_own_version  each call of writeit::txt and writeit::read_blocks in the newest draft folder manuscript/built/{version} reads the analysis version of the draft</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_layout  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_outputs_current  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  draft_names  each folder of manuscript/built and each .docx file of manuscript/manual has a name that matches its pattern</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  guidelines_valid  each guidelines/*.yml follows the checklist schema</span>
@@ -143,11 +147,11 @@ is not interactive, it quits R with status 1 after a FAIL.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23 PASS, 0 WARN, 0 FAIL, 1 SKIP, 0 OFF</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20 PASS, 0 WARN, 0 FAIL, 4 SKIP, 0 OFF</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">found</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS SKIP </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   23    1 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   20    4 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>

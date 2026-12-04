@@ -1,5 +1,14 @@
 # Changelog
 
+## writeit 2026.12.6
+
+- New article “Writing a manuscript” on the site, on how to write a
+  manuscript from an analysis with writeit.
+- The rules `built_layout`, `built_outputs_current` and
+  `built_reads_own_version` now give SKIP with “there is no draft” when
+  no draft folder matches, in place of PASS. The status of a project
+  with a draft does not change.
+
 ## writeit 2026.12.5
 
 - The error of

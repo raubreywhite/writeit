@@ -171,3 +171,9 @@ pak::pak("raubreywhite/writeit")
 - [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
   : Check the manuscript of a project against the rules of writeit
 
+# Articles
+
+### Articles
+
+- [Writing a
+  manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.md):
