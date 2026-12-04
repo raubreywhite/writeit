@@ -34,8 +34,3 @@
   : Draw a fitted path diagram as rounded boxes and labelled arrows
 - [`panel_numbers()`](https://www.rwhite.no/writeit/reference/panel_numbers.md)
   : Draw a table of numbers under a figure with the same x scale
-
-## Guidelines
-
-- [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
-  : Read the checklist files of a project
