@@ -39,6 +39,11 @@
 - [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
   gives 2 more texts: `make_checklists` and `render_built`.
 - checkit moves from Suggests to Imports, at version 2026.12.4 or later.
+- New internal rules `built_layout`, `built_outputs_current`,
+  `built_reads_own_version` and `draft_names` check the newest draft
+  folder and the names of the drafts.
+  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
+  gives 1 more text: `copy_outputs`.
 
 ## writeit 2026.12.3
 

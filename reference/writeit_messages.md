@@ -13,7 +13,7 @@ writeit_messages()
 
 ## Value
 
-A named list of 8 strings:
+A named list of 9 strings:
 
 - `program`: the program that writes the results file.
 
@@ -30,6 +30,9 @@ A named list of 8 strings:
 - `make_checklists`: the function that writes the checklists of a draft.
 
 - `render_built`: the function that renders a draft.
+
+- `copy_outputs`: the function that copies the output files into a
+  draft.
 
 ## See also
 
