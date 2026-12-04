@@ -22,6 +22,8 @@ Encoding: UTF-8
 Config/Needs/website: raubreywhite/rwtemplate
 Depends: R (>= 4.1.0)
 Imports:
+    callr,
+    checkit (>= 2026.12.4),
     ggplot2,
     ggtext,
     grid,
@@ -32,8 +34,8 @@ Imports:
     utils,
     yaml
 Suggests:
-    checkit (>= 2026.12.3),
     data.table,
+    rmarkdown,
     testthat (>= 3.0.0),
     withr
 Remotes:

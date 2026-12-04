@@ -1,0 +1,717 @@
+# make_checklists(): the filled-in checklist of each guideline, from the
+# formatted strings of the blocks and the text of the manuscript. The 22
+# cases of the tests of pbn 2026.12.20, with their inputs. pbn takes a
+# version and reads its rule set; writeit takes the paths, `layout`,
+# `rendered` and `keys`. The fixtures are in helper-checklists.R.
+
+# A .docx file `file` with only word/document.xml, whose body is the XML
+# `body`. Needs the program zip.
+write_docx <- function(file, body) {
+  dir <- tempfile("writeitdocx")
+  dir.create(file.path(dir, "word"), recursive = TRUE)
+  on.exit(unlink(dir, recursive = TRUE))
+  writeLines(
+    c(
+      "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>",
+      paste0(
+        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/",
+        "wordprocessingml/2006/main\"><w:body>",
+        body,
+        "</w:body></w:document>"
+      )
+    ),
+    file.path(dir, "word", "document.xml")
+  )
+  file <- normalizePath(file, winslash = "/", mustWork = FALSE)
+  withr::with_dir(dir, utils::zip(file, "word/document.xml", flags = "-q"))
+  return(invisible(file))
+}
+
+# A paragraph of WordprocessingML with the runs `runs` and the style
+# `style`, or no style.
+w_p <- function(runs, style = NULL) {
+  props <- if (is.null(style)) {
+    ""
+  } else {
+    paste0("<w:pPr><w:pStyle w:val=\"", style, "\"/></w:pPr>")
+  }
+  return(paste0(
+    "<w:p>",
+    props,
+    paste0(
+      "<w:r><w:t xml:space=\"preserve\">",
+      runs,
+      "</w:t></w:r>",
+      collapse = ""
+    ),
+    "</w:p>"
+  ))
+}
+
+# The body of the .docx manuscript. The count 1,037 is split across two
+# runs, as Word often writes it. `sample` replaces that paragraph.
+docx_body <- function(
+  sample = w_p(c("Of the people, 1,0", "37 (68.7%) took part."))
+) {
+  return(paste0(
+    w_p("Results", "Heading1"),
+    w_p("The effect was (0.80, 95% CI 0.46 to 1.16, p &lt; 0.001) in all."),
+    sample,
+    w_p("Table 1", "Heading2"),
+    "<w:tbl><w:tr><w:tc>",
+    w_p("Maternal age"),
+    "</w:tc><w:tc>",
+    w_p(c("30.7 ", "(4.8)")),
+    "</w:tc></w:tr><w:tr><w:tc>",
+    w_p("Body mass index"),
+    "</w:tc><w:tc>",
+    w_p("24.1 (3.2)"),
+    "</w:tc></w:tr></w:tbl>"
+  ))
+}
+
+# The legend and the provenance line of checklist_mini.md for the
+# manuscript `manuscript` and the values file `values`.
+mini_head <- function(
+  manuscript = "manuscript/built/v01/paper.md",
+  values = "v01_results/real/blocks.qs2"
+) {
+  return(c(
+    paste(
+      "`numbers found` means that each formatted string of the blocks of",
+      "the item occurs in the manuscript text. A reader confirms each item."
+    ),
+    "",
+    paste0(
+      "Checklist: guidelines/mini.yml. Manuscript: ",
+      manuscript,
+      ". Blocks: v01_functions/blocks.R and ",
+      values,
+      "."
+    ),
+    "",
+    "| Section | Item | Recommendation | Reported in | Status |",
+    "|---|---|---|---|---|"
+  ))
+}
+
+# The table rows of checklist_mini.md when each string is found.
+mini_rows <- c(
+  "| Results | 1 | Give the adjusted estimate \\| with its 95% CI | Results | numbers found |",
+  "| Results | 2 | Report the numbers of participants | Results; Table 1 | numbers found |",
+  "| Discussion | 3 | Discuss limitations |  | to fill |"
+)
+
+test_that("norm_text() gives the normalised text on the self-tests of the search, and a<br>b gives a b", {
+  expect_identical(norm_text("a<br>b"), "a b")
+  expect_identical(norm_text("<td>x</td>"), "x")
+  expect_identical(norm_text("p \\< 0.001 and x > y"), "p < 0.001 and x > y")
+  expect_identical(norm_text("a<br/>b<br />c"), "a b c")
+  expect_identical(norm_text("<td rowspan=\"2\">a</td>"), "a")
+  expect_identical(norm_text("a &amp; b &lt;c&gt;&nbsp;d"), "a & b <c> d")
+  expect_identical(
+    norm_text("13\\* \\_x\\_ \\[y\\] p \\< 1, q \\> 2"),
+    "13* _x_ [y] p < 1, q > 2"
+  )
+  expect_identical(norm_text("a \\<z\\> b"), "a <z> b")
+  expect_identical(norm_text("a b c"), "a b c")
+  expect_identical(norm_text("  a \t\n b  "), "a b")
+  expect_identical(norm_text("−0.07"), "−0.07")
+  expect_identical(norm_text("Ab"), "Ab")
+})
+
+test_that("a manuscript that prints every string gives numbers found with the headings, and to fill for a prose item", {
+  home <- checklist_project()
+  before <- list.files(home, recursive = TRUE, all.files = TRUE)
+  out <- withVisible(make_mini(home))
+  expect_false(out$visible)
+  expect_identical(
+    out$value,
+    data.frame(
+      Guideline = c("mini", "mini", "mini"),
+      Section = c("Results", "Results", "Discussion"),
+      Item = c("1", "2", "3"),
+      Recommendation = c(
+        "Give the adjusted estimate | with its 95% CI",
+        "Report the numbers of participants",
+        "Discuss limitations"
+      ),
+      `Reported in` = c("Results", "Results; Table 1", ""),
+      Status = c("numbers found", "numbers found", "to fill"),
+      check.names = FALSE
+    )
+  )
+  # It writes checklist_mini.md and no other file.
+  after <- list.files(home, recursive = TRUE, all.files = TRUE)
+  expect_identical(
+    setdiff(after, before),
+    "manuscript/built/v01/checklist_mini.md"
+  )
+  expect_identical(
+    readLines(file.path(home, "manuscript/built/v01/checklist_mini.md")),
+    c(mini_head(), mini_rows)
+  )
+})
+
+test_that("a manuscript without one number gives numbers missing with that string for its item only", {
+  home <- checklist_project(
+    md = sub("1,037 (68.7%)", "most", paper_md, fixed = TRUE)
+  )
+  out <- make_mini(home)
+  expect_identical(
+    statuses(out),
+    c(
+      "1" = "numbers found",
+      "2" = "numbers missing: 1,037 (68.7%)",
+      "3" = "to fill"
+    )
+  )
+  # Reported in still names the headings of the strings that it found.
+  expect_identical(out$`Reported in`, c("Results", "Table 1", ""))
+})
+
+test_that("each cell of each row of a formatter that returns a data.frame is a string to find, also a label", {
+  home <- checklist_project(
+    md = sub("| Body mass index |", "| BMI |", paper_md, fixed = TRUE)
+  )
+  expect_identical(
+    statuses(make_mini(home)),
+    c(
+      "1" = "numbers found",
+      "2" = "numbers missing: Body mass index",
+      "3" = "to fill"
+    )
+  )
+  # The last cell of the last row counts too.
+  writeLines(
+    sub("24.1 (3.2)", "24.1", paper_md, fixed = TRUE),
+    file.path(home, "manuscript/built/v01/paper.md")
+  )
+  expect_identical(
+    statuses(make_mini(home))[["2"]],
+    "numbers missing: 24.1 (3.2)"
+  )
+})
+
+test_that("the manuscript p \\< 0.001 matches the string p < 0.001 of the formatter", {
+  home <- checklist_project(
+    md = c(
+      "## Results",
+      "",
+      "The effect was (0.80, 95% CI 0.46 to 1.16, p \\< 0.001).",
+      "1,037 (68.7%), Maternal age 30.7 (4.8), Body mass index 24.1 (3.2)."
+    )
+  )
+  expect_identical(statuses(make_mini(home))[["1"]], "numbers found")
+})
+
+test_that("a second run with one number absent still gives numbers missing: the checklist files are never part of the text", {
+  home <- checklist_project(
+    md = sub("1,037 (68.7%)", "most", paper_md, fixed = TRUE)
+  )
+  first <- make_mini(home)
+  # The first run wrote the missing string into checklist_mini.md.
+  expect_true(any(grepl(
+    "1,037 (68.7%)",
+    readLines(file.path(home, "manuscript/built/v01/checklist_mini.md")),
+    fixed = TRUE
+  )))
+  second <- make_mini(home)
+  expect_identical(statuses(second)[["2"]], "numbers missing: 1,037 (68.7%)")
+  expect_identical(second, first)
+})
+
+test_that("a result item that no block names gives no block", {
+  home <- checklist_project()
+  writeLines(
+    sub("c(\"mini:2\")", "c()", mini_blocks, fixed = TRUE),
+    file.path(home, "v01_functions/blocks.R")
+  )
+  out <- make_mini(home)
+  expect_identical(
+    statuses(out),
+    c("1" = "numbers found", "2" = "no block", "3" = "to fill")
+  )
+  expect_identical(out$`Reported in`, c("Results", "", ""))
+})
+
+test_that("a change of a formatter changes the strings with no new blocks file", {
+  home <- checklist_project()
+  qs2 <- file.path(home, "v01_results", "real", "blocks.qs2")
+  md5 <- unname(tools::md5sum(qs2))
+  writeLines(
+    sub("%.1f (%.1f)", "%.2f (%.2f)", mini_formatters, fixed = TRUE),
+    file.path(home, "v01_functions/formatters.R")
+  )
+  expect_identical(
+    statuses(make_mini(home))[["2"]],
+    "numbers missing: 30.66 (4.81)"
+  )
+  expect_identical(unname(tools::md5sum(qs2)), md5)
+})
+
+test_that("a .docx manuscript gives numbers found when a number is split across two runs, and numbers missing without it", {
+  skip_if(!nzchar(Sys.which("zip")))
+  home <- checklist_project()
+  docx <- write_docx(file.path(tempdir(), "writeit_paper.docx"), docx_body())
+  withr::defer(unlink(docx))
+  out <- make_mini(home, manuscript = docx)
+  expect_identical(
+    statuses(out),
+    c("1" = "numbers found", "2" = "numbers found", "3" = "to fill")
+  )
+  expect_identical(out$`Reported in`, c("Results", "Results; Table 1", ""))
+  write_docx(docx, docx_body(sample = w_p("Of the people, most took part.")))
+  expect_identical(
+    statuses(make_mini(home, manuscript = docx))[["2"]],
+    "numbers missing: 1,037 (68.7%)"
+  )
+})
+
+test_that("a pretty-printed .docx, with each paragraph, run and text on its own line, gives numbers found with the heading", {
+  skip_if(!nzchar(Sys.which("zip")))
+  home <- checklist_project()
+  # Each <w:p>, <w:pPr>, <w:r> and <w:t> on its own line. The count 1,037
+  # is split across two runs on different lines.
+  pretty_p <- function(runs, style = NULL) {
+    return(paste(
+      c(
+        "<w:p>",
+        if (!is.null(style)) {
+          c(
+            "  <w:pPr>",
+            paste0("    <w:pStyle w:val=\"", style, "\"/>"),
+            "  </w:pPr>"
+          )
+        },
+        unlist(lapply(runs, function(r) {
+          return(c(
+            "  <w:r>",
+            paste0("    <w:t xml:space=\"preserve\">", r, "</w:t>"),
+            "  </w:r>"
+          ))
+        })),
+        "</w:p>"
+      ),
+      collapse = "\n"
+    ))
+  }
+  body <- paste(
+    c(
+      "",
+      pretty_p("Results", "Heading1"),
+      pretty_p(c(
+        "The effect was (0.80, 95% CI 0.46 to 1.16, p &lt; 0.001) in all. ",
+        "Of the people, 1,0",
+        "37 (68.7%) took part. Maternal age 30.7 (4.8), ",
+        "Body mass index 24.1 (3.2)."
+      )),
+      ""
+    ),
+    collapse = "\n"
+  )
+  docx <- write_docx(file.path(tempdir(), "writeit_pretty.docx"), body)
+  withr::defer(unlink(docx))
+  out <- make_mini(home, manuscript = docx)
+  expect_identical(
+    statuses(out),
+    c("1" = "numbers found", "2" = "numbers found", "3" = "to fill")
+  )
+  expect_identical(out$`Reported in`, c("Results", "Results", ""))
+})
+
+# checklist_project() with two values files: v01_results/fake/blocks.qs2
+# holds the values of checklist_project(), and v01_results/real/blocks.qs2
+# holds other values.
+two_values_project <- function(env = parent.frame()) {
+  home <- checklist_project(env = env)
+  results <- file.path(home, "v01_results")
+  file.rename(file.path(results, "real"), file.path(results, "fake"))
+  dir.create(file.path(results, "real"))
+  qs2::qs_save(
+    list(
+      "Effect" = data.frame(est = 0.5, lo = 0.2, hi = 0.9, p = 0.04),
+      "Sample" = data.frame(n = 1, total = 2),
+      "Table 1" = data.frame(
+        variable = c("Maternal age", "Body mass index"),
+        mean = c(20, 20),
+        sd = c(1, 1)
+      )
+    ),
+    file.path(results, "real", "blocks.qs2")
+  )
+  return(home)
+}
+
+test_that("txt() reads the values file that `path` names", {
+  home <- two_values_project()
+  blocks_file <- file.path(home, "v01_functions", "blocks.R")
+  expect_identical(
+    txt(
+      "Sample",
+      path = file.path(home, "v01_results", "real", "blocks.qs2"),
+      blocks_file = blocks_file
+    ),
+    "1 (50.0%)"
+  )
+  expect_identical(
+    txt(
+      "Sample",
+      path = file.path(home, "v01_results", "fake", "blocks.qs2"),
+      blocks_file = blocks_file
+    ),
+    "1,037 (68.7%)"
+  )
+})
+
+test_that("make_checklists() reads the values file of blocks_values, and names it in the checklist", {
+  home <- two_values_project()
+  out <- make_mini(home)
+  expect_identical(
+    statuses(out),
+    c(
+      "1" = "numbers missing: (0.50, 95% CI 0.20 to 0.90, p = 0.040)",
+      "2" = "numbers missing: 1 (50.0%)",
+      "3" = "to fill"
+    )
+  )
+  lines <- readLines(file.path(home, "manuscript/built/v01/checklist_mini.md"))
+  expect_identical(lines[3], mini_head()[3])
+  out <- make_mini(home, blocks_values = "v01_results/fake/blocks.qs2")
+  expect_identical(
+    statuses(out),
+    c("1" = "numbers found", "2" = "numbers found", "3" = "to fill")
+  )
+  lines <- readLines(file.path(home, "manuscript/built/v01/checklist_mini.md"))
+  expect_identical(
+    lines[3],
+    mini_head(values = "v01_results/fake/blocks.qs2")[3]
+  )
+})
+
+test_that("make_checklists() checks its arguments", {
+  home <- checklist_project()
+  expect_error_full(
+    make_checklists(
+      blocks_file = "v01_functions/blocks.R",
+      blocks_values = "v01_results/real/blocks.qs2",
+      home = home
+    ),
+    "argument \"folder\" is missing, with no default"
+  )
+  for (bad in list(NA_character_, "", c("a", "b"), 1)) {
+    expect_error_full(
+      make_checklists(bad, home = home),
+      "`folder` must be one string, the draft folder relative to `home`."
+    )
+  }
+  for (bad in list(NA_character_, "", c(home, home), 1)) {
+    expect_error_full(
+      make_mini(bad),
+      "`home` must be the path of one existing folder."
+    )
+  }
+  for (bad in list(NA_character_, "", c("a.md", "b.md"), 1, list("a.md"))) {
+    expect_error_full(
+      make_mini(home, manuscript = bad),
+      "`manuscript` must be NULL or one path of a .md or a .docx file."
+    )
+  }
+  for (bad in list("Resources", NA_character_, c("flat", "flat"))) {
+    expect_error_full(
+      make_mini(home, layout = bad),
+      "`layout` must be \"resources\" or \"flat\"."
+    )
+  }
+  expect_error_full(
+    make_mini(home, rendered = NA),
+    "`rendered` must be TRUE or FALSE."
+  )
+  checklist <- file.path(home, "manuscript/built/v01/checklist_mini.md")
+  writeLines("x", checklist)
+  expect_error_full(
+    make_mini(home, manuscript = checklist),
+    paste0(
+      "`manuscript` is ",
+      checklist,
+      ", a file checklist_*.md that writeit::make_checklists() writes. ",
+      "Give the manuscript itself."
+    )
+  )
+  expect_error_full(
+    make_mini(home, manuscript = file.path(home, "paper.txt")),
+    "`manuscript` must be a .md or a .docx file."
+  )
+  expect_error_full(
+    make_mini(home, manuscript = file.path(home, "none.md")),
+    paste0("There is no file ", file.path(home, "none.md"), ".")
+  )
+  # Without a draft .md other than checklist_*.md, the default stops.
+  unlink(file.path(home, "manuscript/built/v01/paper.md"))
+  expect_error_full(
+    make_mini(home),
+    paste0(
+      "There is no .md file in ",
+      file.path(home, "manuscript/built/v01"),
+      " other than checklist_*.md. Build the manuscript there, or give it ",
+      "as `manuscript`."
+    )
+  )
+})
+
+test_that("make_checklists() stops on a missing values file, a missing block, and a block whose items it cannot read", {
+  home <- checklist_project()
+  qs2 <- file.path(home, "v01_results", "real", "blocks.qs2")
+  saved <- qs2::qs_read(qs2)
+  qs2::qs_save(saved[c("Effect", "Sample")], qs2)
+  expect_error_full(
+    make_mini(home),
+    paste0(
+      qs2,
+      " holds no block \"Table 1\". Write it again with ",
+      "writeit::make_blocks()."
+    )
+  )
+  unlink(qs2)
+  expect_error_full(
+    make_mini(home),
+    paste0("There is no ", qs2, ". Write it with writeit::make_blocks().")
+  )
+  qs2::qs_save(saved, qs2)
+  writeLines(
+    sub("c(\"mini:2\")", "tags", mini_blocks, fixed = TRUE),
+    file.path(home, "v01_functions/blocks.R")
+  )
+  expect_error_full(
+    make_mini(home),
+    paste0(
+      "The block \"Sample\" of ",
+      file.path(home, "v01_functions/blocks.R"),
+      " needs a string format and a literal items = c(\"<id>:<item>\", ",
+      "...), so that writeit::make_checklists() reads its items."
+    )
+  )
+})
+
+test_that("the NAMESPACE file exports make_checklists", {
+  ns <- readLines(system.file("NAMESPACE", package = "writeit"))
+  expect_true("export(make_checklists)" %in% ns)
+})
+
+test_that("tagged_strings() stops on a blocks file without a list blocks, and skips a plain block and a block without a wanted item", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "v01_functions"))
+  file <- file.path(home, "v01_functions", "blocks.R")
+  items <- data.frame(id = "s", item = "1", kind = "result")
+  src <- checklist_sources(
+    "v01_functions/blocks.R",
+    "v01_results/real/blocks.qs2",
+    list(),
+    globalenv(),
+    "writeit::block",
+    "writeit_fake",
+    writeit_messages()
+  )
+  writeLines("blocks <- list(", file)
+  expect_error_full(
+    tagged_strings(home, items, src),
+    paste0(
+      "writeit::make_checklists() cannot read the list blocks of ",
+      file,
+      ". It needs one assignment blocks <- list(...) in a file that parses."
+    )
+  )
+  writeLines(
+    c(
+      "blocks <- list(",
+      "  \"A\" = function(results) 1,",
+      "  \"B\" = writeit::block(function(results) data.frame(p = 0.5), format = \"p\", items = c(\"t:9\"))",
+      ")"
+    ),
+    file
+  )
+  expect_identical(tagged_strings(home, items, src), list())
+})
+
+# A reference.docx `file`: the default of Pandoc, with one more style whose
+# name is `marker`. Needs Pandoc and the program zip.
+write_reference_docx <- function(file, marker) {
+  dir <- tempfile("writeitref")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  default <- file.path(dir, "default.docx")
+  system2(
+    rmarkdown::pandoc_exec(),
+    c("-o", shQuote(default), "--print-default-data-file", "reference.docx")
+  )
+  utils::unzip(default, exdir = file.path(dir, "x"))
+  styles <- file.path(dir, "x", "word", "styles.xml")
+  xml <- paste(readLines(styles, warn = FALSE), collapse = "\n")
+  xml <- sub(
+    "</w:styles>",
+    paste0(
+      "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"wimark\">",
+      "<w:name w:val=\"",
+      marker,
+      "\"/></w:style></w:styles>"
+    ),
+    xml,
+    fixed = TRUE
+  )
+  writeLines(xml, styles)
+  withr::with_dir(file.path(dir, "x"), {
+    utils::zip(
+      file,
+      list.files(".", recursive = TRUE, all.files = TRUE),
+      flags = "-q"
+    )
+  })
+  return(invisible(file))
+}
+
+test_that("with layout resources, make_checklists() reads resources/*.md, writes the .md there and a .docx with the styles of resources/reference.docx at the top", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  skip_if_not(nzchar(Sys.which("zip")), "zip is not installed")
+  home <- checklist_project()
+  built <- file.path(home, "manuscript", "built", "v01")
+  res <- file.path(built, "resources")
+  dir.create(res)
+  file.rename(file.path(built, "paper.md"), file.path(res, "paper.md"))
+  # resources/paper.md counts only with its source resources/paper.qmd.
+  write_lines(home, "manuscript/built/v01/resources/paper.qmd", "A paper.")
+  write_reference_docx(
+    file.path(res, "reference.docx"),
+    "writeit reference marker"
+  )
+  before <- list.files(home, recursive = TRUE, all.files = TRUE)
+  out <- make_mini(home, layout = "resources", rendered = TRUE)
+  expect_identical(
+    statuses(out),
+    c(`1` = "numbers found", `2` = "numbers found", `3` = "to fill")
+  )
+  after <- list.files(home, recursive = TRUE, all.files = TRUE)
+  expect_identical(
+    sort(setdiff(after, before), method = "radix"),
+    c(
+      "manuscript/built/v01/checklist_mini.docx",
+      "manuscript/built/v01/resources/checklist_mini.md"
+    )
+  )
+  md <- readLines(file.path(res, "checklist_mini.md"))
+  expect_identical(
+    md,
+    c(mini_head("manuscript/built/v01/resources/paper.md"), mini_rows)
+  )
+  docx <- file.path(built, "checklist_mini.docx")
+  xml <- paste(
+    readLines(unz(docx, "word/document.xml"), warn = FALSE),
+    collapse = ""
+  )
+  expect_true(grepl("Report the numbers of participants", xml, fixed = TRUE))
+  styles <- paste(
+    readLines(unz(docx, "word/styles.xml"), warn = FALSE),
+    collapse = ""
+  )
+  expect_true(grepl("writeit reference marker", styles, fixed = TRUE))
+})
+
+test_that("with layout flat, make_checklists() ignores resources/: it reads the top-level .md and writes the top-level checklist_*.md and no .docx", {
+  home <- checklist_project()
+  built <- file.path(home, "manuscript", "built", "v01")
+  # resources/paper.md prints no number, so a read of it gives numbers
+  # missing.
+  write_lines(home, "manuscript/built/v01/resources/paper.md", "# Nothing")
+  before <- list.files(home, recursive = TRUE, all.files = TRUE)
+  out <- make_mini(home)
+  expect_identical(
+    statuses(out),
+    c(`1` = "numbers found", `2` = "numbers found", `3` = "to fill")
+  )
+  after <- list.files(home, recursive = TRUE, all.files = TRUE)
+  expect_identical(
+    setdiff(after, before),
+    "manuscript/built/v01/checklist_mini.md"
+  )
+  expect_identical(
+    readLines(file.path(built, "checklist_mini.md"))[3],
+    mini_head()[3]
+  )
+})
+
+# Writes guidelines/mini.yml of checklist_project() in `home`, with the line
+# `extra` in the entry of the prose item 3.
+write_mini_reported <- function(home, extra) {
+  file <- file.path(home, "guidelines", "mini.yml")
+  lines <- readLines(file)
+  writeLines(c(lines, paste0("    ", extra)), file)
+  return(invisible(home))
+}
+
+test_that("make_checklists() prints reported_in of a prose item in Reported in, with the status reported", {
+  home <- checklist_project()
+  write_mini_reported(
+    home,
+    "reported_in: \"Discussion, Limitations; Figure S1\""
+  )
+  out <- make_mini(home)
+  expect_identical(
+    out$`Reported in`,
+    c("Results", "Results; Table 1", "Discussion, Limitations; Figure S1")
+  )
+  expect_identical(
+    statuses(out),
+    c(`1` = "numbers found", `2` = "numbers found", `3` = "reported")
+  )
+  expect_identical(
+    readLines(file.path(home, "manuscript/built/v01/checklist_mini.md"))[9],
+    paste(
+      "| Discussion | 3 | Discuss limitations |",
+      "Discussion, Limitations; Figure S1 | reported |"
+    )
+  )
+})
+
+test_that("make_checklists() stops on an entry with reported_in when keys does not name it", {
+  home <- checklist_project()
+  write_mini_reported(home, "reported_in: \"Discussion\"")
+  expect_error_full(
+    make_mini(home, keys = "not_applicable"),
+    paste0(
+      "guidelines/mini.yml: item 3 has the key reported_in, and `keys` ",
+      "does not name it. Add \"reported_in\" to `keys`, or remove the key."
+    )
+  )
+})
+
+test_that("with layout resources, make_checklists() reads only <stem>.md with a <stem>.qmd, so a heading of a note is never in Reported in", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- resources_checklist_project()
+  out <- make_mini(home, layout = "resources", rendered = TRUE)
+  expect_identical(
+    out$`Reported in`,
+    c("Results", "Results; Table 1", "")
+  )
+  md <- readLines(
+    file.path(home, "manuscript/built/v01/resources/checklist_mini.md")
+  )
+  expect_false(any(grepl("Note to the author", md, fixed = TRUE)))
+  expect_identical(
+    md[3],
+    mini_head("manuscript/built/v01/resources/paper.md")[3]
+  )
+})
+
+test_that("with layout resources, and resources/ that holds notes only, make_checklists() stops and names render_built()", {
+  home <- resources_checklist_project()
+  unlink(file.path(home, "manuscript/built/v01/resources/paper.qmd"))
+  expect_error_full(
+    make_mini(home, layout = "resources", rendered = TRUE),
+    paste0(
+      "There is no rendered .md file in ",
+      file.path(home, "manuscript/built/v01/resources"),
+      ", a file <stem>.md with a file <stem>.qmd, other than ",
+      "checklist_*.md. Render the manuscript with writeit::render_built(), ",
+      "or give it as `manuscript`."
+    )
+  )
+})

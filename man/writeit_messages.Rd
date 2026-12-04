@@ -7,7 +7,7 @@
 writeit_messages()
 }
 \value{
-A named list of 6 strings:
+A named list of 8 strings:
 \itemize{
 \item \code{program}: the program that writes the results file.
 \item \code{writer}: the function that writes the results file.
@@ -15,6 +15,8 @@ A named list of 6 strings:
 \item \code{make_blocks}: the function that makes the values of the blocks.
 \item \code{read_blocks}: the function that reads the values of the blocks.
 \item \code{formatters_file}: the file that holds the project formatters.
+\item \code{make_checklists}: the function that writes the checklists of a draft.
+\item \code{render_built}: the function that renders a draft.
 }
 }
 \description{

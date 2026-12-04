@@ -3,6 +3,10 @@
 - New `plot_dag()`, `plot_path_model()` and `panel_numbers()` draw a causal diagram, a fitted path diagram and a table of numbers under a figure. On the inputs of the tests of pbn 2026.12.20, they give the layer data and the errors that pbn gives.
 - New `read_guidelines()` reads the checklist files `guidelines/*.yml` of a project. The argument `keys` names the item keys that an entry MAY have beyond the base schema.
 - The error of `block()` for a bad item now gives the example `"guide:1a"` in place of `"strobe:13a"`.
+- New `copy_outputs()`, `render_built()` and `make_checklists()` build a draft folder. On the inputs of the tests of pbn 2026.12.20, they write the files that pbn writes.
+- New `freeze_built()` writes a manifest of each file of a complete draft with `checkit::freeze()`. After it, `render_built()`, `make_checklists()` and `freeze_built()` stop on that draft.
+- `writeit_messages()` gives 2 more texts: `make_checklists` and `render_built`.
+- checkit moves from Suggests to Imports, at version 2026.12.4 or later.
 
 # writeit 2026.12.3
 

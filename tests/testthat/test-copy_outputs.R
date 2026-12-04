@@ -1,0 +1,114 @@
+# copy_outputs(): the copies of the output files in a draft folder. The
+# cases are the copy_outputs() cases of the tests of pbn 2026.12.20, with
+# their inputs. pbn takes a version; writeit takes the folders.
+
+out_dir <- "v01_results/real/output"
+built_dir <- "manuscript/built/v01"
+
+# Writes the lines `lines` to the file `rel` of `home`, with its folders.
+write_file_lines <- function(home, rel, lines) {
+  file <- file.path(home, rel)
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  writeLines(lines, file)
+  return(invisible(file))
+}
+
+# The output of v01: two external items and one nonum_ file.
+write_outputs <- function(home) {
+  write_file_lines(home, file.path(out_dir, "fig_1_flow_external.txt"), "flow")
+  write_file_lines(
+    home,
+    file.path(out_dir, "tab_1_cohort_external.txt"),
+    "cohort"
+  )
+  write_file_lines(home, file.path(out_dir, "nonum_n.png"), "png")
+  return(invisible(home))
+}
+
+md5_of <- function(file) {
+  return(unname(tools::md5sum(file)))
+}
+
+test_that("copy_outputs copies the output, deletes a stale output name, and leaves the other files alone", {
+  home <- withr::local_tempdir()
+  write_outputs(home)
+  write_file_lines(home, file.path(built_dir, "manuscript.qmd"), "# Paper")
+  write_file_lines(home, file.path(built_dir, "notes.txt"), "notes")
+  write_file_lines(home, file.path(built_dir, "fig_2_gone.png"), "old")
+  write_file_lines(home, file.path(built_dir, "fig_ed1_gone.png"), "old")
+  write_file_lines(home, file.path(built_dir, "nonum_n.png"), "old png")
+  qmd_md5 <- md5_of(file.path(home, built_dir, "manuscript.qmd"))
+
+  copied <- withVisible(copy_outputs(out_dir, built_dir, home = home))
+  expect_false(copied$visible)
+  expect_identical(
+    copied$value,
+    file.path(
+      home,
+      built_dir,
+      c("fig_1_flow_external.txt", "nonum_n.png", "tab_1_cohort_external.txt")
+    )
+  )
+  expect_identical(
+    sort(list.files(file.path(home, built_dir)), method = "radix"),
+    c(
+      "fig_1_flow_external.txt",
+      "manuscript.qmd",
+      "nonum_n.png",
+      "notes.txt",
+      "tab_1_cohort_external.txt"
+    )
+  )
+  for (f in c("fig_1_flow_external.txt", "nonum_n.png")) {
+    expect_identical(
+      md5_of(file.path(home, built_dir, f)),
+      md5_of(file.path(home, out_dir, f)),
+      info = f
+    )
+  }
+  expect_identical(md5_of(file.path(home, built_dir, "manuscript.qmd")), qmd_md5)
+})
+
+test_that("copy_outputs creates the draft folder, and stops without output", {
+  home <- withr::local_tempdir()
+  expect_error_full(
+    copy_outputs(out_dir, built_dir, home = home),
+    paste0("There is no file in ", file.path(home, out_dir), ".")
+  )
+  dir.create(file.path(home, out_dir), recursive = TRUE)
+  expect_error_full(
+    copy_outputs(out_dir, built_dir, home = home),
+    paste0("There is no file in ", file.path(home, out_dir), ".")
+  )
+  expect_false(dir.exists(file.path(home, built_dir)))
+  write_outputs(home)
+  copy_outputs(out_dir, built_dir, home = home)
+  expect_identical(
+    list.files(file.path(home, built_dir)),
+    c("fig_1_flow_external.txt", "nonum_n.png", "tab_1_cohort_external.txt")
+  )
+  for (bad in list(NA_character_, "", c("a", "b"), 1)) {
+    expect_error_full(
+      copy_outputs(bad, built_dir, home = home),
+      "`from` must be one string, a folder."
+    )
+  }
+})
+
+test_that("is_output_name gives TRUE for each output name only", {
+  expect_identical(
+    is_output_name(c(
+      "fig_1_flow.png",
+      "fig_s2_x.pdf",
+      "fig_ed3_x.png",
+      "tables.xlsx",
+      "data_behind_figures.xlsx",
+      "tab_1_cohort_external.txt",
+      "nonum_n.png",
+      "tab_1_cohort.csv",
+      "fig_0_x.png",
+      "manuscript.qmd"
+    )),
+    c(rep(TRUE, 7), FALSE, FALSE, FALSE)
+  )
+})

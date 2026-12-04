@@ -41,8 +41,32 @@
 # the section compares on 0 inputs, on no input where pbn stops or on no
 # input where pbn gives a plot.
 #
-# This version reads --study and checks that the folder exists, but no
-# section reads it yet.
+# - checklists: make_checklists() on each call of the test_that() blocks of
+#   test-checklists.R. pbn runs on the project folder, and writeit on a copy
+#   of that folder taken before the call, with the arguments that the
+#   version, the rule set and the layout of the project give pbn. The value
+#   or the message of the error, the warnings, and the bytes of every file
+#   of the two folders after the call MUST be identical().
+# - outputs: copy_outputs() on each call of the test_that() blocks of
+#   test-rules_2026_12_01.R that call it, in the same way. The value or the
+#   message, and the names and the bytes of the files of the draft folder,
+#   MUST be identical().
+# - render: render_built_with() on each call of test-render_built.R, with
+#   the fake render of the test. The value or the message, the calls of the
+#   render, and the bytes of every file of the two folders MUST be
+#   identical().
+# - trauma: with --study <project folder>, the files that git ls-files
+#   lists there and each results.qs2 and blocks.qs2 under v02_results/ are
+#   copied to a temporary folder. make_checklists() of pbn and of writeit
+#   run on two copies of it, and each checklist_* file MUST be identical.
+#   render_built() of pbn and of writeit run with Quarto on two more copies,
+#   and each .md file in resources/ after the render MUST be identical.
+#   Without --study the section is skipped. It exits 2 when Pandoc or
+#   Quarto is absent.
+#
+# In a message, each copy of the project folder reads "<home>", so a
+# message of pbn and one of writeit compare. The drafts sections MUST each
+# compare a call where pbn stops and a call where it gives a value.
 #
 # The choices of this script:
 # - An input is each distinct list of arguments that a test_that() block
@@ -77,19 +101,32 @@ study <- arg_value("--study", required = FALSE)
 if (!is.null(study)) {
   study <- normalizePath(study, mustWork = TRUE)
 }
-all_sections <- c("figures", "guidelines")
-only <- arg_value("--only", required = FALSE)
-if (!is.null(only) && !only %in% all_sections) {
+all_sections <- c(
+  "figures",
+  "guidelines",
+  "checklists",
+  "outputs",
+  "render",
+  "trauma"
+)
+# --only MAY come more than once; each names one section.
+at_only <- which(args == "--only")
+if (any(at_only == length(args))) {
+  stop("Give --only <section>.", call. = FALSE)
+}
+only <- args[at_only + 1]
+bad_only <- setdiff(only, all_sections)
+if (length(bad_only) > 0) {
   stop(
     "--only MUST be one of: ",
     paste(all_sections, collapse = ", "),
     ". Got: ",
-    only,
+    paste(bad_only, collapse = ", "),
     ".",
     call. = FALSE
   )
 }
-sections <- if (is.null(only)) all_sections else only
+sections <- if (length(only) == 0) all_sections else unique(only)
 .libPaths(c(lib, .libPaths()))
 for (pkg in c("pbn", "checkit", "writeit")) {
   loadNamespace(pkg)
@@ -587,6 +624,626 @@ section_guidelines <- function() {
   return(invisible(NULL))
 }
 
+# The drafts: shared parts ----------------------------------------------------
+
+# The texts of pbn in a message of writeit (D12).
+pbn_messages <- list(
+  program = "pbn",
+  writer = "pbn::write_results()",
+  block = "pbn::block()",
+  make_blocks = "pbn::update_blocks()",
+  read_blocks = "pbn::read_blocks()",
+  formatters_file = "vNN_functions/formatters.R",
+  make_checklists = "pbn::make_checklists()",
+  render_built = "pbn::render_built()"
+)
+
+# Pandoc writes the same .docx twice only with a fixed time.
+Sys.setenv(SOURCE_DATE_EPOCH = "1764547200")
+
+is_string <- function(x) {
+  return(is.character(x) && length(x) == 1 && !is.na(x) && nzchar(x))
+}
+
+# A copy of the folder `from` in a new temporary folder: its normalised path.
+copy_tree <- function(from) {
+  to <- tempfile("parity_copy_")
+  dir.create(to)
+  parts <- list.files(from, all.files = TRUE, no.. = TRUE, full.names = TRUE)
+  if (length(parts) > 0) {
+    ok <- file.copy(parts, to, recursive = TRUE, copy.date = TRUE)
+    if (!all(ok)) {
+      stop("R could not copy ", from, " to ", to, call. = FALSE)
+    }
+  }
+  return(normalizePath(to, winslash = "/"))
+}
+
+# The bytes of each file under the folder `home`, named by the path
+# relative to `home`, in radix order. An empty list when there is no folder.
+tree_bytes <- function(home) {
+  if (!is_string(home) || !dir.exists(home)) {
+    return(list())
+  }
+  files <- sort(
+    list.files(home, recursive = TRUE, all.files = TRUE, no.. = TRUE),
+    method = "radix"
+  )
+  out <- lapply(file.path(home, files), function(f) {
+    return(readBin(f, "raw", n = file.size(f)))
+  })
+  names(out) <- files
+  return(out)
+}
+
+# Records the differences of the files `a` and `b` of tree_bytes(): a file
+# in one only, and a file whose bytes differ.
+compare_trees <- function(kind, name, rule, a, b) {
+  for (f in setdiff(names(a), names(b))) {
+    add_difference(kind, name, paste(rule, "files"), f, "absent")
+  }
+  for (f in setdiff(names(b), names(a))) {
+    add_difference(kind, name, paste(rule, "files"), "absent", f)
+  }
+  for (f in intersect(names(a), names(b))) {
+    if (!identical(a[[f]], b[[f]])) {
+      add_difference(kind, name, paste(rule, "files"), f, "bytes differ")
+    }
+  }
+  return(invisible(NULL))
+}
+
+# The text `x` with each path of `homes` replaced by "<home>".
+home_text <- function(x, homes) {
+  for (h in homes[vapply(homes, is_string, logical(1))]) {
+    x <- gsub(h, "<home>", x, fixed = TRUE)
+  }
+  return(x)
+}
+
+# The value of `expr` with the messages of its warnings as `warnings`, or a
+# "stopped" object. With `muffle = FALSE` each warning goes on to the
+# caller, so the expect_warning() of a pbn test still sees it.
+run_call <- function(expr, muffle) {
+  warned <- character(0)
+  visible <- TRUE
+  value <- withCallingHandlers(
+    tryCatch(
+      {
+        got <- withVisible(expr)
+        visible <- got$visible
+        got$value
+      },
+      error = function(e) {
+      return(structure(
+          list(message = conditionMessage(e), condition = e),
+          class = "stopped"
+        ))
+      }
+    ),
+    warning = function(w) {
+      warned <<- c(warned, conditionMessage(w))
+      if (muffle) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  return(list(value = value, warnings = warned, visible = visible))
+}
+
+# Records the differences of the results `old` and `new` of run_call() of
+# one call, with the paths of `homes` as "<home>". Returns "stop" when pbn
+# stops and "value" when it gives a value.
+compare_call <- function(kind, name, rule, old, new, homes) {
+  text <- function(x) {
+    if (stopped(x)) {
+      return(paste("stopped:", home_text(x$message, homes)))
+    }
+    return("value")
+  }
+  a <- text(old$value)
+  b <- text(new$value)
+  if (!identical(a, b)) {
+    add_difference(kind, name, rule, a, b)
+  } else if (!stopped(old$value)) {
+    va <- old$value
+    vb <- new$value
+    if (is.character(va) && is.character(vb)) {
+      va <- home_text(va, homes)
+      vb <- home_text(vb, homes)
+    }
+    if (!identical(va, vb)) {
+      add_difference(kind, name, rule, "value", "value differs")
+    }
+    if (!identical(old$visible, new$visible)) {
+      add_difference(kind, name, paste(rule, "visible"), old$visible, new$visible)
+    }
+  }
+  wa <- paste(home_text(old$warnings, homes), collapse = "\n")
+  wb <- paste(home_text(new$warnings, homes), collapse = "\n")
+  if (!identical(wa, wb)) {
+    add_difference(kind, name, paste(rule, "warnings"), wa, wb)
+  }
+  return(if (stopped(old$value)) "stop" else "value")
+}
+
+# Gives the value of pbn in `old`, or stops with its error.
+finish_call <- function(old) {
+  if (stopped(old$value)) {
+    stop(old$value$condition)
+  }
+  if (!old$visible) {
+    return(invisible(old$value))
+  }
+  return(old$value)
+}
+
+# The record of the calls of the drafts sections: the function, the name of
+# the call and the outcome of pbn ("stop" or "value").
+draft_calls <- data.frame(fn = character(0), outcome = character(0))
+draft_current <- new.env()
+next_call_name <- function() {
+  draft_current$n <- draft_current$n + 1L
+  return(paste0(draft_current$name, " [", draft_current$n, "]"))
+}
+record_call <- function(fn, outcome) {
+  draft_calls <<- rbind(draft_calls, data.frame(fn = fn, outcome = outcome))
+  return(invisible(NULL))
+}
+
+# Runs the test_that() blocks of the test file `file` with the functions
+# `wrappers` in place of those of pbn. `keep` is NULL to run every block, or
+# a function of the code of a block that gives TRUE for a block to run.
+# Returns the number of blocks run. `expected` is the number of blocks of
+# the file.
+run_draft_tests <- function(file, expected, wrappers, keep = NULL) {
+  env <- test_file_env(file)
+  for (n in names(wrappers)) {
+    assign(n, wrappers[[n]], envir = env)
+  }
+  n_tests <- 0L
+  n_run <- 0L
+  exprs <- parse(file.path(tests, file), keep.source = FALSE)
+  for (e in exprs) {
+    if (!is.call(e) || !identical(e[[1]], as.name("test_that"))) {
+      next
+    }
+    n_tests <- n_tests + 1L
+    label <- eval(e[[2]], envir = env)
+    if (!is.null(keep) && !keep(e[[3]])) {
+      next
+    }
+    n_run <- n_run + 1L
+    draft_current$name <- paste0(file, ": ", label)
+    draft_current$n <- 0L
+    body_env <- new.env(parent = env)
+    failed <- NULL
+    tryCatch(
+      eval(e[[3]], envir = body_env),
+      skip = function(sk) {
+        cat("  skipped: ", label, ": ", conditionMessage(sk), "\n", sep = "")
+        return(NULL)
+      },
+      error = function(err) {
+        failed <<- conditionMessage(err)
+        return(NULL)
+      }
+    )
+    suppressMessages(withr::deferred_run(body_env))
+    if (!is.null(failed)) {
+      faults <<- c(
+        faults,
+        paste0(file, " \"", label, "\" failed with pbn: ", failed)
+      )
+    }
+  }
+  if (n_tests != expected) {
+    faults <<- c(
+      faults,
+      paste0(file, " has ", n_tests, " test_that() blocks, not ", expected)
+    )
+  }
+  return(n_run)
+}
+
+# Prints the calls of `fns` and faults a function with no call, or with no
+# call where pbn stops or none where it gives a value.
+report_draft_calls <- function(section, fns) {
+  cat("Calls compared, by function (pbn stops / pbn gives a value):\n")
+  for (fn in fns) {
+    hit <- draft_calls$fn == fn
+    n_stop <- sum(hit & draft_calls$outcome == "stop")
+    n_value <- sum(hit & draft_calls$outcome == "value")
+    cat(sprintf(
+      "- %-18s %3d calls (%d stop, %d value)\n",
+      fn,
+      sum(hit),
+      n_stop,
+      n_value
+    ))
+    if (n_stop == 0 || n_value == 0) {
+      faults <<- c(
+        faults,
+        paste(section, "has no call of", fn, "where pbn stops, or none where it gives a value")
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
+# TRUE when the code `x` holds a call of the function `fn`.
+calls_fn <- function(x, fn) {
+  if (is.call(x)) {
+    if (identical(x[[1]], as.name(fn))) {
+      return(TRUE)
+    }
+    return(any(vapply(as.list(x), calls_fn, logical(1), fn = fn)))
+  }
+  return(FALSE)
+}
+
+# checklists ------------------------------------------------------------------
+
+# The rule set of pbn.yml of `home`, or NULL when pbn cannot read it.
+pbn_set <- function(home) {
+  return(tryCatch(pbn_fn("read_rules")(home)$set, error = function(e) {
+    return(NULL)
+  }))
+}
+
+# The arguments of writeit's make_checklists() that the call
+# make_checklists(version, manuscript, home) of pbn implies, with the copy
+# `copy` of `home`. They are read from `home` before pbn runs.
+checklist_args <- function(version, manuscript, home, copy) {
+  valid <- is_string(version) && grepl("^v[0-9]{2}$", version)
+  out <- list(
+    blocks_file = paste0(version, "_functions/blocks.R"),
+    blocks_values = paste0(version, "_results/real/blocks.qs2"),
+    home = if (is.null(copy)) home else copy,
+    manuscript = manuscript,
+    keys = c("not_applicable", "reported_in"),
+    layout = "flat",
+    rendered = FALSE,
+    formatters = list(),
+    envir = emptyenv(),
+    block_call = "pbn::block",
+    fake_attribute = "pbn_fake",
+    messages = pbn_messages
+  )
+  if (!is.null(version)) {
+    out <- c(
+      list(folder = if (valid) file.path("manuscript", "built", version) else version),
+      out
+    )
+  }
+  if (is.null(copy) || !valid) {
+    return(out)
+  }
+  if (is_string(manuscript) && startsWith(manuscript, paste0(home, "/"))) {
+    out$manuscript <- paste0(copy, substring(manuscript, nchar(home) + 1))
+  }
+  source_file <- tryCatch(
+    pbn_fn("blocks_source_file")(version, home),
+    error = function(e) return(NULL)
+  )
+  if (is_string(source_file)) {
+    out$blocks_values <- substring(source_file, nchar(home) + 2)
+  }
+  set <- pbn_set(home)
+  if (!is.null(set)) {
+    out$keys <- pbn_fn("guideline_set_keys")(set)
+  }
+  resources <- file.path(home, "manuscript", "built", version, "resources")
+  if (dir.exists(resources) && !is.null(set) && pbn_fn("set_is_from")(set, "house_2026_12_02")) {
+    out$layout <- "resources"
+    out$rendered <- TRUE
+  }
+  formatters <- tryCatch(
+    pbn_fn("formatters_of")(copy, version),
+    error = function(e) return(NULL)
+  )
+  if (is.environment(formatters)) {
+    out$formatters <- as.list(formatters, all.names = TRUE)
+  }
+  return(out)
+}
+
+# The function that replaces make_checklists() in the tests of pbn: it
+# copies the project, calls pbn on it and writeit on the copy, compares the
+# two, and gives the value of pbn, or stops with its error.
+checklist_wrapper <- function(version = NULL, manuscript = NULL, home = NULL) {
+  name <- next_call_name()
+  copy <- if (is_string(home) && dir.exists(home)) copy_tree(home) else NULL
+  args <- checklist_args(version, manuscript, home, copy)
+  old <- run_call(
+    pbn_fn("make_checklists")(version, manuscript, home),
+    muffle = FALSE
+  )
+  new <- run_call(
+    do.call(writeit_fn("make_checklists"), args),
+    muffle = TRUE
+  )
+  homes <- c(if (is_string(home)) home, copy)
+  outcome <- compare_call("checklists", name, "make_checklists", old, new, homes)
+  record_call("make_checklists", outcome)
+  if (!is.null(copy)) {
+    compare_trees(
+      "checklists",
+      name,
+      "make_checklists",
+      tree_bytes(home),
+      tree_bytes(copy)
+    )
+    unlink(copy, recursive = TRUE)
+  }
+  return(finish_call(old))
+}
+
+section_checklists <- function() {
+  cat("\nSection checklists\n")
+  n <- run_draft_tests(
+    "test-checklists.R",
+    22L,
+    list(make_checklists = checklist_wrapper)
+  )
+  cat("- test-checklists.R: ", n, " test_that() blocks run\n", sep = "")
+  report_draft_calls("checklists", "make_checklists")
+  return(invisible(NULL))
+}
+
+# outputs ---------------------------------------------------------------------
+
+# The function that replaces copy_outputs() in the tests of pbn. writeit
+# gets the folders that pbn takes from the version.
+outputs_wrapper <- function(version, home = ".") {
+  name <- next_call_name()
+  copy <- if (is_string(home) && dir.exists(home)) copy_tree(home) else NULL
+  from <- paste0(version, "_results/real/output")
+  to <- paste0("manuscript/built/", version)
+  old <- run_call(pbn_fn("copy_outputs")(version, home), muffle = FALSE)
+  new <- run_call(
+    writeit_fn("copy_outputs")(from, to, if (is.null(copy)) home else copy),
+    muffle = TRUE
+  )
+  homes <- c(if (is_string(home)) home, copy)
+  outcome <- compare_call("outputs", name, "copy_outputs", old, new, homes)
+  record_call("copy_outputs", outcome)
+  if (!is.null(copy)) {
+    compare_trees(
+      "outputs",
+      name,
+      "copy_outputs",
+      tree_bytes(file.path(home, to)),
+      tree_bytes(file.path(copy, to))
+    )
+    unlink(copy, recursive = TRUE)
+  }
+  return(finish_call(old))
+}
+
+section_outputs <- function() {
+  cat("\nSection outputs\n")
+  n <- run_draft_tests(
+    "test-rules_2026_12_01.R",
+    19L,
+    list(copy_outputs = outputs_wrapper),
+    keep = function(body) return(calls_fn(body, "copy_outputs"))
+  )
+  cat(
+    "- test-rules_2026_12_01.R: ",
+    n,
+    " test_that() blocks that call copy_outputs() run\n",
+    sep = ""
+  )
+  report_draft_calls("outputs", "copy_outputs")
+  return(invisible(NULL))
+}
+
+# render ----------------------------------------------------------------------
+
+# The function that replaces render_built_with() in the tests of pbn. The
+# fake render of a test records its calls in the environment `seen` and
+# reads their count, so writeit starts from the record that pbn started
+# from, and the record of pbn is put back after.
+render_wrapper <- function(version, home, render) {
+  name <- next_call_name()
+  copy <- if (is_string(home) && dir.exists(home)) copy_tree(home) else NULL
+  seen <- environment(render)[["seen"]]
+  start <- if (is.environment(seen)) seen$calls else NULL
+  old <- run_call(pbn_fn("render_built_with")(version, home, render), muffle = FALSE)
+  old_calls <- if (is.environment(seen)) seen$calls else NULL
+  if (is.environment(seen)) {
+    seen$calls <- start
+  }
+  folder <- paste0("manuscript/built/", version)
+  new <- run_call(
+    writeit_fn("render_built_with")(
+      folder,
+      if (is.null(copy)) home else copy,
+      file.path(folder, "built.frozen.md5"),
+      render,
+      pbn_messages
+    ),
+    muffle = TRUE
+  )
+  homes <- c(if (is_string(home)) home, copy)
+  if (is.environment(seen)) {
+    a <- home_text(old_calls, homes)
+    b <- home_text(seen$calls, homes)
+    if (!identical(a, b)) {
+      add_difference(
+        "render",
+        name,
+        "render_built_with calls",
+        paste(a, collapse = "\n"),
+        paste(b, collapse = "\n")
+      )
+    }
+    seen$calls <- old_calls
+  }
+  outcome <- compare_call("render", name, "render_built_with", old, new, homes)
+  record_call("render_built_with", outcome)
+  if (!is.null(copy)) {
+    compare_trees(
+      "render",
+      name,
+      "render_built_with",
+      tree_bytes(home),
+      tree_bytes(copy)
+    )
+    unlink(copy, recursive = TRUE)
+  }
+  return(finish_call(old))
+}
+
+section_render <- function() {
+  cat("\nSection render\n")
+  n <- run_draft_tests(
+    "test-render_built.R",
+    6L,
+    list(render_built_with = render_wrapper)
+  )
+  cat("- test-render_built.R: ", n, " test_that() blocks run\n", sep = "")
+  report_draft_calls("render", "render_built_with")
+  return(invisible(NULL))
+}
+
+# trauma ----------------------------------------------------------------------
+
+# The files of the study for the section trauma: each file that git
+# ls-files lists, and each results.qs2 and blocks.qs2 under v02_results/.
+study_files <- function(study) {
+  listed <- system2("git", c("-C", shQuote(study), "ls-files"), stdout = TRUE)
+  extra <- list.files(
+    file.path(study, "v02_results"),
+    pattern = "^(results|blocks)\\.qs2$",
+    recursive = TRUE
+  )
+  return(unique(c(listed, file.path("v02_results", extra))))
+}
+
+# A copy of the files `files` of `study` in a new temporary folder.
+copy_study <- function(study, files) {
+  to <- normalizePath(tempfile("parity_study_"), mustWork = FALSE)
+  dir.create(to)
+  for (f in files) {
+    dir.create(dirname(file.path(to, f)), recursive = TRUE, showWarnings = FALSE)
+    if (!file.copy(file.path(study, f), file.path(to, f), copy.date = TRUE)) {
+      stop("R could not copy ", f, " of the study.", call. = FALSE)
+    }
+  }
+  return(normalizePath(to, winslash = "/"))
+}
+
+section_trauma <- function() {
+  cat("\nSection trauma\n")
+  if (is.null(study)) {
+    cat("Skipped: give --study <project folder> to run it.\n")
+    return(invisible(NULL))
+  }
+  pandoc <- requireNamespace("rmarkdown", quietly = TRUE) &&
+    rmarkdown::pandoc_available()
+  if (!pandoc || !nzchar(Sys.which("quarto"))) {
+    cat("The section trauma needs Pandoc and Quarto.\n")
+    quit(status = 2)
+  }
+  begun <- proc.time()[["elapsed"]]
+  # Quarto starts its own R, which MUST find pbn in the library.
+  Sys.setenv(R_LIBS = paste(c(lib, .libPaths()), collapse = .Platform$path.sep))
+  files <- study_files(study)
+  base <- copy_study(study, files)
+  on.exit(unlink(base, recursive = TRUE), add = TRUE)
+  cat("- ", length(files), " files of the study copied\n", sep = "")
+  draft <- "manuscript/built/v02"
+
+  # make_checklists().
+  a <- copy_tree(base)
+  b <- copy_tree(base)
+  old <- run_call(pbn_fn("make_checklists")("v02", home = a), muffle = TRUE)
+  new <- run_call(
+    writeit_fn("make_checklists")(
+      folder = draft,
+      blocks_file = "v02_functions/blocks.R",
+      blocks_values = "v02_results/real/blocks.qs2",
+      home = b,
+      keys = c("not_applicable", "reported_in"),
+      layout = "resources",
+      rendered = TRUE,
+      block_call = "pbn::block",
+      fake_attribute = "pbn_fake",
+      formatters = as.list(pbn_fn("formatters_of")(b, "v02"), all.names = TRUE),
+      envir = emptyenv(),
+      manifest = NULL,
+      messages = pbn_messages
+    ),
+    muffle = TRUE
+  )
+  outcome <- compare_call("trauma", "v02", "make_checklists", old, new, c(a, b))
+  record_call("trauma make_checklists", outcome)
+  if (outcome == "stop") {
+    faults <<- c(faults, paste("trauma: make_checklists() of pbn stopped:", old$value$message))
+  }
+  checklist_names <- function(home) {
+    all <- names(tree_bytes(file.path(home, draft)))
+    return(all[grepl("(^|/)checklist_", all)])
+  }
+  ta <- tree_bytes(file.path(a, draft))
+  tb <- tree_bytes(file.path(b, draft))
+  keep_a <- checklist_names(a)
+  keep_b <- checklist_names(b)
+  compare_trees("trauma", "v02", "make_checklists", ta[keep_a], tb[keep_b])
+  cat("- make_checklists(): ", length(keep_a), " checklist files compared: ", paste(keep_a, collapse = ", "), "\n", sep = "")
+  if (length(keep_a) == 0) {
+    faults <<- c(faults, "trauma compared no checklist file")
+  }
+
+  # render_built() with Quarto.
+  c_home <- copy_tree(base)
+  d_home <- copy_tree(base)
+  on.exit(unlink(c(a, b, c_home, d_home), recursive = TRUE), add = TRUE)
+  old <- run_call(pbn_fn("render_built")("v02", home = c_home), muffle = TRUE)
+  new <- run_call(
+    writeit_fn("render_built")(
+      draft,
+      home = d_home,
+      manifest = NULL,
+      messages = pbn_messages
+    ),
+    muffle = TRUE
+  )
+  outcome <- compare_call("trauma", "v02", "render_built", old, new, c(c_home, d_home))
+  record_call("trauma render_built", outcome)
+  if (outcome == "stop") {
+    faults <<- c(faults, paste("trauma: render_built() of pbn stopped:", old$value$message))
+  }
+  res <- file.path(draft, "resources")
+  md_of <- function(home) {
+    return(sort(
+      list.files(file.path(home, res), pattern = "\\.md$"),
+      method = "radix"
+    ))
+  }
+  mc <- md_of(c_home)
+  md <- md_of(d_home)
+  bytes <- function(home, names) {
+    out <- lapply(file.path(home, res, names), function(f) {
+      return(readBin(f, "raw", n = file.size(f)))
+    })
+    names(out) <- names
+    return(out)
+  }
+  compare_trees("trauma", "v02", "render_built", bytes(c_home, mc), bytes(d_home, md))
+  cat("- render_built(): ", length(mc), " .md files of resources/ compared: ", paste(mc, collapse = ", "), "\n", sep = "")
+  if (!stopped(old$value)) {
+    cat("  moved: ", paste(home_text(old$value, c_home), collapse = ", "), "\n", sep = "")
+  }
+  if (length(mc) == 0) {
+    faults <<- c(faults, "trauma compared no rendered .md file")
+  }
+  cat(sprintf("Section trauma elapsed: %.0f s\n", proc.time()[["elapsed"]] - begun))
+  return(invisible(NULL))
+}
+
 # The intended differences ----------------------------------------------------
 
 entry <- function(kind, fixture, rule, pbn, writeit, reason) {
@@ -600,13 +1257,89 @@ entry <- function(kind, fixture, rule, pbn, writeit, reason) {
   ))
 }
 # The table starts empty: the figures of writeit are a copy of those of pbn.
-intended <- entry(
-  character(0),
-  character(0),
-  character(0),
-  character(0),
-  character(0),
-  character(0)
+intended <- rbind(
+  entry(
+    character(0),
+    character(0),
+    character(0),
+    character(0),
+    character(0),
+    character(0)
+  ),
+  # checklists.
+  entry(
+    "checklists",
+    "make_checklists() of a one-file project reads real/blocks.qs2 when it exists, and fake/ with a warning when it does not [2]",
+    "make_checklists warnings",
+    "The numbers of v01 are fake: there is no <home>/v01_results/real/blocks.qs2, because pbn::import_blocks() has not run. pbn returns <home>/v01_results/fake/blocks.qs2.",
+    "",
+    "D4: writeit reads the file blocks_values that the call names, so it has no fallback to another scenario and no warning about one"
+  ),
+  entry(
+    "checklists",
+    "make_checklists() checks its arguments, and NULL is the default only [1]",
+    "make_checklists",
+    "stopped: Give pbn::make_checklists() the version, as in version = \"v01\", or call pbn::initialize_project() first.",
+    "stopped: argument \"folder\" is missing, with no default",
+    "D4: the draft folder is an argument with no default; writeit has no session state"
+  ),
+  entry(
+    "checklists",
+    "make_checklists() checks its arguments, and NULL is the default only [2]",
+    "make_checklists",
+    "stopped: `version` must be \"v\" and two digits, for example \"v01\".",
+    "stopped: There is no .md file in <home>/1 other than checklist_*.md. Build the manuscript there, or give it as `manuscript`.",
+    "D4: writeit takes a folder, not a version vNN, so the folder \"1\" is a folder without a manuscript"
+  ),
+  entry(
+    "checklists",
+    "make_checklists() checks its arguments, and NULL is the default only [3]",
+    "make_checklists",
+    "stopped: `version` must be \"v\" and two digits, for example \"v01\".",
+    "stopped: `folder` must be one string, the draft folder relative to `home`.",
+    "D4: writeit takes a folder, not a version vNN"
+  ),
+  entry(
+    "checklists",
+    "make_checklists() stops on a missing blocks.qs2, a missing block, and a block whose items it cannot read [2]",
+    "make_checklists",
+    "stopped: There is no <home>/v01_results/real/blocks.qs2. Write it with pbn::update_blocks() or with a run.",
+    "stopped: There is no <home>/v01_results/real/blocks.qs2. Write it with pbn::update_blocks().",
+    "D4 and D12: writeit reads blocks_values as txt() reads its path, and names the writer from messages; a run script is a pbn layout"
+  ),
+  entry(
+    "checklists",
+    "under house_2026_12_01, make_checklists() stops on an entry with reported_in, and names guidelines_valid [1]",
+    "make_checklists",
+    "stopped: guidelines/mini.yml: item 3 has the key reported_in, and the rule guidelines_valid of the set house_2026_12_01 fails it. Use extends: house_2026_12_02 or later in pbn.yml, or remove the key.",
+    "stopped: guidelines/mini.yml: item 3 has the key reported_in, and `keys` does not name it. Add \"reported_in\" to `keys`, or remove the key.",
+    "D3: writeit reads no rule set; the argument keys names the extra keys, and the text names the argument"
+  ),
+  # outputs.
+  entry(
+    "outputs",
+    "copy_outputs creates the built folder, and stops without real output [1]",
+    "copy_outputs",
+    "stopped: There is no file in <home>/v01_results/real/output. Run v01_run.R on the real data, so pbn::make_outputs() writes it.",
+    "stopped: There is no file in <home>/v01_results/real/output.",
+    "D4 and D12: copy_outputs() takes the folder `from`, so it names no run script of a version and no pbn function"
+  ),
+  entry(
+    "outputs",
+    "copy_outputs creates the built folder, and stops without real output [2]",
+    "copy_outputs",
+    "stopped: There is no file in <home>/v01_results/real/output. Run v01_run.R on the real data, so pbn::make_outputs() writes it.",
+    "stopped: There is no file in <home>/v01_results/real/output.",
+    "D4 and D12: copy_outputs() takes the folder `from`, so it names no run script of a version and no pbn function"
+  ),
+  entry(
+    "outputs",
+    "copy_outputs creates the built folder, and stops without real output [4]",
+    "copy_outputs",
+    "stopped: `version` MUST be one string vNN, such as \"v01\".",
+    "stopped: There is no file in <home>/1_results/real/output.",
+    "D4: copy_outputs() takes folders, not a version vNN, so the folder 1_results/real/output is a folder without files"
+  )
 )
 
 # The run ---------------------------------------------------------------
@@ -615,7 +1348,11 @@ for (s in sections) {
   switch(
     s,
     figures = section_figures(),
-    guidelines = section_guidelines()
+    guidelines = section_guidelines(),
+    checklists = section_checklists(),
+    outputs = section_outputs(),
+    render = section_render(),
+    trauma = section_trauma()
   )
 }
 

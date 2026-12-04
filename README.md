@@ -30,6 +30,15 @@ Guidelines:
 
 - `read_guidelines()`: read the checklist files of a project, and stop when a file breaks the checklist schema.
 
+Drafts:
+
+- `copy_outputs()`: copy the output files into a draft folder, and delete each output copy that the output no longer holds.
+- `render_built()`: render the `.qmd` files of a draft with Quarto, and move each `.docx` file to the top of the draft.
+- `make_checklists()`: write the filled-in checklist of each reporting guideline for a draft.
+- `freeze_built()`: write a manifest of the md5 of each file of a complete draft.
+
+A build runs `render_built()`, then `make_checklists()`, then `freeze_built()`. After the freeze, each of the three stops on that draft.
+
 writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.
 
 ## Installation
