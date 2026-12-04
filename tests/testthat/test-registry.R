@@ -214,3 +214,32 @@ test_that("a rule from YAML takes a map as a named vector and an empty sequence 
   expect_identical(yaml_value(bool("false")), FALSE)
   expect_identical(yaml_value(bool("no")), FALSE)
 })
+
+test_that("with a draft and no finding, the PASS row of each draft rule is its pass detail of the rule set with {version} and {analysis} filled in", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v001", "output"), recursive = TRUE)
+  dir.create(
+    file.path(home, "manuscript", "built", "v001_m01"),
+    recursive = TRUE
+  )
+  scope <- checkit::default_scope(home)
+  rules <- writeit_rules("M")
+  set <- checkit_set_entries()
+  for (n in c(
+    "built_layout",
+    "built_outputs_current",
+    "built_reads_own_version"
+  )) {
+    params <- set[[n]][setdiff(names(set[[n]]), "level")]
+    template <- rules[[n]]$pass_detail(set[[n]])
+    expect_identical(
+      do.call(rules[[n]]$fn, c(list(home, scope), params)),
+      data.frame(
+        rule = n,
+        status = "PASS",
+        path = "",
+        detail = fill_template(template, "v001_m01", "v001")
+      )
+    )
+  }
+})

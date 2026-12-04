@@ -2,7 +2,8 @@
 # draft_names, each a function of the shape of the argument fn of
 # checkit::rule(): fn(path, files, ...) gives a data.frame with the columns
 # rule, status, path and detail, one row for each finding. Zero rows means
-# PASS. The rules read `files$entries`, the files and folders of the checkit
+# PASS, except for the first three rules below: with a draft and no
+# finding, each gives one PASS row, see built_pass(). The rules read `files$entries`, the files and folders of the checkit
 # scope, except built_outputs_current, which reads the disk, because git
 # ignores the results folder.
 #
@@ -21,6 +22,17 @@ built_row <- function(rule, path, detail) {
     path = path,
     detail = detail
   ))
+}
+
+# The one PASS row of the rule `rule` when it has no finding, or the
+# findings `found` unchanged. The detail is the PASS text of the registry
+# with the paths of the newest draft filled in: the runner keeps a PASS row
+# that the rule gives, and adds no fix to it.
+built_pass <- function(rule, found, detail) {
+  if (nrow(found) > 0) {
+    return(found)
+  }
+  return(data.frame(rule = rule, status = "PASS", path = "", detail = detail))
 }
 
 # The one SKIP row of the rule `rule` when no entry of `versions` matches
@@ -115,7 +127,7 @@ rule_built_layout <- function(
         is_output_name(name) |
         grepl("\\.frozen\\.md5$", name)))
   bad <- sort(top[!ok], method = "radix")
-  return(built_row(
+  found <- built_row(
     "built_layout",
     bad,
     paste0(
@@ -129,6 +141,11 @@ rule_built_layout <- function(
       "/",
       recycle0 = TRUE
     )
+  )
+  return(built_pass(
+    "built_layout",
+    found,
+    pass_built_layout(list(draft = built, resources = resources), messages)
   ))
 }
 
@@ -162,7 +179,7 @@ rule_built_outputs_current <- function(
   differs <- both[md5_output != md5_built]
   stale <- copies[is_output_name(copies) & !copies %in% found]
   at <- function(x) return(paste0(built, "/", x, recycle0 = TRUE))
-  return(rbind(
+  found <- rbind(
     built_row(
       rule,
       at(missing),
@@ -198,6 +215,11 @@ rule_built_outputs_current <- function(
         recycle0 = TRUE
       )
     )
+  )
+  return(built_pass(
+    rule,
+    found,
+    pass_built_outputs_current(list(outputs = output, draft = built))
   ))
 }
 
@@ -260,7 +282,11 @@ rule_built_reads_own_version <- function(
     }
   }
   if (length(out) == 0) {
-    return(built_row(rule, character(0), character(0)))
+    return(built_pass(
+      rule,
+      built_row(rule, character(0), character(0)),
+      pass_built_reads_own_version(list(calls = calls, draft = s$draft))
+    ))
   }
   return(do.call(rbind, unname(out)))
 }

@@ -71,6 +71,27 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
       "renders the .qmd files."
     )
   )
+  # The two other draft rules pass, and their PASS rows name the draft.
+  expect_identical(
+    found$detail[found$rule == "built_outputs_current"],
+    paste0(
+      "each file of results/v001/output has a copy with the same md5 in the ",
+      "newest draft folder manuscript/built/v001_m01, and no other file ",
+      "there has an output name"
+    )
+  )
+  expect_identical(
+    found$detail[found$rule == "built_reads_own_version"],
+    paste0(
+      "each call of writeit::txt and writeit::read_blocks in the newest ",
+      "draft folder manuscript/built/v001_m01 reads the analysis version of ",
+      "the draft"
+    )
+  )
+  expect_identical(
+    grep("\\{version\\}|\\{analysis\\}", c(found$detail, run$out)),
+    integer(0)
+  )
   expect_identical(
     run$out[1],
     "Rules: writeit_2026_12_03, 0 overrides, 0 allowed paths (writeit.yml)"

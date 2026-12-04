@@ -67,6 +67,29 @@ no_rows <- function(rule) {
   return(fail_rows(rule, character(0), character(0)))
 }
 
+# The one PASS row of the rule `rule` with the detail `detail`: a draft
+# rule with a draft and no finding gives its own PASS row (F9 of plan 2d).
+pass_rows <- function(rule, detail) {
+  return(data.frame(rule = rule, status = "PASS", path = "", detail = detail))
+}
+
+# The PASS details of the three draft rules on the projects below, each in
+# full.
+pass_reads_v01 <- paste0(
+  "each call of pbn::read_results and pbn::txt and pbn::read_blocks in the ",
+  "newest draft folder manuscript/built/v01 reads the analysis version of ",
+  "the draft"
+)
+pass_outputs_v01 <- paste0(
+  "each file of v01_results/real/output has a copy with the same md5 in the ",
+  "newest draft folder manuscript/built/v01, and no other file there has an ",
+  "output name"
+)
+pass_layout_v01 <- paste0(
+  "the top of the newest draft folder manuscript/built/v01 holds only the ",
+  ".docx files, the copies of pbn::copy_outputs() and the folder resources"
+)
+
 # The one SKIP row of the rule `rule` with the defaults of writeit, when no
 # entry manuscript/built/* matches the default version_pattern.
 skip_rows <- function(rule) {
@@ -222,7 +245,7 @@ test_that("built_reads_own_version passes the calls of the own version, a file w
   args <- c(pbn_selection, list(calls = pbn_reads))
   expect_identical(
     do.call(rule_rows, c(list(rule_built_reads_own_version, home), args)),
-    no_rows("built_reads_own_version")
+    pass_rows("built_reads_own_version", pass_reads_v01)
   )
   checkit::expect_rule_green(
     "built_reads_own_version",
@@ -250,19 +273,34 @@ test_that("a pbn::txt() call in manuscript/built/v02/ with another version fails
   )
   # The input of pbn: the newest label is v01 of v01_run.R, so the rule
   # does not read manuscript/built/v02/ (D4).
-  for (calls in list(pbn_reads[1], pbn_reads)) {
-    expect_identical(
-      do.call(
-        rule_rows,
-        c(
-          list(rule_built_reads_own_version, home),
-          pbn_selection,
-          list(calls = calls)
-        )
-      ),
-      no_rows("built_reads_own_version")
+  expect_identical(
+    do.call(
+      rule_rows,
+      c(
+        list(rule_built_reads_own_version, home),
+        pbn_selection,
+        list(calls = pbn_reads[1])
+      )
+    ),
+    pass_rows(
+      "built_reads_own_version",
+      paste0(
+        "each call of pbn::read_results in the newest draft folder ",
+        "manuscript/built/v01 reads the analysis version of the draft"
+      )
     )
-  }
+  )
+  expect_identical(
+    do.call(
+      rule_rows,
+      c(
+        list(rule_built_reads_own_version, home),
+        pbn_selection,
+        list(calls = pbn_reads)
+      )
+    ),
+    pass_rows("built_reads_own_version", pass_reads_v01)
+  )
   write_lines(home, "v02_run.R", "x <- 1")
   expect_identical(
     do.call(
@@ -273,7 +311,13 @@ test_that("a pbn::txt() call in manuscript/built/v02/ with another version fails
         list(calls = pbn_reads[1])
       )
     ),
-    no_rows("built_reads_own_version")
+    pass_rows(
+      "built_reads_own_version",
+      paste0(
+        "each call of pbn::read_results in the newest draft folder ",
+        "manuscript/built/v02 reads the analysis version of the draft"
+      )
+    )
   )
   expect_identical(
     do.call(
@@ -316,7 +360,14 @@ test_that("built_reads_own_version reads the draft folder of the newest label on
         list(calls = pbn_reads)
       )
     ),
-    no_rows("built_reads_own_version")
+    pass_rows(
+      "built_reads_own_version",
+      paste0(
+        "each call of pbn::read_results and pbn::txt and pbn::read_blocks ",
+        "in the newest draft folder manuscript/built/v03 reads the analysis ",
+        "version of the draft"
+      )
+    )
   )
 })
 
@@ -374,7 +425,7 @@ test_that("a project with its sources in resources/ passes built_reads_own_versi
         list(calls = pbn_reads)
       )
     ),
-    no_rows("built_reads_own_version")
+    pass_rows("built_reads_own_version", pass_reads_v01)
   )
   expect_identical(
     do.call(
@@ -385,7 +436,7 @@ test_that("a project with its sources in resources/ passes built_reads_own_versi
         list(outputs = pbn_outputs)
       )
     ),
-    no_rows("built_outputs_current")
+    pass_rows("built_outputs_current", pass_outputs_v01)
   )
   expect_identical(
     do.call(
@@ -396,7 +447,7 @@ test_that("a project with its sources in resources/ passes built_reads_own_versi
         list(messages = pbn_texts())
       )
     ),
-    no_rows("built_layout")
+    pass_rows("built_layout", pass_layout_v01)
   )
 })
 
@@ -463,7 +514,17 @@ test_that("built_reads_own_version passes writeit::txt() and writeit::read_block
       "```"
     )
   )
-  expect_identical(reads_rows(home), no_rows("built_reads_own_version"))
+  expect_identical(
+    reads_rows(home),
+    pass_rows(
+      "built_reads_own_version",
+      paste0(
+        "each call of writeit::txt and writeit::read_blocks in the newest ",
+        "draft folder manuscript/built/v001_m01 reads the analysis version of ",
+        "the draft"
+      )
+    )
+  )
   checkit::expect_rule_green(
     "built_reads_own_version",
     checkit_findings(
@@ -664,10 +725,16 @@ fail_1201 <- function(f, detail) {
 
 test_that("built_outputs_current passes a current copy, and a project without real output", {
   home <- local_pbn_project()
-  expect_identical(outputs_rows_1201(home), no_rows("built_outputs_current"))
+  expect_identical(
+    outputs_rows_1201(home),
+    pass_rows("built_outputs_current", pass_outputs_v01)
+  )
   write_outputs_1201(home)
   copy_outputs(out_1201, built_1201, home = home)
-  expect_identical(outputs_rows_1201(home), no_rows("built_outputs_current"))
+  expect_identical(
+    outputs_rows_1201(home),
+    pass_rows("built_outputs_current", pass_outputs_v01)
+  )
   checkit::expect_rule_green(
     "built_outputs_current",
     outputs_findings_1201(home)
@@ -740,7 +807,10 @@ test_that("built_outputs_current fails a stale figure in the built folder, and p
   write_outputs_1201(home)
   copy_outputs(out_1201, built_1201, home = home)
   write_lines(home, file.path(built_1201, "notes.txt"), "notes")
-  expect_identical(outputs_rows_1201(home), no_rows("built_outputs_current"))
+  expect_identical(
+    outputs_rows_1201(home),
+    pass_rows("built_outputs_current", pass_outputs_v01)
+  )
   write_lines(home, file.path(built_1201, "fig_2_gone.png"), "old")
   f <- file.path(built_1201, "fig_2_gone.png")
   expect_identical(
@@ -773,7 +843,10 @@ test_that("built_outputs_current reads no run script: a run script without copy_
   )
   for (lines in scripts) {
     writeLines(lines, run)
-    expect_identical(outputs_rows_1201(home), no_rows("built_outputs_current"))
+    expect_identical(
+      outputs_rows_1201(home),
+      pass_rows("built_outputs_current", pass_outputs_v01)
+    )
   }
 })
 
@@ -815,7 +888,10 @@ test_that("the copies of copy_outputs() make built_outputs_current pass, and bui
     )
   )
   copy_outputs(out_1201, built_1201, home = home)
-  expect_identical(outputs_rows_1201(home), no_rows("built_outputs_current"))
+  expect_identical(
+    outputs_rows_1201(home),
+    pass_rows("built_outputs_current", pass_outputs_v01)
+  )
   expect_identical(
     do.call(
       rule_rows,
@@ -825,7 +901,7 @@ test_that("the copies of copy_outputs() make built_outputs_current pass, and bui
         list(calls = pbn_reads)
       )
     ),
-    no_rows("built_reads_own_version")
+    pass_rows("built_reads_own_version", pass_reads_v01)
   )
 })
 
@@ -848,7 +924,14 @@ test_that("built_outputs_current checks the copies of results/v001/output in man
   copy_outputs("results/v001/output", "manuscript/built/v001_m01", home = home)
   expect_identical(
     rule_rows(rule_built_outputs_current, home),
-    no_rows("built_outputs_current")
+    pass_rows(
+      "built_outputs_current",
+      paste0(
+        "each file of results/v001/output has a copy with the same md5 in ",
+        "the newest draft folder manuscript/built/v001_m01, and no other ",
+        "file there has an output name"
+      )
+    )
   )
   checkit::expect_rule_green(
     "built_outputs_current",
@@ -921,9 +1004,15 @@ test_that("built_layout passes the .docx files, the output copies, resources/ an
   write_lines(home, file.path(built, "~$nuscript.docx"), "")
   # v00 is not a run version, so built_layout does not read its folder.
   write_lines(home, "manuscript/built/v00/x.qmd", "# Old")
-  expect_identical(layout_rows_1202(home), no_rows("built_layout"))
+  expect_identical(
+    layout_rows_1202(home),
+    pass_rows("built_layout", pass_layout_v01)
+  )
   unlink(file.path(home, "manuscript", "built"), recursive = TRUE)
-  expect_identical(layout_rows_1202(home), no_rows("built_layout"))
+  expect_identical(
+    layout_rows_1202(home),
+    pass_rows("built_layout", pass_layout_v01)
+  )
 })
 
 # built_layout: the defaults of writeit ------------------------------------
@@ -935,7 +1024,17 @@ test_that("built_layout passes the frozen manifest of freeze_built() in manuscri
   write_lines(home, file.path(built, "fig_1_flow.png"), "")
   write_lines(home, file.path(built, "resources/manuscript.qmd"), "# Paper")
   write_lines(home, file.path(built, "built.frozen.md5"), "")
-  expect_identical(rule_rows(rule_built_layout, home), no_rows("built_layout"))
+  expect_identical(
+    rule_rows(rule_built_layout, home),
+    pass_rows(
+      "built_layout",
+      paste0(
+        "the top of the newest draft folder manuscript/built/v001_m01 holds ",
+        "only the .docx files, the copies of writeit::copy_outputs() and the ",
+        "folder resources"
+      )
+    )
+  )
   checkit::expect_rule_green(
     "built_layout",
     checkit_findings(home, "built_layout", rule_built_layout)
@@ -1039,4 +1138,49 @@ test_that("draft_names names a pattern that is not a default as the regular expr
       )
     )
   )
+})
+
+# The PASS rows of the three draft rules (F9 of plan 2d) ------------------
+
+test_that("with a draft and no finding, built_layout, built_outputs_current and built_reads_own_version each give one PASS row that names manuscript/built/v001_m01, also through checkit", {
+  home <- local_writeit_project()
+  write_lines(home, "results/v001/output/fig_1_flow.png", "flow")
+  copy_outputs("results/v001/output", "manuscript/built/v001_m01", home = home)
+  want <- list(
+    built_layout = pass_rows(
+      "built_layout",
+      paste0(
+        "the top of the newest draft folder manuscript/built/v001_m01 holds ",
+        "only the .docx files, the copies of writeit::copy_outputs() and the ",
+        "folder resources"
+      )
+    ),
+    built_outputs_current = pass_rows(
+      "built_outputs_current",
+      paste0(
+        "each file of results/v001/output has a copy with the same md5 in ",
+        "the newest draft folder manuscript/built/v001_m01, and no other ",
+        "file there has an output name"
+      )
+    ),
+    built_reads_own_version = pass_rows(
+      "built_reads_own_version",
+      paste0(
+        "each call of writeit::txt and writeit::read_blocks in the newest ",
+        "draft folder manuscript/built/v001_m01 reads the analysis version of ",
+        "the draft"
+      )
+    )
+  )
+  fns <- list(
+    built_layout = rule_built_layout,
+    built_outputs_current = rule_built_outputs_current,
+    built_reads_own_version = rule_built_reads_own_version
+  )
+  for (rule in names(fns)) {
+    expect_identical(rule_rows(fns[[rule]], home), want[[rule]])
+    # The runner keeps the PASS row of the rule, with no fix and in place
+    # of its own pass_detail "passes".
+    expect_identical(checkit_findings(home, rule, fns[[rule]]), want[[rule]])
+  }
 })

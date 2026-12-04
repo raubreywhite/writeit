@@ -68,6 +68,12 @@ file gives a figure a title, a subtitle or a caption. The legend of a
 figure belongs in the manuscript.
 }
 
+With a draft and no finding, \code{built_layout}, \code{built_outputs_current} and
+\code{built_reads_own_version} each give one PASS row. Its detail names the
+newest draft folder, such as \code{manuscript/built/v001_m01}. The detail of
+\code{built_outputs_current} also names the output folder, such as
+\code{results/v001/output}.
+
 The rule set gives each rule its paths and patterns as parameters, and
 \code{writeit.yml} MAY change them. A detail or a fix that names a function or
 a help topic takes the text from \code{messages}.

@@ -1,3 +1,7 @@
+# writeit (development version)
+
+- With a draft and no finding, the PASS lines of `built_layout`, `built_outputs_current` and `built_reads_own_version` now name the newest draft folder, such as `manuscript/built/v001_m01`. Before, they printed the template `manuscript/built/{version}`. No status changes.
+
 # writeit 2026.12.6
 
 - New article "Writing a manuscript" on the site, on how to write a manuscript from an analysis with writeit.

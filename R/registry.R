@@ -44,6 +44,12 @@
 #'   file gives a figure a title, a subtitle or a caption. The legend of a
 #'   figure belongs in the manuscript.
 #'
+#' With a draft and no finding, `built_layout`, `built_outputs_current` and
+#' `built_reads_own_version` each give one PASS row. Its detail names the
+#' newest draft folder, such as `manuscript/built/v001_m01`. The detail of
+#' `built_outputs_current` also names the output folder, such as
+#' `results/v001/output`.
+#'
 #' The rule set gives each rule its paths and patterns as parameters, and
 #' `writeit.yml` MAY change them. A detail or a fix that names a function or
 #' a help topic takes the text from `messages`.
@@ -176,20 +182,50 @@ manuscript_registry <- function(messages) {
   ))
 }
 
+# The PASS texts of built_layout, built_outputs_current and
+# built_reads_own_version, from the parameters `entry` of the rule. The
+# registry gives each the parameters of the rule set, with the templates
+# {version} and {analysis}. The rule gives each the parameters with the
+# paths of the newest draft filled in, and returns the text as its own PASS
+# row (F9 of plan 2d), because the runner cannot fill a template.
+pass_built_layout <- function(entry, messages) {
+  return(paste0(
+    "the top of the newest draft folder ",
+    entry$draft,
+    " holds only the .docx files, the copies of ",
+    message_text(messages, "copy_outputs"),
+    " and the folder ",
+    entry$resources
+  ))
+}
+
+pass_built_outputs_current <- function(entry) {
+  return(paste0(
+    "each file of ",
+    entry$outputs,
+    " has a copy with the same md5 in the newest draft folder ",
+    entry$draft,
+    ", and no other file there has an output name"
+  ))
+}
+
+pass_built_reads_own_version <- function(entry) {
+  return(paste0(
+    "each call of ",
+    join_paths(names(entry$calls)),
+    " in the newest draft folder ",
+    entry$draft,
+    " reads the analysis version of the draft"
+  ))
+}
+
 # The rules of stage M that read the draft folders and the outputs.
 draft_registry <- function(messages) {
   return(list(
     built_layout = checkit::rule(
       with_messages(rule_built_layout, messages),
       function(entry) {
-        return(paste0(
-          "the top of the newest draft folder ",
-          entry$draft,
-          " holds only the .docx files, the copies of ",
-          message_text(messages, "copy_outputs"),
-          " and the folder ",
-          entry$resources
-        ))
+        return(pass_built_layout(entry, messages))
       },
       paste0(
         "move it to the folder resources of the draft, where ",
@@ -199,15 +235,7 @@ draft_registry <- function(messages) {
     ),
     built_outputs_current = checkit::rule(
       rule_built_outputs_current,
-      function(entry) {
-        return(paste0(
-          "each file of ",
-          entry$outputs,
-          " has a copy with the same md5 in the newest draft folder ",
-          entry$draft,
-          ", and no other file there has an output name"
-        ))
-      },
+      pass_built_outputs_current,
       paste0(
         "copy the output files into the draft again with ",
         message_text(messages, "copy_outputs")
@@ -215,15 +243,7 @@ draft_registry <- function(messages) {
     ),
     built_reads_own_version = checkit::rule(
       rule_from_yaml(rule_built_reads_own_version),
-      function(entry) {
-        return(paste0(
-          "each call of ",
-          join_paths(names(entry$calls)),
-          " in the newest draft folder ",
-          entry$draft,
-          " reads the analysis version of the draft"
-        ))
-      },
+      pass_built_reads_own_version,
       paste(
         "read the version of the draft folder, or move the file to the draft",
         "folder of the version that it reads"

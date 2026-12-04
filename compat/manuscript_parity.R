@@ -2441,40 +2441,88 @@ intended <- rbind(
     "a project on house_2026_11_19 runs none of the three rules",
     "rule_built_reads_own_version",
     "FAIL | manuscript/built/v09/numbers.R | manuscript/built/v09/numbers.R: a manuscript in manuscript/built/v09/ reads only the version \"v09\", and these calls do not: read_results(\"v01\")",
-    "",
-    "D4: a rule reads the draft folder of the newest label only, here manuscript/built/v03 of v03_run.R; pbn reads each folder manuscript/built/vNN/"
+    "PASS |  | each call of pbn::read_results in the newest draft folder manuscript/built/v03 reads the analysis version of the draft",
+    "D4: a rule reads the draft folder of the newest label only, here manuscript/built/v03 of v03_run.R; pbn reads each folder manuscript/built/vNN/. With no finding, writeit gives its own PASS row, which names the draft (F9 of plan 2d)"
   ),
   entry(
     "built",
     "under house_2026_11_26 a pbn::txt() call in manuscript/built/v02/",
     "rule_built_reads_own_version",
     "FAIL | manuscript/built/v02/text.qmd | manuscript/built/v02/text.qmd: a manuscript in manuscript/built/v02/ reads only the version \"v02\", and these calls do not: pbn::txt(\"x\", version = \"v01\")",
-    "",
-    "D4: a rule reads the draft folder of the newest label only, here manuscript/built/v01 of v01_run.R; pbn reads each folder manuscript/built/vNN/"
+    "PASS |  | each call of pbn::read_results and pbn::txt and pbn::read_blocks in the newest draft folder manuscript/built/v01 reads the analysis version of the draft",
+    "D4: a rule reads the draft folder of the newest label only, here manuscript/built/v01 of v01_run.R; pbn reads each folder manuscript/built/vNN/. With no finding, writeit gives its own PASS row, which names the draft (F9 of plan 2d)"
   ),
   entry(
     "built",
     "built_outputs_current fails a run script without pbn::copy_outputs() of its own version",
     "rule_built_outputs_current",
     "FAIL | v01_run.R | v01_run.R: no call pbn::copy_outputs(\"v01\")",
-    "",
-    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
+    "PASS |  | each file of v01_results/real/output has a copy with the same md5 in the newest draft folder manuscript/built/v01, and no other file there has an output name",
+    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only. With no finding, writeit gives its own PASS row, which names the draft (F9 of plan 2d)"
   ),
   entry(
     "built",
     "built_outputs_current fails a call of pbn::copy_outputs() before pbn::make_outputs()",
     "rule_built_outputs_current",
     "FAIL | v01_run.R | v01_run.R: the call pbn::copy_outputs(\"v01\") comes before the call pbn::make_outputs(), so it copies the output of the run before",
-    "",
-    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
+    "PASS |  | each file of v01_results/real/output has a copy with the same md5 in the newest draft folder manuscript/built/v01, and no other file there has an output name",
+    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only. With no finding, writeit gives its own PASS row, which names the draft (F9 of plan 2d)"
   ),
   entry(
     "built",
     "built_outputs_current fails a run script with pbn::copy_outputs() and no pbn::make_outputs()",
     "rule_built_outputs_current",
     "FAIL | v01_run.R | v01_run.R: no call pbn::make_outputs() before the call pbn::copy_outputs(\"v01\")",
+    "PASS |  | each file of v01_results/real/output has a copy with the same md5 in the newest draft folder manuscript/built/v01, and no other file there has an output name",
+    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only. With no finding, writeit gives its own PASS row, which names the draft (F9 of plan 2d)"
+  ),
+  entry(
+    "built",
+    "*",
+    "rule_built_layout",
     "",
-    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
+    "PASS |  | the top of the newest draft folder manuscript/built/v01 holds only the .docx files, the copies of pbn::copy_outputs() and the folder resources",
+    "F9 of plan 2d: with a draft and no finding, writeit gives its own PASS row, whose detail names the draft folder with {version} and {analysis} filled in; pbn gives no row"
+  ),
+  entry(
+    "built",
+    "*",
+    "rule_built_outputs_current",
+    "",
+    "PASS |  | each file of v01_results/real/output has a copy with the same md5 in the newest draft folder manuscript/built/v01, and no other file there has an output name",
+    "F9 of plan 2d: with a draft and no finding, writeit gives its own PASS row, whose detail names the draft folder with {version} and {analysis} filled in; pbn gives no row"
+  ),
+  entry(
+    "built",
+    "*",
+    "rule_built_reads_own_version",
+    "",
+    "PASS |  | each call of pbn::read_results and pbn::txt and pbn::read_blocks in the newest draft folder manuscript/built/v01 reads the analysis version of the draft",
+    "F9 of plan 2d: with a draft and no finding, writeit gives its own PASS row, whose detail names the draft folder with {version} and {analysis} filled in; pbn gives no row"
+  ),
+  entry(
+    "built",
+    "*",
+    "rule_built_reads_own_version",
+    "",
+    "PASS |  | each call of pbn::read_results in the newest draft folder manuscript/built/v01 reads the analysis version of the draft",
+    "F9 of plan 2d: with a draft and no finding, writeit gives its own PASS row, whose detail names the draft folder with {version} and {analysis} filled in; pbn gives no row"
+  ),
+  entry(
+    "built",
+    "*",
+    "rule_built_reads_own_version",
+    "",
+    "PASS |  | each call of pbn::read_results in the newest draft folder manuscript/built/v02 reads the analysis version of the draft",
+    "F9 of plan 2d: with a draft and no finding, writeit gives its own PASS row, whose detail names the draft folder with {version} and {analysis} filled in; pbn gives no row"
+  ),
+  entry(
+    "built",
+    "*",
+    "rule_built_reads_own_version",
+    "",
+    "PASS |  | each call of pbn::read_results in the newest draft folder manuscript/built/v03 reads the analysis version of the draft",
+    "F9 of plan 2d: with a draft and no finding, writeit gives its own PASS row, whose detail names the draft folder with {version} and {analysis} filled in; pbn gives no row"
   ),
   entry(
     "built",
