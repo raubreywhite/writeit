@@ -26,6 +26,12 @@ authors:
   Richard Aubrey White:
     href: "https://www.rwhite.no"
 
+articles:
+  - title: Articles
+    navbar: ~
+    contents:
+      - articles/writing-a-manuscript
+
 reference:
   - title: Results
     contents:
