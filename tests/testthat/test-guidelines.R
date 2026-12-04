@@ -171,7 +171,7 @@ test_that("the default keys give the columns not_applicable and reported_in, NA 
   )
 })
 
-test_that("read_guidelines() stops on a file with kind: maybe, with the message of pbn", {
+test_that("read_guidelines() stops on a file with kind: maybe, with the full message", {
   home <- local_home()
   write_lines(
     home,
@@ -181,7 +181,7 @@ test_that("read_guidelines() stops on a file with kind: maybe, with the message 
   expect_identical(
     error_text(read_guidelines(home, keys = character(0))),
     paste0(
-      "These checklist files break the schema of ?check_project:\n",
+      "These checklist files break the schema of ?read_guidelines:\n",
       "- guidelines/mini.yml: item 2: the kind maybe is not result, prose or author"
     )
   )
@@ -204,13 +204,12 @@ test_that("with keys = character(0) read_guidelines() stops on the key not_appli
       "    text: \"Report item 1\""
     )
   )
-  expect_error(
+  expect_error_full(
     read_guidelines(home, keys = character(0)),
     paste0(
-      "These checklist files break the schema of ?check_project:\n",
+      "These checklist files break the schema of ?read_guidelines:\n",
       "- guidelines/mini.yml: item 1: the key not_applicable is not a key of an item"
-    ),
-    fixed = TRUE
+    )
   )
   expect_identical(
     read_guidelines(home, keys = "not_applicable")$not_applicable,

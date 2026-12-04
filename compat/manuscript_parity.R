@@ -55,7 +55,7 @@
 #   the fake render of the test. The value or the message, the calls of the
 #   render, and the bytes of every file of the two folders MUST be
 #   identical().
-# - trauma: with --study <project folder>, the files that git ls-files
+# - study: with --study <project folder>, the files that git ls-files
 #   lists there and each results.qs2 and blocks.qs2 under v02_results/ are
 #   copied to a temporary folder. make_checklists() of pbn and of writeit
 #   run on two copies of it, and each checklist_* file MUST be identical.
@@ -163,7 +163,7 @@ all_sections <- c(
   "checklists",
   "outputs",
   "render",
-  "trauma",
+  "study",
   "built",
   "display",
   "plots",
@@ -1221,9 +1221,9 @@ section_render <- function() {
   return(invisible(NULL))
 }
 
-# trauma ----------------------------------------------------------------------
+# study -----------------------------------------------------------------------
 
-# The files of the study for the section trauma: each file that git
+# The files of the study for the section study: each file that git
 # ls-files lists, and each results.qs2 and blocks.qs2 under v02_results/.
 study_files <- function(study) {
   listed <- system2("git", c("-C", shQuote(study), "ls-files"), stdout = TRUE)
@@ -1252,8 +1252,8 @@ copy_study <- function(study, files) {
   return(normalizePath(to, winslash = "/"))
 }
 
-section_trauma <- function() {
-  cat("\nSection trauma\n")
+section_study <- function() {
+  cat("\nSection study\n")
   if (is.null(study)) {
     cat("Skipped: give --study <project folder> to run it.\n")
     return(invisible(NULL))
@@ -1261,7 +1261,7 @@ section_trauma <- function() {
   pandoc <- requireNamespace("rmarkdown", quietly = TRUE) &&
     rmarkdown::pandoc_available()
   if (!pandoc || !nzchar(Sys.which("quarto"))) {
-    cat("The section trauma needs Pandoc and Quarto.\n")
+    cat("The section study needs Pandoc and Quarto.\n")
     quit(status = 2)
   }
   begun <- proc.time()[["elapsed"]]
@@ -1295,12 +1295,12 @@ section_trauma <- function() {
     ),
     muffle = TRUE
   )
-  outcome <- compare_call("trauma", "v02", "make_checklists", old, new, c(a, b))
-  record_call("trauma make_checklists", outcome)
+  outcome <- compare_call("study", "v02", "make_checklists", old, new, c(a, b))
+  record_call("study make_checklists", outcome)
   if (outcome == "stop") {
     faults <<- c(
       faults,
-      paste("trauma: make_checklists() of pbn stopped:", old$value$message)
+      paste("study: make_checklists() of pbn stopped:", old$value$message)
     )
   }
   checklist_names <- function(home) {
@@ -1311,7 +1311,7 @@ section_trauma <- function() {
   tb <- tree_bytes(file.path(b, draft))
   keep_a <- checklist_names(a)
   keep_b <- checklist_names(b)
-  compare_trees("trauma", "v02", "make_checklists", ta[keep_a], tb[keep_b])
+  compare_trees("study", "v02", "make_checklists", ta[keep_a], tb[keep_b])
   cat(
     "- make_checklists(): ",
     length(keep_a),
@@ -1321,7 +1321,7 @@ section_trauma <- function() {
     sep = ""
   )
   if (length(keep_a) == 0) {
-    faults <<- c(faults, "trauma compared no checklist file")
+    faults <<- c(faults, "study compared no checklist file")
   }
 
   # render_built() with Quarto.
@@ -1339,18 +1339,18 @@ section_trauma <- function() {
     muffle = TRUE
   )
   outcome <- compare_call(
-    "trauma",
+    "study",
     "v02",
     "render_built",
     old,
     new,
     c(c_home, d_home)
   )
-  record_call("trauma render_built", outcome)
+  record_call("study render_built", outcome)
   if (outcome == "stop") {
     faults <<- c(
       faults,
-      paste("trauma: render_built() of pbn stopped:", old$value$message)
+      paste("study: render_built() of pbn stopped:", old$value$message)
     )
   }
   res <- file.path(draft, "resources")
@@ -1370,7 +1370,7 @@ section_trauma <- function() {
     return(out)
   }
   compare_trees(
-    "trauma",
+    "study",
     "v02",
     "render_built",
     bytes(c_home, mc),
@@ -1393,10 +1393,10 @@ section_trauma <- function() {
     )
   }
   if (length(mc) == 0) {
-    faults <<- c(faults, "trauma compared no rendered .md file")
+    faults <<- c(faults, "study compared no rendered .md file")
   }
   cat(sprintf(
-    "Section trauma elapsed: %.0f s\n",
+    "Section study elapsed: %.0f s\n",
     proc.time()[["elapsed"]] - begun
   ))
   return(invisible(NULL))
@@ -2295,6 +2295,19 @@ entry <- function(kind, fixture, rule, pbn, writeit, reason) {
     reason = reason
   ))
 }
+# The faults of the nine bad checklist files of one guidelines fixture.
+guideline_schema_lines <- paste(
+  "- guidelines/a_parse.yml: it is not valid YAML: Parser error: while parsing a flow sequence at line 2, column 8 did not find expected ',' or ']' at line 3, column 1",
+  "- guidelines/b_keys.yml: the key desing is not a key of the schema",
+  "- guidelines/c_design.yml: the key design is not one of the key designs",
+  "- guidelines/d_dup.yml: item 1: the item id comes more than once",
+  "- guidelines/e_dup_design.yml: item 15: the item id comes more than once for the design cohort",
+  "- guidelines/f_entry.yml: the id F has a character other than a-z, 0-9 and -",
+  "- guidelines/g_many.yml: item 1: the key kind is missing or not one string",
+  "- guidelines/h_empty.yml: it is not a YAML map with the keys id, title and items",
+  "- guidelines/z_copy.yml: the id strobe is also the id of guidelines/strobe.yml",
+  sep = "\n"
+)
 # The table starts empty: the figures of writeit are a copy of those of pbn.
 intended <- rbind(
   entry(
@@ -2304,6 +2317,49 @@ intended <- rbind(
     character(0),
     character(0),
     character(0)
+  ),
+  # guidelines.
+  entry(
+    "guidelines",
+    "a file with kind: maybe fails guidelines_valid [3]",
+    "read_guidelines",
+    paste0(
+      "stopped: These checklist files break the schema of ?check_project:\n",
+      "- guidelines/mini.yml: item 2: the kind maybe is not result, prose or author"
+    ),
+    paste0(
+      "stopped: These checklist files break the schema of ?read_guidelines:\n",
+      "- guidelines/mini.yml: item 2: the kind maybe is not result, prose or author"
+    ),
+    "D12: the error names the help page of writeit, ?read_guidelines"
+  ),
+  entry(
+    "guidelines",
+    "guidelines_valid gives one FAIL for each file that breaks the schema, also a file that does not parse [3]",
+    "read_guidelines",
+    paste0(
+      "stopped: These checklist files break the schema of ?check_project:\n",
+      guideline_schema_lines
+    ),
+    paste0(
+      "stopped: These checklist files break the schema of ?read_guidelines:\n",
+      guideline_schema_lines
+    ),
+    "D12: the error names the help page of writeit, ?read_guidelines"
+  ),
+  entry(
+    "guidelines",
+    "under house_2026_11_27 the key not_applicable fails guidelines_valid as before, and guidelines_covered gives the file no finding [5]",
+    "read_guidelines",
+    paste0(
+      "stopped: These checklist files break the schema of ?check_project:\n",
+      "- guidelines/mini.yml: item 1: the key not_applicable is not a key of an item"
+    ),
+    paste0(
+      "stopped: These checklist files break the schema of ?read_guidelines:\n",
+      "- guidelines/mini.yml: item 1: the key not_applicable is not a key of an item"
+    ),
+    "D12: the error names the help page of writeit, ?read_guidelines"
   ),
   # checklists.
   entry(
@@ -2963,7 +3019,7 @@ for (s in sections) {
     checklists = section_checklists(),
     outputs = section_outputs(),
     render = section_render(),
-    trauma = section_trauma(),
+    study = section_study(),
     built = section_built(),
     display = section_display(),
     plots = section_plots(),

@@ -1,3 +1,7 @@
+# writeit 2026.12.5
+
+- The error of `read_guidelines()` for a bad checklist file now names the help page `?read_guidelines`.
+
 # writeit 2026.12.4
 
 - New `plot_dag()`, `plot_path_model()` and `panel_numbers()` draw a causal diagram, a fitted path diagram and a table of numbers under a figure. On the inputs of the tests of pbn 2026.12.20, they give the layer data and the errors that pbn gives.

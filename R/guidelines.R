@@ -557,7 +557,7 @@ read_guidelines <- function(
   if (length(bad) > 0) {
     first <- vapply(bad, function(x) return(x[["problems"]][1]), character(1))
     stop(
-      "These checklist files break the schema of ?check_project:\n",
+      "These checklist files break the schema of ?read_guidelines:\n",
       paste0("- ", names(bad), ": ", first, collapse = "\n"),
       call. = FALSE
     )
