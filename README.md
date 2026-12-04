@@ -43,6 +43,12 @@ Rules:
 - `check_all()`: check a project against the rules of writeit and the general rules of checkit.
 - `check_manuscript()`: check a project without the rules of the handover from the analysis.
 
+Text:
+
+- `text_notes()`: list each line of `.md` files with an unfinished marker, a word that often marks mannered prose or a corrective contrast.
+- `cross_references()`: list each pointer of `.md` files to a table, a figure or a supplementary item, beside the title of the item.
+- `make_styles_docx()`: write a Pandoc `reference.docx` with the styles, theme and fonts of a coauthor's `.docx` file.
+
 A build runs `render_built()`, then `make_checklists()`, then `freeze_built()`. After the freeze, each of the three stops on that draft.
 
 writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.
@@ -52,7 +58,7 @@ writeit assumes no folder layout. A project or package passes its own names as a
 Put the file `writeit.yml` with this one line in the top folder of the project:
 
 ```yaml
-extends: writeit_2026_12_03
+extends: writeit_2026_12_04
 ```
 
 Then run the check from that folder:
