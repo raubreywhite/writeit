@@ -5,7 +5,7 @@
 #' calls writeit passes its own list, so that each message names that
 #' package.
 #'
-#' @return A named list of 11 strings:
+#' @return A named list of 15 strings:
 #' - `program`: the program that writes the results file.
 #' - `writer`: the function that writes the results file.
 #' - `block`: the function that declares a block.
@@ -18,6 +18,14 @@
 #' - `source_md5_out`: why a file of the blocks or the formatters MUST NOT
 #'   change the results. Its `{file}` is the file.
 #' - `block_needed`: why each block MUST be a call of the block function.
+#' - `check_all`: the function that checks a project, in the errors about
+#'   the config file.
+#' - `check_help`: the help topic of that function, in the error about a
+#'   missing config file.
+#' - `guidelines_help`: the help topic of the checklist schema, in the fix
+#'   of the rule guidelines_valid.
+#' - `rules_help`: the help topic of the rules, in the fix of the rule
+#'   display_numbering.
 #' @examples
 #' writeit_messages()$writer
 #' @family results
@@ -34,7 +42,11 @@ writeit_messages <- function() {
     render_built = "writeit::render_built()",
     copy_outputs = "writeit::copy_outputs()",
     source_md5_out = "manifest$source_md5 leaves {file} out",
-    block_needed = "The rule blocks_list needs it for each block"
+    block_needed = "The rule blocks_list needs it for each block",
+    check_all = "writeit::check_all()",
+    check_help = "?writeit::check_all",
+    guidelines_help = "?writeit::read_guidelines",
+    rules_help = "?writeit::writeit_rules"
   ))
 }
 

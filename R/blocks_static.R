@@ -4,8 +4,9 @@
 # change of them does not make the results stale. This check makes sure
 # that the run never depends on them.
 #
-# A place is "<file>:<line>". "Other code" is files$code of the checkit
-# scope without the blocks file and the formatters file.
+# A place is "<file>:<line>". "Other code" is the files of files$code of
+# the checkit scope that `others` selects, without the blocks file, the
+# formatters file and `script`.
 
 # The rule blocks_list: for the newest label of `versions` and
 # `version_pattern`, with {version} filled in `blocks_file`,
@@ -23,8 +24,12 @@
 #   `blocks_file` uses one of them.
 # One FAIL row for each problem, with the file as the path. A blocks file
 # that is absent gives no row for its own checks; an assignment of blocks
-# in another file still fails. `script` is "" for no script. Without a label there is one SKIP
-# row "no version matches <versions>", as in the other handover rules.
+# in another file still fails. `script` is "" for no script, and it is
+# never among the other code, so each use in it gives one finding.
+# `others` holds glob templates with {version}; a file of files$code that
+# one matches is other code. An empty `others` makes all of files$code
+# other code. Without a label there is one SKIP row "no version matches
+# <versions>", as in the other handover rules.
 rule_blocks_list_static <- function(
   path,
   files,
@@ -34,6 +39,7 @@ rule_blocks_list_static <- function(
   formatters_file = "manuscript/formatters.R",
   script = "",
   block_call = "writeit::block",
+  others = character(0),
   messages = writeit_messages()
 ) {
   code <- files$code
@@ -51,6 +57,14 @@ rule_blocks_list_static <- function(
       path = "",
       detail = paste0("no version matches ", versions)
     ))
+  }
+  if (length(others) > 0) {
+    keep <- paste0(
+      "^(",
+      paste(glob_regex(fill_template(others, label)), collapse = "|"),
+      ")$"
+    )
+    code <- code[grepl(keep, code)]
   }
   found <- blocks_static_problems(
     path,
@@ -93,7 +107,7 @@ source_md5_text <- function(messages, file) {
 # `problem`, the text of each. `code` is files$code; `bf`, `ff` and
 # `script` are the filled templates; `fn` is the code of block_call.
 blocks_static_problems <- function(path, code, bf, ff, script, fn, messages) {
-  others <- setdiff(code, c(bf, ff))
+  others <- setdiff(code, c(bf, ff, script))
   found <- blocks_assignments(
     path,
     sort(unique(c(bf, ff, others)), method = "radix")

@@ -1,5 +1,13 @@
 # This file runs last, after each test file has recorded its red and green
 # findings with checkit.
+
+test_that("each rule of writeit_rules() has a red and a green test", {
+  checkit::expect_rules_covered(writeit_rules())
+})
+
+# The rules of check_results() and check_blocks() of 2a that are not rules
+# of writeit_rules(). Their functions are not rule functions of checkit, so
+# a stub stands in for each.
 stub <- function(path, files) {
   return(NULL)
 }

@@ -1,0 +1,388 @@
+#' The rules of writeit
+#'
+#' `writeit_rules()` gives the rules of writeit as a registry of checkit: a
+#' named list of [checkit::rule()] entries. [check_all()] and
+#' [check_manuscript()] run it with the rule set `writeit_2026_12_03`.
+#'
+#' The rules of stage `"H"` check the handover from the analysis to the
+#' paper:
+#' - `results_contract`: each results file of the newest label passes the
+#'   checks of [check_results()]. The rule set locks it.
+#' - `results_current`: the md5 values of the manifest of each results file
+#'   match the files on the disk. `inert` names the files that the
+#'   comparison leaves out.
+#' - `blocks_list`: the file `blocks_file` assigns `blocks`, a list of
+#'   blocks. No other code file and no `script` uses a name of that file.
+#'   `others` holds the globs of the other code files, and an empty
+#'   `others` means each code file.
+#' - `check_blocks`: the names of the block values of the newest label are
+#'   the names of `blocks`, in order.
+#'
+#' The rules of stage `"M"` check the manuscript:
+#' - `built_layout`: the top of the newest draft folder holds only the
+#'   `.docx` files, the output copies and the folder `resources`.
+#' - `built_outputs_current`: each output file of the analysis version of
+#'   the newest draft has a copy with the same md5 in the draft folder.
+#' - `built_reads_own_version`: each call of `calls` in the draft folder
+#'   reads the analysis version of the draft.
+#' - `draft_names`: each folder of `built` matches `draft_pattern`, and each
+#'   `.docx` file of `manual` matches `manual_pattern`.
+#' - `display_numbering`: each output name and sheet name has a number, such
+#'   as `fig_1`, `fig_s1`, `fig_ed1`, `tab_1`, `tab_s1` or `tab_ed1`, or
+#'   starts with `nonum_`. The manuscript cites each series in the order 1,
+#'   2, 3.
+#' - `guidelines_valid`: each checklist file follows the schema of
+#'   [read_guidelines()].
+#' - `guidelines_covered`: each result item of a checklist file has a block,
+#'   and each item of a block is in a checklist file. The rule set gives it
+#'   the level `warn`.
+#' - `methods_no_results`: the Methods section of the manuscript holds no
+#'   formatted value of a block.
+#' - `limitations_heading`: the Discussion section of each manuscript file
+#'   has a heading that holds the word "limitation".
+#' - `no_plot_title`, `no_plot_subtitle` and `no_plot_caption`: no `.R`
+#'   file gives a figure a title, a subtitle or a caption. The legend of a
+#'   figure belongs in the manuscript.
+#'
+#' The rule set gives each rule its paths and patterns as parameters, and
+#' `writeit.yml` MAY change them. A detail or a fix that names a function or
+#' a help topic takes the text from `messages`.
+#'
+#' @param stage The stages of the rules: one or more of `"H"` and `"M"`.
+#'   The rules of `"H"` come first, whatever the order of `stage`.
+#' @param messages The texts that name a function, as [writeit_messages()]
+#'   gives them. The rules that take the argument `messages` get it as its
+#'   default value.
+#' @return A named list of [checkit::rule()] entries: 4 rules of stage
+#'   `"H"`, then 12 rules of stage `"M"`, each of the selected stages.
+#' @examples
+#' names(writeit_rules())
+#' names(writeit_rules("H"))
+#' @family rules
+#' @export
+writeit_rules <- function(stage = c("H", "M"), messages = writeit_messages()) {
+  check_stage(stage)
+  rules <- list()
+  if ("H" %in% stage) {
+    rules <- c(rules, handover_registry(messages))
+  }
+  if ("M" %in% stage) {
+    rules <- c(rules, manuscript_registry(messages))
+  }
+  return(rules)
+}
+
+# The stages of writeit_rules().
+rule_stages <- c("H", "M")
+
+# Stops unless `stage` is one or more of rule_stages.
+check_stage <- function(stage) {
+  ok <- is.character(stage) &&
+    length(stage) > 0 &&
+    !anyNA(stage) &&
+    all(stage %in% rule_stages)
+  if (!ok) {
+    stop(
+      "stage MUST be one or more of \"H\" and \"M\". Got: ",
+      paste(deparse(stage), collapse = " "),
+      ".",
+      call. = FALSE
+    )
+  }
+  return(invisible(stage))
+}
+
+# The rule function `fn` with `messages` as the default value of its
+# argument `messages`.
+with_messages <- function(fn, messages) {
+  formals(fn)["messages"] <- list(messages)
+  return(fn)
+}
+
+# The paths `x` as one text, joined by " and ".
+join_paths <- function(x) {
+  return(paste(unlist(x), collapse = " and "))
+}
+
+# The rules of stage H.
+handover_registry <- function(messages) {
+  writer <- message_text(messages, "writer")
+  return(list(
+    results_contract = checkit::rule(
+      with_messages(rule_results_contract, messages),
+      function(entry) {
+        return(paste0(
+          "each results file ",
+          join_paths(entry$results),
+          " of the newest label passes the checks of the results file"
+        ))
+      },
+      paste0("delete the file, and write it again with ", writer),
+      locked_reason = paste(
+        "A results file that fails its checks MUST NOT give numbers to the",
+        "paper."
+      )
+    ),
+    results_current = checkit::rule(
+      with_messages(rule_results_current_files, messages),
+      function(entry) {
+        return(paste0(
+          "each md5 value of the manifest of ",
+          join_paths(entry$results),
+          " of the newest label matches its file"
+        ))
+      },
+      paste0("run the analysis again, and write the results with ", writer)
+    ),
+    blocks_list = checkit::rule(
+      with_messages(rule_blocks_list_static, messages),
+      function(entry) {
+        return(paste0(
+          entry$blocks_file,
+          " assigns blocks, a list of blocks, and no other code uses a name ",
+          "of that file"
+        ))
+      },
+      paste(
+        "keep the list blocks and the functions of the blocks in the blocks",
+        "file only, and use none of its names in another file"
+      )
+    ),
+    check_blocks = checkit::rule(
+      with_messages(rule_check_blocks, messages),
+      function(entry) {
+        return(paste0(
+          "the names of ",
+          entry$blocks_values,
+          " of the newest label are the names of the blocks of ",
+          entry$blocks_file,
+          ", in order"
+        ))
+      },
+      paste0(
+        "make the values of the blocks again with ",
+        message_text(messages, "make_blocks")
+      )
+    )
+  ))
+}
+
+# The rules of stage M.
+manuscript_registry <- function(messages) {
+  return(c(
+    draft_registry(messages),
+    text_registry(messages),
+    plot_registry()
+  ))
+}
+
+# The rules of stage M that read the draft folders and the outputs.
+draft_registry <- function(messages) {
+  return(list(
+    built_layout = checkit::rule(
+      with_messages(rule_built_layout, messages),
+      function(entry) {
+        return(paste0(
+          "the top of the newest draft folder ",
+          entry$draft,
+          " holds only the .docx files, the copies of ",
+          message_text(messages, "copy_outputs"),
+          " and the folder ",
+          entry$resources
+        ))
+      },
+      paste0(
+        "move it to the folder resources of the draft, where ",
+        message_text(messages, "render_built"),
+        " renders the .qmd files"
+      )
+    ),
+    built_outputs_current = checkit::rule(
+      rule_built_outputs_current,
+      function(entry) {
+        return(paste0(
+          "each file of ",
+          entry$outputs,
+          " has a copy with the same md5 in the newest draft folder ",
+          entry$draft,
+          ", and no other file there has an output name"
+        ))
+      },
+      paste0(
+        "copy the output files into the draft again with ",
+        message_text(messages, "copy_outputs")
+      )
+    ),
+    built_reads_own_version = checkit::rule(
+      rule_from_yaml(rule_built_reads_own_version),
+      function(entry) {
+        return(paste0(
+          "each call of ",
+          join_paths(names(entry$calls)),
+          " in the newest draft folder ",
+          entry$draft,
+          " reads the analysis version of the draft"
+        ))
+      },
+      paste(
+        "read the version of the draft folder, or move the file to the draft",
+        "folder of the version that it reads"
+      )
+    ),
+    draft_names = checkit::rule(
+      rule_draft_names,
+      function(entry) {
+        return(paste0(
+          "each folder of ",
+          entry$built,
+          " and each .docx file of ",
+          entry$manual,
+          " has a name that matches its pattern"
+        ))
+      },
+      "rename it to that pattern"
+    ),
+    display_numbering = checkit::rule(
+      rule_from_yaml(rule_display_numbering),
+      paste(
+        "every output name and sheet name has a number or nonum_, and the",
+        "manuscript cites each series in the order 1, 2, 3"
+      ),
+      paste0(
+        "rename the output file or the sheet by the scheme of ",
+        message_text(messages, "rules_help"),
+        ", or renumber the figures and the tables of the outputs and of the ",
+        "manuscript in the order of their first citation"
+      )
+    )
+  ))
+}
+
+# The rules of stage M that read the checklists and the manuscript text.
+text_registry <- function(messages) {
+  return(list(
+    guidelines_valid = checkit::rule(
+      rule_from_yaml(rule_guidelines_valid),
+      function(entry) {
+        return(paste0(
+          "each ",
+          entry$guidelines,
+          "/*.yml follows the checklist schema"
+        ))
+      },
+      paste0(
+        "correct the file to the checklist schema of ",
+        message_text(messages, "guidelines_help")
+      )
+    ),
+    guidelines_covered = checkit::rule(
+      rule_from_yaml(rule_guidelines_covered),
+      function(entry) {
+        return(paste0(
+          "each result item of ",
+          entry$guidelines,
+          "/*.yml has a block, and each item of a block is in ",
+          entry$guidelines,
+          "/*.yml"
+        ))
+      },
+      paste0(
+        "name the item in items of a ",
+        message_text(messages, "block"),
+        " in the blocks file, or correct the item of the block to one of ",
+        "the checklist files"
+      )
+    ),
+    methods_no_results = checkit::rule(
+      rule_from_yaml(with_messages(rule_methods_no_results, messages)),
+      function(entry) {
+        return(paste0(
+          "the ",
+          entry$heading,
+          " section of the manuscript holds no formatted value of a block"
+        ))
+      },
+      "move the value to the Results section, or write the sentence without it"
+    ),
+    limitations_heading = checkit::rule(
+      rule_from_yaml(rule_limitations_heading),
+      function(entry) {
+        return(paste0(
+          "the ",
+          entry$heading,
+          " section of each manuscript file has a heading that holds the ",
+          "word \"",
+          entry$word,
+          "\""
+        ))
+      },
+      "add a heading that holds that word to that section"
+    )
+  ))
+}
+
+# The rules of stage M that read the code of the figures.
+plot_registry <- function() {
+  fix <- function(element) {
+    return(paste0(
+      "remove the ",
+      element,
+      ", because the legend of a figure belongs in the manuscript, or allow ",
+      "the path in the config file"
+    ))
+  }
+  return(list(
+    no_plot_title = checkit::rule(
+      rule_no_plot_title,
+      "no .R file gives a figure a title",
+      fix("title")
+    ),
+    no_plot_subtitle = checkit::rule(
+      rule_no_plot_subtitle,
+      "no .R file gives a figure a subtitle",
+      fix("subtitle")
+    ),
+    no_plot_caption = checkit::rule(
+      rule_no_plot_caption,
+      "no .R file gives a figure a caption",
+      fix("caption")
+    )
+  ))
+}
+
+# The rule function `fn` for the runner, with each argument as the rule
+# function needs it. The runner reads a YAML map, such as the `calls` of
+# built_reads_own_version, as a named list, an empty sequence, such as
+# `keys: []`, as an empty list, and `rendered: true` as the text "true".
+# yaml_value() gives each as a vector.
+rule_from_yaml <- function(fn) {
+  force(fn)
+  return(function(path, files, ...) {
+    args <- lapply(list(...), yaml_value)
+    return(do.call(fn, c(list(path, files), args)))
+  })
+}
+
+# The value `x` of a rule set as a vector: a YAML boolean word, such as
+# true or yes, is TRUE or FALSE, an empty list is character(0), and a list
+# of single strings is a character vector with its names.
+yaml_value <- function(x) {
+  if (inherits(x, "checkit_yaml_bool")) {
+    return(tolower(as.vector(x)) %in% c("true", "yes", "on", "y"))
+  }
+  if (!is.list(x)) {
+    return(x)
+  }
+  if (length(x) == 0) {
+    return(character(0))
+  }
+  single <- vapply(
+    x,
+    function(v) return(is.character(v) && length(v) == 1),
+    logical(1)
+  )
+  if (all(single)) {
+    return(unlist(x))
+  }
+  return(x)
+}

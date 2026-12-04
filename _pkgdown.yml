@@ -55,3 +55,8 @@ reference:
       - make_checklists
       - copy_outputs
       - freeze_built
+  - title: Rules
+    contents:
+      - writeit_rules
+      - check_all
+      - check_manuscript

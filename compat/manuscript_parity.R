@@ -95,10 +95,30 @@
 #   pbn. writeit gets the parity values of the plan contract and the
 #   checkit scope of the project; results_current gets as `inert` the
 #   files that manifest_md5_of() of pbn leaves out for the set of the call,
-#   and blocks_list gets as files$code the .R files of the newest functions
-#   folder, functions_files() of pbn. The findings MUST be identical(). For
+#   and blocks_list gets as files$code the files of code_files() of pbn and
+#   others "{version}_functions/*.R". The findings MUST be identical(). For
 #   each rule, pbn MUST give a FAIL on one call and no row on another, and
 #   so MUST writeit.
+# - composed: each call of project_findings() or project_report() in the
+#   test_that() blocks of test-check_project.R, test-check_rules_code.R,
+#   test-rules_2026_11_20.R, test-rules_2026_11_25.R and
+#   test-rules_2026_11_26.R, on a project with the folder manuscript. pbn
+#   runs project_report(). writeit runs one checkit::folder_findings() on a
+#   copy of the project, with compose_rules(writeit_rules(), general_rules()
+#   with the texts of pbn). writeit_rules() gets the messages of pbn and
+#   nothing else. Its set is a temporary writeit_2026_12_03.yml with the
+#   rules and the levels of the set of the project, and the parity values
+#   of the plan contract for each moved rule. Its config file takes the
+#   name pbn.yml and the allowed paths and the ignored folders of pbn. The
+#   scope is checkit's, with code_files() of pbn as files$code. For each
+#   moved rule that pbn runs, the rule and the status of each row MUST be
+#   identical(), and for a FAIL or a WARN the detail without the appended
+#   ". Fix: <fix>.". A pass detail and a fix are the wording of each
+#   package, and test-registry.R pins those of writeit. pbn MUST give each
+#   compared rule a FAIL or a WARN on one
+#   call and a PASS on another. Only test-check_rules_code.R and the three
+#   files of the sets give blocks_list, built_reads_own_version, the
+#   guideline rules and the rules no_plot_* a finding.
 #
 # In a message, each copy of the project folder reads "<home>", so a
 # message of pbn and one of writeit compare. The drafts sections MUST each
@@ -147,7 +167,8 @@ all_sections <- c(
   "built",
   "display",
   "plots",
-  "handover"
+  "handover",
+  "composed"
 )
 # --only MAY come more than once; each names one section.
 at_only <- which(args == "--only")
@@ -1769,7 +1790,8 @@ pbn_blocks <- list(
   blocks_file = "{version}_functions/blocks.R",
   formatters_file = "{version}_functions/formatters.R",
   script = "{version}_run.R",
-  block_call = "pbn::block"
+  block_call = "pbn::block",
+  others = "{version}_functions/*.R"
 )
 handover_writeit <- c(
   rule_results_contract = "rule_results_contract",
@@ -1780,16 +1802,14 @@ handover_writeit <- c(
 # (no row).
 handover_new_outcomes <- data.frame(fn = character(0), outcome = character(0))
 
-# The checkit scope of the project in `path`, with files$code the .R files
-# of the newest functions folder, as rule_blocks_list() of pbn reads them.
+# The scope of pbn for the project in `path`: the checkit scope, with the
+# folders that pbn.yml leaves out, and files$code the files of
+# code_files() of pbn. The parameter others of blocks_list selects the .R
+# files of the newest functions folder from it, as rule_blocks_list() of
+# pbn reads them.
 handover_scope <- function(path) {
   scope <- built_scope(path)
-  code <- pbn_fn("functions_files")(path)
-  newest <- pbn_fn("newest_version")(path)
-  if (length(newest) == 1) {
-    code <- code[dirname(code) == paste0(newest, "_functions")]
-  }
-  scope$code <- code
+  scope$code <- pbn_fn("code_files")(path)
   return(scope)
 }
 
@@ -1811,7 +1831,13 @@ record_handover <- function(fn, new) {
     handover_new_outcomes,
     data.frame(
       fn = fn,
-      outcome = if (open) "open" else if (pass) "pass" else "other"
+      outcome = if (open) {
+        "open"
+      } else if (pass) {
+        "pass"
+      } else {
+        "other"
+      }
     )
   )
   return(invisible(NULL))
@@ -1904,6 +1930,355 @@ section_handover <- function() {
         )
       )
     }
+  }
+  return(invisible(NULL))
+}
+
+# composed --------------------------------------------------------------------
+
+# No fixture of test-check_project.R gives blocks_list, built_reads_own_version,
+# guidelines_valid, guidelines_covered or a rule no_plot_* a finding. The
+# other files hold the fixtures that do.
+composed_tests <- c(
+  "test-check_project.R" = 43L,
+  "test-check_rules_code.R" = 12L,
+  "test-rules_2026_11_20.R" = 15L,
+  "test-rules_2026_11_25.R" = 7L,
+  "test-rules_2026_11_26.R" = 19L
+)
+# The moved rules of pbn that the composed run compares, each with the
+# parity values of the table "Rule parameters" of the plan contract (D4).
+# A function gives the values for the project in `path` and the set `set`.
+composed_params <- list(
+  results_contract = function(path, set) return(pbn_results),
+  results_current = function(path, set) {
+    return(c(pbn_results, list(inert = handover_inert(path, set))))
+  },
+  blocks_list = function(path, set) return(pbn_blocks),
+  built_layout = function(path, set) {
+    return(c(
+      pbn_built[c("versions", "version_pattern", "draft")],
+      list(resources = "resources")
+    ))
+  },
+  built_outputs_current = function(path, set) {
+    return(c(pbn_built, list(outputs = "{analysis}_results/real/output")))
+  },
+  built_reads_own_version = function(path, set) {
+    return(c(pbn_built, list(calls = built_calls(set))))
+  },
+  display_numbering = function(path, set) {
+    rendered <- pbn_fn("set_is_from")(set, "house_2026_12_02")
+    return(c(pbn_display, list(rendered = rendered)))
+  },
+  guidelines_valid = function(path, set) {
+    return(list(
+      guidelines = "guidelines",
+      keys = pbn_fn("guideline_set_keys")(set)
+    ))
+  },
+  guidelines_covered = function(path, set) {
+    return(c(
+      list(
+        guidelines = "guidelines",
+        keys = pbn_fn("guideline_set_keys")(set)
+      ),
+      pbn_layout
+    ))
+  },
+  no_plot_title = function(path, set) return(list()),
+  no_plot_subtitle = function(path, set) return(list()),
+  no_plot_caption = function(path, set) return(list())
+)
+composed_moved <- c(
+  "results_contract",
+  "results_current",
+  "blocks_list",
+  "built_layout",
+  "built_outputs_current",
+  "built_reads_own_version",
+  "display_numbering",
+  "guidelines_valid",
+  "guidelines_covered",
+  "no_plot_title",
+  "no_plot_subtitle",
+  "no_plot_caption"
+)
+# The texts of the general rules of pbn, as compat/rules_parity.R of
+# checkit gives them to checkit::general_rules().
+composed_general <- c(
+  "lower_case_names",
+  "frozen_versions_unchanged",
+  "changelog_with_code",
+  "gitexclude_not_tracked",
+  "loc_per_file",
+  "cyclomatic_complexity",
+  "comment_share",
+  "no_environment_variables",
+  "no_local_assign",
+  "no_escape_hatches",
+  "no_absolute_paths"
+)
+composed_texts <- function() {
+  defs <- pbn_fn("project_rules")()
+  frozen_fix <- function(detail) {
+    if (grepl(pbn_fn("frozen_missing_pattern"), detail)) {
+      return(pbn_fn("frozen_missing_fix")(detail))
+    }
+    return(pbn_fn("frozen_fix"))
+  }
+  texts <- lapply(
+    stats::setNames(composed_general, composed_general),
+    function(name) {
+      return(list(pass_detail = defs[[name]][[2]], fix = defs[[name]][[3]]))
+    }
+  )
+  texts$frozen_versions_unchanged$fix <- frozen_fix
+  texts$frozen_versions_unchanged$writer <- "pbn::freeze_version()"
+  texts$gitexclude_not_tracked$holds <- "data for each person"
+  texts$gitexclude_not_tracked$locked_reason <-
+    pbn_fn("locked_reasons")[["gitexclude_not_tracked"]]
+  texts$no_absolute_paths$exempt_calls <- c(pbn = "initialize_project")
+  return(texts)
+}
+# The outcome of each compared rule on each call: the rule, the status of
+# pbn and the status of writeit (FAIL, PASS, or the other statuses joined).
+composed_outcomes <- data.frame(
+  rule = character(0),
+  pbn = character(0),
+  writeit = character(0)
+)
+composed_calls <- new.env()
+composed_calls$n <- 0L
+
+# TRUE when the project in `path` holds a manuscript: it has the folder
+# manuscript, where pbn keeps the drafts. local_project() of pbn makes
+# manuscript/built/v01/, and some tests delete manuscript/manual/v01_AB.docx.
+holds_manuscript <- function(path) {
+  return(dir.exists(file.path(path, "manuscript")))
+}
+
+# The status of the findings `x` of one rule: "FAIL" when one is a FAIL,
+# else "WARN" when one is a WARN, "PASS" when each is a PASS, and else the
+# statuses joined.
+composed_status <- function(x) {
+  for (s in c("FAIL", "WARN")) {
+    if (any(x$status == s)) {
+      return(s)
+    }
+  }
+  if (length(x$status) > 0 && all(x$status == "PASS")) {
+    return("PASS")
+  }
+  return(paste(unique(x$status), collapse = "+"))
+}
+
+# The findings of writeit for a copy of the project in `path`: one call of
+# checkit::folder_findings() with the composed registry of writeit and the
+# general rules of checkit, a set of the levels of the pbn set `rules` and
+# the parity values, and the scope of the handover section.
+composed_writeit <- function(path, rules) {
+  copy <- copy_tree(path)
+  on.exit(unlink(copy, recursive = TRUE), add = TRUE)
+  # The registry of writeit as it is, with the texts of pbn in `messages`
+  # (D12). A pass detail and a fix are the wording of writeit, which the
+  # comparison leaves out.
+  ours <- writeit_fn("writeit_rules")(messages = pbn_messages)
+  registry <- checkit::compose_rules(
+    ours,
+    checkit::general_rules(composed_texts())
+  )
+  run <- intersect(names(registry), names(rules$rules))
+  missing <- setdiff(
+    intersect(run, composed_moved),
+    names(composed_params)
+  )
+  if (length(missing) > 0) {
+    stop(
+      "The set ",
+      rules$set,
+      " has the moved rules ",
+      paste(missing, collapse = ", "),
+      ", and the section composed has no parity values for them.",
+      call. = FALSE
+    )
+  }
+  set <- lapply(stats::setNames(run, run), function(name) {
+    entry <- rules$rules[[name]]
+    out <- list(level = entry$level)
+    if (isTRUE(entry$locked)) {
+      out$locked <- TRUE
+    }
+    if (name %in% names(composed_params)) {
+      # yaml writes a named vector without its names; a list keeps them.
+      params <- lapply(composed_params[[name]](copy, rules$set), function(v) {
+        if (is.character(v) && !is.null(names(v))) {
+          return(as.list(v))
+        }
+        return(v)
+      })
+      return(c(out, params))
+    }
+    return(c(out, entry[setdiff(names(entry), c("level", "locked"))]))
+  })
+  sets <- tempfile("composed_sets_")
+  dir.create(sets)
+  on.exit(unlink(sets, recursive = TRUE), add = TRUE)
+  yaml::write_yaml(set, file.path(sets, "writeit_2026_12_03.yml"))
+  # The config file of writeit takes the name, the allowed paths and the
+  # ignored folders of pbn.yml, so a level OFF, an allowed finding and the
+  # scope read as pbn gives them.
+  config <- list(extends = "writeit_2026_12_03")
+  allow <- rules$allow[rules$allow$rule %in% run, , drop = FALSE]
+  if (nrow(allow) > 0) {
+    config$allow <- lapply(
+      split(allow$written, factor(allow$rule, unique(allow$rule))),
+      as.list
+    )
+  }
+  if (length(rules$ignore) > 0) {
+    config$ignore <- as.list(rules$ignore)
+  }
+  yaml::write_yaml(config, file.path(copy, "pbn.yml"))
+  code <- pbn_fn("code_files")(path)
+  found <- checkit::folder_findings(
+    copy,
+    config = "pbn.yml",
+    rules = registry,
+    sets = sets,
+    scope = function(p, ignore) {
+      scope <- checkit::default_scope(p, ignore = ignore)
+      scope$code <- code
+      return(scope)
+    },
+    set_pattern = "^writeit_([0-9]{4})_([0-9]{2})_([0-9]{2})$"
+  )
+  found$detail <- home_text(found$detail, c(copy, path))
+  return(found)
+}
+
+# The findings `x` of one rule as text for the comparison: the status of
+# each row, and for a FAIL or a WARN the detail without the ". Fix: <fix>."
+# that the runner appends. A pass detail and a fix are the wording of each
+# package, so they are left out.
+composed_text <- function(x) {
+  open <- x$status %in% c("FAIL", "WARN")
+  detail <- ifelse(open, sub("\\. Fix: .*$", "", x$detail), "")
+  return(ifelse(open, paste(x$status, detail, sep = " | "), x$status))
+}
+
+# Compares the findings of pbn, `old`, with those of writeit for each moved
+# rule that pbn ran, and records the differences and the outcomes.
+compare_composed <- function(path, rules, old) {
+  name <- next_call_name()
+  composed_calls$n <- composed_calls$n + 1L
+  new <- run_rule(composed_writeit(path, rules))
+  if (stopped(new)) {
+    add_difference("composed", name, "folder_findings", "", findings_text(new))
+    return(invisible(NULL))
+  }
+  old$detail <- home_text(old$detail, path)
+  for (rule in intersect(composed_moved, unique(old$rule))) {
+    a <- old[old$rule == rule, c("rule", "status", "detail")]
+    b <- new[new$rule == rule, c("rule", "status", "detail")]
+    rownames(a) <- NULL
+    rownames(b) <- NULL
+    composed_outcomes <<- rbind(
+      composed_outcomes,
+      data.frame(
+        rule = rule,
+        pbn = composed_status(a),
+        writeit = composed_status(b)
+      )
+    )
+    ta <- composed_text(a)
+    tb <- composed_text(b)
+    if (identical(ta, tb)) {
+      next
+    }
+    if (length(ta) != length(tb)) {
+      add_difference(
+        "composed",
+        name,
+        rule,
+        paste(ta, collapse = "\n"),
+        paste(tb, collapse = "\n")
+      )
+      next
+    }
+    for (i in which(ta != tb)) {
+      add_difference("composed", name, rule, ta[i], tb[i])
+    }
+  }
+  return(invisible(NULL))
+}
+
+# The functions that replace project_findings() and project_report() in
+# the test bodies: each runs project_report() of pbn, then, when the
+# project holds a manuscript, writeit on a copy of it, and gives the value
+# of pbn.
+composed_wrappers <- function() {
+  report <- function(path, rules) {
+    if (is.null(rules)) {
+      rules <- pbn_fn("read_rules")(path)
+    }
+    out <- pbn_fn("project_report")(path, rules)
+    if (holds_manuscript(path)) {
+      compare_composed(path, rules, attr(out, "findings"))
+    }
+    return(out)
+  }
+  return(list(
+    project_findings = function(path, rules = NULL) {
+      return(attr(report(path, rules), "findings"))
+    },
+    project_report = function(path, rules = NULL) {
+      return(report(path, rules))
+    }
+  ))
+}
+
+section_composed <- function() {
+  cat("\nSection composed\n")
+  withr::local_collate("C")
+  for (file in names(composed_tests)) {
+    n <- run_draft_tests(file, composed_tests[[file]], composed_wrappers())
+    cat("- ", file, ": ", n, " test_that() blocks run\n", sep = "")
+  }
+  cat(
+    "Calls of project_report() on a project with a manuscript: ",
+    composed_calls$n,
+    "\n",
+    sep = ""
+  )
+  cat("Moved rules compared, by rule (pbn FAIL or WARN / PASS / other):\n")
+  for (rule in unique(composed_outcomes$rule)) {
+    hit <- composed_outcomes$rule == rule
+    n_fail <- sum(hit & composed_outcomes$pbn %in% c("FAIL", "WARN"))
+    n_pass <- sum(hit & composed_outcomes$pbn == "PASS")
+    cat(sprintf(
+      "- %-24s %3d calls (%d FAIL or WARN, %d PASS, %d other); writeit %d FAIL or WARN, %d PASS\n",
+      rule,
+      sum(hit),
+      n_fail,
+      n_pass,
+      sum(hit) - n_fail - n_pass,
+      sum(hit & composed_outcomes$writeit %in% c("FAIL", "WARN")),
+      sum(hit & composed_outcomes$writeit == "PASS")
+    ))
+    if (n_fail == 0 || n_pass == 0) {
+      faults <<- c(
+        faults,
+        paste(
+          "composed has no call where pbn gives",
+          rule,
+          "a FAIL or a WARN, or none where it gives a PASS"
+        )
+      )
+    }
+  }
+  if (composed_calls$n == 0) {
+    faults <<- c(faults, "composed compares no project with a manuscript")
   }
   return(invisible(NULL))
 }
@@ -2357,8 +2732,225 @@ intended <- rbind(
     "",
     "FAIL | v01_functions/blocks.R | v01_functions/blocks.R:1: the element \"Effect\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/formatters.R | v01_functions/formatters.R:1: the top level of formatters.R holds `options(digits = 3)`. It MUST hold only assignments of a name to function(...), because pbn leaves it out of manifest$source_md5\nFAIL | v01_functions/uses.R | v01_functions/uses.R:1: uses own, which v01_functions/formatters.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move own to another file",
     "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  # composed: the findings of the moved rules in one run of the composed
+  # registry, against project_report() of pbn.
+  entry(
+    "composed",
+    "*",
+    "results_contract",
+    "PASS",
+    "SKIP",
+    "D9, D4 and D1: without a results file for the newest label, or without a label, writeit gives SKIP, never PASS; pbn gives a PASS line"
+  ),
+  entry(
+    "composed",
+    "test-check_project.R: results_contract fails on a results file that fails check_results [1]",
+    "results_contract",
+    "FAIL | v01_results/real/results.qs2: exclusions_table: n_before - n_excluded != n_after on these rows: 2",
+    "PASS",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "composed",
+    "test-check_project.R: results_contract fails on a results file directly in vNN_results/ [1]",
+    "results_contract",
+    "FAIL | v01_results/results.qs2: a results file in the old place. pbn writes vNN_results/<scenario>/results.qs2",
+    "SKIP",
+    "D9 and D4: the templates of results find {version}_results/*/results.qs2 and sim_*/results.qs2 only; the old place is a pbn check"
+  ),
+  entry(
+    "composed",
+    "test-check_project.R: results_contract fails on a results file without the scenario in its manifest [1]",
+    "results_contract",
+    "FAIL | v01_results/real/results.qs2: manifest_scenario: manifest has no scenario",
+    "PASS",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "composed",
+    "test-check_project.R: results_contract checks the file of each simulation [2]",
+    "results_contract",
+    "FAIL | v01_results/null/sim_0002/results.qs2: exclusions_table: n_before - n_excluded != n_after on these rows: 2",
+    "PASS",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "composed",
+    "test-check_project.R: results_contract checks each file of sims_gitexclude/ that git ignores, and needs none in a clone [2]",
+    "results_contract",
+    "FAIL | v01_results/null/sims_gitexclude/sim_0002.qs2: exclusions_table: n_before - n_excluded != n_after on these rows: 2",
+    "PASS",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "composed",
+    "*",
+    "results_contract",
+    "FAIL | v01_results/null/sims_gitexclude/sim_0002.qs2: the manifest of sim_0002.qs2 names no analysis kind in sim_0002_gitexclude.qs2, so the file is from another run. Delete it, or run the scenario again",
+    "PASS",
+    "D9 and resolution 10: the checks of scenarios, simulations, the private part, exclusions_table and the other rules of the check_results() of pbn stay in pbn (results_contract_pbn)"
+  ),
+  entry(
+    "composed",
+    "*",
+    "blocks_list",
+    "PASS",
+    "FAIL | v01_functions/blocks.R:2: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list passes no blocks and a named list of functions, and fails every other blocks [7]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:1: the element \"b\" of blocks is not a function, or the name of a function of the functions folder",
+    "FAIL | v01_functions/blocks.R:1: the element \"a\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list passes no blocks and a named list of functions, and fails every other blocks [8]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:1: the element \"a\" of blocks is not a function, or the name of a function of the functions folder",
+    "FAIL | v01_functions/blocks.R:1: the element \"a\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list passes no blocks and a named list of functions, and fails every other blocks [9]",
+    "blocks_list",
+    "FAIL | v01_functions/more.R:2: blocks is assigned here. Assign it in v01_functions/blocks.R only, because pbn leaves that file out of manifest$source_md5",
+    "FAIL | v01_functions/more.R:2: blocks is assigned here. Assign it in v01_functions/blocks.R only, because pbn leaves that file out of manifest$source_md5\nFAIL | v01_functions/blocks.R:1: the element \"a\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails a name of blocks.R that another file of the folder or the run script uses, with its file and line, and passes a name after $ and an argument name [2]",
+    "blocks_list",
+    "FAIL | v01_functions/report.R:4: uses fmt, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move fmt to another file",
+    "FAIL | v01_functions/blocks.R:2: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/report.R:4: uses fmt, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move fmt to another file",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails a name of blocks.R that another file of the folder or the run script uses, with its file and line, and passes a name after $ and an argument name [4]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:1: the top level of blocks.R holds `CFG$labels <- c(x = \"X\")`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5\nFAIL | v01_functions/blocks.R:1: CFG is assigned here and at v01_functions/_cfg.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5\nFAIL | v01_functions/analyses.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R:3: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R:10: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R:7: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R:8: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file",
+    "FAIL | v01_functions/blocks.R:2: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:1: the top level of blocks.R holds `CFG$labels <- c(x = \"X\")`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5\nFAIL | v01_functions/blocks.R:1: CFG is assigned here and at v01_functions/_cfg.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5\nFAIL | v01_functions/analyses.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R:3: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_functions/get_data.R:10: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R:2: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R:7: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file\nFAIL | v01_run.R:8: uses CFG, which v01_functions/blocks.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move CFG to another file",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [1]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `library(stats4)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `library(stats4)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [2]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `options(contrasts = c(\"contr.sum\", \"cont...`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `options(contrasts = c(\"contr.sum\", \"cont...`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [3]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `set.seed(1)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `set.seed(1)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [4]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `if (TRUE) x <- 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `if (TRUE) x <- 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [5]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `1 + 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `1 + 1`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [6]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <- sprintf`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <- sprintf`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [7]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <<- function(x) return(x)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:2: the top level of blocks.R holds `fmt <<- function(x) return(x)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because pbn leaves it out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [8]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:3: double_it is assigned here and at v01_functions/double_it.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/blocks.R:3: double_it is assigned here and at v01_functions/double_it.R:1. A name of blocks.R MUST NOT be assigned in another file, because pbn leaves blocks.R out of manifest$source_md5",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places [9]",
+    "blocks_list",
+    "PASS",
+    "FAIL | v01_functions/blocks.R:1: the element \"Table 1\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: under house_2026_11_26 blocks_list passes pbn::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal [8]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:1: the element \"Effect\" of blocks has a fn that is not a function, or the name of a function of the functions folder",
+    "FAIL | v01_functions/blocks.R:1: the element \"Effect\" of blocks has a fn that is not a function, or the name of a function that the code assigns",
+    "D4: writeit has no functions folder; the fn of a block names a function that the code assigns"
+  ),
+  entry(
+    "composed",
+    "test-check_rules_code.R: under house_2026_11_26 blocks_list passes pbn::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal [19]",
+    "blocks_list",
+    "FAIL | v01_functions/blocks.R:1: the element \"Effect\" of blocks: items must be \"<id>:<item>\" strings, such as \"strobe:13a\", and \"strobe 17\" is not",
+    "FAIL | v01_functions/blocks.R:1: the element \"Effect\" of blocks: items must be \"<id>:<item>\" strings, such as \"guide:1a\", and \"strobe 17\" is not",
+    "D12: the item check is that of block() of writeit, whose example tag is guide:1a"
+  ),
+  entry(
+    "composed",
+    "*",
+    "blocks_list",
+    "PASS",
+    "FAIL | v01_functions/blocks.R:1: the element \"Effect\" of blocks is not a call pbn::block(fn, format, items). The rule set house_2026_11_26 needs it for each block\nFAIL | v01_functions/formatters.R:1: the top level of formatters.R holds `options(digits = 3)`. It MUST hold only assignments of a name to function(...), because pbn leaves it out of manifest$source_md5\nFAIL | v01_functions/uses.R:1: uses own, which v01_functions/formatters.R assigns. pbn leaves that file out of manifest$source_md5, so the run MUST NOT use it. Move own to another file",
+    "D3: writeit reads no rule-set name, so the block checks that pbn runs from house_2026_11_26 on always run; this project is on an older set"
+  ),
+  entry(
+    "composed",
+    "test-rules_2026_11_20.R: a project on house_2026_11_19 runs none of the three rules, needs no section for a manual version, and its pbn.yml cannot name a new rule [2]",
+    "built_reads_own_version",
+    "FAIL | manuscript/built/v09/numbers.R: a manuscript in manuscript/built/v09/ reads only the version \"v09\", and these calls do not: read_results(\"v01\")",
+    "PASS",
+    "D4: a rule reads the draft folder of the newest label only; pbn reads each folder manuscript/built/vNN/"
+  ),
+  entry(
+    "composed",
+    "test-rules_2026_11_20.R: under house_2026_11_26 a pbn::txt() call in manuscript/built/v02/ with another version fails built_reads_own_version, and under house_2026_11_20 it is not read [2]",
+    "built_reads_own_version",
+    "FAIL | manuscript/built/v02/text.qmd: a manuscript in manuscript/built/v02/ reads only the version \"v02\", and these calls do not: pbn::txt(\"x\", version = \"v01\")",
+    "PASS",
+    "D4: a rule reads the draft folder of the newest label only; pbn reads each folder manuscript/built/vNN/"
   )
-
 )
 
 # The run ---------------------------------------------------------------
@@ -2375,7 +2967,8 @@ for (s in sections) {
     built = section_built(),
     display = section_display(),
     plots = section_plots(),
-    handover = section_handover()
+    handover = section_handover(),
+    composed = section_composed()
   )
 }
 

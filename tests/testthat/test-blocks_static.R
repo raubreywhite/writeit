@@ -647,7 +647,10 @@ test_that("with the writeit defaults, blocks_list passes a blocks file that no o
 })
 
 test_that("blocks_list gives a SKIP without a label, and stops when files is not a scope", {
-  found <- rule_blocks_list_static(withr::local_tempdir(), list(code = character(0)))
+  found <- rule_blocks_list_static(
+    withr::local_tempdir(),
+    list(code = character(0))
+  )
   expect_identical(found$status, "SKIP")
   expect_identical(
     found,
@@ -662,4 +665,51 @@ test_that("blocks_list gives a SKIP without a label, and stops when files is not
     rule_blocks_list_static(withr::local_tempdir(), list()),
     "`files` must be the checkit scope, a list with the element `code`."
   )
+})
+
+test_that("a block name in the run script gives one finding, with others of pbn and with others empty", {
+  home <- static_project()
+  static_lines(
+    home,
+    "v01_functions/blocks.R",
+    c(
+      "fmt <- function(x) return(sprintf(\"%.2f\", x))",
+      "blocks <- list(\"Table 1\" = pbn::block(function(results) fmt(results$table1$n), \"ci\"))"
+    )
+  )
+  static_lines(home, "v01_run.R", c("source_all()", "x <- fmt(1)"))
+  # The scope of pbn: the run script, the functions folder and adhoc/.
+  static_lines(home, "adhoc/sketch.R", "y <- 1")
+  code <- c(
+    "adhoc/sketch.R",
+    "v01_run.R",
+    file.path(
+      "v01_functions",
+      list.files(file.path(home, "v01_functions"), pattern = "\\.[rR]$")
+    )
+  )
+  rows <- function(others) {
+    return(rule_blocks_list_static(
+      home,
+      list(code = code),
+      versions = "v*_functions",
+      version_pattern = "^(v[0-9]{2})_functions$",
+      blocks_file = "{version}_functions/blocks.R",
+      formatters_file = "{version}_functions/formatters.R",
+      script = "{version}_run.R",
+      block_call = "pbn::block",
+      others = others
+    ))
+  }
+  one <- static_expect(
+    "v01_run.R",
+    paste0(
+      "v01_run.R:2: uses fmt, which v01_functions/blocks.R assigns. ",
+      "manifest$source_md5 leaves that file out, so the run MUST NOT use ",
+      "it. Move fmt to another file"
+    )
+  )
+  expect_identical(rows("{version}_functions/*.R"), one)
+  expect_identical(rows(character(0)), one)
+  expect_identical(rows(list()), one)
 })

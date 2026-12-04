@@ -11,6 +11,8 @@
 - New internal rules `display_numbering`, `no_plot_title`, `no_plot_subtitle` and `no_plot_caption` check the numbers of the figures and tables and the figure code. On the inputs of the tests of pbn 2026.12.20, they give the findings that pbn gives.
 - New internal rules `methods_no_results` and `limitations_heading` check the text of the newest draft. The Methods section holds no formatted block value, and the Discussion section has a heading on the limitations.
 - New internal rules `results_contract`, `results_current`, `blocks_list` and `check_blocks` check the results files, the blocks file and the values of the blocks of the newest label. A missing results file or values file gives SKIP. `writeit_messages()` gives 2 more texts: `source_md5_out` and `block_needed`.
+- New `writeit_rules()` gives the 16 rules of writeit as a checkit registry. New `check_all()` and `check_manuscript()` run them with the 12 general rules of checkit, in one call of `checkit::check_folder()`. The rule set `writeit_2026_12_03` gives each rule its level and parameters. `writeit_messages()` gives 4 more texts: `check_all`, `check_help`, `guidelines_help` and `rules_help`.
+- The rule `blocks_list` takes the parameter `others`, the globs of the other code files. It never counts the run script `script` among them, so each use there gives one finding.
 
 # writeit 2026.12.3
 

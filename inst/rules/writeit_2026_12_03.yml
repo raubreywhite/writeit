@@ -1,0 +1,218 @@
+# The rule set writeit_2026_12_03 of writeit::check_all() and
+# writeit::check_manuscript(). It holds the 12 general rules of
+# checkit::general_rules(), with the levels and the parameters of the set
+# checkit_2026_12_03, and the 16 rules of writeit::writeit_rules().
+#
+# writeit never changes this file after its release. A change to the rules
+# is a new file beside it, with the date of the change in its name. A
+# project names its set in writeit.yml, so a new version of writeit does not
+# change its rules.
+#
+# Each rule has a level:
+#   fail  a finding fails, and check_all() quits R with status 1.
+#   warn  a finding is a warning.
+#   off   check_all() does not run the rule, and prints OFF.
+#
+# locked: true marks a rule that writeit.yml cannot set to warn or off, and
+# cannot allow a path for.
+#
+# ?checkit::general_rules and ?writeit::writeit_rules give the details of
+# each rule.
+
+# The packages that this set needs, each with its minimum version.
+packages: {checkit: 2026.12.4, writeit: 2026.12.4}
+
+# Each package of packages is installed at its minimum version or newer.
+rule_set_pinned: fail
+
+# No capital letter in the name of a file or a folder.
+lower_case_names: fail
+
+# Each manifest of checkit::freeze() matches the files that it covers.
+frozen_versions_unchanged: fail
+
+# In a git repository, an uncommitted change to the code comes with a
+# change to CHANGELOG.md.
+changelog_with_code: warn
+
+# git tracks no path with gitexclude in its name.
+gitexclude_not_tracked:
+  level: fail
+  locked: true
+
+# No .R file has more than `limit` code lines.
+loc_per_file:
+  level: fail
+  limit: 1000
+
+# No function scores above `limit` in cyclocomp::cyclocomp().
+cyclomatic_complexity:
+  level: fail
+  limit: 15
+
+# In each .R file, the comment lines are at most the share `limit` of the
+# lines that are not blank.
+comment_share:
+  level: warn
+  limit: 0.25
+
+# No .R file calls Sys.getenv() or Sys.setenv().
+no_environment_variables: fail
+
+# No .R file uses a construct of `forbid`.
+no_local_assign:
+  level: fail
+  forbid:
+    - local()
+    - assign()
+    - delayedAssign()
+    - assignInNamespace()
+    - assignInMyNamespace()
+    - "<<-"
+    - "->>"
+
+# No .R file calls suppressWarnings(), suppressMessages(), try(),
+# tryCatch() or withCallingHandlers().
+no_escape_hatches: warn
+
+# No string in an .R file is an absolute path, and no file.path() or
+# fs::path() starts from a string.
+no_absolute_paths: fail
+
+# Each results file of the newest label passes the checks of the results file.
+results_contract:
+  level: fail
+  locked: true
+  versions: results/*
+  version_pattern: ^(v[0-9]{3})$
+  results: ["results/{version}/results.qs2"]
+
+# The md5 values of the manifest of each results file match the files.
+results_current:
+  level: fail
+  versions: results/*
+  version_pattern: ^(v[0-9]{3})$
+  results: ["results/{version}/results.qs2"]
+  inert: []
+
+# blocks_file assigns the list blocks, and no other code uses its names.
+# others: the globs of the other code files; [] means all code files.
+blocks_list:
+  level: fail
+  versions: results/*
+  version_pattern: ^(v[0-9]{3})$
+  blocks_file: manuscript/blocks.R
+  formatters_file: manuscript/formatters.R
+  script: ""
+  block_call: writeit::block
+  others: []
+
+# The names of the block values of the newest label are those of blocks.
+check_blocks:
+  level: fail
+  versions: results/*
+  version_pattern: ^(v[0-9]{3})$
+  blocks_file: manuscript/blocks.R
+  blocks_values: results/{version}/blocks.qs2
+  block_call: writeit::block
+
+# The top of the newest draft folder holds the .docx files, the output
+# copies and the folder resources only.
+built_layout:
+  level: fail
+  versions: manuscript/built/*
+  version_pattern: ^(v[0-9]{3}_m[0-9]{2})$
+  draft: manuscript/built/{version}
+  resources: resources
+
+# Each output file of the analysis version has a copy in the newest draft.
+built_outputs_current:
+  level: fail
+  versions: manuscript/built/*
+  version_pattern: ^(v[0-9]{3}_m[0-9]{2})$
+  analysis_pattern: ^(v[0-9]{3})_m[0-9]{2}$
+  draft: manuscript/built/{version}
+  outputs: results/{analysis}/output
+
+# Each call of calls in the newest draft reads the analysis version.
+built_reads_own_version:
+  level: fail
+  versions: manuscript/built/*
+  version_pattern: ^(v[0-9]{3}_m[0-9]{2})$
+  analysis_pattern: ^(v[0-9]{3})_m[0-9]{2}$
+  draft: manuscript/built/{version}
+  calls: {"writeit::txt": path, "writeit::read_blocks": path}
+
+# The names of the draft folders and of the Word files match their patterns.
+draft_names:
+  level: fail
+  built: manuscript/built
+  draft_pattern: ^v[0-9]{3}_m[0-9]{2}$
+  manual: manuscript/manual
+  manual_pattern: ^v[0-9]{3}_m[0-9]{2}_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+
+# The outputs and the manuscript number the figures and the tables in order.
+display_numbering:
+  level: fail
+  versions: results/*
+  version_pattern: ^(v[0-9]{3})$
+  outputs: ["results/{version}/output"]
+  match_order: ["results/{version}/output"]
+  name_prefix: ""
+  manual: manuscript/manual
+  manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+  si_pattern: _si\.docx$
+  built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
+  rendered: true
+
+# Each checklist file follows the checklist schema.
+guidelines_valid:
+  level: fail
+  guidelines: guidelines
+  keys: [not_applicable, reported_in]
+
+# Each result item of a checklist has a block, and each item of a block is
+# in a checklist.
+guidelines_covered:
+  level: warn
+  guidelines: guidelines
+  keys: [not_applicable, reported_in]
+  versions: results/*
+  version_pattern: ^(v[0-9]{3})$
+  blocks_file: manuscript/blocks.R
+  block_call: writeit::block
+
+# The Methods section of the manuscript holds no formatted block value.
+methods_no_results:
+  level: fail
+  manual: manuscript/manual
+  manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+  si_pattern: _si\.docx$
+  built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
+  rendered: true
+  versions: results/*
+  version_pattern: ^(v[0-9]{3})$
+  blocks_file: manuscript/blocks.R
+  blocks_values: results/{version}/blocks.qs2
+  formatters_file: manuscript/formatters.R
+  heading: Methods
+
+# The Discussion of each manuscript file has a heading on the limitations.
+limitations_heading:
+  level: fail
+  manual: manuscript/manual
+  manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+  si_pattern: _si\.docx$
+  built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
+  rendered: true
+  heading: Discussion
+  word: limitation
+
+# No .R file gives a figure a title.
+no_plot_title: fail
+
+# No .R file gives a figure a subtitle.
+no_plot_subtitle: fail
+
+# No .R file gives a figure a caption.
+no_plot_caption: fail
