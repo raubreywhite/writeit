@@ -1,6 +1,6 @@
 # Changelog
 
-## writeit 2026.12.4
+## writeit (development version)
 
 - New
   [`plot_dag()`](https://www.rwhite.no/writeit/reference/plot_dag.md),
