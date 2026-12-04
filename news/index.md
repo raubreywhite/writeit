@@ -1,6 +1,6 @@
 # Changelog
 
-## writeit (development version)
+## writeit 2026.12.4
 
 - New
   [`plot_dag()`](https://www.rwhite.no/writeit/reference/plot_dag.md),
@@ -58,6 +58,22 @@
   results file or values file gives SKIP.
   [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
   gives 2 more texts: `source_md5_out` and `block_needed`.
+- New
+  [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
+  gives the 16 rules of writeit as a checkit registry. New
+  [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+  and
+  [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
+  run them with the 12 general rules of checkit, in one call of
+  [`checkit::check_folder()`](https://www.rwhite.no/checkit/reference/check_folder.html).
+  The rule set `writeit_2026_12_03` gives each rule its level and
+  parameters.
+  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
+  gives 4 more texts: `check_all`, `check_help`, `guidelines_help` and
+  `rules_help`.
+- The rule `blocks_list` takes the parameter `others`, the globs of the
+  other code files. It never counts the run script `script` among them,
+  so each use there gives one finding.
 
 ## writeit 2026.12.3
 

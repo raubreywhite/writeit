@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,7 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="writeit-development-version">writeit (development version)<a class="anchor" aria-label="anchor" href="#writeit-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="2026.12.4" id="writeit-2026124">writeit 2026.12.4<a class="anchor" aria-label="anchor" href="#writeit-2026124"></a></h2>
 <ul><li>New <code><a href="../reference/plot_dag.html">plot_dag()</a></code>, <code><a href="../reference/plot_path_model.html">plot_path_model()</a></code> and <code><a href="../reference/panel_numbers.html">panel_numbers()</a></code> draw a causal diagram, a fitted path diagram and a table of numbers under a figure. On the inputs of the tests of pbn 2026.12.20, they give the layer data and the errors that pbn gives.</li>
 <li>New <code><a href="../reference/read_guidelines.html">read_guidelines()</a></code> reads the checklist files <code>guidelines/*.yml</code> of a project. The argument <code>keys</code> names the item keys that an entry MAY have beyond the base schema.</li>
 <li>The error of <code><a href="../reference/block.html">block()</a></code> for a bad item now gives the example <code>"guide:1a"</code> in place of <code>"strobe:13a"</code>.</li>
@@ -57,6 +57,8 @@
 <li>New internal rules <code>display_numbering</code>, <code>no_plot_title</code>, <code>no_plot_subtitle</code> and <code>no_plot_caption</code> check the numbers of the figures and tables and the figure code. On the inputs of the tests of pbn 2026.12.20, they give the findings that pbn gives.</li>
 <li>New internal rules <code>methods_no_results</code> and <code>limitations_heading</code> check the text of the newest draft. The Methods section holds no formatted block value, and the Discussion section has a heading on the limitations.</li>
 <li>New internal rules <code>results_contract</code>, <code>results_current</code>, <code>blocks_list</code> and <code>check_blocks</code> check the results files, the blocks file and the values of the blocks of the newest label. A missing results file or values file gives SKIP. <code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives 2 more texts: <code>source_md5_out</code> and <code>block_needed</code>.</li>
+<li>New <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> gives the 16 rules of writeit as a checkit registry. New <code><a href="../reference/check_all.html">check_all()</a></code> and <code><a href="../reference/check_manuscript.html">check_manuscript()</a></code> run them with the 12 general rules of checkit, in one call of <code><a href="https://www.rwhite.no/checkit/reference/check_folder.html" class="external-link">checkit::check_folder()</a></code>. The rule set <code>writeit_2026_12_03</code> gives each rule its level and parameters. <code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives 4 more texts: <code>check_all</code>, <code>check_help</code>, <code>guidelines_help</code> and <code>rules_help</code>.</li>
+<li>The rule <code>blocks_list</code> takes the parameter <code>others</code>, the globs of the other code files. It never counts the run script <code>script</code> among them, so each use there gives one finding.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.3" id="writeit-2026123">writeit 2026.12.3<a class="anchor" aria-label="anchor" href="#writeit-2026123"></a></h2>

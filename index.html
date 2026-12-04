@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,13 +132,32 @@
 <li>
 <code><a href="reference/freeze_built.html">freeze_built()</a></code>: write a manifest of the md5 of each file of a complete draft.</li>
 </ul>
+<p>Rules:</p>
+<ul>
+<li>
+<code><a href="reference/writeit_rules.html">writeit_rules()</a></code>: give the rules of writeit as a checkit registry.</li>
+<li>
+<code><a href="reference/check_all.html">check_all()</a></code>: check a project against the rules of writeit and the general rules of checkit.</li>
+<li>
+<code><a href="reference/check_manuscript.html">check_manuscript()</a></code>: check a project without the rules of the handover from the analysis.</li>
+</ul>
 <p>A build runs <code><a href="reference/render_built.html">render_built()</a></code>, then <code><a href="reference/make_checklists.html">make_checklists()</a></code>, then <code><a href="reference/freeze_built.html">freeze_built()</a></code>. After the freeze, each of the three stops on that draft.</p>
 <p>writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.</p>
 </div>
 <div class="section level2">
+<h2 id="check-a-project">Check a project<a class="anchor" aria-label="anchor" href="#check-a-project"></a>
+</h2>
+<p>Put the file <code>writeit.yml</code> with this one line in the top folder of the project:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_03</span></span></code></pre></div>
+<p>Then run the check from that folder:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="reference/check_all.html">check_all</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>It prints one line for each rule. Outside an interactive session, a FAIL quits R with status 1.</p>
+</div>
+<div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"raubreywhite/writeit"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>

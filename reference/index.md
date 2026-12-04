@@ -50,3 +50,12 @@
   : Copy the output files into a draft folder
 - [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
   : Freeze a complete draft
+
+## Rules
+
+- [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
+  : The rules of writeit
+- [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+  : Check a project against the rules of writeit
+- [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
+  : Check the manuscript of a project against the rules of writeit

@@ -13,7 +13,7 @@ writeit_messages()
 
 ## Value
 
-A named list of 11 strings:
+A named list of 15 strings:
 
 - `program`: the program that writes the results file.
 
@@ -38,6 +38,18 @@ A named list of 11 strings:
   change the results. Its `{file}` is the file.
 
 - `block_needed`: why each block MUST be a call of the block function.
+
+- `check_all`: the function that checks a project, in the errors about
+  the config file.
+
+- `check_help`: the help topic of that function, in the error about a
+  missing config file.
+
+- `guidelines_help`: the help topic of the checklist schema, in the fix
+  of the rule guidelines_valid.
+
+- `rules_help`: the help topic of the rules, in the fix of the rule
+  display_numbering.
 
 ## See also
 

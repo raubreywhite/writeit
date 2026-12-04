@@ -5,7 +5,9 @@
 <url><loc>https://www.rwhite.no/writeit/index.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/news/index.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/reference/block.html</loc></url>
+<url><loc>https://www.rwhite.no/writeit/reference/check_all.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/reference/check_blocks.html</loc></url>
+<url><loc>https://www.rwhite.no/writeit/reference/check_manuscript.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/reference/check_results.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/reference/copy_outputs.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/reference/freeze_built.html</loc></url>
@@ -24,5 +26,6 @@
 <url><loc>https://www.rwhite.no/writeit/reference/write_results.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/reference/writeit-package.html</loc></url>
 <url><loc>https://www.rwhite.no/writeit/reference/writeit_messages.html</loc></url>
+<url><loc>https://www.rwhite.no/writeit/reference/writeit_rules.html</loc></url>
 </urlset>
 

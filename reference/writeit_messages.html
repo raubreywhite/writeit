@@ -13,7 +13,7 @@ package."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,7 @@ package.</p>
 
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list of 11 strings:</p><ul><li><p><code>program</code>: the program that writes the results file.</p></li>
+    <p>A named list of 15 strings:</p><ul><li><p><code>program</code>: the program that writes the results file.</p></li>
 <li><p><code>writer</code>: the function that writes the results file.</p></li>
 <li><p><code>block</code>: the function that declares a block.</p></li>
 <li><p><code>make_blocks</code>: the function that makes the values of the blocks.</p></li>
@@ -76,6 +76,14 @@ package.</p>
 <li><p><code>source_md5_out</code>: why a file of the blocks or the formatters MUST NOT
 change the results. Its <code>{file}</code> is the file.</p></li>
 <li><p><code>block_needed</code>: why each block MUST be a call of the block function.</p></li>
+<li><p><code>check_all</code>: the function that checks a project, in the errors about
+the config file.</p></li>
+<li><p><code>check_help</code>: the help topic of that function, in the error about a
+missing config file.</p></li>
+<li><p><code>guidelines_help</code>: the help topic of the checklist schema, in the fix
+of the rule guidelines_valid.</p></li>
+<li><p><code>rules_help</code>: the help topic of the rules, in the fix of the rule
+display_numbering.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
