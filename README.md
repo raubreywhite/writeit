@@ -20,6 +20,12 @@ Blocks:
 - `txt()`: give one formatted number of a block.
 - `house_formatters()`: give the house formatters.
 
+Figures:
+
+- `plot_dag()`: draw a causal diagram as boxes and arrows.
+- `plot_path_model()`: draw a fitted path diagram with an estimate on each arrow.
+- `panel_numbers()`: draw a table of numbers under a figure with the same x scale.
+
 writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.
 
 ## Installation

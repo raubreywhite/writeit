@@ -38,12 +38,12 @@ test_that("block() stops on a bad fn, format or items", {
   )
   expect_error(
     block(fn, "ci", "guide 4a"),
-    "`items` must be \"<id>:<item>\" strings, such as \"strobe:13a\", and \"guide 4a\" is not.",
+    "`items` must be \"<id>:<item>\" strings, such as \"guide:1a\", and \"guide 4a\" is not.",
     fixed = TRUE
   )
   expect_error(
     block(fn, "ci", c("guide:1", NA)),
-    "`items` must be \"<id>:<item>\" strings, such as \"strobe:13a\", and NA is not.",
+    "`items` must be \"<id>:<item>\" strings, such as \"guide:1a\", and NA is not.",
     fixed = TRUE
   )
   expect_error(

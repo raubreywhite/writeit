@@ -142,7 +142,7 @@ write_results <- function(
     add = TRUE
   )
   qs2::qs_save(x, tmp)
-  if (!file.rename(tmp, path)) {
+  if (!rename_file(tmp, path)) {
     stop(
       "write_results() could not rename ",
       tmp,
@@ -153,6 +153,11 @@ write_results <- function(
     )
   }
   return(invisible(path))
+}
+
+# file.rename(from, to). A test mocks it to make the rename fail.
+rename_file <- function(from, to) {
+  return(file.rename(from, to))
 }
 
 # TRUE when `x` is a list, not a data.frame, whose elements each have a

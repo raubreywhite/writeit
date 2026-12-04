@@ -41,3 +41,8 @@ reference:
       - read_blocks
       - txt
       - house_formatters
+  - title: Figures
+    contents:
+      - plot_dag
+      - plot_path_model
+      - panel_numbers

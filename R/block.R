@@ -63,7 +63,7 @@ items_problem <- function(items) {
   bad <- is.na(items) | !grepl(tag_pattern, items)
   if (any(bad)) {
     return(paste0(
-      "must be \"<id>:<item>\" strings, such as \"strobe:13a\", and ",
+      "must be \"<id>:<item>\" strings, such as \"guide:1a\", and ",
       if (is.na(items[bad][1])) {
         "NA"
       } else {

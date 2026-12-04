@@ -194,3 +194,29 @@ test_that("session_packages gives a sorted named character vector that holds qs2
   write_results(plain_results(), path, "v01", good_md5)
   expect_identical(qs2::qs_read(path)$manifest$packages, session_packages())
 })
+
+test_that("write_results stops when the rename fails, and leaves neither the file nor a temporary file", {
+  path <- local_results_path()
+  from <- NULL
+  testthat::local_mocked_bindings(rename_file = function(from_path, to) {
+    from <<- from_path
+    return(FALSE)
+  })
+  # The message holds the random name of the temporary file, so the test
+  # takes that name from the mock and then compares the whole message.
+  err <- expect_error(write_results(plain_results(), path, "v01", good_md5))
+  expect_identical(
+    conditionMessage(err),
+    paste0("write_results() could not rename ", from, " to ", path, ".")
+  )
+  expect_identical(dirname(from), dirname(path))
+  expect_false(file.exists(path))
+  expect_identical(
+    list.files(
+      dirname(path),
+      pattern = paste0("^\\.", basename(path), "-.*\\.tmp$"),
+      all.files = TRUE
+    ),
+    character(0)
+  )
+})
