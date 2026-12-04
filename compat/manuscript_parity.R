@@ -74,6 +74,21 @@
 #   TRUE for the set (D3). The findings MUST be identical(). Each rule MUST
 #   give findings on one call and PASS (no row) on another.
 #
+# - display: rule_display_numbering() on each call that the test_that()
+#   blocks of test-rules_2026_11_27.R, test-rules_display_ed.R and the
+#   blocks of test-rules_2026_12_02.R whose label holds "resources/" make,
+#   directly or through the rule runner of pbn. writeit gets the parity
+#   values of the plan contract, the checkit scope of the project, and
+#   `rendered` TRUE from the set house_2026_12_02 of pbn (D3). The findings
+#   MUST be identical(). The rule MUST give a FAIL on one call and a PASS
+#   on another.
+# - plots: rule_no_plot_title(), rule_no_plot_subtitle() and
+#   rule_no_plot_caption() on each call of the test_that() blocks of
+#   test-rules_2026_11_25.R. writeit gets the files of code_files() of pbn
+#   for the project as `files$code`, so the two read the same files. The
+#   findings MUST be identical(). Each rule MUST give findings on one call
+#   and PASS (no row) on another.
+#
 # In a message, each copy of the project folder reads "<home>", so a
 # message of pbn and one of writeit compare. The drafts sections MUST each
 # compare a call where pbn stops and a call where it gives a value.
@@ -118,7 +133,9 @@ all_sections <- c(
   "outputs",
   "render",
   "trauma",
-  "built"
+  "built",
+  "display",
+  "plots"
 )
 # --only MAY come more than once; each names one section.
 at_only <- which(args == "--only")
@@ -820,9 +837,16 @@ record_call <- function(fn, outcome) {
 # Runs the test_that() blocks of the test file `file` with the functions
 # `wrappers` in place of those of pbn. `keep` is NULL to run every block, or
 # a function of the code of a block that gives TRUE for a block to run.
+# `label` is NULL, or a text that the label of a block to run holds.
 # Returns the number of blocks run. `expected` is the number of blocks of
 # the file.
-run_draft_tests <- function(file, expected, wrappers, keep = NULL) {
+run_draft_tests <- function(
+  file,
+  expected,
+  wrappers,
+  keep = NULL,
+  label_has = NULL
+) {
   env <- test_file_env(file)
   for (n in names(wrappers)) {
     assign(n, wrappers[[n]], envir = env)
@@ -837,6 +861,9 @@ run_draft_tests <- function(file, expected, wrappers, keep = NULL) {
     n_tests <- n_tests + 1L
     label <- eval(e[[2]], envir = env)
     if (!is.null(keep) && !keep(e[[3]])) {
+      next
+    }
+    if (!is.null(label_has) && !grepl(label_has, label, fixed = TRUE)) {
       next
     }
     n_run <- n_run + 1L
@@ -1511,6 +1538,195 @@ section_built <- function() {
   return(invisible(NULL))
 }
 
+# display ---------------------------------------------------------------------
+
+display_tests <- c(
+  "test-rules_2026_11_27.R" = 18L,
+  "test-rules_display_ed.R" = 8L,
+  "test-rules_2026_12_02.R" = 20L
+)
+# Of test-rules_2026_12_02.R, only the blocks whose label holds this text.
+display_label_filter <- c("test-rules_2026_12_02.R" = "resources/")
+# The parity values of the table "Rule parameters" of the plan contract
+# (D4). The element of match_order that ends in * is the first folder
+# output_fake_data of the label in radix order.
+pbn_display <- list(
+  versions = "v*_run.R",
+  version_pattern = "^(v[0-9]{2})_run\\.R$",
+  outputs = c(
+    "{version}_results/*/output",
+    "{version}_results/*/output_fake_data"
+  ),
+  match_order = c(
+    "{version}_results/real/output",
+    "{version}_results/*/output_fake_data*"
+  ),
+  name_prefix = "fake_data_",
+  manual = "manuscript/manual",
+  manual_pattern = "^v([0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\\.docx$",
+  si_pattern = "_si\\.docx$",
+  built_md = "^manuscript/built/v([0-9]{2})/(resources/)?[^/]+\\.md$"
+)
+# The outcome of each comparison of a rule function: "open" (pbn gives a
+# FAIL or a WARN, or stops) or "pass" (pbn gives no row or a PASS row).
+rule_outcomes <- data.frame(fn = character(0), outcome = character(0))
+
+# Records the differences of one comparison of the rule function `fn` in
+# the section `kind`: each finding of pbn against the finding of writeit in
+# the same place.
+compare_rule <- function(kind, fn, old, new) {
+  name <- next_call_name()
+  open <- stopped(old) || any(old$status %in% c("FAIL", "WARN"))
+  rule_outcomes <<- rbind(
+    rule_outcomes,
+    data.frame(fn = fn, outcome = if (open) "open" else "pass")
+  )
+  if (identical(old, new)) {
+    return(invisible(NULL))
+  }
+  a <- findings_text(old)
+  b <- findings_text(new)
+  if (length(a) != length(b) || identical(a, b)) {
+    add_difference(
+      kind,
+      name,
+      fn,
+      paste(a, collapse = "\n"),
+      paste(b, collapse = "\n")
+    )
+    return(invisible(NULL))
+  }
+  for (i in which(a != b)) {
+    add_difference(kind, name, fn, a[i], b[i])
+  }
+  return(invisible(NULL))
+}
+
+# The value of `expr`, or a "stopped" object that keeps the condition.
+run_rule <- function(expr) {
+  return(tryCatch(expr, error = function(e) {
+    return(structure(
+      list(message = conditionMessage(e), condition = e),
+      class = "stopped"
+    ))
+  }))
+}
+
+# Gives the findings of pbn in `old`, or stops with its error.
+finish_rule <- function(old) {
+  if (stopped(old)) {
+    stop(old$condition)
+  }
+  return(old)
+}
+
+# The function that replaces rule_display_numbering() in the namespace of
+# pbn: it calls pbn, then writeit on the same project with the parity
+# values, compares the two, and gives the value of pbn.
+display_wrappers <- function(originals) {
+  return(list(
+    rule_display_numbering = function(path, set = "house_2026_12_01") {
+      old <- run_rule(originals$rule_display_numbering(path, set))
+      rendered <- pbn_fn("set_is_from")(set, "house_2026_12_02")
+      new <- run_rule(do.call(
+        writeit_fn("rule_display_numbering"),
+        c(
+          list(path, built_scope(path)),
+          pbn_display,
+          list(rendered = rendered)
+        )
+      ))
+      compare_rule("display", "rule_display_numbering", old, new)
+      return(finish_rule(old))
+    }
+  ))
+}
+
+# Prints the calls of the rule functions `fns` and faults a function
+# without a call that gives findings, or without one that passes.
+report_rule_calls <- function(section, fns) {
+  cat("Calls compared, by function (pbn gives findings or stops / passes):\n")
+  for (fn in fns) {
+    hit <- rule_outcomes$fn == fn
+    n_open <- sum(hit & rule_outcomes$outcome == "open")
+    n_pass <- sum(hit & rule_outcomes$outcome == "pass")
+    cat(sprintf(
+      "- %-30s %3d calls (%d open, %d pass)\n",
+      fn,
+      sum(hit),
+      n_open,
+      n_pass
+    ))
+    if (n_open == 0 || n_pass == 0) {
+      faults <<- c(
+        faults,
+        paste(section, "has no call of", fn, "with findings, or none without")
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
+section_display <- function() {
+  cat("\nSection display\n")
+  withr::local_collate("C")
+  originals <- list(rule_display_numbering = pbn_fn("rule_display_numbering"))
+  swap_pbn(display_wrappers(originals))
+  on.exit(swap_pbn(originals), add = TRUE)
+  for (file in names(display_tests)) {
+    filter <- display_label_filter[file]
+    n <- run_draft_tests(
+      file,
+      display_tests[[file]],
+      list(),
+      label_has = if (is.na(filter)) NULL else filter[[1]]
+    )
+    cat("- ", file, ": ", n, " test_that() blocks run\n", sep = "")
+  }
+  report_rule_calls("display", "rule_display_numbering")
+  return(invisible(NULL))
+}
+
+# plots -----------------------------------------------------------------------
+
+plot_tests <- c("test-rules_2026_11_25.R" = 7L)
+plot_functions <- c(
+  "rule_no_plot_title",
+  "rule_no_plot_subtitle",
+  "rule_no_plot_caption"
+)
+
+# The functions that replace the three plot rules in the namespace of pbn:
+# each calls pbn, then writeit with the files of code_files() of pbn as
+# `files$code`, compares the two, and gives the value of pbn.
+plot_wrappers <- function(originals) {
+  wrap <- function(fn) {
+    force(fn)
+    return(function(path) {
+      old <- run_rule(originals[[fn]](path))
+      code <- pbn_fn("code_files")(path)
+      new <- run_rule(writeit_fn(fn)(path, list(code = code)))
+      compare_rule("plots", fn, old, new)
+      return(finish_rule(old))
+    })
+  }
+  return(stats::setNames(lapply(plot_functions, wrap), plot_functions))
+}
+
+section_plots <- function() {
+  cat("\nSection plots\n")
+  withr::local_collate("C")
+  originals <- stats::setNames(lapply(plot_functions, pbn_fn), plot_functions)
+  swap_pbn(plot_wrappers(originals))
+  on.exit(swap_pbn(originals), add = TRUE)
+  for (file in names(plot_tests)) {
+    n <- run_draft_tests(file, plot_tests[[file]], list())
+    cat("- ", file, ": ", n, " test_that() blocks run\n", sep = "")
+  }
+  report_rule_calls("plots", plot_functions)
+  return(invisible(NULL))
+}
+
 # The intended differences ----------------------------------------------------
 
 entry <- function(kind, fixture, rule, pbn, writeit, reason) {
@@ -1661,7 +1877,9 @@ for (s in sections) {
     outputs = section_outputs(),
     render = section_render(),
     trauma = section_trauma(),
-    built = section_built()
+    built = section_built(),
+    display = section_display(),
+    plots = section_plots()
   )
 }
 

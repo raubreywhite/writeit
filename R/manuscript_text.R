@@ -115,8 +115,9 @@ manuscript_text <- function(files) {
   ))
 }
 
-# The lines of the .md file `file`: `text`, and `heading`, the text of the
-# heading of each line that is a heading and NA for the others.
+# The lines of the .md file `file`: `text`; `heading`, the text of the
+# heading of each line that is a heading and NA for the others; and
+# `level`, the number of # of each heading, 1 to 6, and NA for the others.
 md_lines <- function(file) {
   text <- readLines(file, warn = FALSE, encoding = "UTF-8")
   fence <- grepl("^ {0,3}(```|~~~)", text)
@@ -127,13 +128,17 @@ md_lines <- function(file) {
   h <- sub("[ \t]+#+[ \t]*$", "", h)
   h <- sub("[ \t]*\\{[^{}]*\\}[ \t]*$", "", h)
   heading[is_heading] <- trimws(h)
-  return(list(text = text, heading = heading))
+  level <- rep(NA_integer_, length(text))
+  level[is_heading] <- nchar(sub("^ {0,3}(#{1,6}).*$", "\\1", text[is_heading]))
+  return(list(text = text, heading = heading, level = level))
 }
 
 # The paragraphs of the .docx file `file` as lines: `text`, the contents of
 # the runs <w:t> of each paragraph <w:p> joined with no space, and
 # `heading`, that text for a paragraph whose style starts with Heading and
-# NA for the others. Each pattern has (?s), so that `.` matches a newline:
+# NA for the others; and `level`, N of the style Heading N or HeadingN, 1 to
+# 6, and NA for the others. A style such as HeadingTitle gives a heading
+# with the level NA. Each pattern has (?s), so that `.` matches a newline:
 # the XML of a paragraph MAY span lines, as in a pretty-printed
 # document.xml. The text of a tracked deletion <w:del> and of the old place
 # of moved text <w:moveFrom> is not read, also when it is in <w:t>.
@@ -183,7 +188,13 @@ docx_lines <- function(file) {
     perl = TRUE
   )
   heading <- ifelse(is_heading, text, NA_character_)
-  return(list(text = text, heading = heading))
+  level_pattern <- "(?s)^.*?<w:pStyle\\s+w:val=[\"']Heading ?([1-6])[\"'].*$"
+  has_level <- grepl(level_pattern, paragraphs, perl = TRUE)
+  level <- rep(NA_integer_, length(paragraphs))
+  level[has_level] <- as.integer(
+    sub(level_pattern, "\\1", paragraphs[has_level], perl = TRUE)
+  )
+  return(list(text = text, heading = heading, level = level))
 }
 
 # The text `x` of an XML element with its five entities and its character

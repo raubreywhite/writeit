@@ -8,6 +8,8 @@
 - `writeit_messages()` gives 2 more texts: `make_checklists` and `render_built`.
 - checkit moves from Suggests to Imports, at version 2026.12.4 or later.
 - New internal rules `built_layout`, `built_outputs_current`, `built_reads_own_version` and `draft_names` check the newest draft folder and the names of the drafts. `writeit_messages()` gives 1 more text: `copy_outputs`.
+- New internal rules `display_numbering`, `no_plot_title`, `no_plot_subtitle` and `no_plot_caption` check the numbers of the figures and tables and the figure code. On the inputs of the tests of pbn 2026.12.20, they give the findings that pbn gives.
+- New internal rules `methods_no_results` and `limitations_heading` check the text of the newest draft. The Methods section holds no formatted block value, and the Discussion section has a heading on the limitations.
 
 # writeit 2026.12.3
 
