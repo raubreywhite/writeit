@@ -20,6 +20,18 @@
 #   them. Where pbn stops, the two messages MUST be identical(). Where pbn
 #   gives a plot, the two plots MUST have the same number of layers, and
 #   ggplot2::layer_data(p, i) MUST be identical() for each layer i.
+# - guidelines: read_guidelines(), rule_guidelines_valid() and
+#   rule_guidelines_covered() on each call that the test_that() blocks of
+#   test-rules_2026_11_26.R, test-rules_2026_11_28.R and the blocks of
+#   test-rules_2026_12_02.R whose label names reported_in make, directly or
+#   through the rule runner of pbn. Each call of pbn is compared at once,
+#   while its project folder exists. A rule of pbn gets the set of the
+#   project; writeit gets the keys of that set, from guideline_set_keys() of
+#   pbn, and the layout parameters of pbn. read_guidelines() of writeit gets
+#   the keys that pbn got. The value, or the message of the error, MUST be
+#   identical(). A rule MUST give findings (FAIL or WARN) on one call and
+#   PASS (no row) on another, and read_guidelines() MUST stop on one call
+#   and give a value on another.
 #
 # A difference MUST be in the table `intended` below, with the clause of the
 # Decisions section of the plan contract, or the resolution of pbn#2, that
@@ -65,7 +77,7 @@ study <- arg_value("--study", required = FALSE)
 if (!is.null(study)) {
   study <- normalizePath(study, mustWork = TRUE)
 }
-all_sections <- c("figures")
+all_sections <- c("figures", "guidelines")
 only <- arg_value("--only", required = FALSE)
 if (!is.null(only) && !only %in% all_sections) {
   stop(
@@ -340,6 +352,241 @@ section_figures <- function() {
   return(invisible(NULL))
 }
 
+# guidelines ------------------------------------------------------------------
+
+guideline_tests <- c(
+  "test-rules_2026_11_26.R" = 19L,
+  "test-rules_2026_11_28.R" = 16L,
+  "test-rules_2026_12_02.R" = 20L
+)
+# Of test-rules_2026_12_02.R, only the blocks whose label holds this text.
+guideline_label_filter <- c("test-rules_2026_12_02.R" = "reported_in")
+# The layout of pbn, as parameters of the rules of writeit (D4).
+pbn_layout <- list(
+  versions = "v*_functions",
+  version_pattern = "^(v[0-9]{2})_functions$",
+  blocks_file = "{version}_functions/blocks.R",
+  block_call = "pbn::block"
+)
+guideline_functions <- c(
+  "read_guidelines",
+  "rule_guidelines_valid",
+  "rule_guidelines_covered"
+)
+# The outcome of each comparison: the function and "open" (pbn gives a
+# FAIL or a WARN, or stops) or "pass" (pbn gives no row, or a value).
+guideline_outcomes <- data.frame(fn = character(0), outcome = character(0))
+# The name of the test block that runs now, and the count of its calls.
+guideline_current <- new.env()
+
+# The findings of a rule as text, one line "status | path | detail" each.
+findings_text <- function(x) {
+  if (stopped(x)) {
+    return(paste("stopped:", x$message))
+  }
+  if (!is.data.frame(x)) {
+    return(paste("not a data.frame:", class(x)[1]))
+  }
+  return(paste(x$status, x$path, x$detail, sep = " | "))
+}
+
+# Records the differences of one comparison. For read_guidelines(), a value
+# is compared whole, and a stop by its message. For a rule, each finding of
+# pbn is compared with the finding of writeit in the same place.
+compare_guideline <- function(fn, old, new) {
+  guideline_current$n <- guideline_current$n + 1L
+  name <- paste0(guideline_current$name, " [", guideline_current$n, "]")
+  open <- if (fn == "read_guidelines") {
+    stopped(old)
+  } else {
+    !stopped(old) && nrow(old) > 0
+  }
+  guideline_outcomes <<- rbind(
+    guideline_outcomes,
+    data.frame(fn = fn, outcome = if (open) "open" else "pass")
+  )
+  if (identical(old, new)) {
+    return(invisible(NULL))
+  }
+  if (fn == "read_guidelines") {
+    old_text <- if (stopped(old)) paste("stopped:", old$message) else "value"
+    new_text <- if (stopped(new)) paste("stopped:", new$message) else "value"
+    if (identical(old_text, new_text)) {
+      old_text <- "value"
+      new_text <- paste("value differs in", differing_columns(old, new))
+    }
+    add_difference("guidelines", name, fn, old_text, new_text)
+    return(invisible(NULL))
+  }
+  a <- findings_text(old)
+  b <- findings_text(new)
+  if (length(a) != length(b) || identical(a, b)) {
+    add_difference(
+      "guidelines",
+      name,
+      fn,
+      paste(a, collapse = "\n"),
+      paste(b, collapse = "\n")
+    )
+    return(invisible(NULL))
+  }
+  for (i in which(a != b)) {
+    add_difference("guidelines", name, fn, a[i], b[i])
+  }
+  return(invisible(NULL))
+}
+
+# The functions that replace the three functions in the namespace of pbn:
+# each calls pbn, then writeit on the same project, compares the two, and
+# gives the value of pbn, or stops with its error.
+guideline_wrappers <- function(originals) {
+  set_keys <- pbn_fn("guideline_set_keys")
+  finish <- function(old) {
+    if (stopped(old)) {
+      stop(old$condition)
+    }
+    return(old)
+  }
+  run <- function(expr) {
+    return(tryCatch(expr, error = function(e) {
+      return(structure(
+        list(message = conditionMessage(e), condition = e),
+        class = "stopped"
+      ))
+    }))
+  }
+  return(list(
+    read_guidelines = function(home, keys = character(0)) {
+      old <- run(originals$read_guidelines(home, keys))
+      new <- run(writeit_fn("read_guidelines")(home, "guidelines", keys))
+      compare_guideline("read_guidelines", old, new)
+      return(finish(old))
+    },
+    rule_guidelines_valid = function(path, set = "house_2026_11_26") {
+      old <- run(originals$rule_guidelines_valid(path, set))
+      new <- run(writeit_fn("rule_guidelines_valid")(
+        path,
+        list(),
+        guidelines = "guidelines",
+        keys = set_keys(set)
+      ))
+      compare_guideline("rule_guidelines_valid", old, new)
+      return(finish(old))
+    },
+    rule_guidelines_covered = function(path, set = "house_2026_11_26") {
+      old <- run(originals$rule_guidelines_covered(path, set))
+      new <- run(do.call(
+        writeit_fn("rule_guidelines_covered"),
+        c(
+          list(path, list(), guidelines = "guidelines", keys = set_keys(set)),
+          pbn_layout
+        )
+      ))
+      compare_guideline("rule_guidelines_covered", old, new)
+      return(finish(old))
+    }
+  ))
+}
+
+# Puts `fns` in the namespace of pbn in place of the functions of the same
+# names, and gives the functions that were there.
+swap_pbn <- function(fns) {
+  old <- lapply(names(fns), pbn_fn)
+  names(old) <- names(fns)
+  for (n in names(fns)) {
+    unlockBinding(n, pbn_ns)
+    assign(n, fns[[n]], envir = pbn_ns)
+    lockBinding(n, pbn_ns)
+  }
+  return(old)
+}
+
+# Runs the test_that() blocks of the test file `file` that the filter
+# keeps, with the wrapped functions. Returns the number of blocks run.
+run_guideline_tests <- function(file) {
+  env <- test_file_env(file)
+  n_tests <- 0L
+  n_run <- 0L
+  exprs <- parse(file.path(tests, file), keep.source = FALSE)
+  for (e in exprs) {
+    if (!is.call(e) || !identical(e[[1]], as.name("test_that"))) {
+      next
+    }
+    n_tests <- n_tests + 1L
+    label <- eval(e[[2]], envir = env)
+    filter <- guideline_label_filter[file]
+    if (!is.na(filter) && !grepl(filter, label, fixed = TRUE)) {
+      next
+    }
+    n_run <- n_run + 1L
+    guideline_current$name <- paste0(file, ": ", label)
+    guideline_current$n <- 0L
+    body_env <- new.env(parent = env)
+    failed <- NULL
+    tryCatch(
+      eval(e[[3]], envir = body_env),
+      error = function(err) {
+        failed <<- conditionMessage(err)
+        return(NULL)
+      }
+    )
+    suppressMessages(withr::deferred_run(body_env))
+    if (!is.null(failed)) {
+      faults <<- c(
+        faults,
+        paste0(file, " \"", label, "\" failed with pbn: ", failed)
+      )
+    }
+  }
+  if (n_tests != guideline_tests[[file]]) {
+    faults <<- c(
+      faults,
+      paste0(
+        file,
+        " has ",
+        n_tests,
+        " test_that() blocks, not ",
+        guideline_tests[[file]]
+      )
+    )
+  }
+  return(n_run)
+}
+
+section_guidelines <- function() {
+  cat("\nSection guidelines\n")
+  originals <- stats::setNames(
+    lapply(guideline_functions, pbn_fn),
+    guideline_functions
+  )
+  swap_pbn(guideline_wrappers(originals))
+  on.exit(swap_pbn(originals), add = TRUE)
+  for (file in names(guideline_tests)) {
+    n <- run_guideline_tests(file)
+    cat("- ", file, ": ", n, " test_that() blocks run\n", sep = "")
+  }
+  cat("Calls compared, by function (pbn gives findings or stops / passes):\n")
+  for (fn in guideline_functions) {
+    hit <- guideline_outcomes$fn == fn
+    n_open <- sum(hit & guideline_outcomes$outcome == "open")
+    n_pass <- sum(hit & guideline_outcomes$outcome == "pass")
+    cat(sprintf(
+      "- %-24s %3d calls (%d open, %d pass)\n",
+      fn,
+      sum(hit),
+      n_open,
+      n_pass
+    ))
+    if (n_open == 0 || n_pass == 0) {
+      faults <<- c(
+        faults,
+        paste("guidelines has no call of", fn, "with findings, or none without")
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
 # The intended differences ----------------------------------------------------
 
 entry <- function(kind, fixture, rule, pbn, writeit, reason) {
@@ -365,7 +612,11 @@ intended <- entry(
 # The run ---------------------------------------------------------------
 
 for (s in sections) {
-  switch(s, figures = section_figures())
+  switch(
+    s,
+    figures = section_figures(),
+    guidelines = section_guidelines()
+  )
 }
 
 # The differences against the table -----------------------------------------
@@ -428,7 +679,8 @@ for (j in seq_len(nrow(intended))) {
     used[j],
     intended$reason[j]
   ))
-  if (used[j] == 0) {
+  # An entry of a section that did not run is not stale.
+  if (used[j] == 0 && intended$kind[j] %in% sections) {
     faults <- c(
       faults,
       paste0(

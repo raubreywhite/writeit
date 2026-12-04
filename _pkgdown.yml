@@ -46,3 +46,6 @@ reference:
       - plot_dag
       - plot_path_model
       - panel_numbers
+  - title: Guidelines
+    contents:
+      - read_guidelines

@@ -27,8 +27,10 @@ Imports:
     grid,
     knitr,
     qs2,
+    stats,
     tools,
-    utils
+    utils,
+    yaml
 Suggests:
     checkit (>= 2026.12.3),
     data.table,
