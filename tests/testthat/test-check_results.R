@@ -75,7 +75,7 @@ test_that("the details of a legacy result name the writer of messages", {
   )
 })
 
-test_that("writeit_messages gives the 8 texts", {
+test_that("writeit_messages gives the 9 texts", {
   m <- writeit_messages()
   expect_identical(
     names(m),
@@ -87,7 +87,8 @@ test_that("writeit_messages gives the 8 texts", {
       "read_blocks",
       "formatters_file",
       "make_checklists",
-      "render_built"
+      "render_built",
+      "copy_outputs"
     )
   )
   expect_true(all(vapply(m, is.character, logical(1))))

@@ -5,7 +5,7 @@
 #' calls writeit passes its own list, so that each message names that
 #' package.
 #'
-#' @return A named list of 8 strings:
+#' @return A named list of 9 strings:
 #' - `program`: the program that writes the results file.
 #' - `writer`: the function that writes the results file.
 #' - `block`: the function that declares a block.
@@ -14,6 +14,7 @@
 #' - `formatters_file`: the file that holds the project formatters.
 #' - `make_checklists`: the function that writes the checklists of a draft.
 #' - `render_built`: the function that renders a draft.
+#' - `copy_outputs`: the function that copies the output files into a draft.
 #' @examples
 #' writeit_messages()$writer
 #' @family results
@@ -27,7 +28,8 @@ writeit_messages <- function() {
     read_blocks = "writeit::read_blocks()",
     formatters_file = "the file of project formatters",
     make_checklists = "writeit::make_checklists()",
-    render_built = "writeit::render_built()"
+    render_built = "writeit::render_built()",
+    copy_outputs = "writeit::copy_outputs()"
   ))
 }
 

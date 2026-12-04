@@ -241,22 +241,3 @@ literal_items <- function(x) {
   }
   return(as.character(unlist(parts)))
 }
-
-# The newest label of the project in `path`: the entries that the glob
-# `versions` matches, relative to `path`, whose basename matches the regex
-# `version_pattern`, give the label of its capture group 1. The newest label
-# is the last in radix order. NA_character_ when no entry matches.
-newest_label <- function(path, versions, version_pattern) {
-  found <- basename(Sys.glob(file.path(path, versions)))
-  found <- found[grepl(version_pattern, found)]
-  if (length(found) == 0) {
-    return(NA_character_)
-  }
-  labels <- sort(sub(version_pattern, "\\1", found), method = "radix")
-  return(labels[length(labels)])
-}
-
-# The template `x` with each {version} replaced by the label `version`.
-fill_template <- function(x, version) {
-  return(gsub("{version}", version, x, fixed = TRUE))
-}

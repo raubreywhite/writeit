@@ -63,6 +63,16 @@
 #   and each .md file in resources/ after the render MUST be identical.
 #   Without --study the section is skipped. It exits 2 when Pandoc or
 #   Quarto is absent.
+# - built: rule_built_layout(), rule_built_outputs_current() and
+#   rule_built_reads_own_version() on each call that the test_that() blocks
+#   of test-rules_2026_11_20.R, test-rules_2026_12_01.R and
+#   test-rules_2026_12_02.R make, directly or through the rule runner of
+#   pbn. Each call of pbn is compared at once with writeit, which gets the
+#   parity values of the plan contract and the checkit scope of the
+#   project. The argument calls of built_reads_own_version holds
+#   pbn::txt and pbn::read_blocks only when needs_pbn_blocks() of pbn is
+#   TRUE for the set (D3). The findings MUST be identical(). Each rule MUST
+#   give findings on one call and PASS (no row) on another.
 #
 # In a message, each copy of the project folder reads "<home>", so a
 # message of pbn and one of writeit compare. The drafts sections MUST each
@@ -107,7 +117,8 @@ all_sections <- c(
   "checklists",
   "outputs",
   "render",
-  "trauma"
+  "trauma",
+  "built"
 )
 # --only MAY come more than once; each names one section.
 at_only <- which(args == "--only")
@@ -305,11 +316,13 @@ differing_columns <- function(a, b) {
   if (!identical(names(a), names(b))) {
     return("<columns>")
   }
-  bad <- names(a)[!vapply(
-    names(a),
-    function(n) return(identical(a[[n]], b[[n]])),
-    logical(1)
-  )]
+  bad <- names(a)[
+    !vapply(
+      names(a),
+      function(n) return(identical(a[[n]], b[[n]])),
+      logical(1)
+    )
+  ]
   if (length(bad) == 0) {
     return("<attributes>")
   }
@@ -372,7 +385,13 @@ section_figures <- function() {
     n <- sum(fns == fn)
     n_stop <- sum(fns == fn & outcome == "stop")
     n_plot <- sum(fns == fn & outcome == "plot")
-    cat(sprintf("- %-16s %3d inputs (%d stop, %d plot)\n", fn, n, n_stop, n_plot))
+    cat(sprintf(
+      "- %-16s %3d inputs (%d stop, %d plot)\n",
+      fn,
+      n,
+      n_stop,
+      n_plot
+    ))
     if (n == 0) {
       faults <<- c(faults, paste("figures compared 0 inputs of", fn))
     }
@@ -635,7 +654,8 @@ pbn_messages <- list(
   read_blocks = "pbn::read_blocks()",
   formatters_file = "vNN_functions/formatters.R",
   make_checklists = "pbn::make_checklists()",
-  render_built = "pbn::render_built()"
+  render_built = "pbn::render_built()",
+  copy_outputs = "pbn::copy_outputs()"
 )
 
 # Pandoc writes the same .docx twice only with a fixed time.
@@ -715,7 +735,7 @@ run_call <- function(expr, muffle) {
         got$value
       },
       error = function(e) {
-      return(structure(
+        return(structure(
           list(message = conditionMessage(e), condition = e),
           class = "stopped"
         ))
@@ -756,7 +776,13 @@ compare_call <- function(kind, name, rule, old, new, homes) {
       add_difference(kind, name, rule, "value", "value differs")
     }
     if (!identical(old$visible, new$visible)) {
-      add_difference(kind, name, paste(rule, "visible"), old$visible, new$visible)
+      add_difference(
+        kind,
+        name,
+        paste(rule, "visible"),
+        old$visible,
+        new$visible
+      )
     }
   }
   wa <- paste(home_text(old$warnings, homes), collapse = "\n")
@@ -864,7 +890,12 @@ report_draft_calls <- function(section, fns) {
     if (n_stop == 0 || n_value == 0) {
       faults <<- c(
         faults,
-        paste(section, "has no call of", fn, "where pbn stops, or none where it gives a value")
+        paste(
+          section,
+          "has no call of",
+          fn,
+          "where pbn stops, or none where it gives a value"
+        )
       )
     }
   }
@@ -912,7 +943,13 @@ checklist_args <- function(version, manuscript, home, copy) {
   )
   if (!is.null(version)) {
     out <- c(
-      list(folder = if (valid) file.path("manuscript", "built", version) else version),
+      list(
+        folder = if (valid) {
+          file.path("manuscript", "built", version)
+        } else {
+          version
+        }
+      ),
       out
     )
   }
@@ -934,7 +971,11 @@ checklist_args <- function(version, manuscript, home, copy) {
     out$keys <- pbn_fn("guideline_set_keys")(set)
   }
   resources <- file.path(home, "manuscript", "built", version, "resources")
-  if (dir.exists(resources) && !is.null(set) && pbn_fn("set_is_from")(set, "house_2026_12_02")) {
+  if (
+    dir.exists(resources) &&
+      !is.null(set) &&
+      pbn_fn("set_is_from")(set, "house_2026_12_02")
+  ) {
     out$layout <- "resources"
     out$rendered <- TRUE
   }
@@ -964,7 +1005,14 @@ checklist_wrapper <- function(version = NULL, manuscript = NULL, home = NULL) {
     muffle = TRUE
   )
   homes <- c(if (is_string(home)) home, copy)
-  outcome <- compare_call("checklists", name, "make_checklists", old, new, homes)
+  outcome <- compare_call(
+    "checklists",
+    name,
+    "make_checklists",
+    old,
+    new,
+    homes
+  )
   record_call("make_checklists", outcome)
   if (!is.null(copy)) {
     compare_trees(
@@ -1050,7 +1098,10 @@ render_wrapper <- function(version, home, render) {
   copy <- if (is_string(home) && dir.exists(home)) copy_tree(home) else NULL
   seen <- environment(render)[["seen"]]
   start <- if (is.environment(seen)) seen$calls else NULL
-  old <- run_call(pbn_fn("render_built_with")(version, home, render), muffle = FALSE)
+  old <- run_call(
+    pbn_fn("render_built_with")(version, home, render),
+    muffle = FALSE
+  )
   old_calls <- if (is.environment(seen)) seen$calls else NULL
   if (is.environment(seen)) {
     seen$calls <- start
@@ -1127,7 +1178,11 @@ copy_study <- function(study, files) {
   to <- normalizePath(tempfile("parity_study_"), mustWork = FALSE)
   dir.create(to)
   for (f in files) {
-    dir.create(dirname(file.path(to, f)), recursive = TRUE, showWarnings = FALSE)
+    dir.create(
+      dirname(file.path(to, f)),
+      recursive = TRUE,
+      showWarnings = FALSE
+    )
     if (!file.copy(file.path(study, f), file.path(to, f), copy.date = TRUE)) {
       stop("R could not copy ", f, " of the study.", call. = FALSE)
     }
@@ -1181,7 +1236,10 @@ section_trauma <- function() {
   outcome <- compare_call("trauma", "v02", "make_checklists", old, new, c(a, b))
   record_call("trauma make_checklists", outcome)
   if (outcome == "stop") {
-    faults <<- c(faults, paste("trauma: make_checklists() of pbn stopped:", old$value$message))
+    faults <<- c(
+      faults,
+      paste("trauma: make_checklists() of pbn stopped:", old$value$message)
+    )
   }
   checklist_names <- function(home) {
     all <- names(tree_bytes(file.path(home, draft)))
@@ -1192,7 +1250,14 @@ section_trauma <- function() {
   keep_a <- checklist_names(a)
   keep_b <- checklist_names(b)
   compare_trees("trauma", "v02", "make_checklists", ta[keep_a], tb[keep_b])
-  cat("- make_checklists(): ", length(keep_a), " checklist files compared: ", paste(keep_a, collapse = ", "), "\n", sep = "")
+  cat(
+    "- make_checklists(): ",
+    length(keep_a),
+    " checklist files compared: ",
+    paste(keep_a, collapse = ", "),
+    "\n",
+    sep = ""
+  )
   if (length(keep_a) == 0) {
     faults <<- c(faults, "trauma compared no checklist file")
   }
@@ -1211,10 +1276,20 @@ section_trauma <- function() {
     ),
     muffle = TRUE
   )
-  outcome <- compare_call("trauma", "v02", "render_built", old, new, c(c_home, d_home))
+  outcome <- compare_call(
+    "trauma",
+    "v02",
+    "render_built",
+    old,
+    new,
+    c(c_home, d_home)
+  )
   record_call("trauma render_built", outcome)
   if (outcome == "stop") {
-    faults <<- c(faults, paste("trauma: render_built() of pbn stopped:", old$value$message))
+    faults <<- c(
+      faults,
+      paste("trauma: render_built() of pbn stopped:", old$value$message)
+    )
   }
   res <- file.path(draft, "resources")
   md_of <- function(home) {
@@ -1232,15 +1307,207 @@ section_trauma <- function() {
     names(out) <- names
     return(out)
   }
-  compare_trees("trauma", "v02", "render_built", bytes(c_home, mc), bytes(d_home, md))
-  cat("- render_built(): ", length(mc), " .md files of resources/ compared: ", paste(mc, collapse = ", "), "\n", sep = "")
+  compare_trees(
+    "trauma",
+    "v02",
+    "render_built",
+    bytes(c_home, mc),
+    bytes(d_home, md)
+  )
+  cat(
+    "- render_built(): ",
+    length(mc),
+    " .md files of resources/ compared: ",
+    paste(mc, collapse = ", "),
+    "\n",
+    sep = ""
+  )
   if (!stopped(old$value)) {
-    cat("  moved: ", paste(home_text(old$value, c_home), collapse = ", "), "\n", sep = "")
+    cat(
+      "  moved: ",
+      paste(home_text(old$value, c_home), collapse = ", "),
+      "\n",
+      sep = ""
+    )
   }
   if (length(mc) == 0) {
     faults <<- c(faults, "trauma compared no rendered .md file")
   }
-  cat(sprintf("Section trauma elapsed: %.0f s\n", proc.time()[["elapsed"]] - begun))
+  cat(sprintf(
+    "Section trauma elapsed: %.0f s\n",
+    proc.time()[["elapsed"]] - begun
+  ))
+  return(invisible(NULL))
+}
+
+# built -----------------------------------------------------------------------
+
+built_tests <- c(
+  "test-rules_2026_11_20.R" = 15L,
+  "test-rules_2026_12_01.R" = 19L,
+  "test-rules_2026_12_02.R" = 20L
+)
+built_functions <- c(
+  "rule_built_layout",
+  "rule_built_outputs_current",
+  "rule_built_reads_own_version"
+)
+# The parity values of the table "Rule parameters" of the plan contract
+# (D4). The draft folder is the default of writeit, manuscript/built/{version}.
+pbn_built <- list(
+  versions = "v*_run.R",
+  version_pattern = "^(v[0-9]{2})_run\\.R$",
+  analysis_pattern = "^(v[0-9]{2})$",
+  draft = "manuscript/built/{version}"
+)
+# The outcome of each comparison: the function and "open" (pbn gives a
+# finding, or stops) or "pass" (pbn gives no row).
+built_outcomes <- data.frame(fn = character(0), outcome = character(0))
+
+# The argument calls of built_reads_own_version for the set `set` of pbn
+# (D3): the three read functions of pbn from house_2026_11_26, as
+# needs_pbn_blocks() says, and read_results() only before it.
+built_calls <- function(set) {
+  calls <- c("pbn::read_results" = "version")
+  if (pbn_fn("needs_pbn_blocks")(set)) {
+    calls <- c(calls, "pbn::txt" = "version", "pbn::read_blocks" = "version")
+  }
+  return(calls)
+}
+
+# The checkit scope of the project in `path`, with the folders that pbn.yml
+# of the project leaves out, as the runner of pbn leaves them out.
+built_scope <- function(path) {
+  ignore <- tryCatch(
+    pbn_fn("ignored_folders")(path),
+    error = function(e) return(character(0))
+  )
+  return(checkit::default_scope(path, ignore = ignore))
+}
+
+# Records the differences of one comparison of the rule function `fn`:
+# each finding of pbn against the finding of writeit in the same place.
+compare_built <- function(fn, old, new) {
+  name <- next_call_name()
+  open <- stopped(old) || nrow(old) > 0
+  built_outcomes <<- rbind(
+    built_outcomes,
+    data.frame(fn = fn, outcome = if (open) "open" else "pass")
+  )
+  if (identical(old, new)) {
+    return(invisible(NULL))
+  }
+  a <- findings_text(old)
+  b <- findings_text(new)
+  if (length(a) != length(b) || identical(a, b)) {
+    add_difference(
+      "built",
+      name,
+      fn,
+      paste(a, collapse = "\n"),
+      paste(b, collapse = "\n")
+    )
+    return(invisible(NULL))
+  }
+  for (i in which(a != b)) {
+    add_difference("built", name, fn, a[i], b[i])
+  }
+  return(invisible(NULL))
+}
+
+# The functions that replace the three rule functions in the namespace of
+# pbn: each calls pbn, then writeit on the same project with the parity
+# values, compares the two, and gives the value of pbn, or stops with its
+# error.
+built_wrappers <- function(originals) {
+  run <- function(expr) {
+    return(tryCatch(expr, error = function(e) {
+      return(structure(
+        list(message = conditionMessage(e), condition = e),
+        class = "stopped"
+      ))
+    }))
+  }
+  finish <- function(old) {
+    if (stopped(old)) {
+      stop(old$condition)
+    }
+    return(old)
+  }
+  return(list(
+    rule_built_layout = function(path) {
+      old <- run(originals$rule_built_layout(path))
+      new <- run(do.call(
+        writeit_fn("rule_built_layout"),
+        c(
+          list(path, built_scope(path)),
+          pbn_built[c("versions", "version_pattern", "draft")],
+          list(resources = "resources", messages = pbn_messages)
+        )
+      ))
+      compare_built("rule_built_layout", old, new)
+      return(finish(old))
+    },
+    rule_built_outputs_current = function(path) {
+      old <- run(originals$rule_built_outputs_current(path))
+      new <- run(do.call(
+        writeit_fn("rule_built_outputs_current"),
+        c(
+          list(path, built_scope(path)),
+          pbn_built,
+          list(outputs = "{analysis}_results/real/output")
+        )
+      ))
+      compare_built("rule_built_outputs_current", old, new)
+      return(finish(old))
+    },
+    rule_built_reads_own_version = function(path, set = "house_2026_11_17") {
+      old <- run(originals$rule_built_reads_own_version(path, set))
+      new <- run(do.call(
+        writeit_fn("rule_built_reads_own_version"),
+        c(
+          list(path, built_scope(path)),
+          pbn_built,
+          list(calls = built_calls(set))
+        )
+      ))
+      compare_built("rule_built_reads_own_version", old, new)
+      return(finish(old))
+    }
+  ))
+}
+
+section_built <- function() {
+  cat("\nSection built\n")
+  # testthat runs a test in the C collation; two tests of pbn that do not
+  # call these rules sort() file names and need it.
+  withr::local_collate("C")
+  originals <- stats::setNames(lapply(built_functions, pbn_fn), built_functions)
+  swap_pbn(built_wrappers(originals))
+  on.exit(swap_pbn(originals), add = TRUE)
+  for (file in names(built_tests)) {
+    n <- run_draft_tests(file, built_tests[[file]], list())
+    cat("- ", file, ": ", n, " test_that() blocks run\n", sep = "")
+  }
+  cat("Calls compared, by function (pbn gives findings or stops / passes):\n")
+  for (fn in built_functions) {
+    hit <- built_outcomes$fn == fn
+    n_open <- sum(hit & built_outcomes$outcome == "open")
+    n_pass <- sum(hit & built_outcomes$outcome == "pass")
+    cat(sprintf(
+      "- %-30s %3d calls (%d open, %d pass)\n",
+      fn,
+      sum(hit),
+      n_open,
+      n_pass
+    ))
+    if (n_open == 0 || n_pass == 0) {
+      faults <<- c(
+        faults,
+        paste("built has no call of", fn, "with findings, or none without")
+      )
+    }
+  }
   return(invisible(NULL))
 }
 
@@ -1339,6 +1606,47 @@ intended <- rbind(
     "stopped: `version` MUST be one string vNN, such as \"v01\".",
     "stopped: There is no file in <home>/1_results/real/output.",
     "D4: copy_outputs() takes folders, not a version vNN, so the folder 1_results/real/output is a folder without files"
+  ),
+  # built.
+  entry(
+    "built",
+    "a project on house_2026_11_19 runs none of the three rules",
+    "rule_built_reads_own_version",
+    "FAIL | manuscript/built/v09/numbers.R | manuscript/built/v09/numbers.R: a manuscript in manuscript/built/v09/ reads only the version \"v09\", and these calls do not: read_results(\"v01\")",
+    "",
+    "D4: a rule reads the draft folder of the newest label only, here manuscript/built/v03 of v03_run.R; pbn reads each folder manuscript/built/vNN/"
+  ),
+  entry(
+    "built",
+    "under house_2026_11_26 a pbn::txt() call in manuscript/built/v02/",
+    "rule_built_reads_own_version",
+    "FAIL | manuscript/built/v02/text.qmd | manuscript/built/v02/text.qmd: a manuscript in manuscript/built/v02/ reads only the version \"v02\", and these calls do not: pbn::txt(\"x\", version = \"v01\")",
+    "",
+    "D4: a rule reads the draft folder of the newest label only, here manuscript/built/v01 of v01_run.R; pbn reads each folder manuscript/built/vNN/"
+  ),
+  entry(
+    "built",
+    "built_outputs_current fails a run script without pbn::copy_outputs() of its own version",
+    "rule_built_outputs_current",
+    "FAIL | v01_run.R | v01_run.R: no call pbn::copy_outputs(\"v01\")",
+    "",
+    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
+  ),
+  entry(
+    "built",
+    "built_outputs_current fails a call of pbn::copy_outputs() before pbn::make_outputs()",
+    "rule_built_outputs_current",
+    "FAIL | v01_run.R | v01_run.R: the call pbn::copy_outputs(\"v01\") comes before the call pbn::make_outputs(), so it copies the output of the run before",
+    "",
+    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
+  ),
+  entry(
+    "built",
+    "built_outputs_current fails a run script with pbn::copy_outputs() and no pbn::make_outputs()",
+    "rule_built_outputs_current",
+    "FAIL | v01_run.R | v01_run.R: no call pbn::make_outputs() before the call pbn::copy_outputs(\"v01\")",
+    "",
+    "D9 and resolution 10: the run-script part of built_outputs_current (copy_call_row) stays in pbn; writeit checks the copies only"
   )
 )
 
@@ -1352,7 +1660,8 @@ for (s in sections) {
     checklists = section_checklists(),
     outputs = section_outputs(),
     render = section_render(),
-    trauma = section_trauma()
+    trauma = section_trauma(),
+    built = section_built()
   )
 }
 
