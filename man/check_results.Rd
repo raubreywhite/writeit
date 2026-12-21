@@ -27,17 +27,15 @@ results file. It reports each of its 6 rules as PASS, FAIL or SKIP, and it
 does not print or stop.
 }
 \details{
-A list with no element \code{manifest} is a legacy result: something wrote it
-before the manifest. On a legacy result, the rules \code{manifest_data},
-\code{manifest_source} and \code{results_current} give SKIP. The rule
-\code{element_names} gives FAIL on a fault in the names and SKIP otherwise.
-SKIP means that the rule could not compare. It is never a PASS.
+On a list with no element \code{manifest}, the rules \code{element_names},
+\code{manifest_data}, \code{manifest_source} and \code{results_current} give FAIL. SKIP
+means that the rule could not compare. It is never a PASS.
 
 The 6 rules, in the order of the rows:
 \itemize{
 \item \code{element_names}: \code{x} is a list and not a data.frame. Each element has a
 name. Each name is syntactic, so \code{make.names()} does not change it, and
-no name is there twice. The element \code{manifest} is there at most once.
+no name is there twice. The element \code{manifest} is there once.
 \item \code{allowed_objects}: each element at each depth is a data.frame, an
 atomic vector of any class, \code{NULL}, or a list of any class. The walk
 goes into each list, each column of a data.frame and each attribute,
@@ -86,7 +84,8 @@ one or more md5 values, each 32 lower-case hex digits. Each name is
 there once and is not empty.
 \item \code{results_current}: each md5 of \code{source_md5}, and each md5 of
 \code{data_files} that is not \code{NA}, is the md5 of its file in \code{home}. The
-rule gives FAIL and names each file that differs. It gives SKIP when
+rule gives FAIL and names each file that differs, and FAIL when a list
+has no element \code{manifest}. With a manifest, it gives SKIP when
 \code{home} is \code{NULL}, when a file is not in \code{home}, or when the manifest
 records no md5. It gives PASS only when it compared each md5.
 }
@@ -104,7 +103,7 @@ x <- list(
 )
 check_results(x)
 
-# A legacy result, written before the manifest.
+# A result with no manifest fails.
 check_results(list(estimates = data.frame(term = "x", estimate = 1.2)))
 }
 \seealso{

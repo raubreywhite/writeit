@@ -104,6 +104,17 @@ skip_rows <- function(rule) {
   ))
 }
 
+# The one SKIP row of the rule `rule` when the label has no draft folder
+# `draft`.
+no_folder_rows <- function(rule, draft) {
+  return(data.frame(
+    rule = rule,
+    status = "SKIP",
+    path = "",
+    detail = paste0("there is no draft, because there is no folder ", draft)
+  ))
+}
+
 # The findings of checkit::folder_findings() in `home` for one rule `name`
 # whose function `fn` is fn(path, files). The set of the test is in a
 # temporary folder outside `home`.
@@ -340,7 +351,7 @@ test_that("a pbn::txt() call in manuscript/built/v02/ with another version fails
   )
 })
 
-test_that("built_reads_own_version reads the draft folder of the newest label only: manuscript/built/v09/ of a project with v03_run.R gives no finding", {
+test_that("built_reads_own_version reads the draft folder of the newest label only: manuscript/built/v09/ of a project with v03_run.R gives a SKIP", {
   local_mocked_bindings(call_target = pbn_like)
   home <- local_pbn_project()
   write_lines(home, "v03_run.R", "x <- 1")
@@ -360,14 +371,7 @@ test_that("built_reads_own_version reads the draft folder of the newest label on
         list(calls = pbn_reads)
       )
     ),
-    pass_rows(
-      "built_reads_own_version",
-      paste0(
-        "each call of pbn::read_results and pbn::txt and pbn::read_blocks ",
-        "in the newest draft folder manuscript/built/v03 reads the analysis ",
-        "version of the draft"
-      )
-    )
+    no_folder_rows("built_reads_own_version", "manuscript/built/v03")
   )
 })
 
@@ -723,12 +727,15 @@ fail_1201 <- function(f, detail) {
   return(fail_rows("built_outputs_current", f, paste0(f, detail)))
 }
 
-test_that("built_outputs_current passes a current copy, and a project without real output", {
+# The FAIL row of the draft manuscript/built/v01 without an output folder.
+absent_1201 <- fail_1201(
+  out_1201,
+  ": the output folder is absent, and the draft manuscript/built/v01 needs it"
+)
+
+test_that("built_outputs_current passes a current copy, and fails a draft without the output folder", {
   home <- local_pbn_project()
-  expect_identical(
-    outputs_rows_1201(home),
-    pass_rows("built_outputs_current", pass_outputs_v01)
-  )
+  expect_identical(outputs_rows_1201(home), absent_1201)
   write_outputs_1201(home)
   copy_outputs(out_1201, built_1201, home = home)
   expect_identical(
@@ -825,7 +832,10 @@ test_that("built_outputs_current fails a stale figure when there is no real outp
   f <- file.path(built_1201, "fig_1_old.png")
   expect_identical(
     outputs_rows_1201(home),
-    fail_1201(f, paste0(": an output name that is not in ", out_1201, "/"))
+    rbind(
+      absent_1201,
+      fail_1201(f, paste0(": an output name that is not in ", out_1201, "/"))
+    )
   )
 })
 
@@ -834,6 +844,7 @@ test_that("built_outputs_current fails a stale figure when there is no real outp
 # on these inputs.
 test_that("built_outputs_current reads no run script: a run script without copy_outputs(), with it before make_outputs(), or without make_outputs() gives no finding", {
   home <- local_pbn_project()
+  dir.create(file.path(home, out_1201), recursive = TRUE)
   run <- file.path(home, "v01_run.R")
   scripts <- list(
     "pbn::make_outputs()",
@@ -912,7 +923,10 @@ test_that("an output name nonum_long.R in manuscript/built/vNN/ without an outpu
   f <- file.path(built_1201, "nonum_long.R")
   expect_identical(
     outputs_rows_1201(home),
-    fail_1201(f, paste0(": an output name that is not in ", out_1201, "/"))
+    rbind(
+      absent_1201,
+      fail_1201(f, paste0(": an output name that is not in ", out_1201, "/"))
+    )
   )
 })
 
@@ -1011,7 +1025,7 @@ test_that("built_layout passes the .docx files, the output copies, resources/ an
   unlink(file.path(home, "manuscript", "built"), recursive = TRUE)
   expect_identical(
     layout_rows_1202(home),
-    pass_rows("built_layout", pass_layout_v01)
+    no_folder_rows("built_layout", "manuscript/built/v01")
   )
 })
 
@@ -1183,4 +1197,59 @@ test_that("with a draft and no finding, built_layout, built_outputs_current and 
     # of its own pass_detail "passes".
     expect_identical(checkit_findings(home, rule, fns[[rule]]), want[[rule]])
   }
+})
+
+# An absent folder ---------------------------------------------------------------
+
+test_that("built_outputs_current fails a draft whose folder results/v013/output is absent", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+  want <- fail_rows(
+    "built_outputs_current",
+    "results/v013/output",
+    paste(
+      "results/v013/output: the output folder is absent, and the draft",
+      "manuscript/built/v013_m01 needs it"
+    )
+  )
+  expect_identical(rule_rows(rule_built_outputs_current, home), want)
+  dir.create(file.path(home, "results/v013/output"), recursive = TRUE)
+  expect_identical(
+    rule_rows(rule_built_outputs_current, home)$status,
+    "PASS"
+  )
+})
+
+test_that("built_layout, built_outputs_current and built_reads_own_version give a SKIP when the label has no draft folder", {
+  home <- local_writeit_project()
+  fns <- list(
+    built_layout = rule_built_layout,
+    built_outputs_current = rule_built_outputs_current,
+    built_reads_own_version = rule_built_reads_own_version
+  )
+  for (rule in names(fns)) {
+    expect_identical(
+      rule_rows(fns[[rule]], home, draft = "manuscript/draft/{version}"),
+      no_folder_rows(rule, "manuscript/draft/v001_m01")
+    )
+  }
+})
+
+test_that("draft_names gives a SKIP without a draft folder and a Word file, and checks a Word file alone", {
+  home <- withr::local_tempdir()
+  skip <- data.frame(
+    rule = "draft_names",
+    status = "SKIP",
+    path = "",
+    detail = paste(
+      "there is no draft, because there is no folder in manuscript/built/",
+      "and no .docx file in manuscript/manual/"
+    )
+  )
+  expect_identical(rule_rows(rule_draft_names, home), skip)
+  dir.create(file.path(home, "manuscript/built"), recursive = TRUE)
+  write_lines(home, "manuscript/manual/notes.txt", "x")
+  expect_identical(rule_rows(rule_draft_names, home), skip)
+  write_lines(home, "manuscript/manual/v001_m01_AB.docx", "")
+  expect_identical(rule_rows(rule_draft_names, home), no_rows("draft_names"))
 })

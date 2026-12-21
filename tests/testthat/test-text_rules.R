@@ -169,7 +169,15 @@ test_that("md_lines() gives the level of each heading of levels 1 to 3, and NA f
   write_lines(
     home,
     "a.md",
-    c("# One", "text", "## Two {#sec-two}", "### Three ###", "```", "# code", "```")
+    c(
+      "# One",
+      "text",
+      "## Two {#sec-two}",
+      "### Three ###",
+      "```",
+      "# code",
+      "```"
+    )
   )
   lines <- md_lines(file.path(home, "a.md"))
   expect_identical(
@@ -216,7 +224,11 @@ test_that("methods_no_results fails a block value in the Methods section, with t
       )
     )
     found <- text_rows(rule_methods_no_results, home)
-    expect_identical(found, methods_fail(f, effect_text, "effect"), info = format)
+    expect_identical(
+      found,
+      methods_fail(f, effect_text, "effect"),
+      info = format
+    )
     checkit::expect_rule_red(
       "methods_no_results",
       text_checkit(home, "methods_no_results", rule_methods_no_results)
@@ -336,6 +348,195 @@ test_that("methods_no_results gives SKIP without the values file", {
   }
 })
 
+# The rows of the rule `rule` when the newest draft folder `draft` has no
+# manuscript file, when there is no draft, and when the manuscript with the
+# first file `f` has no section `heading`.
+no_text_fail <- function(rule, draft) {
+  return(text_rows_of(
+    rule,
+    "FAIL",
+    draft,
+    paste0(
+      draft,
+      ": the newest draft has no manuscript file, so there is no text to check"
+    )
+  ))
+}
+no_text_skip <- function(rule) {
+  return(text_rows_of(
+    rule,
+    "SKIP",
+    "",
+    "there is no draft and no manuscript file, so there is no text to check"
+  ))
+}
+no_section_fail <- function(rule, f, heading) {
+  return(text_rows_of(
+    rule,
+    "FAIL",
+    f,
+    paste0(
+      f,
+      ": no manuscript file of this draft has the heading \"",
+      heading,
+      "\". Add it, or give the heading of that section in the parameter heading"
+    )
+  ))
+}
+
+test_that("methods_no_results gives a SKIP without a manuscript file, and fails a newest draft without one, also when an older draft has one", {
+  home <- text_project()
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    no_text_skip("methods_no_results")
+  )
+  write_manuscript(home, "md", list(list(1, "Methods"), "We counted."))
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    no_rows("methods_no_results")
+  )
+  dir.create(file.path(home, "manuscript/built/v001_m02"))
+  want <- no_text_fail("methods_no_results", "manuscript/built/v001_m02")
+  expect_identical(text_rows(rule_methods_no_results, home), want)
+  # The rule reads no text of the older draft, which has no Methods section.
+  write_manuscript(home, "md", list(list(1, "Results"), "A gap."))
+  expect_identical(text_rows(rule_methods_no_results, home), want)
+  # The one FAIL stands also when blocks.R is absent.
+  unlink(file.path(home, "manuscript/blocks.R"))
+  expect_identical(text_rows(rule_methods_no_results, home), want)
+  write_lines(home, "manuscript/blocks.R", text_blocks)
+  # A coauthor file of the newest draft is its manuscript file.
+  write_docx_body(
+    home,
+    "manuscript/manual/v001_m02_AB.docx",
+    paste0(w_heading("Methods", 1), w_par("We counted."))
+  )
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    no_rows("methods_no_results")
+  )
+})
+
+test_that("methods_no_results fails a manuscript in which no file has a Methods section", {
+  for (format in formats) {
+    home <- text_project()
+    f <- write_manuscript(home, format, list(list(1, "Results"), "A gap."))
+    expect_identical(
+      text_rows(rule_methods_no_results, home),
+      no_section_fail("methods_no_results", f, "Methods"),
+      info = format
+    )
+  }
+})
+
+test_that("methods_no_results fails a manuscript without a Methods section or that R cannot read, also without the values file", {
+  skip <- text_rows_of(
+    "methods_no_results",
+    "SKIP",
+    "results/v001/blocks.qs2",
+    "there is no file results/v001/blocks.qs2"
+  )
+  for (format in formats) {
+    home <- text_project(values = FALSE)
+    f <- write_manuscript(home, format, list(list(1, "Results"), "A gap."))
+    expect_identical(
+      text_rows(rule_methods_no_results, home),
+      rbind(no_section_fail("methods_no_results", f, "Methods"), skip),
+      info = format
+    )
+  }
+  write_lines(home, manual_docx, "not a docx")
+  found <- text_rows(rule_methods_no_results, home)
+  expect_identical(found$status, c("FAIL", "SKIP"))
+  expect_identical(found$path, c(manual_docx, "results/v001/blocks.qs2"))
+  # Without a results folder.
+  unlink(file.path(home, "results"), recursive = TRUE)
+  write_manuscript(home, "md", list(list(1, "Results"), "A gap."))
+  unlink(file.path(home, manual_docx))
+  expect_identical(
+    text_rows(rule_methods_no_results, home)$status,
+    c("FAIL", "SKIP")
+  )
+})
+
+test_that("methods_no_results fails an absent blocks.R that a values file or a draft needs, and gives a SKIP when neither is there", {
+  home <- text_project()
+  unlink(file.path(home, "manuscript/blocks.R"))
+  absent <- function(by) {
+    return(text_rows_of(
+      "methods_no_results",
+      "FAIL",
+      "manuscript/blocks.R",
+      paste("manuscript/blocks.R is absent, and it is needed by", by)
+    ))
+  }
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    absent("results/v001/blocks.qs2")
+  )
+  unlink(file.path(home, "results/v001/blocks.qs2"))
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    text_rows_of(
+      "methods_no_results",
+      "SKIP",
+      "manuscript/blocks.R",
+      "there is no file manuscript/blocks.R"
+    )
+  )
+  write_manuscript(home, "md", list(list(1, "Methods"), "We counted."))
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    absent("manuscript/built/v001_m01")
+  )
+  # Both the file and the section are absent.
+  f <- write_manuscript(home, "md", list(list(1, "Results"), "A gap."))
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    rbind(
+      absent("manuscript/built/v001_m01"),
+      no_section_fail("methods_no_results", f, "Methods")
+    )
+  )
+})
+
+test_that("methods_no_results compares the manuscript with the values of its own version, also when a newer version has values", {
+  home <- text_project()
+  f <- write_manuscript(
+    home,
+    "md",
+    list(list(1, "Methods"), paste("The effect was", effect_text, "."))
+  )
+  dir.create(file.path(home, "results/v002"))
+  # An empty newer folder.
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    methods_fail(f, effect_text, "effect")
+  )
+  write_blocks(
+    list(
+      effect = data.frame(est = 2, lo = 1, hi = 3),
+      share = data.frame(p = 0.5)
+    ),
+    file.path(home, "results/v002/blocks.qs2")
+  )
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    methods_fail(f, effect_text, "effect")
+  )
+  # Without the values of its own version, the rule cannot compare.
+  unlink(file.path(home, "results/v001/blocks.qs2"))
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    text_rows_of(
+      "methods_no_results",
+      "SKIP",
+      "results/v001/blocks.qs2",
+      "there is no file results/v001/blocks.qs2"
+    )
+  )
+})
+
 # limitations_heading ----------------------------------------------------------
 
 test_that("limitations_heading passes Strengths and limitations one level under Discussion", {
@@ -409,7 +610,7 @@ test_that("limitations_heading fails a Limitations heading at the level of Discu
   }
 })
 
-test_that("limitations_heading passes with the D8 detail when there is no manuscript text", {
+test_that("limitations_heading fails a draft without manuscript text, and gives a SKIP without a draft", {
   home <- text_project()
   # A note in resources/ without a .qmd, and a .docx file whose name is not
   # a manual file name, are no manuscript text.
@@ -425,12 +626,53 @@ test_that("limitations_heading passes with the D8 detail when there is no manusc
   )
   expect_identical(
     text_rows(rule_limitations_heading, home),
-    text_rows_of(
-      "limitations_heading",
-      "PASS",
-      "",
-      "there is no manuscript text"
+    no_text_fail("limitations_heading", "manuscript/built/v001_m01")
+  )
+  unlink(file.path(home, "manuscript", "built"), recursive = TRUE)
+  expect_identical(
+    text_rows(rule_limitations_heading, home),
+    no_text_skip("limitations_heading")
+  )
+})
+
+test_that("limitations_heading gives one FAIL for a newest draft without a manuscript file, and reads no text of an older draft", {
+  home <- text_project()
+  dir.create(file.path(home, "manuscript/built/v001_m02"), recursive = TRUE)
+  want <- no_text_fail("limitations_heading", "manuscript/built/v001_m02")
+  for (heading in c("Results", "Discussion")) {
+    write_manuscript(home, "md", list(list(1, heading), "A gap."))
+    expect_identical(
+      text_rows(rule_limitations_heading, home),
+      want,
+      info = heading
     )
+  }
+})
+
+test_that("limitations_heading fails a manuscript in which no file has a Discussion, and passes when one file has it", {
+  for (format in formats) {
+    home <- text_project()
+    f <- write_manuscript(home, format, list(list(1, "Results"), "A gap."))
+    expect_identical(
+      text_rows(rule_limitations_heading, home),
+      no_section_fail("limitations_heading", f, "Discussion"),
+      info = format
+    )
+  }
+  # The supplement has no Discussion, and the main file has it.
+  write_manuscript(
+    home,
+    "docx",
+    list(list(1, "Discussion"), list(2, "Limitations"), "Small.")
+  )
+  write_docx_body(
+    home,
+    "manuscript/manual/v001_m01_AB_si.docx",
+    paste0(w_heading("Notes", 1), w_par("More."))
+  )
+  expect_identical(
+    text_rows(rule_limitations_heading, home),
+    no_rows("limitations_heading")
   )
 })
 
@@ -462,7 +704,10 @@ test_that("group M selects the main and the SI manual file of the newest draft, 
   }
   expect_identical(
     group_m(home, TRUE),
-    c("manuscript/manual/v001_m02_CD.docx", "manuscript/manual/v001_m02_CD_si.docx")
+    c(
+      "manuscript/manual/v001_m02_CD.docx",
+      "manuscript/manual/v001_m02_CD_si.docx"
+    )
   )
 })
 

@@ -8,8 +8,9 @@
 # ignores the results folder.
 #
 # The first three rules read the draft folder of the newest label of
-# newest_label() only. Without a label there is no draft, and each gives
-# one SKIP row, see built_skip(). A label that `analysis_pattern` does not
+# newest_label() only. Without a label, or without the draft folder of the
+# label, there is no draft, and each gives one SKIP row in place of a PASS,
+# see built_skip() and built_pass(). A label that `analysis_pattern` does not
 # match stops the rule, because then the parameters of the rule set are
 # wrong.
 
@@ -25,12 +26,21 @@ built_row <- function(rule, path, detail) {
 }
 
 # The one PASS row of the rule `rule` when it has no finding, or the
-# findings `found` unchanged. The detail is the PASS text of the registry
+# findings `found` unchanged. With no finding and no draft folder `draft` in
+# `path`, it is one SKIP row. The detail is the PASS text of the registry
 # with the paths of the newest draft filled in: the runner keeps a PASS row
 # that the rule gives, and adds no fix to it.
-built_pass <- function(rule, found, detail) {
+built_pass <- function(rule, found, detail, path, draft) {
   if (nrow(found) > 0) {
     return(found)
+  }
+  if (!dir.exists(file.path(path, draft))) {
+    return(data.frame(
+      rule = rule,
+      status = "SKIP",
+      path = "",
+      detail = paste0("there is no draft, because there is no folder ", draft)
+    ))
   }
   return(data.frame(rule = rule, status = "PASS", path = "", detail = detail))
 }
@@ -145,15 +155,19 @@ rule_built_layout <- function(
   return(built_pass(
     "built_layout",
     found,
-    pass_built_layout(list(draft = built, resources = resources), messages)
+    pass_built_layout(list(draft = built, resources = resources), messages),
+    path,
+    built
   ))
 }
 
 # The rule built_outputs_current, the part about the copies: each file of
 # the folder `outputs` has a copy of the same name and md5 at the top of the
 # draft folder, and no file there has an output name that `outputs` lacks.
-# A missing folder holds no file. The findings come in three groups: the
-# missing copies, the copies that differ, and the stale output names.
+# A draft folder without the folder `outputs` gives one FAIL. A missing
+# folder holds no file. The findings come in four groups: the absent folder
+# `outputs`, the missing copies, the copies that differ, and the stale
+# output names.
 rule_built_outputs_current <- function(
   path,
   files,
@@ -179,7 +193,21 @@ rule_built_outputs_current <- function(
   differs <- both[md5_output != md5_built]
   stale <- copies[is_output_name(copies) & !copies %in% found]
   at <- function(x) return(paste0(built, "/", x, recycle0 = TRUE))
+  absent <- output[
+    dir.exists(file.path(path, built)) & !dir.exists(file.path(path, output))
+  ]
   found <- rbind(
+    built_row(
+      rule,
+      absent,
+      paste0(
+        absent,
+        ": the output folder is absent, and the draft ",
+        built,
+        " needs it",
+        recycle0 = TRUE
+      )
+    ),
     built_row(
       rule,
       at(missing),
@@ -219,7 +247,9 @@ rule_built_outputs_current <- function(
   return(built_pass(
     rule,
     found,
-    pass_built_outputs_current(list(outputs = output, draft = built))
+    pass_built_outputs_current(list(outputs = output, draft = built)),
+    path,
+    built
   ))
 }
 
@@ -285,7 +315,9 @@ rule_built_reads_own_version <- function(
     return(built_pass(
       rule,
       built_row(rule, character(0), character(0)),
-      pass_built_reads_own_version(list(calls = calls, draft = s$draft))
+      pass_built_reads_own_version(list(calls = calls, draft = s$draft)),
+      path,
+      s$draft
     ))
   }
   return(do.call(rbind, unname(out)))
@@ -488,8 +520,9 @@ pattern_in_words <- function(pattern) {
 # that matches `draft_pattern`, and each .docx file at the top of `manual`
 # has a name that matches `manual_pattern`. It checks names only: it does
 # not check that a coauthor file has its base draft. One FAIL per folder,
-# then one per file, each in radix order. The scope leaves out the Word
-# lock files ~$*.
+# then one per file, each in radix order. One SKIP when `built` has no
+# folder and `manual` has no .docx file. The scope leaves out the Word lock
+# files ~$*.
 rule_draft_names <- function(
   path,
   files,
@@ -502,15 +535,29 @@ rule_draft_names <- function(
   entries <- scope_entries(files)
   is_dir <- dir.exists(file.path(path, entries))
   folders <- entries[dirname(entries) == built & is_dir]
-  folders <- sort(
-    folders[!grepl(draft_pattern, basename(folders))],
-    method = "radix"
-  )
   docx <- entries[
     dirname(entries) == manual &
       !is_dir &
       grepl("\\.docx$", entries, ignore.case = TRUE)
   ]
+  if (length(folders) == 0 && length(docx) == 0) {
+    return(data.frame(
+      rule = rule,
+      status = "SKIP",
+      path = "",
+      detail = paste0(
+        "there is no draft, because there is no folder in ",
+        built,
+        "/ and no .docx file in ",
+        manual,
+        "/"
+      )
+    ))
+  }
+  folders <- sort(
+    folders[!grepl(draft_pattern, basename(folders))],
+    method = "radix"
+  )
   docx <- sort(docx[!grepl(manual_pattern, basename(docx))], method = "radix")
   return(rbind(
     built_row(

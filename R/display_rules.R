@@ -76,7 +76,10 @@ display_caption_pattern <- paste0(
 )
 
 # The rule display_numbering. It checks the names of the outputs of the
-# newest label, and the manuscript of the newest draft when there is one.
+# newest label, of each label of handover_needs() and of the analysis version
+# of the manuscript. It checks the manuscript of the newest draft when there
+# is one, against the outputs of the analysis version of that manuscript, or
+# of the newest label when its draft key does not match `draft_pattern`.
 # - `versions` and `version_pattern` select the newest label (D4).
 # - `outputs`: the output folders, as templates with {version} and the
 #   glob *. A file of `files$entries` under one of them is an output file.
@@ -87,8 +90,18 @@ display_caption_pattern <- paste0(
 # - `name_prefix` is removed from the start of each output name.
 # - `manual`, `manual_pattern`, `si_pattern`, `built_md` and `rendered`
 #   select the manuscript, see manuscript_files().
+# - `drafts` and `draft_pattern` select the newest draft folder, and
+#   `blocks_values` is the values file, see handover_needs().
 # Without a label, {version} stays in the folders, and there is no output
 # file.
+#
+# An absent output folder gives a FAIL when a values file, a draft folder or
+# a manuscript file needs it. A newest draft folder without a manuscript file
+# gives one FAIL, and the rule then reads no text of an older draft. With no finding, no output file and no manuscript file, the
+# rule gives one SKIP row.
+#
+# Open choice: with output files, no draft and no manuscript file, the rule
+# gives PASS, because it checked the names.
 rule_display_numbering <- function(
   path,
   files,
@@ -101,16 +114,21 @@ rule_display_numbering <- function(
   manual_pattern = "^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\\.docx$",
   si_pattern = "_si\\.docx$",
   built_md = "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.md$",
-  rendered = TRUE
+  rendered = TRUE,
+  blocks_values = "results/{version}/blocks.qs2",
+  drafts = "manuscript/built/*",
+  draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$"
 ) {
   entries <- scope_entries(files)
   entries <- entries[!dir.exists(file.path(path, entries))]
   version <- newest_label(path, versions, version_pattern)
-  outs <- display_output_files(entries, version, outputs, name_prefix)
-  found <- list(
-    display_name_rows(outs),
-    display_workbook_rows(path, outs),
-    display_figure_data_rows(path, outs)
+  needs <- handover_needs(
+    path,
+    versions,
+    version_pattern,
+    blocks_values,
+    drafts,
+    draft_pattern
   )
   manuscript <- manuscript_files(
     path,
@@ -121,7 +139,43 @@ rule_display_numbering <- function(
     built_md,
     rendered
   )
-  folder <- display_match_folder(path, outs, version, match_order)
+  no_manuscript <- no_manuscript_rows(
+    "display_numbering",
+    manuscript,
+    newest_draft(path, drafts, draft_pattern),
+    manual_pattern,
+    built_md
+  )
+  # `manuscript` can be the files of an older draft, whose text does not count.
+  if (nrow(no_manuscript) > 0) {
+    manuscript <- character(0)
+  }
+  own <- manuscript_analysis(
+    manuscript,
+    manual_pattern,
+    built_md,
+    draft_pattern
+  )
+  outs <- do.call(
+    rbind,
+    lapply(unique(c(version, needs$label, own)), function(l) {
+      return(display_output_files(entries, l, outputs, name_prefix))
+    })
+  )
+  outs <- outs[!duplicated(outs$file), , drop = FALSE]
+  folder <- display_match_folder(
+    path,
+    outs,
+    if (is.na(own)) version else own,
+    match_order
+  )
+  found <- list(
+    display_name_rows(outs),
+    display_workbook_rows(path, outs),
+    display_figure_data_rows(path, outs),
+    no_manuscript,
+    display_absent_rows(path, needs, outputs, manuscript, folder)
+  )
   if (length(manuscript) > 0) {
     text <- display_manuscript_text(path, manuscript)
     found <- c(
@@ -138,7 +192,49 @@ rule_display_numbering <- function(
   if (nrow(found) > 0) {
     return(found)
   }
+  if (nrow(outs) == 0 && length(manuscript) == 0) {
+    return(display_finding(
+      "SKIP",
+      "",
+      "there is no output file and no manuscript file, so nothing to check"
+    ))
+  }
   return(display_row_pass(length(manuscript) > 0, folder))
+}
+
+# The FAIL rows of the absent output folders: the folders of the templates
+# `outputs` for each label of `needs`, the value of handover_needs(), and the
+# folder `folder` that the files `manuscript` match. A label needs one folder
+# of `outputs`. `folder` gives no row of its own when `needs` names it, or
+# when it still holds {version} and `needs` has a row.
+display_absent_rows <- function(path, needs, outputs, manuscript, folder) {
+  wanted <- vapply(
+    needs$label,
+    function(l) return(paste(fill_template(outputs, l), collapse = " or ")),
+    character(1),
+    USE.NAMES = FALSE
+  )
+  gone <- vapply(
+    needs$label,
+    function(l) {
+      hit <- Sys.glob(file.path(path, fill_template(outputs, l)))
+      return(!any(dir.exists(hit)))
+    },
+    logical(1)
+  )
+  file <- wanted[gone]
+  by <- needs$by[gone]
+  folder <- sub("/$", "", folder)
+  named <- folder %in%
+    wanted ||
+    (grepl("{version}", folder, fixed = TRUE) && nrow(needs) > 0)
+  if (
+    length(manuscript) > 0 && !named && !dir.exists(file.path(path, folder))
+  ) {
+    file <- c(file, folder)
+    by <- c(by, manuscript[1])
+  }
+  return(needed_rows("display_numbering", file, by))
 }
 
 # The PASS row. It names the output folder that the manuscript matched, or

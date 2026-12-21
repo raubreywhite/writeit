@@ -19,10 +19,21 @@ guideline_row <- function(rule, status, path, detail) {
   ))
 }
 
+# The one SKIP row of the rule `rule` when the folder `guidelines` holds no
+# checklist file.
+no_guidelines_row <- function(rule, guidelines) {
+  return(guideline_row(
+    rule,
+    "SKIP",
+    "",
+    paste0("there is no checklist file ", guidelines, "/*.yml")
+  ))
+}
+
 # The rule guidelines_valid: each checklist file <guidelines>/<x>.yml
 # follows the checklist schema, with the extra item keys `keys`. One FAIL
 # per file that breaks it, with up to guideline_problems_shown problems and
-# the count of the rest.
+# the count of the rest. One SKIP when there is no checklist file.
 rule_guidelines_valid <- function(
   path,
   files,
@@ -31,6 +42,9 @@ rule_guidelines_valid <- function(
 ) {
   check_guideline_args(guidelines, keys)
   checked <- check_guidelines(path, guidelines, keys)
+  if (length(checked) == 0) {
+    return(no_guidelines_row("guidelines_valid", guidelines))
+  }
   bad <- Filter(function(x) return(length(x[["problems"]]) > 0), checked)
   detail <- vapply(
     names(bad),
@@ -64,6 +78,9 @@ rule_guidelines_valid <- function(
 # When `keys` holds not_applicable, a result item with that key needs no
 # block, and a tag of such an item gives one WARN, with the path of the
 # blocks file.
+#
+# One SKIP when there is no checklist file, also when a block has a tag. One
+# SKIP when `blocks_file` is absent and there is no WARN.
 rule_guidelines_covered <- function(
   path,
   files,
@@ -91,6 +108,9 @@ rule_guidelines_covered <- function(
   broken <- vapply(checked[!ok], function(x) return(x[["id"]]), character(1))
   label <- newest_label(path, versions, version_pattern)
   tags <- covered_tags(path, label, blocks_file, block_call)
+  if (length(checked) == 0) {
+    return(no_guidelines_row("guidelines_covered", guidelines))
+  }
   where <- tags$file
   known <- paste0(items$id, ":", items$item, recycle0 = TRUE)
   skipped <- not_applicable_tags(items, tags, where, guidelines)
@@ -136,7 +156,16 @@ rule_guidelines_covered <- function(
       recycle0 = TRUE
     )
   )
-  return(rbind(rows, extra, skipped$rows))
+  out <- rbind(rows, extra, skipped$rows)
+  if (nrow(out) == 0 && !utils::file_test("-f", file.path(path, where))) {
+    return(guideline_row(
+      "guidelines_covered",
+      "SKIP",
+      where,
+      paste0("there is no file ", where)
+    ))
+  }
+  return(out)
 }
 
 # The tags "<id>:<item>" of the items `items` of guidelines_covered with the

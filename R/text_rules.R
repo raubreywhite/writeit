@@ -21,9 +21,23 @@ text_built_md <- "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.m
 # house_formatters(). A block that the values do not hold is not checked:
 # the rule check_blocks fails it.
 #
-# One SKIP row when there is no label, no `blocks_file` or no
-# `blocks_values`. One FAIL row for each file, block and formatted string
-# that the Methods section holds.
+# The rule looks for the section before it looks for the block values, so a
+# manuscript without the section fails also when there are no values.
+#
+# One FAIL row for each file, block and formatted string that the Methods
+# section holds. One FAIL row when the newest draft has no manuscript file,
+# when no manuscript file has the section, or when `blocks_file` is absent
+# and handover_needs() gives a need of it. Else one SKIP row when there is no
+# label, no `blocks_file`, no `blocks_values` or no manuscript file.
+#
+# The values are those of newest_blocks_label() and those of the analysis
+# version of the manuscript, manuscript_analysis(). A block with values in
+# both gives the strings of both.
+#
+# Open choice: an absent `blocks_values` is a SKIP also with a draft, as in
+# the rule check_blocks. The rule checks the manuscript, and the values are
+# what it compares with. The SKIP of the version of the manuscript stays
+# beside the findings on the values of the other version.
 rule_methods_no_results <- function(
   path,
   files,
@@ -40,23 +54,11 @@ rule_methods_no_results <- function(
   block_call = "writeit::block",
   fake_attribute = "writeit_fake",
   heading = "Methods",
+  drafts = "manuscript/built/*",
+  draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$",
   messages = writeit_messages()
 ) {
   rule <- "methods_no_results"
-  strings <- methods_block_strings(
-    path,
-    versions,
-    version_pattern,
-    blocks_file,
-    blocks_values,
-    formatters_file,
-    block_call,
-    fake_attribute,
-    messages
-  )
-  if (is.data.frame(strings)) {
-    return(strings)
-  }
   manuscript <- manuscript_files(
     path,
     files,
@@ -66,15 +68,83 @@ rule_methods_no_results <- function(
     built_md,
     rendered
   )
-  out <- list(text_row(rule, "FAIL", character(0), character(0)))
-  for (f in manuscript) {
-    lines <- text_lines(path, f)
-    if (is.null(lines)) {
-      out[[length(out) + 1]] <- unread_row(rule, f)
-      next
-    }
-    inside <- section_mask(lines, heading)
-    text <- norm_text(paste(lines$text[inside], collapse = "\n"))
+  draft <- newest_draft(path, drafts, draft_pattern)
+  needs <- handover_needs(
+    path,
+    versions,
+    version_pattern,
+    blocks_values,
+    drafts,
+    draft_pattern
+  )
+  # `manuscript` can be the files of an older draft, so return before the rule
+  # reads their text.
+  no_manuscript <- no_manuscript_rows(
+    rule,
+    manuscript,
+    draft,
+    manual_pattern,
+    built_md
+  )
+  if (nrow(no_manuscript) > 0) {
+    return(no_manuscript)
+  }
+  absent <- absent_blocks_rows(rule, path, needs, blocks_file)
+  lines <- lapply(manuscript, function(f) return(text_lines(path, f)))
+  names(lines) <- manuscript
+  unread <- manuscript[vapply(lines, is.null, logical(1))]
+  text_found <- rbind(
+    absent,
+    unread_row(rule, unread),
+    no_section_row(rule, lines, heading)
+  )
+  if (nrow(absent) > 0) {
+    return(text_found)
+  }
+  label <- newest_label(path, versions, version_pattern)
+  with_values <- newest_blocks_label(
+    path,
+    versions,
+    version_pattern,
+    blocks_values
+  )
+  own <- manuscript_analysis(
+    manuscript,
+    manual_pattern,
+    built_md,
+    draft_pattern
+  )
+  labels <- if (is.na(label)) {
+    label
+  } else {
+    unique(c(if (is.na(with_values)) label else with_values, own[!is.na(own)]))
+  }
+  got <- lapply(labels, function(l) {
+    return(methods_block_strings(
+      path,
+      l,
+      versions,
+      version_pattern,
+      blocks_file,
+      blocks_values,
+      formatters_file,
+      block_call,
+      fake_attribute,
+      messages
+    ))
+  })
+  is_row <- vapply(got, is.data.frame, logical(1))
+  if (all(is_row)) {
+    return(do.call(rbind, c(list(text_found), got)))
+  }
+  strings <- merge_strings(got[!is_row])
+  if (length(manuscript) == 0) {
+    return(no_text_row(rule))
+  }
+  out <- c(list(text_found), got[is_row])
+  for (f in setdiff(manuscript, unread)) {
+    inside <- section_mask(lines[[f]], heading)
+    text <- norm_text(paste(lines[[f]]$text[inside], collapse = "\n"))
     for (name in names(strings)) {
       hit <- strings[[name]][vapply(
         strings[[name]],
@@ -103,11 +173,123 @@ rule_methods_no_results <- function(
   return(do.call(rbind, out))
 }
 
-# The formatted strings of the blocks for methods_no_results, as a named
+# One FAIL row of the rule `rule` when the newest draft folder `draft` of
+# newest_draft() has no file in `manuscript`, the value of
+# manuscript_files(). That value can be the files of an older draft, whose
+# key sorts before the name of `draft`. No row when `draft` is NULL.
+no_manuscript_rows <- function(
+  rule,
+  manuscript,
+  draft,
+  manual_pattern,
+  built_md
+) {
+  none <- text_row(rule, "FAIL", character(0), character(0))
+  if (is.null(draft)) {
+    return(none)
+  }
+  if (length(manuscript) > 0) {
+    key <- manuscript_key(manuscript, manual_pattern, built_md)
+    both <- sort(c(basename(draft$folder), key), method = "radix")
+    if (both[2] == key) {
+      return(none)
+    }
+  }
+  return(text_row(
+    rule,
+    "FAIL",
+    draft$folder,
+    paste0(
+      draft$folder,
+      ": the newest draft has no manuscript file, so there is no text to check"
+    )
+  ))
+}
+
+# The draft key of the files `manuscript` of manuscript_files(), which share
+# one key.
+manuscript_key <- function(manuscript, manual_pattern, built_md) {
+  first <- manuscript[1]
+  if (grepl(built_md, first)) {
+    return(sub(built_md, "\\1", first))
+  }
+  return(sub(manual_pattern, "\\1", basename(first)))
+}
+
+# The analysis version of the files `manuscript` of manuscript_files(), from
+# their draft key and `draft_pattern`. NA_character_ when there is no file or
+# the key does not match.
+manuscript_analysis <- function(
+  manuscript,
+  manual_pattern,
+  built_md,
+  draft_pattern
+) {
+  if (length(manuscript) == 0) {
+    return(NA_character_)
+  }
+  key <- manuscript_key(manuscript, manual_pattern, built_md)
+  return(analysis_of(key, draft_pattern))
+}
+
+# The one SKIP row of the rule `rule` when there is no draft and no
+# manuscript file.
+no_text_row <- function(rule) {
+  return(text_row(
+    rule,
+    "SKIP",
+    "",
+    "there is no draft and no manuscript file, so there is no text to check"
+  ))
+}
+
+# One FAIL row of the rule `rule` when no manuscript file has a section of
+# the heading `heading`. `lines` holds the value of text_lines() of each
+# file, named by file. No row when there is no file. One file with it is enough,
+# because a supplement has no such section. No row when R cannot read a
+# file, because that file can hold the section and fails on its own.
+no_section_row <- function(rule, lines, heading) {
+  has <- vapply(
+    lines,
+    function(x) {
+      return(is.null(x) || length(section_starts(x, heading)) > 0)
+    },
+    logical(1)
+  )
+  file <- if (any(has)) character(0) else utils::head(names(lines), 1)
+  return(text_row(
+    rule,
+    "FAIL",
+    file,
+    paste0(
+      file,
+      ": no manuscript file of this draft has the heading \"",
+      heading,
+      "\". Add it, or give the heading of that section in the parameter ",
+      "heading",
+      recycle0 = TRUE
+    )
+  ))
+}
+
+# The named lists of strings `x`, one for each label, as one named list: each
+# name once, with each of its strings once.
+merge_strings <- function(x) {
+  all <- do.call(c, x)
+  names <- unique(names(all))
+  out <- lapply(names, function(n) {
+    return(unique(unlist(all[names(all) == n], use.names = FALSE)))
+  })
+  return(stats::setNames(out, names))
+}
+
+# The formatted strings of the blocks of the label `label` for
+# methods_no_results, as a named
 # list with one character vector for each block, or a data.frame with one
 # SKIP or FAIL row when the rule cannot get them.
 methods_block_strings <- function(
   path,
+  label,
   versions,
   version_pattern,
   blocks_file,
@@ -118,7 +300,6 @@ methods_block_strings <- function(
   messages
 ) {
   rule <- "methods_no_results"
-  label <- newest_label(path, versions, version_pattern)
   if (is.na(label)) {
     return(text_row(
       rule,
@@ -168,7 +349,13 @@ methods_block_strings <- function(
     ))
   }
   return(tryCatch(
-    block_strings(elements, file.path(path, bv), formatters, fake_attribute, messages),
+    block_strings(
+      elements,
+      file.path(path, bv),
+      formatters,
+      fake_attribute,
+      messages
+    ),
     error = function(e) {
       return(text_row(
         rule,
@@ -188,7 +375,13 @@ methods_block_strings <- function(
 # blocks_elements_of_file() whose raw value the blocks file `file` holds:
 # a named list, one character vector of unique strings for each block, NA
 # and blank strings left out.
-block_strings <- function(elements, file, formatters, fake_attribute, messages) {
+block_strings <- function(
+  elements,
+  file,
+  formatters,
+  fake_attribute,
+  messages
+) {
   values <- read_blocks(file, fake_attribute)
   out <- list()
   for (name in names(elements)) {
@@ -237,8 +430,9 @@ file_formatters_list <- function(path, file) {
 
 # The rule limitations_heading (D8): in each manuscript file with a
 # heading `heading`, that section holds a heading whose text holds `word`,
-# in any case. One FAIL row for each file without one. One PASS row "there
-# is no manuscript text" when there is no manuscript file.
+# in any case. One FAIL row for each file without one. One FAIL row when the
+# newest draft has no manuscript file, or when no manuscript file has the
+# section. One SKIP row when there is no draft and no manuscript file.
 rule_limitations_heading <- function(
   path,
   files,
@@ -248,7 +442,9 @@ rule_limitations_heading <- function(
   built_md = text_built_md,
   rendered = TRUE,
   heading = "Discussion",
-  word = "limitation"
+  word = "limitation",
+  drafts = "manuscript/built/*",
+  draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$"
 ) {
   rule <- "limitations_heading"
   manuscript <- manuscript_files(
@@ -260,17 +456,26 @@ rule_limitations_heading <- function(
     built_md,
     rendered
   )
+  draft <- newest_draft(path, drafts, draft_pattern)
+  absent <- no_manuscript_rows(
+    rule,
+    manuscript,
+    draft,
+    manual_pattern,
+    built_md
+  )
+  if (nrow(absent) > 0) {
+    return(absent)
+  }
   if (length(manuscript) == 0) {
-    return(text_row(rule, "PASS", "", "there is no manuscript text"))
+    return(no_text_row(rule))
   }
   bad <- character(0)
-  unread <- character(0)
-  for (f in manuscript) {
-    lines <- text_lines(path, f)
-    if (is.null(lines)) {
-      unread <- c(unread, f)
-      next
-    }
+  of_file <- lapply(manuscript, function(f) return(text_lines(path, f)))
+  names(of_file) <- manuscript
+  unread <- manuscript[vapply(of_file, is.null, logical(1))]
+  for (f in setdiff(manuscript, unread)) {
+    lines <- of_file[[f]]
     starts <- section_starts(lines, heading)
     has_word <- !is.na(lines$heading) &
       grepl(tolower(word), tolower(lines$heading), fixed = TRUE)
@@ -284,6 +489,7 @@ rule_limitations_heading <- function(
   }
   return(rbind(
     unread_row(rule, unread),
+    no_section_row(rule, of_file, heading),
     text_row(
       rule,
       "FAIL",
@@ -324,7 +530,11 @@ section_starts <- function(lines, heading) {
 # the lines after that heading, up to the next heading of the same or a
 # higher level. `starts` gives the headings, by default each heading
 # `heading`.
-section_mask <- function(lines, heading, starts = section_starts(lines, heading)) {
+section_mask <- function(
+  lines,
+  heading,
+  starts = section_starts(lines, heading)
+) {
   n <- length(lines$text)
   level <- lines$level
   level[!is.na(lines$heading) & is.na(level)] <- 1L

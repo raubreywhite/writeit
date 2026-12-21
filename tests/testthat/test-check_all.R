@@ -73,7 +73,22 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   values <- rle(found$rule)$values
   expect_identical(anyDuplicated(values), 0L)
-  expect_identical(found$status[found$status == "FAIL"], "FAIL")
+  # The draft has no results file, no blocks.R, no output folder and no
+  # manuscript file.
+  expect_identical(
+    found$rule[found$status == "FAIL"],
+    c(
+      "results_contract",
+      "results_current",
+      "blocks_list",
+      "built_layout",
+      "built_outputs_current",
+      "display_numbering",
+      "display_numbering",
+      "methods_no_results",
+      "limitations_heading"
+    )
+  )
   expect_identical(
     found$detail[found$rule == "built_layout"],
     paste0(
@@ -84,13 +99,13 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
       "renders the .qmd files."
     )
   )
-  # The two other draft rules pass, and their PASS rows name the draft.
+  # The details of the two other draft rules name the draft.
   expect_identical(
     found$detail[found$rule == "built_outputs_current"],
     paste0(
-      "each file of results/v001/output has a copy with the same md5 in the ",
-      "newest draft folder manuscript/built/v001_m01, and no other file ",
-      "there has an output name"
+      "results/v001/output: the output folder is absent, and the draft ",
+      "manuscript/built/v001_m01 needs it. Fix: copy the output files into ",
+      "the draft again with writeit::copy_outputs()."
     )
   )
   expect_identical(
@@ -111,7 +126,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   expect_identical(
     run$out[length(run$out)],
-    "22 PASS, 0 WARN, 1 FAIL, 5 SKIP, 0 OFF"
+    "17 PASS, 0 WARN, 9 FAIL, 3 SKIP, 0 OFF"
   )
 })
 
@@ -318,6 +333,27 @@ test_that("under writeit_2026_12_04, each of the four new rules gives one SKIP r
   )
   expect_identical(
     run$out[length(run$out)],
-    "22 PASS, 0 WARN, 1 FAIL, 9 SKIP, 0 OFF"
+    "17 PASS, 0 WARN, 9 FAIL, 7 SKIP, 0 OFF"
   )
+})
+
+test_that("under each rule set, an empty project gives a SKIP for each rule of writeit that checks a file", {
+  # The three rules that look for forbidden code keep PASS.
+  forbidden <- c("no_plot_title", "no_plot_subtitle", "no_plot_caption")
+  for (set in c("writeit_2026_12_03", "writeit_2026_12_04")) {
+    home <- withr::local_tempdir()
+    writeLines(paste0("extends: ", set), file.path(home, "writeit.yml"))
+    found <- run_check(check_all, home)$found
+    found <- found[found$rule %in% names(writeit_rules()), ]
+    want <- names(writeit_rules())
+    if (set == "writeit_2026_12_03") {
+      want <- setdiff(want, new_rules)
+    }
+    expect_identical(found$rule, want, info = set)
+    expect_identical(
+      found$status,
+      ifelse(want %in% forbidden, "PASS", "SKIP"),
+      info = set
+    )
+  }
 })

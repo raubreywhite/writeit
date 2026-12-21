@@ -29,8 +29,9 @@ The set \code{writeit_2026_12_03} holds 16 of the rules, and the set
 The rules of stage \code{"H"} check the handover from the analysis to the
 paper:
 \itemize{
-\item \code{results_contract}: each results file of the newest label passes the
-checks of \code{\link[=check_results]{check_results()}}. The rule set locks it.
+\item \code{results_contract}: each results file passes the checks of
+\code{\link[=check_results]{check_results()}}. A results file without a manifest fails. The rule set
+locks it.
 \item \code{results_current}: the md5 values of the manifest of each results file
 match the files on the disk. \code{inert} names the files that the
 comparison leaves out.
@@ -38,8 +39,25 @@ comparison leaves out.
 blocks. No other code file and no \code{script} uses a name of that file.
 \code{others} holds the globs of the other code files, and an empty
 \code{others} means each code file.
-\item \code{check_blocks}: the names of the block values of the newest label are
-the names of \code{blocks}, in order.
+\item \code{check_blocks}: the names of the newest block values are the names of
+\code{blocks}, in order. It gives SKIP when the version of the newest draft
+has no block values.
+}
+
+A blocks file \code{blocks_values} or a draft folder needs the results file and
+\code{blocks_file} of its version. The blocks file is that of the newest
+version that has one, also when a newer results folder is empty.
+\code{results_contract} and \code{results_current} check the results files of the
+newest label, of that blocks file and of the newest draft folder. No rule
+of stage \code{"H"} gives PASS when its file is absent:
+\itemize{
+\item \code{results_contract} and \code{results_current} fail when the results file is
+absent and needed. With the parameter \code{blocks_only: true}, they give
+a SKIP that names the file. The default is \code{false}. The rule sets \code{writeit_2026_12_03} and
+\code{writeit_2026_12_04} do not hold this parameter, so \code{writeit.yml}
+cannot set it under them.
+\item \code{blocks_list} fails when \code{blocks_file} is absent and needed.
+\item Each of the three gives SKIP when nothing needs the absent file.
 }
 
 The rules of stage \code{"M"} check the manuscript:
@@ -47,24 +65,35 @@ The rules of stage \code{"M"} check the manuscript:
 \item \code{built_layout}: the top of the newest draft folder holds only the
 \code{.docx} files, the output copies and the folder \code{resources}.
 \item \code{built_outputs_current}: each output file of the analysis version of
-the newest draft has a copy with the same md5 in the draft folder.
+the newest draft has a copy with the same md5 in the draft folder. A
+draft whose output folder is absent fails.
 \item \code{built_reads_own_version}: each call of \code{calls} in the draft folder
 reads the analysis version of the draft.
 \item \code{draft_names}: each folder of \code{built} matches \code{draft_pattern}, and each
-\code{.docx} file of \code{manual} matches \code{manual_pattern}.
+\code{.docx} file of \code{manual} matches \code{manual_pattern}. It gives SKIP when
+there is no such folder and no such file.
 \item \code{display_numbering}: each output name and sheet name has a number, such
 as \code{fig_1}, \code{fig_s1}, \code{fig_ed1}, \code{tab_1}, \code{tab_s1} or \code{tab_ed1}, or
 starts with \code{nonum_}. The manuscript cites each series in the order 1,
-2, 3.
+2, 3, and matches the outputs of its own version. An absent output folder fails when a blocks file, a draft or a
+manuscript file needs it. The rule gives SKIP when there is no output
+file and no manuscript file.
 \item \code{guidelines_valid}: each checklist file follows the schema of
-\code{\link[=read_guidelines]{read_guidelines()}}.
+\code{\link[=read_guidelines]{read_guidelines()}}. It gives SKIP when there is no checklist file.
 \item \code{guidelines_covered}: each result item of a checklist file has a block,
-and each item of a block is in a checklist file. The rule set gives it
-the level \code{warn}.
+and each item of a block is in a checklist file. It gives SKIP when
+there is no checklist file, or when \code{blocks_file} is absent and no
+result item needs a block. The rule set gives it the level \code{warn}.
 \item \code{methods_no_results}: the Methods section of the manuscript holds no
-formatted value of a block.
+formatted value of a block. An absent \code{blocks_file} fails when a blocks
+file or a draft needs it.
 \item \code{limitations_heading}: the Discussion section of each manuscript file
 has a heading that holds the word "limitation".
+
+\code{display_numbering}, \code{methods_no_results} and \code{limitations_heading} fail
+a newest draft folder without a manuscript file. The two last fail a
+manuscript in which no file has the section \code{heading}, and give SKIP
+when there is no draft and no manuscript file.
 \item \code{no_plot_title}, \code{no_plot_subtitle} and \code{no_plot_caption}: no \code{.R}
 file gives a figure a title, a subtitle or a caption. The legend of a
 figure belongs in the manuscript.

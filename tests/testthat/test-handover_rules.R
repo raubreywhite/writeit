@@ -78,12 +78,12 @@ local_writeit_project <- function(env = parent.frame()) {
 
 # results_contract -------------------------------------------------------------
 
-test_that("results_contract gives one FAIL row and one SKIP row for a file with a FAIL and a legacy file", {
+test_that("results_contract gives one FAIL row for a file with a FAIL and one for a file without a manifest", {
   home <- local_writeit_project()
   bad <- valid_results()
   bad$model <- function() return(1)
   save_at(home, "results/v001/extra/results.qs2", bad)
-  save_at(home, "results/v001/results.qs2", legacy_results())
+  save_at(home, "results/v001/results.qs2", results_without_manifest())
   found <- rule_results_contract(
     home,
     list(),
@@ -92,12 +92,12 @@ test_that("results_contract gives one FAIL row and one SKIP row for a file with 
       "results/{version}/extra/results.qs2"
     )
   )
-  expect_identical(found$status, c("FAIL", "SKIP"))
+  expect_identical(found$status, c("FAIL", "FAIL"))
   expect_identical(
     found,
     handover_expect(
       "results_contract",
-      c("FAIL", "SKIP"),
+      c("FAIL", "FAIL"),
       c("results/v001/extra/results.qs2", "results/v001/results.qs2"),
       c(
         paste0(
@@ -107,11 +107,11 @@ test_that("results_contract gives one FAIL row and one SKIP row for a file with 
         ),
         paste0(
           "results/v001/results.qs2: element_names: ",
-          legacy_detail_text,
+          no_manifest_text,
           "; manifest_data: ",
-          legacy_detail_text,
+          no_manifest_text,
           "; manifest_source: ",
-          legacy_detail_text
+          no_manifest_text
         )
       )
     )
@@ -183,16 +183,16 @@ test_that("results_current gives no row for current results, a FAIL for a change
   expect_identical(found, handover_none("results_current"))
 })
 
-test_that("results_current gives a SKIP for a legacy file and for a file that qs2 cannot read", {
+test_that("results_current fails a file without a manifest, and gives a SKIP for a file that qs2 cannot read", {
   home <- local_writeit_project()
-  save_at(home, "results/v001/results.qs2", legacy_results())
+  save_at(home, "results/v001/results.qs2", results_without_manifest())
   expect_identical(
     rule_results_current_files(home, list()),
     handover_expect(
       "results_current",
-      "SKIP",
+      "FAIL",
       "results/v001/results.qs2",
-      paste0("results/v001/results.qs2: ", legacy_detail_text)
+      paste0("results/v001/results.qs2: ", no_manifest_text)
     )
   )
   writeLines("not qs2", file.path(home, "results/v001/results.qs2"))
@@ -630,4 +630,408 @@ test_that("pbn 2026-11-28: results_current fails a manifest that names a file tw
     pbn_current(home, inert = "v01_functions/double_it.R"),
     handover_none("results_current")
   )
+})
+
+# An absent results file --------------------------------------------------------
+
+# The two rules on the results file, named by rule.
+results_rules <- list(
+  results_contract = rule_results_contract,
+  results_current = rule_results_current_files
+)
+
+test_that("results_contract and results_current fail an absent results file when the values file is there", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v001"), recursive = TRUE)
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v001/blocks.qs2")
+  )
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list()),
+      handover_expect(
+        rule,
+        "FAIL",
+        "results/v001/results.qs2",
+        paste(
+          "results/v001/results.qs2 is absent, and it is needed by",
+          "results/v001/blocks.qs2"
+        )
+      )
+    )
+  }
+})
+
+test_that("results_contract and results_current fail an absent results file when a draft of its version is there, also without a results folder", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "manuscript/built/v012_m09"), recursive = TRUE)
+  dir.create(file.path(home, "manuscript/built/v013_m01"))
+  # A file is no draft folder.
+  lines_at(home, "manuscript/built/v099_m01", "x")
+  want <- function(rule, by) {
+    return(handover_expect(
+      rule,
+      "FAIL",
+      "results/v013/results.qs2",
+      paste(
+        "results/v013/results.qs2 is absent, and it is needed by",
+        by
+      )
+    ))
+  }
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list()),
+      want(rule, "manuscript/built/v013_m01")
+    )
+  }
+  # The results of a newer label do not replace those of the draft.
+  save_at(home, "results/v014/results.qs2", valid_results())
+  expect_identical(
+    rule_results_contract(home, list()),
+    want("results_contract", "manuscript/built/v013_m01")
+  )
+  # A values file and a draft of one label give one row.
+  unlink(file.path(home, "results"), recursive = TRUE)
+  dir.create(file.path(home, "results/v013"), recursive = TRUE)
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v013/blocks.qs2")
+  )
+  expect_identical(
+    rule_results_contract(home, list()),
+    want(
+      "results_contract",
+      "results/v013/blocks.qs2 and manuscript/built/v013_m01"
+    )
+  )
+  save_at(home, "results/v013/results.qs2", valid_results())
+  expect_identical(
+    rule_results_contract(home, list()),
+    handover_none("results_contract")
+  )
+})
+
+test_that("blocks_only: true gives a SKIP for an absent results file, also through writeit_rules() and a rule set", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v001"), recursive = TRUE)
+  dir.create(file.path(home, "manuscript/built/v001_m01"), recursive = TRUE)
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v001/blocks.qs2")
+  )
+  sets <- withr::local_tempdir()
+  writeLines("extends: checkit_2026_01_01", file.path(home, "checkit.yml"))
+  run <- function(rule, value) {
+    writeLines(
+      c(
+        "packages: {stats: 0.0.1}",
+        paste0(rule, ":"),
+        "  level: fail",
+        paste0("  blocks_only: ", value)
+      ),
+      file.path(sets, "checkit_2026_01_01.yml")
+    )
+    return(checkit::folder_findings(
+      home,
+      rules = writeit_rules("H")[rule],
+      sets = sets
+    ))
+  }
+  for (rule in names(results_rules)) {
+    skip <- handover_expect(
+      rule,
+      "SKIP",
+      "results/v001/results.qs2",
+      paste(
+        "results/v001/results.qs2 is absent, and it is needed by",
+        "results/v001/blocks.qs2 and manuscript/built/v001_m01"
+      )
+    )
+    expect_identical(
+      results_rules[[rule]](home, list(), blocks_only = TRUE),
+      skip
+    )
+    expect_identical(run(rule, "true"), skip)
+    expect_identical(run(rule, "false")$status, "FAIL")
+  }
+  # blocks_only does not exempt a results file that is there.
+  save_at(home, "results/v001/results.qs2", results_without_manifest())
+  expect_identical(
+    rule_results_contract(home, list(), blocks_only = TRUE)$status,
+    "FAIL"
+  )
+})
+
+# Two analysis versions ------------------------------------------------------------
+
+test_that("results_contract and results_current check the results of the newest label and those of the draft, each file once", {
+  home <- withr::local_tempdir()
+  lines_at(home, "run.R", "x <- 1")
+  good <- valid_results()
+  good$manifest$source_md5 <- md5_at(home, "run.R")
+  good$manifest$data_files <- NULL
+  bad <- results_without_manifest()
+  dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+  save_at(home, "results/v013/results.qs2", bad)
+  save_at(home, "results/v014/results.qs2", good)
+  for (rule in names(results_rules)) {
+    found <- results_rules[[rule]](home, list())
+    expect_identical(found$status, "FAIL", info = rule)
+    expect_identical(found$path, "results/v013/results.qs2", info = rule)
+  }
+  # Both files fail, in the order newest label, draft.
+  save_at(home, "results/v014/results.qs2", bad)
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list())$path,
+      c("results/v014/results.qs2", "results/v013/results.qs2"),
+      info = rule
+    )
+  }
+  # The draft and the newest label of one version give one row.
+  unlink(file.path(home, "results/v014"), recursive = TRUE)
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list())$path,
+      "results/v013/results.qs2",
+      info = rule
+    )
+  }
+  # A newer label without results gives a SKIP, and no PASS.
+  save_at(home, "results/v013/results.qs2", good)
+  dir.create(file.path(home, "results/v014"))
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list()),
+      handover_expect(rule, "SKIP", "", "no results file for v014"),
+      info = rule
+    )
+  }
+})
+
+test_that("the newest version with a values file needs its results file, also when a newer results folder is empty", {
+  home <- withr::local_tempdir()
+  for (v in c("v012", "v013", "v014")) {
+    dir.create(file.path(home, "results", v), recursive = TRUE)
+  }
+  values <- list(effect = data.frame(est = 1))
+  write_blocks(values, file.path(home, "results/v012/blocks.qs2"))
+  write_blocks(values, file.path(home, "results/v013/blocks.qs2"))
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list()),
+      handover_expect(
+        rule,
+        "FAIL",
+        "results/v013/results.qs2",
+        paste(
+          "results/v013/results.qs2 is absent, and it is needed by",
+          "results/v013/blocks.qs2"
+        )
+      ),
+      info = rule
+    )
+  }
+  # The file is there, and has no manifest.
+  save_at(home, "results/v013/results.qs2", results_without_manifest())
+  save_at(home, "results/v014/results.qs2", valid_results())
+  found <- rule_results_contract(home, list())
+  expect_identical(found$status, "FAIL")
+  expect_identical(found$path, "results/v013/results.qs2")
+})
+
+test_that("check_blocks reads the values file of the newest version that has one, also when a newer results folder is empty", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results/v013"), recursive = TRUE)
+  dir.create(file.path(home, "results/v014"))
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v013/blocks.qs2")
+  )
+  write_blocks_file(home, "counts")
+  found <- rule_check_blocks(home, list())
+  expect_identical(found$status, "FAIL")
+  expect_identical(found$path, "results/v013/blocks.qs2")
+  write_blocks_file(home, "effect")
+  expect_identical(
+    rule_check_blocks(home, list()),
+    handover_none("check_blocks")
+  )
+})
+
+test_that("with blocks_only, an absent results file of the draft gives a SKIP that names it, also when the newest version has a valid one", {
+  home <- withr::local_tempdir()
+  lines_at(home, "run.R", "x <- 1")
+  good <- valid_results()
+  good$manifest$source_md5 <- md5_at(home, "run.R")
+  good$manifest$data_files <- NULL
+  save_at(home, "results/v014/results.qs2", good)
+  dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list(), blocks_only = TRUE),
+      handover_expect(
+        rule,
+        "SKIP",
+        "results/v013/results.qs2",
+        paste(
+          "results/v013/results.qs2 is absent, and it is needed by",
+          "manuscript/built/v013_m01"
+        )
+      ),
+      info = rule
+    )
+  }
+})
+
+# Each combination of files --------------------------------------------------------
+
+# The status of the rows `found` as the runner prints the rule: FAIL before
+# SKIP, and PASS for no row.
+status_of_rows <- function(found) {
+  for (s in c("FAIL", "SKIP")) {
+    if (s %in% found$status) {
+      return(s)
+    }
+  }
+  return("PASS")
+}
+
+# The states of the folder results/<version>/: no folder, an empty folder,
+# and the files in it. `valid` and `bare` are a results file with and without
+# a manifest.
+version_states <- list(
+  none = NULL,
+  empty = character(0),
+  values = "values",
+  valid = "valid",
+  bare = "bare",
+  values_valid = c("values", "valid"),
+  values_bare = c("values", "bare")
+)
+
+# The status that each handover rule MUST give for one row `x` of the table,
+# from the contract and not from the code: `old` and `new` are the states of
+# v013 and v014, `draft` is the draft manuscript/built/v013_m01.
+wanted_statuses <- function(x) {
+  states <- list(v013 = version_states[[x$old]], v014 = version_states[[x$new]])
+  labels <- names(states)[c(x$old, x$new) != "none"]
+  has <- function(file) {
+    return(names(states)[vapply(
+      states,
+      function(s) return(any(file %in% s)),
+      logical(1)
+    )])
+  }
+  newest <- utils::tail(labels, 1)
+  values <- utils::tail(has("values"), 1)
+  needed <- unique(c(values, if (x$draft) "v013"))
+  results <- if (length(setdiff(needed, has(c("valid", "bare")))) > 0) {
+    if (x$blocks_only) "SKIP" else "FAIL"
+  } else if (length(intersect(newest, has(c("valid", "bare")))) == 0) {
+    "SKIP"
+  } else {
+    "PASS"
+  }
+  # A results file without a manifest fails, whatever else is absent.
+  if (any(c(needed, newest) %in% has("bare"))) {
+    results <- "FAIL"
+  }
+  blocks_list <- if (!x$blocks_r) {
+    if (length(needed) > 0) "FAIL" else "SKIP"
+  } else {
+    if (length(labels) > 0) "PASS" else "SKIP"
+  }
+  check_blocks <- if (length(values) == 0) {
+    "SKIP"
+  } else if (!x$blocks_r) {
+    "FAIL"
+  } else if (x$draft && !"v013" %in% has("values")) {
+    "SKIP"
+  } else {
+    "PASS"
+  }
+  return(c(
+    results_contract = results,
+    results_current = results,
+    blocks_list = blocks_list,
+    check_blocks = check_blocks
+  ))
+}
+
+test_that("for each combination of draft, blocks file, results file, blocks.R and blocks_only, no handover rule gives a PASS on a missing file", {
+  home <- withr::local_tempdir()
+  lines_at(home, "run.R", "x <- 1")
+  good <- valid_results()
+  good$manifest$source_md5 <- md5_at(home, "run.R")
+  good$manifest$data_files <- NULL
+  save_at(home, "store/valid", good)
+  save_at(home, "store/bare", results_without_manifest())
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "store/values")
+  )
+  target <- c(
+    values = "blocks.qs2",
+    valid = "results.qs2",
+    bare = "results.qs2"
+  )
+  fill <- function(version, state) {
+    if (state == "none") {
+      return(invisible(NULL))
+    }
+    folder <- file.path(home, "results", version)
+    dir.create(folder, recursive = TRUE)
+    for (f in version_states[[state]]) {
+      file.copy(file.path(home, "store", f), file.path(folder, target[[f]]))
+    }
+    return(invisible(NULL))
+  }
+  table <- expand.grid(
+    old = names(version_states),
+    new = names(version_states),
+    draft = c(FALSE, TRUE),
+    blocks_r = c(FALSE, TRUE),
+    blocks_only = c(FALSE, TRUE),
+    stringsAsFactors = FALSE
+  )
+  expect_identical(nrow(table), 392L)
+  got <- vector("list", nrow(table))
+  want <- got
+  for (i in seq_len(nrow(table))) {
+    x <- table[i, ]
+    unlink(file.path(home, c("results", "manuscript")), recursive = TRUE)
+    fill("v013", x$old)
+    fill("v014", x$new)
+    if (x$draft) {
+      dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+    }
+    if (x$blocks_r) {
+      write_blocks_file(home, "effect")
+    }
+    only <- x$blocks_only
+    got[[i]] <- c(
+      results_contract = status_of_rows(
+        rule_results_contract(home, list(), blocks_only = only)
+      ),
+      results_current = status_of_rows(
+        rule_results_current_files(home, list(), blocks_only = only)
+      ),
+      blocks_list = status_of_rows(
+        rule_blocks_list_static(home, list(code = character(0)))
+      ),
+      check_blocks = status_of_rows(rule_check_blocks(home, list()))
+    )
+    want[[i]] <- wanted_statuses(x)
+  }
+  got <- cbind(table, do.call(rbind, got))
+  want <- cbind(table, do.call(rbind, want))
+  differs <- rowSums(got != want) > 0
+  expect_identical(got[differs, ], want[differs, ])
+  # The table holds each status of each rule.
+  for (rule in names(want)[-(1:5)]) {
+    expect_setequal(want[[rule]], c("PASS", "SKIP", "FAIL"))
+  }
 })

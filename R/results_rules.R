@@ -16,19 +16,16 @@ skip_row <- function(rule, detail) {
   return(data.frame(rule = rule, status = "SKIP", detail = detail))
 }
 
-# TRUE for a list with no element manifest: a result written before the
-# manifest.
-is_legacy <- function(x) {
+# TRUE for a list with no element manifest.
+lacks_manifest <- function(x) {
   return(is.list(x) && !is.data.frame(x) && !"manifest" %in% names(x))
 }
 
-# The detail of a manifest rule on a result written before the manifest.
-legacy_detail <- function(messages) {
+# The failure of a manifest rule on a list with no element manifest.
+no_manifest_detail <- function(messages) {
   return(paste0(
-    "x has no manifest, so it was written before the manifest. Write it ",
-    "again with ",
-    message_text(messages, "writer"),
-    " to check this rule"
+    "x has no manifest. Write it again with ",
+    message_text(messages, "writer")
   ))
 }
 
@@ -54,10 +51,10 @@ rule_element_names <- function(x, messages) {
   if (sum(nm == "manifest") > 1) {
     failures <- "manifest MUST NOT be there more than once"
   }
-  failures <- c(failures, name_failures(nm))
-  if (length(failures) == 0 && is_legacy(x)) {
-    return(skip_row(rule, legacy_detail(messages)))
+  if (lacks_manifest(x)) {
+    failures <- no_manifest_detail(messages)
   }
+  failures <- c(failures, name_failures(nm))
   return(result_row(
     rule,
     failures,
@@ -215,8 +212,8 @@ person_failures <- function(where) {
 
 rule_manifest_data <- function(x, messages) {
   rule <- "manifest_data"
-  if (is_legacy(x)) {
-    return(skip_row(rule, legacy_detail(messages)))
+  if (lacks_manifest(x)) {
+    return(result_row(rule, no_manifest_detail(messages), ""))
   }
   m <- manifest_of(x)
   if (!is.list(m)) {
@@ -249,8 +246,8 @@ rule_manifest_data <- function(x, messages) {
 
 rule_manifest_source <- function(x, messages) {
   rule <- "manifest_source"
-  if (is_legacy(x)) {
-    return(skip_row(rule, legacy_detail(messages)))
+  if (lacks_manifest(x)) {
+    return(result_row(rule, no_manifest_detail(messages), ""))
   }
   m <- manifest_of(x)
   if (!is.list(m)) {
@@ -291,8 +288,8 @@ source_md5_failure <- function(m, messages) {
 
 rule_results_current <- function(x, home, messages) {
   rule <- "results_current"
-  if (is_legacy(x)) {
-    return(skip_row(rule, legacy_detail(messages)))
+  if (lacks_manifest(x)) {
+    return(result_row(rule, no_manifest_detail(messages), ""))
   }
   m <- manifest_of(x)
   if (!is.list(m)) {

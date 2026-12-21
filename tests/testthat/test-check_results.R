@@ -29,30 +29,34 @@ test_that("check_results neither prints nor stops on odd input", {
   }
 })
 
-test_that("a legacy result gives SKIP on the manifest rules, and allowed_objects and no_row_per_person run", {
-  found <- check_results(legacy_results())
+test_that("a result without a manifest fails each manifest rule, and allowed_objects and no_row_per_person run", {
+  found <- check_results(results_without_manifest())
   expect_identical(
     found$status,
-    c("SKIP", "PASS", "PASS", "SKIP", "SKIP", "SKIP")
+    c("FAIL", "PASS", "PASS", "FAIL", "FAIL", "FAIL")
   )
-  for (r in c("element_names", "manifest_data", "manifest_source")) {
-    expect_identical(detail_of(found, r), legacy_detail_text, info = r)
+  for (r in c(
+    "element_names",
+    "manifest_data",
+    "manifest_source",
+    "results_current"
+  )) {
+    expect_identical(detail_of(found, r), no_manifest_text, info = r)
   }
-  expect_identical(detail_of(found, "results_current"), legacy_detail_text)
-  # results_current gives SKIP on a legacy result with a home too.
+  # results_current fails with a home too.
   expect_identical(
     status_of(
-      check_results(legacy_results(), home = tempdir()),
+      check_results(results_without_manifest(), home = tempdir()),
       "results_current"
     ),
-    "SKIP"
+    "FAIL"
   )
   expect_identical(
     detail_of(found, "no_row_per_person"),
     "n_rows_data is NA, so nothing to check"
   )
-  # allowed_objects runs on a legacy result.
-  x <- legacy_results()
+  # allowed_objects runs on a result without a manifest.
+  x <- results_without_manifest()
   x$fn <- function() return(1)
   found <- check_results(x)
   checkit::expect_rule_red("allowed_objects", found)
@@ -62,16 +66,13 @@ test_that("a legacy result gives SKIP on the manifest rules, and allowed_objects
   )
 })
 
-test_that("the details of a legacy result name the writer of messages", {
+test_that("the details of a result without a manifest name the writer of messages", {
   messages <- writeit_messages()
   messages$writer <- "other::save()"
-  found <- check_results(legacy_results(), messages = messages)
+  found <- check_results(results_without_manifest(), messages = messages)
   expect_identical(
     detail_of(found, "manifest_source"),
-    paste(
-      "x has no manifest, so it was written before the manifest. Write it",
-      "again with other::save() to check this rule"
-    )
+    "x has no manifest. Write it again with other::save()"
   )
 })
 
@@ -101,7 +102,7 @@ test_that("writeit_messages gives the 15 texts", {
   expect_identical(m$writer, "writeit::write_results()")
 })
 
-test_that("element_names fails a name fault, also on a legacy result", {
+test_that("element_names fails a name fault, also on a result without a manifest", {
   m <- valid_results()["manifest"]
   cases <- list(
     two_manifests = list(
@@ -124,13 +125,13 @@ test_that("element_names fails a name fault, also on a legacy result", {
       x = data.frame(a = 1),
       detail = "the object is not a list"
     ),
-    legacy_twice = list(
+    no_manifest_twice = list(
       x = list(a = 1, a = 2),
-      detail = "more than once: a"
+      detail = paste0(no_manifest_text, "; more than once: a")
     ),
-    legacy_unnamed = list(
+    no_manifest_unnamed = list(
       x = list(1),
-      detail = "these elements have no name: 1"
+      detail = paste0(no_manifest_text, "; these elements have no name: 1")
     )
   )
   for (nm in names(cases)) {

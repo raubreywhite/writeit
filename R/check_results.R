@@ -11,16 +11,14 @@
 #' @param messages The texts that name a function in a detail, a named list
 #'   as [writeit_messages()] gives. The details use its element `writer`.
 #' @details
-#' A list with no element `manifest` is a legacy result: something wrote it
-#' before the manifest. On a legacy result, the rules `manifest_data`,
-#' `manifest_source` and `results_current` give SKIP. The rule
-#' `element_names` gives FAIL on a fault in the names and SKIP otherwise.
-#' SKIP means that the rule could not compare. It is never a PASS.
+#' On a list with no element `manifest`, the rules `element_names`,
+#' `manifest_data`, `manifest_source` and `results_current` give FAIL. SKIP
+#' means that the rule could not compare. It is never a PASS.
 #'
 #' The 6 rules, in the order of the rows:
 #' - `element_names`: `x` is a list and not a data.frame. Each element has a
 #'   name. Each name is syntactic, so `make.names()` does not change it, and
-#'   no name is there twice. The element `manifest` is there at most once.
+#'   no name is there twice. The element `manifest` is there once.
 #' - `allowed_objects`: each element at each depth is a data.frame, an
 #'   atomic vector of any class, `NULL`, or a list of any class. The walk
 #'   goes into each list, each column of a data.frame and each attribute,
@@ -63,7 +61,8 @@
 #'   there once and is not empty.
 #' - `results_current`: each md5 of `source_md5`, and each md5 of
 #'   `data_files` that is not `NA`, is the md5 of its file in `home`. The
-#'   rule gives FAIL and names each file that differs. It gives SKIP when
+#'   rule gives FAIL and names each file that differs, and FAIL when a list
+#'   has no element `manifest`. With a manifest, it gives SKIP when
 #'   `home` is `NULL`, when a file is not in `home`, or when the manifest
 #'   records no md5. It gives PASS only when it compared each md5.
 #' @return A data.frame with 6 rows, one for each rule, and the columns
@@ -82,7 +81,7 @@
 #' )
 #' check_results(x)
 #'
-#' # A legacy result, written before the manifest.
+#' # A result with no manifest fails.
 #' check_results(list(estimates = data.frame(term = "x", estimate = 1.2)))
 #' @family results
 #' @export

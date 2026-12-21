@@ -9,5 +9,4 @@
 ^_pkgdown\.yml$
 ^Rplots\.pdf$
 ^CLAUDE\.md$
-^compat$
 ^vignettes/articles$

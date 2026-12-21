@@ -22,18 +22,15 @@ valid_results <- function() {
   ))
 }
 
-# A legacy result: a list with no manifest.
-legacy_results <- function() {
+# A results object with no manifest.
+results_without_manifest <- function() {
   x <- valid_results()
   x$manifest <- NULL
   return(x)
 }
 
-# The detail of a manifest rule on a legacy result.
-legacy_detail_text <- paste(
-  "x has no manifest, so it was written before the manifest. Write it",
-  "again with writeit::write_results() to check this rule"
-)
+# The detail of a manifest rule on a results object with no manifest.
+no_manifest_text <- "x has no manifest. Write it again with writeit::write_results()"
 
 # The status and the detail of the rule `rule` in the findings `found`.
 status_of <- function(found, rule) {

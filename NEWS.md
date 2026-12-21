@@ -1,3 +1,15 @@
+# writeit 2026.12.8
+
+- `results_contract`, `results_current` and `blocks_list` now give FAIL when a values file `blocks.qs2` or a draft folder needs the absent results file or `blocks.R`. Before, they gave SKIP, and `blocks_list` gave PASS when a results label was there. `blocks_list` gives SKIP when nothing needs the absent `blocks.R`.
+- `results_contract` and `results_current` now check the results of the newest label, of the newest version with a values file and of the newest draft. Before, they read the newest label only. `check_blocks` reads the newest values file, also when a newer results folder is empty. It gives SKIP when the version of the newest draft has no values file.
+- `blocks_list`, `methods_no_results` and `display_numbering` now also read the files of the version of the draft. `display_numbering` matches the manuscript with the outputs of its own version. Before, it used the outputs of the newest label.
+- `built_outputs_current` now gives FAIL for a draft whose output folder is absent. `built_layout`, `built_outputs_current` and `built_reads_own_version` give SKIP in place of PASS when the newest label has no draft folder.
+- `guidelines_valid` and `guidelines_covered` now give SKIP when there is no checklist file, and `draft_names` when there is no draft folder and no Word file. `guidelines_covered` also gives SKIP in place of PASS when `blocks.R` is absent.
+- `limitations_heading`, `methods_no_results` and `display_numbering` now give FAIL when the newest draft folder has no manuscript file. The first two also fail a manuscript in which no file has the section `heading`. Before, the three rules gave PASS, or `methods_no_results` gave SKIP without block values.
+- `display_numbering` now gives FAIL when a values file, a draft or a manuscript file needs an absent output folder. `methods_no_results` gives FAIL when a values file or a draft needs an absent `blocks.R`. The three rules give SKIP when there is nothing to check.
+- `results_contract` and `results_current` take the parameter `blocks_only`, `false` by default. With `true`, an absent results file gives a SKIP that names it. The two released rule sets do not hold it.
+- `check_results()` now gives FAIL in place of SKIP for a result without a manifest, in `element_names`, `manifest_data`, `manifest_source` and `results_current`. Write such a result again with `write_results()`.
+
 # writeit 2026.12.7
 
 - The article "Writing a manuscript" and the README name the rule set `writeit_2026_12_04`. The article names the four new rules of that set where it describes the checks. It names `text_notes()`, `cross_references()` and `make_styles_docx()` where it describes the checks, the pointer sweep and `reference.docx`.

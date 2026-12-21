@@ -124,9 +124,17 @@ not_a_call <- function(place, name) {
   ))
 }
 
-test_that("pbn: blocks_list passes no blocks, fails a named list of plain functions (D3), and fails every other blocks", {
+test_that("pbn: blocks_list gives a SKIP without a blocks file, fails a named list of plain functions (D3), and fails every other blocks", {
   home <- static_project()
-  expect_identical(static_rows(home), static_none)
+  expect_identical(
+    static_rows(home),
+    data.frame(
+      rule = "blocks_list",
+      status = "SKIP",
+      path = "v01_functions/blocks.R",
+      detail = "there is no file v01_functions/blocks.R"
+    )
+  )
   static_lines(
     home,
     "v01_functions/blocks.R",
@@ -712,4 +720,96 @@ test_that("a block name in the run script gives one finding, with others of pbn 
   expect_identical(rows("{version}_functions/*.R"), one)
   expect_identical(rows(character(0)), one)
   expect_identical(rows(list()), one)
+})
+
+# An absent blocks.R ------------------------------------------------------------
+
+test_that("blocks_list fails an absent blocks.R when the values file or a draft is there, and gives a SKIP when neither is", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results", "v013"), recursive = TRUE)
+  rows <- function() {
+    return(rule_blocks_list_static(home, checkit::default_scope(home)))
+  }
+  absent <- function(by) {
+    return(static_expect(
+      "manuscript/blocks.R",
+      paste("manuscript/blocks.R is absent, and it is needed by", by)
+    ))
+  }
+  expect_identical(
+    rows(),
+    data.frame(
+      rule = "blocks_list",
+      status = "SKIP",
+      path = "manuscript/blocks.R",
+      detail = "there is no file manuscript/blocks.R"
+    )
+  )
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v013/blocks.qs2")
+  )
+  expect_identical(rows(), absent("results/v013/blocks.qs2"))
+  dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+  expect_identical(
+    rows(),
+    absent("results/v013/blocks.qs2 and manuscript/built/v013_m01")
+  )
+  # An assignment of blocks in another file still fails.
+  static_lines(home, "R/more.R", "blocks <- list()")
+  expect_identical(rows()$path, c("manuscript/blocks.R", "R/more.R"))
+  # Without a results folder, the draft still needs the file.
+  unlink(file.path(home, "results"), recursive = TRUE)
+  expect_identical(rows(), absent("manuscript/built/v013_m01"))
+  static_lines(
+    home,
+    "manuscript/blocks.R",
+    "blocks <- list(a = writeit::block(function(r) r$a, \"ci\"))"
+  )
+  expect_identical(rows()$status, "SKIP")
+  expect_identical(rows()$detail, "no version matches results/*")
+})
+
+test_that("blocks_list fails an absent blocks.R of the newest version with a values file, also when a newer results folder is empty", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results/v013"), recursive = TRUE)
+  dir.create(file.path(home, "results/v014"))
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v013/blocks.qs2")
+  )
+  expect_identical(
+    rule_blocks_list_static(home, checkit::default_scope(home)),
+    static_expect(
+      "manuscript/blocks.R",
+      paste(
+        "manuscript/blocks.R is absent, and it is needed by",
+        "results/v013/blocks.qs2"
+      )
+    )
+  )
+})
+
+test_that("blocks_list checks the blocks.R of the newest label and that of the draft when blocks_file holds {version}", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results/v014"), recursive = TRUE)
+  dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+  static_lines(home, "code/v013/blocks.R", "blocks <- list()")
+  static_lines(
+    home,
+    "code/v014/blocks.R",
+    "blocks <- list(a = writeit::block(function(r) r$a, \"ci\"))"
+  )
+  expect_identical(
+    rule_blocks_list_static(
+      home,
+      checkit::default_scope(home),
+      blocks_file = "code/{version}/blocks.R",
+      others = "code/{version}/*.R"
+    ),
+    static_expect(
+      "code/v013/blocks.R",
+      "code/v013/blocks.R:1: blocks is an empty list"
+    )
+  )
 })

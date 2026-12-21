@@ -9,8 +9,9 @@
 # formatters file and `script`.
 
 # The rule blocks_list: for the newest label of `versions` and
-# `version_pattern`, with {version} filled in `blocks_file`,
-# `formatters_file` and `script`:
+# `version_pattern`, and for each label of handover_needs(), with {version}
+# filled in `blocks_file`, `formatters_file`, `script` and `others`. Labels
+# that give the same four values are checked once:
 # - only `blocks_file` assigns `blocks`, at its top level, and it assigns
 #   it once.
 # - the value is a call of list() in which each element has a name of its
@@ -22,13 +23,16 @@
 # - `formatters_file` holds only assignments of a name to function(...),
 #   no other code assigns one of its names, and no code other than
 #   `blocks_file` uses one of them.
-# One FAIL row for each problem, with the file as the path. A blocks file
-# that is absent gives no row for its own checks; an assignment of blocks
+# One FAIL row for each problem, with the file as the path. A `blocks_file`
+# that is absent gives one FAIL row when handover_needs() gives a need of
+# it, the values file `blocks_values` or the newest draft folder. With no
+# need and no other problem it gives one SKIP row. An assignment of blocks
 # in another file still fails. `script` is "" for no script, and it is
 # never among the other code, so each use in it gives one finding.
 # `others` holds glob templates with {version}; a file of files$code that
 # one matches is other code. An empty `others` makes all of files$code
-# other code. Without a label there is one SKIP row "no version matches
+# other code. Without a label, the rule checks only that a draft has its
+# `blocks_file`, and else gives one SKIP row "no version matches
 # <versions>", as in the other handover rules.
 rule_blocks_list_static <- function(
   path,
@@ -40,6 +44,9 @@ rule_blocks_list_static <- function(
   script = "",
   block_call = "writeit::block",
   others = character(0),
+  blocks_values = "results/{version}/blocks.qs2",
+  drafts = "manuscript/built/*",
+  draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$",
   messages = writeit_messages()
 ) {
   code <- files$code
@@ -50,36 +57,88 @@ rule_blocks_list_static <- function(
     )
   }
   label <- newest_label(path, versions, version_pattern)
+  needs <- handover_needs(
+    path,
+    versions,
+    version_pattern,
+    blocks_values,
+    drafts,
+    draft_pattern
+  )
+  absent <- absent_blocks_rows("blocks_list", path, needs, blocks_file)
   if (is.na(label)) {
-    return(data.frame(
-      rule = "blocks_list",
-      status = "SKIP",
-      path = "",
-      detail = paste0("no version matches ", versions)
+    if (nrow(absent) > 0) {
+      return(absent)
+    }
+    return(handover_row(
+      "blocks_list",
+      "SKIP",
+      "",
+      paste0("no version matches ", versions)
     ))
   }
-  if (length(others) > 0) {
-    keep <- paste0(
-      "^(",
-      paste(glob_regex(fill_template(others, label)), collapse = "|"),
-      ")$"
-    )
+  filled <- unique(lapply(unique(c(label, needs$label)), function(l) {
+    return(list(
+      blocks = fill_template(blocks_file, l),
+      formatters = fill_template(formatters_file, l),
+      script = fill_template(script, l),
+      others = fill_template(others, l)
+    ))
+  }))
+  found <- lapply(filled, function(x) {
+    return(static_rows_of(path, code, x, str2lang(block_call), messages))
+  })
+  rows <- do.call(rbind, c(list(absent), found))
+  bf <- fill_template(blocks_file, label)
+  if (nrow(rows) == 0 && !utils::file_test("-f", file.path(path, bf))) {
+    return(handover_row(
+      "blocks_list",
+      "SKIP",
+      bf,
+      paste0("there is no file ", bf)
+    ))
+  }
+  return(rows)
+}
+
+# The FAIL rows of blocks_static_problems() for the filled templates `x` of
+# one label: a list with `blocks`, `formatters`, `script` and `others`.
+static_rows_of <- function(path, code, x, fn, messages) {
+  if (length(x$others) > 0) {
+    keep <- paste0("^(", paste(glob_regex(x$others), collapse = "|"), ")$")
     code <- code[grepl(keep, code)]
   }
   found <- blocks_static_problems(
     path,
     code,
-    fill_template(blocks_file, label),
-    fill_template(formatters_file, label),
-    fill_template(script, label),
-    str2lang(block_call),
+    x$blocks,
+    x$formatters,
+    x$script,
+    fn,
     messages
   )
-  rows <- list(static_row(
+  return(static_row(
     sub(":[0-9]+$", "", found$where),
     paste0(found$where, ": ", found$problem, recycle0 = TRUE)
   ))
-  return(do.call(rbind, unname(rows)))
+}
+
+# One FAIL row of the rule `rule` for each absent `blocks_file` of a label of
+# `needs`, the value of handover_needs().
+absent_blocks_rows <- function(rule, path, needs, blocks_file) {
+  wanted <- fill_template_each(blocks_file, needs$label)
+  gone <- !utils::file_test("-f", file.path(path, wanted))
+  return(needed_rows(rule, wanted[gone], needs$by[gone]))
+}
+
+# The template `x` filled with each label of `labels`, one element for each.
+fill_template_each <- function(x, labels) {
+  return(vapply(
+    labels,
+    function(l) return(fill_template(x, l)),
+    character(1),
+    USE.NAMES = FALSE
+  ))
 }
 
 # The FAIL rows of blocks_list, one for each element of `path`.

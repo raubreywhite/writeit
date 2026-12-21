@@ -73,6 +73,14 @@ pass_names <- data.frame(
   )
 )
 
+# The SKIP row of a project without outputs and a manuscript.
+skip_nothing <- data.frame(
+  rule = "display_numbering",
+  status = "SKIP",
+  path = "",
+  detail = "there is no output file and no manuscript file, so nothing to check"
+)
+
 # The PASS row of a project whose manuscript matches the output folder
 # `folder`.
 pass_match <- function(folder = paste0(real_out, "/")) {
@@ -141,9 +149,9 @@ display_checkit <- function(home, rendered = FALSE) {
 
 # test-rules_2026_11_27.R -------------------------------------------------
 
-test_that("a project without outputs and a manuscript passes display_numbering", {
+test_that("a project without outputs and a manuscript gives a SKIP display_numbering", {
   home <- display_project()
-  expect_identical(display_rows(home), pass_names)
+  expect_identical(display_rows(home), skip_nothing)
 })
 
 test_that("display_numbering passes numbered and nonum_ output names, and fails other names and a tab_N_ file", {
@@ -203,7 +211,11 @@ test_that("display_numbering passes the sheets tab_N and tab_sN of tables.xlsx, 
   )
   expect_identical(display_rows(home), pass_names)
 
-  write_xlsx_sheets(home, file.path(real_out, "tables.xlsx"), c("tab_1", "Table 1"))
+  write_xlsx_sheets(
+    home,
+    file.path(real_out, "tables.xlsx"),
+    c("tab_1", "Table 1")
+  )
   expect_identical(
     display_rows(home),
     fail_rows(paste0(
@@ -647,7 +659,10 @@ test_that("an empty folder that matches the * element of match_order does not wi
 
 test_that("without output files, a later element of match_order without * wins when its folder exists, and a missing first element does not", {
   home <- display_project()
-  dir.create(file.path(home, "v01_results", "other", "output"), recursive = TRUE)
+  dir.create(
+    file.path(home, "v01_results", "other", "output"),
+    recursive = TRUE
+  )
   write_paper(home, "The text cites no figure.")
   args <- pbn_display
   args$match_order <- c(
@@ -1039,4 +1054,116 @@ test_that("in resources/, a note that cites a figure the output does not have le
     "display_numbering",
     display_checkit(home, rendered = TRUE)
   )
+})
+
+# An absent folder or manuscript, with the defaults of writeit ---------------------
+
+# The findings of display_numbering in `home` with the defaults of writeit.
+default_rows <- function(home) {
+  out <- rule_display_numbering(home, checkit::default_scope(home))
+  rownames(out) <- NULL
+  return(out)
+}
+
+# The FAIL row of the absent folder `folder` that `by` needs.
+absent_row <- function(folder, by) {
+  return(data.frame(
+    rule = "display_numbering",
+    status = "FAIL",
+    path = folder,
+    detail = paste0(folder, " is absent, and it is needed by ", by)
+  ))
+}
+
+test_that("display_numbering fails an absent output folder that a values file, a draft or a manuscript file needs", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results/v013"), recursive = TRUE)
+  expect_identical(default_rows(home), skip_nothing)
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v013/blocks.qs2")
+  )
+  expect_identical(
+    default_rows(home),
+    absent_row("results/v013/output", "results/v013/blocks.qs2")
+  )
+  unlink(file.path(home, "results"), recursive = TRUE)
+  # A draft without a results folder.
+  paper <- "manuscript/built/v013_m01/paper.md"
+  write_lines(home, paper, "No item.")
+  expect_identical(
+    default_rows(home),
+    absent_row("results/v013/output", "manuscript/built/v013_m01")
+  )
+  # An empty folder of a newer label does not need an output folder.
+  dir.create(file.path(home, "results/v013/output"), recursive = TRUE)
+  dir.create(file.path(home, "results/v014"))
+  expect_identical(default_rows(home)$status, "PASS")
+  # A coauthor file without a draft folder.
+  unlink(file.path(home, c("manuscript", "results")), recursive = TRUE)
+  docx <- "manuscript/manual/v013_m01_AB.docx"
+  write_docx_body(home, docx, w_par("No item."))
+  expect_identical(default_rows(home), absent_row("results/v013/output", docx))
+})
+
+test_that("display_numbering needs the output folder of the newest version with a values file, also when a newer results folder is empty", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results/v013"), recursive = TRUE)
+  dir.create(file.path(home, "results/v014"))
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v013/blocks.qs2")
+  )
+  expect_identical(
+    default_rows(home),
+    absent_row("results/v013/output", "results/v013/blocks.qs2")
+  )
+})
+
+test_that("display_numbering checks the outputs of the newest label and of the draft, and matches the manuscript with those of the draft", {
+  home <- withr::local_tempdir()
+  paper <- "manuscript/built/v013_m01/paper.md"
+  write_lines(home, paper, "Table 1 shows it.")
+  write_lines(home, "results/v013/output/figure3.png", "")
+  write_lines(home, "results/v014/output/tab_1_x_external.txt", "")
+  found <- default_rows(home)
+  expect_identical(found$status, c("FAIL", "FAIL"))
+  expect_identical(
+    found$path,
+    c("results/v013/output/figure3.png", paper)
+  )
+  expect_match(
+    found$detail[2],
+    "Table 1 of the manuscript has no .* in results/v013/output/$"
+  )
+})
+
+test_that("display_numbering fails a newest draft without a manuscript file, also when an older draft has one", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results/v001/output"), recursive = TRUE)
+  dir.create(file.path(home, "manuscript/built/v001_m02"), recursive = TRUE)
+  want <- fail_rows(paste0(
+    "manuscript/built/v001_m02: the newest draft has no manuscript file, so ",
+    "there is no text to check"
+  ))
+  expect_identical(default_rows(home), want)
+  write_lines(home, "manuscript/built/v001_m01/paper.md", "No item.")
+  expect_identical(default_rows(home), want)
+  # The rule reads no text of the older draft, which cites a lost figure and
+  # not the table of the output.
+  table <- "results/v001/output/tab_1_x_external.txt"
+  write_lines(home, table, "")
+  write_lines(
+    home,
+    "manuscript/built/v001_m01/paper.md",
+    "Figure 2 shows it."
+  )
+  expect_identical(default_rows(home), want)
+  # The check of the output names still runs.
+  name <- "results/v001/output/figure3.png"
+  write_lines(home, name, "")
+  expect_identical(default_rows(home)$path, c(name, want$path))
+  unlink(file.path(home, c(name, table)))
+  write_lines(home, "manuscript/built/v001_m02/paper.md", "No item.")
+  expect_identical(default_rows(home)$status, "PASS")
 })

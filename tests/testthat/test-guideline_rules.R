@@ -722,7 +722,10 @@ test_that("with keys = \"not_applicable\" guidelines_valid fails not_applicable 
 
 test_that("with keys = character(0) the key not_applicable fails guidelines_valid, and guidelines_covered gives the file no finding", {
   home <- local_home()
-  write_mini(home, list(na_entry("1", extra = "not_applicable: \"no exposure\"")))
+  write_mini(
+    home,
+    list(na_entry("1", extra = "not_applicable: \"no exposure\""))
+  )
   write_effect_block(home, "mini:1")
   expect_identical(
     valid_rows(home)$detail,
@@ -733,7 +736,10 @@ test_that("with keys = character(0) the key not_applicable fails guidelines_vali
 
 test_that("the default keys pass not_applicable, and keys = character(0) FAILs it with the full detail", {
   home <- local_home()
-  write_mini(home, list(na_entry("1", extra = "not_applicable: \"no exposure\"")))
+  write_mini(
+    home,
+    list(na_entry("1", extra = "not_applicable: \"no exposure\""))
+  )
   expect_identical(
     rule_guidelines_valid(home, list())$detail,
     character(0)
@@ -748,7 +754,10 @@ test_that("with keys = \"not_applicable\" guidelines_covered gives no WARN for a
   home <- local_home()
   write_mini(
     home,
-    list(na_entry("1"), na_entry("2", extra = "not_applicable: \"no exposure\""))
+    list(
+      na_entry("1"),
+      na_entry("2", extra = "not_applicable: \"no exposure\"")
+    )
   )
   write_effect_block(home, "mini:1")
   expect_identical(
@@ -765,7 +774,10 @@ test_that("with keys = \"not_applicable\" a block that names an item with not_ap
   home <- local_home()
   write_mini(
     home,
-    list(na_entry("1"), na_entry("2", extra = "not_applicable: \"no exposure\""))
+    list(
+      na_entry("1"),
+      na_entry("2", extra = "not_applicable: \"no exposure\"")
+    )
   )
   write_effect_block(home, c("mini:1", "mini:2"))
   expect_identical(
@@ -1017,4 +1029,41 @@ test_that("the rules stop on a bad keys or guidelines argument", {
     "`guidelines` must be one string, the folder of the checklist files.",
     fixed = TRUE
   )
+})
+
+# An absent file ------------------------------------------------------------------
+
+test_that("guidelines_valid and guidelines_covered give a SKIP without a checklist file", {
+  home <- local_home()
+  skip <- function(rule) {
+    return(rows(
+      rule,
+      "SKIP",
+      "",
+      "there is no checklist file guidelines/*.yml"
+    ))
+  }
+  expect_identical(valid_rows(home), skip("guidelines_valid"))
+  expect_identical(covered_rows(home), skip("guidelines_covered"))
+  # Also with an empty folder, and with a block that names an item.
+  dir.create(file.path(home, "guidelines"))
+  write_effect_block(home, "mini:1")
+  expect_identical(valid_rows(home), skip("guidelines_valid"))
+  expect_identical(covered_rows(home), skip("guidelines_covered"))
+})
+
+test_that("guidelines_covered gives a SKIP when no result item needs a block and the blocks file is absent", {
+  home <- local_home()
+  write_mini(home, list(na_entry("1", kind = "prose")))
+  expect_identical(
+    covered_rows(home),
+    rows(
+      "guidelines_covered",
+      "SKIP",
+      "v01_functions/blocks.R",
+      "there is no file v01_functions/blocks.R"
+    )
+  )
+  write_lines(home, "v01_functions/blocks.R", "blocks <- list()")
+  expect_identical(covered_rows(home), no_rows("guidelines_covered"))
 })
