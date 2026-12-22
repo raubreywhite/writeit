@@ -103,7 +103,9 @@
 #'   digits, and no number with another in brackets (`1,037 (68.7%)`) from a block. A
 #'   whole number below 1,000 and a whole number from 1900 to 2100 without a
 #'   separator do not count. An interval MAY have the label `CI` or `CrI` in front, with
-#'   or without a percentage, such as `90% CrI`. So the rule misses `5%`, `0.04`, `12`,
+#'   or without a percentage, such as `90% CrI`. With a dash, both numbers need a
+#'   decimal. A hyphen without spaces, such as that of the version `1.1-35.5`, makes an
+#'   interval only with a sign, a percent sign, a bracket or a label: `(1.1-3.5)`. So the rule misses `5%`, `0.04`, `12`,
 #'   and an interval of whole numbers, such as `12 (95% CI 8 to 16)`.
 #'
 #'   An absent `blocks_file` fails when a blocks file or a draft needs it.
@@ -112,7 +114,8 @@
 #'
 #'   `display_numbering`, `methods_no_results` and `limitations_heading` fail
 #'   a newest draft folder without a manuscript file. The two last fail a
-#'   manuscript in which no file has the section `heading`, and give SKIP
+#'   manuscript in which no file has the section `heading`. The number of a heading,
+#'   such as that of `2. Methods`, does not count. They give SKIP
 #'   when there is no draft and no manuscript file.
 #' - `no_plot_title`, `no_plot_subtitle` and `no_plot_caption`: no `.R`
 #'   file gives a figure a title, a subtitle or a caption. The legend of a
@@ -132,8 +135,13 @@
 #'   newest draft names an item with a caption or a heading. A pointer
 #'   names a table, a figure, an Extended Data item, a Supplementary Note
 #'   or a Supplementary Methods section. A main-text "Table N", "Figure N" or
-#'   "Fig. N" needs no caption. [cross_references()] lists each pointer
+#'   "Fig. N" needs no caption. A list such as "Supplementary Figures 1 and S2" fails,
+#'   because each supplementary number needs its S. [cross_references()] lists each pointer
 #'   beside its item.
+#'
+#' Each rule that reads the text of a manuscript leaves out a Word comment and a tracked
+#' deletion. Pandoc writes them as spans of the classes `comment-start` and `deletion`.
+#' The text that a comment is attached to counts, and so does a tracked insertion.
 #'
 #' The four rules `no_em_dash`, `no_list_lines`, `no_internal_names` and
 #' `cross_references_found` read the `.md` files that the selection of

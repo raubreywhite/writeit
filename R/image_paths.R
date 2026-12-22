@@ -157,7 +157,7 @@ part_media <- function(word, part) {
 # A sign ! after a backslash starts no image.
 # The code blocks do not count.
 md_images <- function(file) {
-  text <- md_lines(file)$text
+  text <- readLines(file, warn = FALSE, encoding = "UTF-8")
   fence <- grepl("^ {0,3}(```|~~~)", text)
   text <- paste(text[cumsum(fence) %% 2 == 0 & !fence], collapse = "\n")
   label <- "(?<!\\\\)!(\\[(?:\\\\.|[^\\]\\[\\\\]|(?1))*+\\])"

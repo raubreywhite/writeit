@@ -81,8 +81,7 @@ text_clean <- function(x, lists_under = character(0)) {
 
 # The cleaned lines of the file `file`, as text_clean() gives them.
 text_clean_file <- function(file, lists_under = character(0)) {
-  x <- readLines(file, warn = FALSE, encoding = "UTF-8")
-  return(text_clean(x, lists_under))
+  return(text_clean(manuscript_lines(file), lists_under))
 }
 
 # The first match of the regex `pattern` in each string of `x`.
@@ -211,7 +210,8 @@ rule_no_internal_names <- function(
 #' `text_notes()` reads each file as the rules `no_em_dash`,
 #' `no_list_lines` and `no_internal_names` of [writeit_rules()] read it. An
 #' image line, an HTML comment and a display math block become blank lines,
-#' and each HTML tag and inline math span is removed. A line keeps its
+#' and each HTML tag and inline math span is removed. A Word comment and a tracked
+#' deletion are no text. A line keeps its
 #' number. The kinds of note are:
 #' - `"unfinished marker"`: the line holds `TODO`, `[VERIFY` or `NOTE: `.
 #' - `"mannered prose"`: the line holds a word such as "notably",

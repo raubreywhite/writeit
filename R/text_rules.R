@@ -385,18 +385,32 @@ decimal_pattern <- paste0(
   "[-+]?(?:[0-9]{1,3}(?:[, ][0-9]{3})+|[0-9]+)?\\.[0-9]+(?: ?%)?"
 )
 
-# Two numbers with "to", a dash or a comma between them, of which one or both have
-# decimals: "18-64" is a label.
-range_separator <- "(?: to | ?- ?|, ?)"
-range_pattern <- paste0(
+# Two numbers with "to" or a comma between them, of which one or both have decimals: "18
+# to 64" is a label.
+word_separator <- "(?: to |, ?)"
+word_range <- paste0(
   "(?:",
   decimal_pattern,
-  range_separator,
+  word_separator,
   number_pattern,
   "|",
   number_pattern,
-  range_separator,
+  word_separator,
   decimal_pattern,
+  ")"
+)
+
+# Two decimals with a dash between them. A version such as "2.1-0" has a whole number, so
+# both need decimals. hyphen_range has no space, as the version "1.1-35.5" has none.
+dash_range <- paste0(decimal_pattern, "(?: - ?|- )", decimal_pattern)
+hyphen_range <- paste0(decimal_pattern, "-", decimal_pattern)
+range_pattern <- paste0(
+  "(?:",
+  word_range,
+  "|",
+  dash_range,
+  "|",
+  hyphen_range,
   ")"
 )
 
@@ -410,8 +424,16 @@ is_result <- function(x) {
 }
 
 # The strings `x` as norm_text() gives them, with "-" for each minus sign and dash,
-# and a space for the narrow no-break space.
+# and a space for the narrow no-break space. A dash from U+2012 to U+2015
+# between two numbers, such as the en dash of a range, gets spaces, because a version has
+# a hyphen there.
 plain_signs <- function(x) {
+  x <- gsub(
+    "(?<=[0-9%])[\u2012-\u2015](?=[-+.0-9\u2212])",
+    " - ",
+    x,
+    perl = TRUE
+  )
   x <- gsub("[\u2010-\u2015\u2212]", "-", x, perl = TRUE)
   return(norm_text(gsub("\u202f", " ", x, fixed = TRUE)))
 }
@@ -420,7 +442,9 @@ plain_signs <- function(x) {
 # numbers with an optional label in front and optional brackets. The label is CI or CrI,
 # with or without a percentage, such as "95% CI" and "90% CrI". The interval is alone or in
 # brackets after an estimate, as the house formatter ci writes it. A string that is one
-# number with a thousands separator, such as "1,234.5", is no interval.
+# number with a thousands separator, such as "1,234.5", is no interval. Nor is
+# hyphen_range of two numbers without a sign, when it has no percent sign, no bracket and
+# no label, because "1.1-35.5" can be a version.
 is_interval <- function(x) {
   label <- "(?:(?:[0-9.]+ ?% ?)?Cr?I:? ?)?"
   alone <- paste0("^[(\\[]?", label, "[(\\[]?", range_pattern, "[)\\]]?$")
@@ -433,9 +457,13 @@ is_interval <- function(x) {
     "[)\\]]$"
   )
   one_number <- paste0("^", number_pattern, "$")
+  bare_hyphen <- paste0("^(?![-+])", hyphen_range, "$")
+  may_be_version <- grepl(bare_hyphen, x, perl = TRUE) &
+    !grepl("-[-+]|%", x)
   return(
     (grepl(alone, x, perl = TRUE) | grepl(after_estimate, x, perl = TRUE)) &
-      !grepl(one_number, x, perl = TRUE)
+      !grepl(one_number, x, perl = TRUE) &
+      !may_be_version
   )
 }
 
@@ -564,12 +592,12 @@ text_lines <- function(path, file) {
 }
 
 # The index of each heading of `lines` whose text is `heading`, in any
-# case.
+# case. The number of a heading does not count, such as that of "2. Methods" and "4.1
+# Discussion". A .docx can have a tab after the number, and docx_lines() then gives
+# "2Methods".
 section_starts <- function(lines, heading) {
-  return(which(
-    !is.na(lines$heading) &
-      tolower(trimws(lines$heading)) == tolower(heading)
-  ))
+  name <- sub("^[0-9]+([.][0-9]+)*[.]?\\s*", "", trimws(lines$heading))
+  return(which(!is.na(name) & tolower(name) == tolower(heading)))
 }
 
 # TRUE for each line of `lines` inside a section of the heading `heading`:

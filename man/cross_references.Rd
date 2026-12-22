@@ -30,7 +30,9 @@ A reader checks that each item holds what its sentence says.
 
 \code{cross_references()} reads two label styles. The old style has the
 captions \verb{Table S3. Title.} and \verb{Figure 2. Title.} and the headings
-\verb{# Supplementary Methods 2: Title}. The Nature style has the captions
+\verb{# Supplementary Methods 2: Title}. An old-style caption MAY be bold or have
+"Supplementary" or "Supplemental" in front, such as
+\verb{**Supplementary Table S1.** Title.}. The Nature style has the captions
 \verb{**Fig. 4 | Title.**} and \verb{**Extended Data Table 3 | Title.**} and the
 headings \verb{## Supplementary Table 6. Title},
 \verb{## Supplementary Fig. 2. Title} and \verb{## Supplementary Note 2: Title}.
@@ -42,15 +44,24 @@ does not point to "Table 6".
 \item A Nature-style range such as "Figs. 4-7" or "Figs. 4 to 7" expands. An
 old-style range expands only with " to ", such as "Figures S1 to S6".
 \item A list with "and" or commas expands.
+\item A list after "Supplementary" in which one number has an S and another has none, such as
+"Supplementary Figures 1 and S2", has no target. Nor has a range such as
+"Figures 1-S2". It gives one row with \code{found} \code{FALSE}. Write each supplementary number
+with its S.
 \item A panel letter, such as "Fig. 3c", points to its figure.
 \item A no-break space is a space.
 \item An old-style caption line is not searched for pointers. A Nature-style
-caption or heading line is searched after its own label.
+caption or heading line, and an old-style caption that is bold or has
+"Supplementary" in front, is searched after its own label.
+\item An old-style caption is the first line of its paragraph and has a title.
+\item "Supplementary Figure 2" in full points to "Supplementary Fig. 2".
+\item A Word comment and a tracked deletion are no text.
 }
 
 Where a label has two captions, such as a list of contents and the
 caption itself, the title is the one that comes last. The files come in
-the order of \code{files}. In each file, the old-style captions come first,
+the order of \code{files}. In each file, the old-style captions come first, then those
+that are bold or have "Supplementary" in front,
 then the Supplementary Methods headings, then the Nature-style captions,
 then the Nature-style headings.
 }

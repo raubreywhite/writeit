@@ -406,12 +406,46 @@ test_that("methods_no_results passes each label and threshold of a design", {
 test_that("methods_no_results fails an interval, and passes a label with two numbers", {
   results <- c(
     c("0.80 (95% CI 0.46 to 1.16)", "95% CI 0.4 to 1.1", "CI 0.4 to 1.1"),
-    c("1.64 to 2.43", "1.5-3", "1.5\u20133", "0.4, 1.2", "0.4,1.2", "[1.5, 2]"),
+    c("1.64 to 2.43", "1.5 - 3.5", "1.5\u20133.5", "0.4, 1.2", "0.4,1.2", "[1.5, 2]"),
     c("\u22120.5 to \u22120.1", "(1 to 3.5)", "0.8 (0.4 to 1.2)", "5% to 9.5%", "1 to 2.5")
   )
   expect_identical(strings_failed(results), results)
   labels <- c("Aged 18.5 to 24.9", "18.5 to 24.9 years", "Week 1-3", "Effect (95% CI)", "0,5", "2026-12-22")
   expect_identical(strings_failed(labels), character(0))
+})
+
+test_that("methods_no_results reads no Word comment and no tracked deletion, and reads an insertion", {
+  home <- text_project()
+  rows <- function(class) {
+    line <- paste0("The rate <span class=\"", class, "\" id=\"1\">", effect_text, "</span>rose.")
+    f <- write_manuscript(home, "md", list(list(1, "Methods"), line))
+    return(list(found = text_rows(rule_methods_no_results, home), file = f))
+  }
+  expect_identical(rows("comment-start")$found, no_rows("methods_no_results"))
+  expect_identical(rows("deletion")$found, no_rows("methods_no_results"))
+  got <- rows("insertion")
+  expect_identical(got$found, methods_fail(got$file, effect_text, "effect"))
+})
+
+test_that("methods_no_results passes a version with a hyphen, and fails an interval with a mark beside its hyphen", {
+  expect_identical(strings_failed("1.1-35.5"), character(0))
+  expect_identical(strings_failed("2.1-0"), character(0))
+  expect_identical(strings_failed("1.1-3.5"), character(0))
+  expect_identical(strings_failed("1.5 - 3"), character(0))
+  expect_identical(strings_failed("(1.1-3.5)"), "(1.1-3.5)")
+  expect_identical(strings_failed("1.1-3.5%"), "1.1-3.5%")
+  expect_identical(strings_failed("95% CI 1.1-3.5"), "95% CI 1.1-3.5")
+  expect_identical(strings_failed("CI 1.1-3.5"), "CI 1.1-3.5")
+  expect_identical(strings_failed("2.2 (1.1-3.5)"), "2.2 (1.1-3.5)")
+  # A sign tells an interval from a version.
+  expect_identical(strings_failed("-1.5--0.5"), "-1.5--0.5")
+  expect_identical(strings_failed("-1.5-0.5"), "-1.5-0.5")
+  expect_identical(strings_failed("0.5-+1.5"), "0.5-+1.5")
+  # An en dash, or spaces, tell an interval from a version.
+  expect_identical(strings_failed("1.1\u20133.5"), "1.1\u20133.5")
+  expect_identical(strings_failed("1.1 - 3.5"), "1.1 - 3.5")
+  # The two numbers of the version stay two numbers with a mark.
+  expect_identical(strings_failed("(2.1-0)"), character(0))
 })
 
 test_that("methods_no_results fails an interval with the label CI or CrI, with and without a percentage", {
@@ -965,4 +999,73 @@ test_that("group M takes the newest draft key over the manual and the built file
     group_m(withr::local_tempdir(), TRUE),
     character(0)
   )
+})
+
+# Headings with a number --------------------------------------------------------------
+
+numbers <- c("2. ", "2 ", "2.1 ", "2.1. ", "12.3.4 ")
+
+test_that("methods_no_results finds a Methods heading with a number, in .md and .docx", {
+  for (format in formats) {
+    for (n in numbers) {
+      home <- text_project()
+      f <- write_manuscript(home, format, list(
+        list(1, paste0(n, "Methods")),
+        paste("The effect was", effect_text, "."),
+        list(1, "3. Results"),
+        "A share of 25.3% took part."
+      ))
+      expect_identical(
+        text_rows(rule_methods_no_results, home),
+        methods_fail(f, effect_text, "effect"),
+        info = paste(format, n)
+      )
+    }
+  }
+})
+
+test_that("limitations_heading finds a Discussion heading with a number, in .md and .docx", {
+  for (format in formats) {
+    for (n in numbers) {
+      home <- text_project()
+      f <- write_manuscript(home, format, list(
+        list(1, paste0(n, "Discussion")),
+        "We found a gap.",
+        list(2, "4.1 Strengths")
+      ))
+      expect_identical(
+        text_rows(rule_limitations_heading, home),
+        limitations_fail(f),
+        info = paste(format, n)
+      )
+    }
+  }
+})
+
+test_that("a heading with a number and more words is not the section, in .md and .docx", {
+  for (format in formats) {
+    for (x in c("2. Methods and materials", "2 a Methods", "v2 Methods")) {
+      home <- text_project()
+      f <- write_manuscript(home, format, list(list(1, x), "We counted."))
+      expect_identical(
+        text_rows(rule_methods_no_results, home),
+        no_section_fail("methods_no_results", f, "Methods"),
+        info = paste(format, x)
+      )
+    }
+  }
+})
+
+test_that("a .docx of Pandoc with numbered sections has its Methods section", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  folder <- withr::local_tempdir()
+  writeLines(c("# Introduction", "", "x", "", "# Methods", "", "y"), file.path(folder, "a.md"))
+  rmarkdown::pandoc_convert(
+    "a.md",
+    to = "docx",
+    output = "a.docx",
+    options = "--number-sections",
+    wd = folder
+  )
+  expect_length(section_starts(docx_lines(file.path(folder, "a.docx")), "Methods"), 1)
 })

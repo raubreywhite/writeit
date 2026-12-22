@@ -124,7 +124,9 @@ interval with a decimal, no p-value, no number with three or more significant
 digits, and no number with another in brackets (\verb{1,037 (68.7\%)}) from a block. A
 whole number below 1,000 and a whole number from 1900 to 2100 without a
 separator do not count. An interval MAY have the label \code{CI} or \code{CrI} in front, with
-or without a percentage, such as \verb{90\% CrI}. So the rule misses \verb{5\%}, \code{0.04}, \code{12},
+or without a percentage, such as \verb{90\% CrI}. With a dash, both numbers need a
+decimal. A hyphen without spaces, such as that of the version \code{1.1-35.5}, makes an
+interval only with a sign, a percent sign, a bracket or a label: \code{(1.1-3.5)}. So the rule misses \verb{5\%}, \code{0.04}, \code{12},
 and an interval of whole numbers, such as \verb{12 (95\% CI 8 to 16)}.
 
 An absent \code{blocks_file} fails when a blocks file or a draft needs it.
@@ -133,7 +135,8 @@ has a heading that holds the word "limitation".
 
 \code{display_numbering}, \code{methods_no_results} and \code{limitations_heading} fail
 a newest draft folder without a manuscript file. The two last fail a
-manuscript in which no file has the section \code{heading}, and give SKIP
+manuscript in which no file has the section \code{heading}. The number of a heading,
+such as that of \verb{2. Methods}, does not count. They give SKIP
 when there is no draft and no manuscript file.
 \item \code{no_plot_title}, \code{no_plot_subtitle} and \code{no_plot_caption}: no \code{.R}
 file gives a figure a title, a subtitle or a caption. The legend of a
@@ -153,9 +156,14 @@ matches one of \code{patterns} or \code{extra}, outside the reference section.
 newest draft names an item with a caption or a heading. A pointer
 names a table, a figure, an Extended Data item, a Supplementary Note
 or a Supplementary Methods section. A main-text "Table N", "Figure N" or
-"Fig. N" needs no caption. \code{\link[=cross_references]{cross_references()}} lists each pointer
+"Fig. N" needs no caption. A list such as "Supplementary Figures 1 and S2" fails,
+because each supplementary number needs its S. \code{\link[=cross_references]{cross_references()}} lists each pointer
 beside its item.
 }
+
+Each rule that reads the text of a manuscript leaves out a Word comment and a tracked
+deletion. Pandoc writes them as spans of the classes \code{comment-start} and \code{deletion}.
+The text that a comment is attached to counts, and so does a tracked insertion.
 
 The four rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names} and
 \code{cross_references_found} read the \code{.md} files that the selection of

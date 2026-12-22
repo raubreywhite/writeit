@@ -117,11 +117,112 @@ manuscript_text <- function(files) {
   ))
 }
 
+# The lines of the .md file `file` without its Word comments and tracked deletions. Each
+# rule on the text of a manuscript reads an .md file through this function. A line
+# keeps its number.
+manuscript_lines <- function(file) {
+  return(without_comments(readLines(file, warn = FALSE, encoding = "UTF-8")))
+}
+
+# The classes of the spans of Pandoc that hold no text of the manuscript, and of those
+# whose tags alone go. The text that a comment is attached to stands after the span
+# comment-start, so it stays.
+dropped_spans <- c("comment-start", "comment-end", "deletion")
+opened_spans <- c("insertion", "paragraph-insertion", "paragraph-deletion")
+
+# What a line holds that was only a part of a comment. It is not blank, because a
+# blank line ends a paragraph. norm_text() and text_clean() remove it as a tag.
+emptied_line <- "<span></span>"
+
+# The lines `x` of an .md file without the spans of dropped_spans, and without the tags of
+# opened_spans. A span MAY run over lines and hold other spans. A span without its end
+# stays, and so does each line of a code block.
+without_comments <- function(x) {
+  if (!any(grepl("comment-|deletion|insertion", x))) {
+    return(x)
+  }
+  fence <- grepl("^ {0,3}(```|~~~)", x)
+  code <- cumsum(fence) %% 2 == 1 | fence
+  lines <- x
+  lines[code] <- ""
+  text <- paste(lines, collapse = "\n")
+  cut <- span_cuts(text)
+  if (nrow(cut) == 0) {
+    return(x)
+  }
+  chars <- strsplit(text, "", fixed = TRUE)[[1]]
+  gone <- rep(FALSE, length(chars))
+  for (i in seq_len(nrow(cut))) {
+    gone[seq(cut$from[i], cut$to[i])] <- TRUE
+  }
+  line <- cumsum(c(TRUE, chars == "\n"))[seq_along(chars)]
+  touched <- seq_along(x) %in% line[gone]
+  keep <- !gone & chars != "\n"
+  left <- vapply(
+    split(chars[keep], factor(line[keep], levels = seq_along(x))),
+    paste,
+    character(1),
+    collapse = "",
+    USE.NAMES = FALSE
+  )
+  left[!nzchar(trimws(left))] <- emptied_line
+  x[touched] <- left[touched]
+  return(x)
+}
+
+# TRUE for each line of `x`, a value of manuscript_lines(), that is the first one with text
+# of its paragraph, or blank after a blank line. A heading ends a paragraph too.
+starts_paragraph <- function(x) {
+  blank <- !nzchar(trimws(x)) | grepl("^ {0,3}#{1,6}( |\t|$)", x)
+  start <- rep(TRUE, length(x))
+  for (i in seq_along(x)[-1]) {
+    start[i] <- blank[i - 1] || (x[i - 1] == emptied_line && start[i - 1])
+  }
+  return(start)
+}
+
+# The characters of `text` that without_comments() removes, as a data.frame with `from`
+# and `to`, one row for each span of dropped_spans and each tag of opened_spans.
+span_cuts <- function(text) {
+  at <- gregexpr("<span\\b[^>]*>|</span\\s*>", text, perl = TRUE)[[1]]
+  tags <- regmatches(text, list(at))[[1]]
+  end <- at + attr(at, "match.length") - 1
+  class <- ifelse(
+    grepl("\\sclass\\s*=\\s*\"", tags),
+    sub("(?s)^.*\\sclass\\s*=\\s*\"([^\"]*)\".*$", "\\1", tags, perl = TRUE),
+    ""
+  )
+  has <- function(i, classes) {
+    return(any(strsplit(class[i], "\\s+")[[1]] %in% classes))
+  }
+  from <- to <- integer(0)
+  open <- integer(0)
+  for (i in seq_along(tags)) {
+    if (!startsWith(tags[i], "</")) {
+      open <- c(open, i)
+      next
+    }
+    if (length(open) == 0) {
+      next
+    }
+    first <- open[length(open)]
+    open <- open[-length(open)]
+    if (has(first, dropped_spans)) {
+      from <- c(from, at[first])
+      to <- c(to, end[i])
+    } else if (has(first, opened_spans)) {
+      from <- c(from, at[first], at[i])
+      to <- c(to, end[first], end[i])
+    }
+  }
+  return(data.frame(from = from, to = to))
+}
+
 # The lines of the .md file `file`: `text`; `heading`, the text of the
 # heading of each line that is a heading and NA for the others; and
 # `level`, the number of # of each heading, 1 to 6, and NA for the others.
 md_lines <- function(file) {
-  text <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  text <- manuscript_lines(file)
   fence <- grepl("^ {0,3}(```|~~~)", text)
   inside <- (cumsum(fence) %% 2 == 1) | fence
   is_heading <- !inside & grepl("^ {0,3}#{1,6}( |\t|$)", text)
@@ -143,7 +244,8 @@ md_lines <- function(file) {
 # with the level NA. Each pattern has (?s), so that `.` matches a newline:
 # the XML of a paragraph MAY span lines, as in a pretty-printed
 # document.xml. The text of a tracked deletion <w:del> and of the old place
-# of moved text <w:moveFrom> is not read, also when it is in <w:t>.
+# of moved text <w:moveFrom> is not read, also when it is in <w:t>. A comment is in
+# word/comments.xml, so it is not read.
 docx_lines <- function(file) {
   tmp <- tempfile("writeit_docx")
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)

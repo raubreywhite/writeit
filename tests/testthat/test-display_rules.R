@@ -1237,3 +1237,45 @@ test_that("a plural in small letters is a citation with a list or a range, and a
   # A capital letter in the word itself makes a citation of one number too.
   expect_identical(display_cited_keys("Supplementary Tables 4"), "tab_s4")
 })
+
+test_that("a caption can have Supplementary or Supplemental in front, also in bold", {
+  captions <- c(
+    "**Supplementary Table S1.** Illustrative risk." = "tab_s1",
+    "**Supplementary Table 1.** Illustrative risk." = "tab_s1",
+    "Supplementary Table S1. Illustrative risk." = "tab_s1",
+    "**Supplemental Table S1.** Illustrative risk." = "tab_s1",
+    "Supplemental Table 1: Illustrative risk." = "tab_s1",
+    "***Supplementary Figure S2.*** The gap." = "fig_s2",
+    "**Supplementary Fig. 2.** The gap." = "fig_s2"
+  )
+  for (x in names(captions)) {
+    expect_identical(display_caption_key(x), captions[[x]], info = x)
+  }
+  expect_identical(display_caption_key("Supplemental Table 1 shows it."), NA_character_)
+  expect_identical(display_cited_keys("See Supplemental Table 1."), "tab_s1")
+})
+
+test_that("display_numbering reads no Word comment and no tracked deletion, and reads an insertion", {
+  home <- display_project()
+  write_real_items(home, figures = c("fig_1", "fig_2"))
+  comment <- "<span class=\"comment-start\" id=\"1\" data-author=\"A\">See Figure 7.</span>"
+  end <- "<span class=\"comment-end\" id=\"1\"></span>"
+  gone <- "<span class=\"deletion\" data-author=\"A\">Figure 8</span>"
+  new <- "<span class=\"insertion\" data-author=\"B\">Figure 2</span>"
+  write_paper(home, paste0("The ", comment, "Figure 1", end, " and ", gone, new, "."))
+  expect_identical(display_rows(home), pass_match())
+  # A comment over lines does not split a paragraph, and so no citation.
+  write_paper(home, c(
+    "Figures 1 <span class=\"comment-start\" id=\"1\">One",
+    "two, Figure 7.",
+    "Three</span> and 2 show it."
+  ))
+  expect_identical(display_rows(home), pass_match())
+})
+
+test_that("Figures 1 and S2 cites a main figure and a supplementary one, and so do tables", {
+  expect_identical(display_cited_keys("Figures 1 and S2"), c("fig_1", "fig_s2"))
+  expect_identical(display_cited_keys("Tables S1 & 2"), c("tab_s1", "tab_2"))
+  expect_identical(display_cited_keys("Supplementary Figures S1 and S2"), c("fig_s1", "fig_s2"))
+  expect_identical(display_cited_keys("Extended Data Figs. 1 and 2"), c("fig_ed1", "fig_ed2"))
+})

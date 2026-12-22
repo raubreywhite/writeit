@@ -310,3 +310,78 @@ test_that("each set entry of a text rule holds each parameter of the rule functi
     expect_identical(entry, defaults)
   }
 })
+
+# Word comments and tracked changes ---------------------------------------------------
+
+span <- function(class, text) {
+  return(paste0("<span class=\"", class, "\" data-author=\"A\">", text, "</span>"))
+}
+
+test_that("without_comments() removes comments and deletions, and keeps the text beside them, insertions and code", {
+  one <- function(x) return(without_comments(x))
+  expect_identical(
+    one(paste0("a ", span("comment-start", "note *b* <b>"), "rate", span("comment-end", ""), " c")),
+    "a rate c"
+  )
+  expect_identical(one(paste0("a ", span("deletion", "old"), span("insertion", "new"))), "a new")
+  # A span inside a span: the deletion of an insertion, and a comment with a span.
+  expect_identical(one(span("insertion", paste0("a", span("deletion", "b"), "c"))), "ac")
+  expect_identical(one(paste0(span("comment-start", paste0("a", span("mark", "b"), "c")), "d")), "d")
+  expect_identical(one(span("mark", "a")), span("mark", "a"))
+  expect_identical(one(paste0(span("mark", "a"), span("deletion", "b"))), span("mark", "a"))
+  # Lines keep their number, and a line that was only comment is not blank.
+  expect_identical(
+    one(c("a <span class=\"comment-start\">b", "c", "", "d</span>e", "", "f")),
+    c("a ", emptied_line, emptied_line, "e", "", "f")
+  )
+  code <- c("```", span("deletion", "a"), "```")
+  expect_identical(one(code), code)
+  # A span without its end stays.
+  expect_identical(one("a <span class=\"deletion\">b"), "a <span class=\"deletion\">b")
+})
+
+test_that("each text rule and text_notes() leave a Word comment and a tracked deletion out, and read an insertion", {
+  hidden <- "TODO: notably, plan_x \u2014 here"
+  md <- c(
+    "# A study",
+    "",
+    paste0("The rate ", span("comment-start", hidden), "rose", span("comment-end", ""), "."),
+    paste0("It ", span("deletion", hidden), "fell."),
+    "",
+    "<span class=\"comment-start\">A list:",
+    "- one</span>",
+    "The end."
+  )
+  home <- text_project(list("main.md" = md))
+  expect_identical(unique(text_findings(home)$status), "PASS")
+  file <- file.path(home, text_res, "main.md")
+  expect_identical(nrow(text_notes(file)), 0L)
+  writeLines(c(md, "", span("insertion", hidden)), file)
+  found <- text_findings(home)
+  expect_identical(found$rule[found$status == "FAIL"], c("no_em_dash", "no_internal_names"))
+  expect_identical(text_notes(file)$line, c(10L, 10L))
+})
+
+test_that("the text of make_checklists() and of the Methods holds no Word comment, from an .md and from a .docx of Pandoc", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  folder <- withr::local_tempdir()
+  from <- file.path(folder, "a.txt")
+  writeLines(c(
+    "# Methods",
+    "",
+    "The [It was 1.234.]{.comment-start id=\"1\" author=\"A\"}rate[]{.comment-end id=\"1\"} was [5.678]{.deletion author=\"A\"}[9.123]{.insertion author=\"A\"}."
+  ), from)
+  for (to in c("a.md", "a.docx")) {
+    rmarkdown::pandoc_convert(
+      from,
+      to = if (to == "a.md") "gfm" else "docx",
+      from = "markdown",
+      output = to,
+      wd = folder
+    )
+    text <- manuscript_text(file.path(folder, to))$full
+    expect_identical(sub("^(# )?Methods ", "", text), "The rate was 9.123.", info = to)
+  }
+  # The .md holds the comment as a span.
+  expect_match(paste(readLines(file.path(folder, "a.md")), collapse = " "), "comment-start")
+})

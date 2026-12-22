@@ -13,6 +13,19 @@ xref_sm_re <- "^#+ *Supplementary Methods ([0-9]+): *(.*)$"
 xref_ncap_re <- "^\\*\\*((?:Extended Data )?(?:Fig\\.|Table) [0-9]+) *\\|(.*)$"
 xref_nhead_re <- "^#+ *(Supplementary (?:Table|Fig\\.|Note) [0-9]+)[.:] *(.*)$"
 
+# A caption with emphasis, in a heading, in the text of an image or with "Supplementary"
+# or "Supplemental" in front, such as "**Supplementary Table S1.** Title." and
+# "**Table S1**: Title.". The groups are the start, the word in front, the kind, the
+# number and the rest. xref_label() needs a start or a word in front.
+#
+# Only the first line of a paragraph is a caption of xref_cap_re or of xref_lcap_re,
+# because Pandoc can break a line of the text before "Table S5.". A caption without a title
+# is none, such as "Supplementary Table 5." alone.
+xref_lcap_re <- paste0(
+  "^((?:#+ *|!\\[ *)?[*_]{0,3})(Supplement(?:ary|al) )?(Table|Figure|Fig\\.) ",
+  "(S?[0-9]+)[*_]{0,3}[.:](?![0-9])(.*)$"
+)
+
 # A number of a Nature-style pointer, with its panel letters (3c, 4a-c), and
 # a range of two numbers.
 xref_num <- "[0-9]+(?:[a-z](?:[\u2013-][a-z])*)?(?![A-Za-z0-9])"
@@ -20,7 +33,7 @@ xref_rng <- sprintf("%s(?:(?:\u2013|-| to )%s)?", xref_num, xref_num)
 
 # The label at the start of a Nature-style pointer.
 xref_nlab_re <- paste0(
-  "^(?:Supplementary (?:Tables?|Figs?\\.|Notes?)|",
+  "^(?:Supplement(?:ary|al) (?:Tables?|Figs?\\.|Figures?|Notes?)|",
   "(?:Extended Data|ED) (?:Tables?|Figs?\\.)|Figs?\\.) "
 )
 
@@ -30,7 +43,7 @@ xref_nlab_re <- paste0(
 xref_ptr_re <- paste(
   sprintf(
     paste0(
-      "(?:Supplementary (?:Tables?|Figs?\\.|Notes?)|",
+      "(?:Supplement(?:ary|al) (?:Tables?|Figs?\\.|Figures?|Notes?)|",
       "(?:Extended Data|\\bED) (?:Tables?|Figs?\\.)|\\bFigs?\\.) ",
       "%s(?:(?:,? and |, )%s)*"
     ),
@@ -44,17 +57,97 @@ xref_ptr_re <- paste(
   sep = "|"
 )
 
+# A list of numbers after a label, for xref_mixed(): one number, a range, or items that
+# end with "and" or "&". The groups are the word in front, the kind and the list. "1,234",
+# a decimal and a percentage are no number of a list.
+xref_one <- paste0(
+  "S?[0-9]+(?:[a-z](?:[\u2013-][a-z])*)?",
+  "(?![A-Za-z0-9]|,[0-9]{3}|\\.[0-9]|\\s*%)"
+)
+xref_dash <- "(?:\\s*[\u2013\u2014-]\\s*| to )"
+xref_item <- paste0(xref_one, "(?:", xref_dash, xref_one, ")?")
+xref_list_re <- paste0(
+  "\\b([Ss]upplement(?:ary|al) )?(Tables?|Figures?|Figs?\\.) (",
+  xref_item,
+  "(?:(?:, ?",
+  xref_item,
+  ")*(?:,? and |,? ?& ?)",
+  xref_item,
+  ")?)"
+)
+
+# The run of numbers after "Supplementary" and its kind, each joined by a comma, a
+# semicolon, "and", "&", "to", a hyphen or a dash. A number without an S and with a word
+# after it, such as that of "S1, 2 weeks" or "S1, 2-week", counts something and is not in
+# the run.
+xref_joiner <- "(?:\\s*[,;]?\\s*(?:and\\b|to\\b|[&\u2013\u2014-])\\s*|\\s*[,;]\\s*)"
+xref_counted <- "(?![\\s\u2013-]+(?!(?:and|to)\\b|S[0-9])[A-Za-z])"
+xref_run_re <- paste0(
+  "\\b[Ss]upplement(?:ary|al) (?:Tables?|Figures?|Figs?\\.) ",
+  xref_one,
+  "(?:",
+  xref_joiner,
+  "(?:(?=S)",
+  xref_one,
+  "|(?!S)",
+  xref_one,
+  xref_counted,
+  "))+"
+)
+
+# The label and the title of the caption line `l` of xref_lcap_re, as a named string, or
+# NULL. The label is that of a pointer: "Table S1" and "Figure S1" with an S, also after
+# "Supplementary", and else "Supplementary Table 1" and "Supplementary Fig. 1".
+xref_label <- function(l) {
+  m <- regmatches(l, regexec(xref_lcap_re, l, perl = TRUE))[[1]]
+  if (length(m) == 0 || !nzchar(paste0(m[2], m[3]))) {
+    return(NULL)
+  }
+  kind <- m[4]
+  if (startsWith(m[5], "S")) {
+    kind <- sub("^Fig\\.$", "Figure", kind)
+  } else if (nzchar(m[3])) {
+    kind <- paste("Supplementary", sub("^Figure$", "Fig.", kind))
+  }
+  title <- sub("\\]\\(.*$", "", gsub("[*]|__", "", m[6]))
+  if (!has_title_text(title)) {
+    return(NULL)
+  }
+  title <- sub("\\.( .*)?$", "", trimws(title))
+  return(stats::setNames(title, paste(kind, m[5])))
+}
+
+# TRUE for each title of `x` that holds more than white space and punctuation.
+has_title_text <- function(x) {
+  return(grepl("[^[:space:][:punct:]]", x))
+}
+
+# TRUE for each line of `x` that is a caption of xref_cap_re. `start` tells whether each
+# line starts a paragraph.
+is_old_caption <- function(x, start) {
+  return(
+    start &
+      grepl(xref_cap_re, x) &
+      has_title_text(sub(paste0(xref_cap_re, ".*$"), "\\3", x))
+  )
+}
+
 # The titles of the labels in the lines `txt` (a list with one element for
 # each file), named by the full label. A later caption replaces an earlier
-# one: file by file, and in each file the old-style captions, the
+# one: file by file, and in each file the old-style captions, those of xref_lcap_re, the
 # Supplementary Methods headings, the Nature-style captions, then the
 # Nature-style headings.
 xref_titles <- function(txt) {
   title <- character(0)
   for (x in txt) {
-    for (l in grep(xref_cap_re, x, value = TRUE)) {
+    start <- starts_paragraph(x)
+    for (l in x[is_old_caption(x, start)]) {
       m <- regmatches(l, regexec(xref_cap_re, l))[[1]]
       title[paste(m[2], m[3])] <- m[4]
+    }
+    for (l in x[start]) {
+      label <- xref_label(l)
+      title[names(label)] <- label
     }
     for (l in grep(xref_sm_re, x, value = TRUE)) {
       m <- regmatches(l, regexec(xref_sm_re, l))[[1]]
@@ -79,6 +172,8 @@ xref_nexpand <- function(p) {
   lab <- regmatches(p, regexpr(xref_nlab_re, p, perl = TRUE))
   rest <- substring(p, nchar(lab) + 1L)
   lab <- sub("^ED ", "Extended Data ", trimws(lab))
+  lab <- sub("^Supplemental ", "Supplementary ", lab)
+  lab <- sub("^Supplementary Figures?$", "Supplementary Fig.", lab)
   lab <- sub("(Table|Note)s$", "\\1", sub("Figs\\.$", "Fig.", lab))
   rest <- gsub("([0-9])[a-z](?:[\u2013-][a-z])*", "\\1", rest, perl = TRUE)
   ids <- unlist(lapply(strsplit(rest, ",? and |, ")[[1]], function(r) {
@@ -111,9 +206,48 @@ xref_expand <- function(p) {
   return(paste(kind, ids))
 }
 
+# The lists of the searched line `y` in which one number has an S and another has none:
+# - each run of xref_run_re, such as "Supplementary Figures 1, S2".
+# - each other list of xref_list_re after "Supplementary" and a plural, such as that of
+#   "Supplementary Tables S1 and 2 show it".
+# - each range, such as "Figures 1-S2".
+# Without "Supplementary", "Figures 1 and S2" cites Figure 1 and Figure S2.
+xref_mixed <- function(y) {
+  runs <- regmatches(y, gregexpr(xref_run_re, y, perl = TRUE))[[1]]
+  runs <- runs[vapply(runs, has_two_forms, logical(1))]
+  for (h in runs) {
+    y <- sub(h, " ", y, fixed = TRUE)
+  }
+  lists <- regmatches(y, gregexpr(xref_list_re, y, perl = TRUE))[[1]]
+  is_mixed <- vapply(
+    lists,
+    function(h) {
+      m <- regmatches(h, regexec(xref_list_re, h, perl = TRUE))[[1]]
+      items <- strsplit(m[4], ", ?and |,? ?& ?| and |, ?", perl = TRUE)[[1]]
+      plural <- grepl("s\\.?$", m[3])
+      return(
+        any(vapply(items, has_two_forms, logical(1))) ||
+          (nzchar(m[2]) && plural && has_two_forms(m[4]))
+      )
+    },
+    logical(1)
+  )
+  return(c(runs, lists[is_mixed]))
+}
+
+# TRUE when one number of the text `x` has an S and another has none.
+has_two_forms <- function(x) {
+  has_s <- startsWith(regmatches(x, gregexpr("S?[0-9]+", x))[[1]], "S")
+  return(any(has_s) && !all(has_s))
+}
+
 # The line `x` as it is searched for pointers: a Nature-style caption or
-# heading after its own label.
-xref_searched <- function(x) {
+# heading, and a caption of xref_label(), after its own label. `start` tells whether `x`
+# starts a paragraph.
+xref_searched <- function(x, start) {
+  if (start && !is.null(xref_label(x))) {
+    return(sub(xref_lcap_re, "\\5", x, perl = TRUE))
+  }
   y <- sub("^\\*\\*(?:Extended Data )?(?:Fig\\.|Table) [0-9]+ *\\|", "", x)
   return(sub("^#+ *Supplementary (?:Table|Fig\\.|Note) [0-9]+[.:]", "", y))
 }
@@ -157,49 +291,81 @@ xref_hit <- function(name, i, h, y, title) {
   return(list(rows = rows, miss = miss))
 }
 
+# The row of cross_references() for the list `h` of xref_mixed(), as xref_hit() gives one
+# for a target.
+xref_mixed_row <- function(name, i, h, y) {
+  s <- xref_sentence(h, y)
+  n <- length(s)
+  return(data.frame(
+    file = rep(name, n),
+    line = rep(i, n),
+    target = rep(h, n),
+    title = rep(NA_character_, n),
+    sentence = s,
+    found = rep(FALSE, n)
+  ))
+}
+
 # The pointers of the line `x`, line `i` of the file `name`, as xref_hit()
-# gives them for each pointer. An old-style caption line and a
-# Supplementary Methods heading are not searched.
-xref_line <- function(name, i, x, title) {
+# gives them for each pointer, and the lists of xref_mixed(). `miss` holds the texts of
+# the findings. An old-style caption line and a
+# Supplementary Methods heading are not searched. `start` as in xref_searched().
+xref_line <- function(name, i, x, title, start) {
   rows <- list()
   miss <- character(0)
-  if (grepl(xref_cap_re, x) || grepl(xref_sm_re, x)) {
+  if (is_old_caption(x, start) || grepl(xref_sm_re, x)) {
     return(list(rows = rows, miss = miss))
   }
-  y <- xref_searched(x)
-  hits <- regmatches(y, gregexpr(xref_ptr_re, y, perl = TRUE))[[1]]
+  y <- xref_searched(x, start)
+  # A list of two forms gives a finding, and no target.
+  mixed <- xref_mixed(y)
+  left <- y
+  for (h in mixed) {
+    left <- sub(h, " ", left, fixed = TRUE)
+    rows <- c(rows, list(xref_mixed_row(name, i, h, y)))
+  }
+  if (length(mixed) > 0) {
+    miss <- paste0(
+      "\"",
+      mixed,
+      "\" has a number with an S and one without, so write each supplementary ",
+      "number with its S, such as S1 and S2"
+    )
+  }
+  hits <- regmatches(left, gregexpr(xref_ptr_re, left, perl = TRUE))[[1]]
   for (h in hits) {
     found <- xref_hit(name, i, h, y, title)
     rows <- c(rows, found$rows)
-    miss <- c(miss, found$miss)
+    miss <- c(miss, paste(found$miss, "has no caption", recycle0 = TRUE))
   }
   return(list(rows = rows, miss = miss))
 }
 
 # The pointers of the files `paths`, named `names`: a list with `rows`, one
 # row for each target of each pointer and with no row removed, and `miss`,
-# a data.frame with `file`, `line` and `target` for each target with no
-# caption or heading, in the order of the source's missing lines.
+# a data.frame with `file`, `line` and `problem` for each target with no
+# caption or heading and each list of xref_mixed(), in the order of the lines.
 xref_scan <- function(paths, names) {
   txt <- lapply(paths, function(f) {
-    return(gsub("\u00a0", " ", readLines(f, warn = FALSE, encoding = "UTF-8")))
+    return(gsub("\u00a0", " ", manuscript_lines(f)))
   })
   title <- xref_titles(txt)
   rows <- list(xref_empty())
   miss <- list(data.frame(
     file = character(0),
     line = integer(0),
-    target = character(0)
+    problem = character(0)
   ))
   for (k in seq_along(paths)) {
     x <- txt[[k]]
+    start <- starts_paragraph(x)
     for (i in seq_along(x)) {
-      found <- xref_line(names[k], i, x[i], title)
+      found <- xref_line(names[k], i, x[i], title, start[i])
       rows <- c(rows, found$rows)
       miss[[length(miss) + 1]] <- data.frame(
         file = rep(names[k], length(found$miss)),
         line = rep(i, length(found$miss)),
-        target = found$miss
+        problem = found$miss
       )
     }
   }
@@ -228,7 +394,9 @@ xref_empty <- function() {
 #'
 #' `cross_references()` reads two label styles. The old style has the
 #' captions `Table S3. Title.` and `Figure 2. Title.` and the headings
-#' `# Supplementary Methods 2: Title`. The Nature style has the captions
+#' `# Supplementary Methods 2: Title`. An old-style caption MAY be bold or have
+#' "Supplementary" or "Supplemental" in front, such as
+#' `**Supplementary Table S1.** Title.`. The Nature style has the captions
 #' `**Fig. 4 | Title.**` and `**Extended Data Table 3 | Title.**` and the
 #' headings `## Supplementary Table 6. Title`,
 #' `## Supplementary Fig. 2. Title` and `## Supplementary Note 2: Title`.
@@ -239,14 +407,23 @@ xref_empty <- function() {
 #' - A Nature-style range such as "Figs. 4-7" or "Figs. 4 to 7" expands. An
 #'   old-style range expands only with " to ", such as "Figures S1 to S6".
 #' - A list with "and" or commas expands.
+#' - A list after "Supplementary" in which one number has an S and another has none, such as
+#'   "Supplementary Figures 1 and S2", has no target. Nor has a range such as
+#'   "Figures 1-S2". It gives one row with `found` `FALSE`. Write each supplementary number
+#'   with its S.
 #' - A panel letter, such as "Fig. 3c", points to its figure.
 #' - A no-break space is a space.
 #' - An old-style caption line is not searched for pointers. A Nature-style
-#'   caption or heading line is searched after its own label.
+#'   caption or heading line, and an old-style caption that is bold or has
+#'   "Supplementary" in front, is searched after its own label.
+#' - An old-style caption is the first line of its paragraph and has a title.
+#' - "Supplementary Figure 2" in full points to "Supplementary Fig. 2".
+#' - A Word comment and a tracked deletion are no text.
 #'
 #' Where a label has two captions, such as a list of contents and the
 #' caption itself, the title is the one that comes last. The files come in
-#' the order of `files`. In each file, the old-style captions come first,
+#' the order of `files`. In each file, the old-style captions come first, then those
+#' that are bold or have "Supplementary" in front,
 #' then the Supplementary Methods headings, then the Nature-style captions,
 #' then the Nature-style headings.
 #'
@@ -341,8 +518,7 @@ rule_cross_references_found <- function(
       ":",
       miss$line,
       ": ",
-      miss$target,
-      " has no caption",
+      miss$problem,
       recycle0 = TRUE
     )
   ))

@@ -40,7 +40,7 @@ display_list_part <- paste0(
 )
 display_extended <- "[Ee]xtended\\s+[Dd]ata"
 display_supplementary <- paste0(
-  "(?:([Ss]upplementary|",
+  "(?:([Ss]upplement(?:ary|al)|",
   display_extended,
   ")\\s+)?"
 )
@@ -58,21 +58,23 @@ display_cite_pattern <- paste0(
 )
 # A caption: a paragraph that starts with "Figure 2." or "Table S1:", also
 # in Markdown emphasis, such as "**Figure 2.**", or as the text of an image,
-# such as "![Figure 2. The gap](fig.png)". An Extended Data caption also
+# such as "![Figure 2. The gap](fig.png)". "Supplementary" or "Supplemental" MAY stand in
+# front, and then "Fig." counts too. An Extended Data caption also
 # takes "Fig." and the delimiter "|", with spaces before the delimiter, such
 # as "**Extended Data Fig. 4 |**" or "Extended Data Table 1:".
 display_caption_pattern <- paste0(
-  "^\\s*(?:!\\[\\s*)?(?:\\*{1,2}|_{1,2})?",
+  "^\\s*(?:!\\[\\s*)?(?:\\*{1,3}|_{1,3})?",
   "(?:",
-  "(?:([Ss]upplementary)\\s+)?(Figure|Table)\\s+(S?[0-9]+)",
-  "(?:\\*{1,2}|_{1,2})?[.:]",
+  "(?:([Ss]upplement(?:ary|al))\\s+(Figure|Fig\\.|Table)|(Figure|Table))",
+  "\\s+(S?[0-9]+)",
+  "(?:\\*{1,3}|_{1,3})?[.:]",
   "|",
   "(",
   display_extended,
   ")\\s+(Figure|Fig\\.|Table)\\s+([0-9]+)",
-  "(?:\\*{1,2}|_{1,2})?\\s*[.:|]",
+  "(?:\\*{1,3}|_{1,3})?\\s*[.:|]",
   ")",
-  "(?:\\*{1,2}|_{1,2})?"
+  "(?:\\*{1,3}|_{1,3})?"
 )
 
 # The rule display_numbering. It checks the names of the outputs of the
@@ -548,6 +550,7 @@ display_paragraphs <- function(path, file) {
   }
   text <- md_lines(full)$text
   blank <- !nzchar(trimws(text))
+  text[text == emptied_line] <- ""
   id <- cumsum(blank)[!blank]
   return(unname(vapply(
     split(text[!blank], id),
@@ -605,9 +608,9 @@ display_cited_keys <- function(x) {
 }
 
 display_hit_keys <- function(hit) {
-  supplementary <- grepl("^[Ss]upplementary\\s", hit)
+  supplementary <- grepl("^[Ss]upplement(ary|al)\\s", hit)
   extended <- grepl(paste0("^", display_extended, "\\s"), hit)
-  hit <- sub("^[Ss]upplementary\\s+", "", hit)
+  hit <- sub("^[Ss]upplement(ary|al)\\s+", "", hit)
   hit <- sub(paste0("^", display_extended, "\\s+"), "", hit)
   series <- if (grepl("^[Tt]", hit)) "tab_" else "fig_"
   list_part <- sub("^[A-Za-z]+\\.?\\s+", "", hit, perl = TRUE)
@@ -628,9 +631,11 @@ display_hit_keys <- function(hit) {
     i <- i + 1
   }
   supplement <- supplementary | startsWith(out, "S")
+  # Each number has its own kind, such as those of "Figures 1 and S2".
+  kind <- c("", "s", "ed")[1 + pmax(supplement, 2 * extended)]
   return(paste0(
     series,
-    ifelse(extended, "ed", ifelse(supplement, "s", "")),
+    kind,
     as.integer(sub("^S", "", out))
   ))
 }
