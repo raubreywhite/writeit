@@ -36,13 +36,6 @@ pbn_reads <- c(
   "pbn::read_blocks" = "version"
 )
 
-# The texts of pbn in a detail (D12).
-pbn_texts <- function() {
-  m <- writeit_messages()
-  m$copy_outputs <- "pbn::copy_outputs()"
-  return(m)
-}
-
 # The findings of the rule function `fn` in `home` with the arguments `...`,
 # with the scope of checkit and the row names 1, 2, ...
 rule_rows <- function(fn, home, ...) {
@@ -87,7 +80,7 @@ pass_outputs_v01 <- paste0(
 )
 pass_layout_v01 <- paste0(
   "the top of the newest draft folder manuscript/built/v01 holds only the ",
-  ".docx files, the copies of pbn::copy_outputs() and the folder resources"
+  ".docx files, the copies of writeit::copy_outputs() and the folder resources"
 )
 
 # The one SKIP row of the rule `rule` with the defaults of writeit, when no
@@ -447,8 +440,7 @@ test_that("a project with its sources in resources/ passes built_reads_own_versi
       rule_rows,
       c(
         list(rule_built_layout, home),
-        pbn_selection[1:2],
-        list(messages = pbn_texts())
+        pbn_selection[1:2]
       )
     ),
     pass_rows("built_layout", pass_layout_v01)
@@ -974,8 +966,7 @@ layout_rows_1202 <- function(home) {
     rule_rows,
     c(
       list(rule_built_layout, home),
-      pbn_selection[1:2],
-      list(messages = pbn_texts())
+      pbn_selection[1:2]
     )
   ))
 }
@@ -995,14 +986,14 @@ test_that("built_layout fails each file at the top of the newest built folder th
       paste0(
         bad,
         ": the top of manuscript/built/v01/ holds only the .docx files, the ",
-        "copies of pbn::copy_outputs() and the folder resources/"
+        "copies of writeit::copy_outputs() and the folder resources/"
       )
     )
   )
   fn <- function(path, files) {
     return(do.call(
       rule_built_layout,
-      c(list(path, files), pbn_selection[1:2], list(messages = pbn_texts()))
+      c(list(path, files), pbn_selection[1:2])
     ))
   }
   checkit::expect_rule_red(

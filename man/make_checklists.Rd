@@ -16,10 +16,9 @@ make_checklists(
   rendered = TRUE,
   formatters = list(),
   envir = globalenv(),
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
   manifest = file.path(folder, "built.frozen.md5"),
-  messages = writeit_messages()
+  results_file = file.path(dirname(blocks_values), "results.qs2"),
+  blocks_only = FALSE
 )
 }
 \arguments{
@@ -56,17 +55,14 @@ of functions, as in \code{\link[=txt]{txt()}}.}
 is the function of that name in \code{envir}, when there is one, and else the
 house formatter.}
 
-\item{block_call}{One string: the function that declares a block in
-\code{blocks_file}, such as \code{"writeit::block"}.}
-
-\item{fake_attribute}{As in \code{\link[=read_blocks]{read_blocks()}}.}
-
 \item{manifest}{The manifest of \code{\link[=freeze_built]{freeze_built()}}, relative to \code{home}, or
 \code{NULL}. \code{make_checklists()} stops when this file exists. \code{NULL} skips
 this check.}
 
-\item{messages}{As in \code{\link[=check_results]{check_results()}}. The elements \code{make_checklists},
-\code{render_built} and \code{make_blocks} name functions in the errors.}
+\item{results_file}{The results file that the values come from, relative
+to \code{home}. The default is \code{results.qs2} beside \code{blocks_values}.}
+
+\item{blocks_only}{As in \code{\link[=read_blocks]{read_blocks()}}.}
 }
 \value{
 The table of all checklists, invisibly. It is a data.frame with
@@ -82,7 +78,7 @@ that names it occurs in the manuscript text.
 }
 \details{
 The items come from \code{\link[=read_guidelines]{read_guidelines()}}. A block names its items in the
-argument \code{items} of its call of \code{block_call} in \code{blocks_file}.
+argument \code{items} of its call \code{writeit::block()} in \code{blocks_file}.
 
 The formatted strings of a block are its formatted value, as \code{\link[=txt]{txt()}}
 gives it: the raw value of \code{blocks_values}, through the formatter of the
@@ -159,9 +155,10 @@ string that the text does not hold.
 \item a checklist file breaks the schema of \code{\link[=read_guidelines]{read_guidelines()}}.
 \item an entry has a key \code{not_applicable} or \code{reported_in} that \code{keys} does
 not name.
-\item a block of \code{block_call} that names a result item has no string
-\code{format} or no literal \code{items}.
-\item \code{blocks_values} is missing, or holds no block that names a result item.
+\item \code{blocks_file} does not have the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}. The message
+gives the line.
+\item a block names a result item, and \code{\link[=read_blocks]{read_blocks()}} stops on
+\code{blocks_values}.
 \item there is no manuscript file. With \code{rendered = TRUE}, that is a
 \verb{<stem>.md} with a \verb{<stem>.qmd}, other than \code{checklist_*.md}.
 \item \code{layout = "resources"}, and neither rmarkdown with Pandoc nor Quarto is
@@ -196,8 +193,15 @@ writeLines(
   ),
   file.path(home, "blocks.R")
 )
-write_blocks(
+write_results(
   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+  file.path(home, "results.qs2"),
+  version = "v001",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+)
+make_blocks(
+  file.path(home, "results.qs2"),
+  file.path(home, "blocks.R"),
   file.path(home, "blocks.qs2")
 )
 dir.create(file.path(home, "draft"))

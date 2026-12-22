@@ -8,8 +8,6 @@
 #' @param home `NULL`, or the folder that holds the files that the manifest
 #'   names. The rule `results_current` compares each md5 in the manifest with
 #'   the file at `file.path(home, <name>)`. With `NULL`, it gives SKIP.
-#' @param messages The texts that name a function in a detail, a named list
-#'   as [writeit_messages()] gives. The details use its element `writer`.
 #' @details
 #' On a list with no element `manifest`, the rules `element_names`,
 #' `manifest_data`, `manifest_source` and `results_current` give FAIL. SKIP
@@ -85,13 +83,13 @@
 #' check_results(list(estimates = data.frame(term = "x", estimate = 1.2)))
 #' @family results
 #' @export
-check_results <- function(x, home = NULL, messages = writeit_messages()) {
+check_results <- function(x, home = NULL) {
   return(rbind(
-    rule_element_names(x, messages),
+    rule_element_names(x),
     rule_allowed_objects(x),
     rule_no_row_per_person(x),
-    rule_manifest_data(x, messages),
-    rule_manifest_source(x, messages),
-    rule_results_current(x, home, messages)
+    rule_manifest_data(x),
+    rule_manifest_source(x),
+    rule_results_current(x, home)
   ))
 }

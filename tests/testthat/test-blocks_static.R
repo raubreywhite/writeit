@@ -1,7 +1,7 @@
 # The rule blocks_list (D9): the static check of the blocks file, the
 # formatters file and the other code. The cases of the tests of pbn run on
 # a project of the layout of pbn with the parity values of the plan
-# contract, and the texts of writeit_messages().
+# contract, with calls of writeit::block().
 
 # Writes the lines `lines` to the file `rel` of `home`.
 static_lines <- function(home, rel, lines) {
@@ -97,7 +97,7 @@ static_rows <- function(home) {
     blocks_file = "{version}_functions/blocks.R",
     formatters_file = "{version}_functions/formatters.R",
     script = "{version}_run.R",
-    block_call = "pbn::block"
+    others = character(0)
   ))
 }
 
@@ -113,14 +113,13 @@ static_expect <- function(path, detail) {
 
 static_none <- static_expect(character(0), character(0))
 
-# The detail of an element `name` that is no call of pbn::block().
+# The detail of an element `name` that is no call of writeit::block().
 not_a_call <- function(place, name) {
   return(paste0(
     place,
     ": the element \"",
     name,
-    "\" of blocks is not a call pbn::block(fn, format, items). The rule ",
-    "blocks_list needs it for each block"
+    "\" of blocks is not a call writeit::block(fn, format, items)"
   ))
 }
 
@@ -156,8 +155,7 @@ test_that("pbn: blocks_list gives a SKIP without a blocks file, fails a named li
   bad <- list(
     not_list = c(
       "blocks <- c(a = function(results) 1)",
-      "v01_functions/blocks.R:1: blocks MUST be list(...), one function of results for each place in the manuscript",
-      "v01_functions/blocks.R:1: the top level of blocks.R holds `blocks <- c(a = function(results) 1)`. It MUST hold only assignments of a name to function(...), and blocks <- list(...), because manifest$source_md5 leaves it out"
+      "v01_functions/blocks.R:1: the top level of blocks.R holds `blocks <- c(a = function(results) 1)`. It MUST hold only assignments of a name to function(...), and one blocks <- list(...). Put a constant inside the function that needs it"
     ),
     empty = c(
       "blocks <- list()",
@@ -192,7 +190,7 @@ test_that("pbn: blocks_list gives a SKIP without a blocks file, fails a named li
   static_lines(
     home,
     "v01_functions/blocks.R",
-    "blocks <- list(a = pbn::block(function(results) 1, \"ci\"))"
+    "blocks <- list(a = writeit::block(function(results) 1, \"ci\"))"
   )
   static_lines(
     home,
@@ -215,8 +213,8 @@ test_that("pbn: blocks_list gives a SKIP without a blocks file, fails a named li
     home,
     "v01_functions/blocks.R",
     c(
-      "blocks <- list(a = pbn::block(function(results) 1, \"ci\"))",
-      "blocks = list(b = pbn::block(function(results) 2, \"ci\"))"
+      "blocks <- list(a = writeit::block(function(results) 1, \"ci\"))",
+      "blocks = list(b = writeit::block(function(results) 2, \"ci\"))"
     )
   )
   expect_identical(
@@ -224,8 +222,8 @@ test_that("pbn: blocks_list gives a SKIP without a blocks file, fails a named li
     static_expect(
       "v01_functions/blocks.R",
       paste0(
-        "v01_functions/blocks.R:1: blocks is assigned 2 times, at ",
-        "v01_functions/blocks.R:1, v01_functions/blocks.R:2. Assign it once"
+        "v01_functions/blocks.R:2: blocks is assigned here and on line 1. ",
+        "Assign each name once"
       )
     )
   )
@@ -238,7 +236,7 @@ test_that("pbn: blocks_list fails a name of blocks.R that another file of the fo
     "v01_functions/blocks.R",
     c(
       "fmt <- function(x) return(sprintf(\"%.2f\", x))",
-      "blocks <- list(\"Table 1\" = pbn::block(function(results) fmt(results$table1$n), \"ci\"))"
+      "blocks <- list(\"Table 1\" = writeit::block(function(results) fmt(results$table1$n), \"ci\"))"
     )
   )
   expect_identical(static_rows(home), static_none)
@@ -272,7 +270,7 @@ test_that("pbn: blocks_list fails a name of blocks.R that another file of the fo
     "v01_functions/blocks.R",
     c(
       "CFG$labels <- c(x = \"X\")",
-      "blocks <- list(\"Table 1\" = pbn::block(function(results) results$table1, \"ci\"))"
+      "blocks <- list(\"Table 1\" = writeit::block(function(results) results$table1, \"ci\"))"
     )
   )
   uses <- function(place) {
@@ -304,8 +302,8 @@ test_that("pbn: blocks_list fails a name of blocks.R that another file of the fo
         paste0(
           "v01_functions/blocks.R:1: the top level of blocks.R holds ",
           "`CFG$labels <- c(x = \"X\")`. It MUST hold only assignments of a ",
-          "name to function(...), and blocks <- list(...), because ",
-          "manifest$source_md5 leaves it out"
+          "name to function(...), and one blocks <- list(...). Put a ",
+          "constant inside the function that needs it"
         ),
         paste0(
           "v01_functions/blocks.R:1: CFG is assigned here and at ",
@@ -320,7 +318,7 @@ test_that("pbn: blocks_list fails a name of blocks.R that another file of the fo
 
 test_that("pbn: blocks_list fails each top-level expression of blocks.R that is not an assignment of a name to function(...) or of blocks to list(...), and a name that another file assigns too, with both places", {
   home <- static_project()
-  good <- "blocks <- list(\"Table 1\" = pbn::block(function(results) results$table1, \"ci\"))"
+  good <- "blocks <- list(\"Table 1\" = writeit::block(function(results) results$table1, \"ci\"))"
   bad <- list(
     library = c("library(stats4)", "`library(stats4)`"),
     options = c(
@@ -346,7 +344,8 @@ test_that("pbn: blocks_list fails each top-level expression of blocks.R that is 
           "v01_functions/blocks.R:2: the top level of blocks.R holds ",
           bad[[case]][2],
           ". It MUST hold only assignments of a name to function(...), and ",
-          "blocks <- list(...), because manifest$source_md5 leaves it out"
+          "one blocks <- list(...). Put a constant inside the function that ",
+          "needs it"
         )
       ),
       info = case
@@ -391,79 +390,79 @@ static_blocks <- function(home, element, formatters = NULL) {
   return(invisible(home))
 }
 
-test_that("pbn: blocks_list passes pbn::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal", {
+test_that("pbn: blocks_list passes writeit::block() with a string format and literal items, and fails a plain function, a bad format and items that are not literal", {
   home <- static_project()
   good <- c(
-    "pbn::block(function(results) results$table1, \"ci\", items = c(\"strobe:17\", \"agrema:6.1\"))",
-    "pbn::block(fn = function(results) results$table1, format = \"p\")",
-    "pbn::block(function(results) results$table1, \"own\", items = c())"
+    "writeit::block(function(results) results$table1, \"ci\", items = c(\"strobe:17\", \"agrema:6.1\"))",
+    "writeit::block(fn = function(results) results$table1, format = \"p\")",
+    "writeit::block(function(results) results$table1, \"own\", items = c())"
   )
   for (element in good) {
     static_blocks(home, element, "own <- function(x) return(\"own\")")
     expect_identical(static_rows(home), static_none, info = element)
   }
   head <- "v01_functions/blocks.R:1: the element \"Effect\" of blocks"
-  not_call <- " is not a call pbn::block(fn, format, items). The rule blocks_list needs it for each block"
-  bad_args <- " is a call pbn::block() without fn, or with an argument that pbn::block() does not take"
+  not_call <- " is not a call writeit::block(fn, format, items)"
+  bad_args <- " is a call writeit::block() without fn, or with an argument that writeit::block() does not take"
   not_literal <- " has items that are not a literal c(\"<id>:<item>\", ...) of strings"
   bad <- list(
     plain = c("function(results) results$table1", not_call),
     unqualified = c("block(function(results) 1, \"ci\")", not_call),
-    no_fn = c("pbn::block(format = \"ci\")", bad_args),
+    no_fn = c("writeit::block(format = \"ci\")", bad_args),
     extra_argument = c(
-      "pbn::block(function(results) 1, \"ci\", scenario = \"null\")",
+      "writeit::block(function(results) 1, \"ci\", scenario = \"null\")",
       bad_args
     ),
     fn_not_function = c(
-      "pbn::block(1, \"ci\")",
-      " has a fn that is not a function, or the name of a function that the code assigns"
+      "writeit::block(1, \"ci\")",
+      " has a fn that is not a function, or the name of a function that the blocks file assigns before blocks"
     ),
     format_variable = c(
-      "pbn::block(function(results) 1, my_format)",
+      "writeit::block(function(results) 1, my_format)",
       " has a format that is not one string"
     ),
     format_null = c(
-      "pbn::block(function(results) 1, NULL)",
+      "writeit::block(function(results) 1, NULL)",
       " has a format that is not one string"
     ),
     format_unknown = c(
-      "pbn::block(function(results) 1, \"nope\")",
+      "writeit::block(function(results) 1, \"nope\")",
       " has the format nope, which is no house formatter and no function of formatters.R"
     ),
     format_elsewhere = c(
-      "pbn::block(function(results) 1, \"double_it\")",
+      "writeit::block(function(results) 1, \"double_it\")",
       " has the format double_it, which a file other than formatters.R assigns. A project formatter MUST be in formatters.R only"
     ),
     items_variable = c(
-      "pbn::block(function(results) 1, \"ci\", items = my_tags)",
+      "writeit::block(function(results) 1, \"ci\", items = my_tags)",
       not_literal
     ),
     items_null = c(
-      "pbn::block(function(results) 1, \"ci\", items = NULL)",
+      "writeit::block(function(results) 1, \"ci\", items = NULL)",
       not_literal
     ),
     items_paste0 = c(
-      "pbn::block(function(results) 1, \"ci\", items = paste0(\"strobe:\", 17))",
+      "writeit::block(function(results) 1, \"ci\", items = paste0(\"strobe:\", 17))",
       not_literal
     ),
     items_call_inside = c(
-      "pbn::block(function(results) 1, \"ci\", items = c(\"strobe:1a\", tolower(\"X:1\")))",
+      "writeit::block(function(results) 1, \"ci\", items = c(\"strobe:1a\", tolower(\"X:1\")))",
       not_literal
     ),
     items_one_string = c(
-      "pbn::block(function(results) 1, \"ci\", items = \"strobe:17\")",
+      "writeit::block(function(results) 1, \"ci\", items = \"strobe:17\")",
       not_literal
     ),
     items_named = c(
-      "pbn::block(function(results) 1, \"ci\", items = c(a = \"strobe:17\"))",
+      "writeit::block(function(results) 1, \"ci\", items = c(a = \"strobe:17\"))",
       not_literal
     ),
     items_bad_tag = c(
-      "pbn::block(function(results) 1, \"ci\", items = c(\"strobe 17\"))",
+      "writeit::block(function(results) 1, \"ci\", items = c(\"strobe 17\"))",
       ": items must be \"<id>:<item>\" strings, such as \"guide:1a\", and \"strobe 17\" is not"
     ),
     items_twice = c(
-      "pbn::block(function(results) 1, \"ci\", items = c(\"strobe:17\", \"strobe:17\"))",
+      "writeit::block(function(results) 1, \"ci\", items = c(\"strobe:17\", \"strobe:17\"))",
       ": items must name each item once, and \"strobe:17\" comes more than once"
     )
   )
@@ -518,7 +517,7 @@ test_that("pbn: blocks_list fails a plain function and checks formatters.R on ea
 
 test_that("pbn: blocks_list fails a top-level expression of formatters.R that is not a function assignment, and a name of formatters.R that another file assigns", {
   home <- static_project()
-  element <- "pbn::block(function(results) results$table1, \"own\")"
+  element <- "writeit::block(function(results) results$table1, \"own\")"
   static_blocks(
     home,
     element,
@@ -558,7 +557,7 @@ test_that("pbn: a function of formatters.R that analysis code calls fails blocks
   home <- static_project()
   static_blocks(
     home,
-    "pbn::block(function(results) data.frame(x = own_round(1)), \"own\")",
+    "writeit::block(function(results) data.frame(x = own_round(1)), \"own\")",
     c(
       "own <- function(x) return(as.character(x$x))",
       "own_round <- function(x) return(round(x))"
@@ -682,7 +681,7 @@ test_that("a block name in the run script gives one finding, with others of pbn 
     "v01_functions/blocks.R",
     c(
       "fmt <- function(x) return(sprintf(\"%.2f\", x))",
-      "blocks <- list(\"Table 1\" = pbn::block(function(results) fmt(results$table1$n), \"ci\"))"
+      "blocks <- list(\"Table 1\" = writeit::block(function(results) fmt(results$table1$n), \"ci\"))"
     )
   )
   static_lines(home, "v01_run.R", c("source_all()", "x <- fmt(1)"))
@@ -705,7 +704,6 @@ test_that("a block name in the run script gives one finding, with others of pbn 
       blocks_file = "{version}_functions/blocks.R",
       formatters_file = "{version}_functions/formatters.R",
       script = "{version}_run.R",
-      block_call = "pbn::block",
       others = others
     ))
   }
@@ -747,7 +745,8 @@ test_that("blocks_list fails an absent blocks.R when the values file or a draft 
   )
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v013/blocks.qs2")
+    file.path(home, "results/v013/blocks.qs2"),
+    fake_stamp()
   )
   expect_identical(rows(), absent("results/v013/blocks.qs2"))
   dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
@@ -776,7 +775,8 @@ test_that("blocks_list fails an absent blocks.R of the newest version with a val
   dir.create(file.path(home, "results/v014"))
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v013/blocks.qs2")
+    file.path(home, "results/v013/blocks.qs2"),
+    fake_stamp()
   )
   expect_identical(
     rule_blocks_list_static(home, checkit::default_scope(home)),
@@ -812,4 +812,32 @@ test_that("blocks_list checks the blocks.R of the newest label and that of the d
       "code/v013/blocks.R:1: blocks is an empty list"
     )
   )
+})
+
+test_that("blocks_list passes a block whose function blocks.R assigns, and fails one whose function another file assigns", {
+  home <- writeit_blocks_project()
+  own <- "get_effect <- function(results) return(results$estimates)"
+  blocks <- "blocks <- list(effect = writeit::block(get_effect, \"ci\"))"
+  static_lines(home, "manuscript/blocks.R", c(own, blocks))
+  scope <- checkit::default_scope(home)
+  expect_identical(rule_blocks_list_static(home, scope), static_none)
+  static_lines(home, "manuscript/blocks.R", blocks)
+  static_lines(home, "R/analysis.R", own)
+  expect_identical(
+    rule_blocks_list_static(home, scope),
+    static_expect(
+      "manuscript/blocks.R",
+      paste0(
+        "manuscript/blocks.R:1: the element \"effect\" of blocks has a fn ",
+        "that is not a function, or the name of a function that the blocks ",
+        "file assigns before blocks"
+      )
+    )
+  )
+  # A definition that comes only after blocks fails too.
+  static_lines(home, "R/analysis.R", "fit <- function(d) return(d)")
+  static_lines(home, "manuscript/blocks.R", c(blocks, own))
+  found <- rule_blocks_list_static(home, scope)
+  expect_identical(found$status, "FAIL")
+  expect_match(found$detail, "file assigns before blocks", fixed = TRUE)
 })

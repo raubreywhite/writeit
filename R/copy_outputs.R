@@ -55,7 +55,8 @@ copy_outputs <- function(from, to, home = ".") {
   dir.create(built, recursive = TRUE, showWarnings = FALSE)
   old <- top_files(built)
   stale <- old[is_output_name(old) & !old %in% files]
-  unlink(file.path(built, stale))
+  # A wildcard in the name of the folder MUST NOT match another folder.
+  unlink(file.path(built, stale), expand = FALSE)
   copies <- file.path(built, files)
   copied <- file.copy(file.path(output, files), copies, overwrite = TRUE)
   if (!all(copied)) {

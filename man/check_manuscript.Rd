@@ -4,12 +4,7 @@
 \alias{check_manuscript}
 \title{Check the manuscript of a project against the rules of writeit}
 \usage{
-check_manuscript(
-  home = ".",
-  config = "writeit.yml",
-  texts = list(),
-  messages = writeit_messages()
-)
+check_manuscript(home = ".", config = "writeit.yml", texts = list())
 }
 \arguments{
 \item{home}{The top folder of the project.}
@@ -18,11 +13,6 @@ check_manuscript(
 
 \item{texts}{The texts of the general rules, as the argument \code{texts} of
 \code{\link[checkit:general_rules]{checkit::general_rules()}}.}
-
-\item{messages}{The texts that name a function, as \code{\link[=writeit_messages]{writeit_messages()}}
-gives them. The rules get them, and the errors about the config file
-name the function \code{check_all} and the help topic \code{check_help} of this
-list.}
 }
 \value{
 Invisibly, the findings, as \code{\link[=check_all]{check_all()}} gives them.

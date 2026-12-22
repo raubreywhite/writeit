@@ -17,26 +17,17 @@ test_that("check_blocks gives blocks_list and block_class, and passes a list of 
   checkit::expect_rule_green("block_class", found)
 })
 
-test_that("a plain function fails block_class with require_block = TRUE and passes with FALSE", {
-  blocks <- list(a = block(fn, "ci"), b = fn)
+test_that("a plain function fails block_class", {
+  blocks <- list(
+    a = block(function(results) return(results), "ci"),
+    b = function(results) return(results)
+  )
   found <- check_blocks(blocks)
   checkit::expect_rule_red("block_class", found)
   checkit::expect_rule_green("blocks_list", found)
   expect_identical(
     found$detail[found$rule == "block_class"],
     "these elements of blocks are not of the class writeit_block: b. Declare each block with writeit::block()"
-  )
-  found <- check_blocks(blocks, require_block = FALSE)
-  checkit::expect_rule_green("block_class", found)
-  expect_identical(
-    found$detail[found$rule == "block_class"],
-    "require_block is FALSE, so plain functions are allowed as blocks"
-  )
-  # The detail names the function of messages.
-  found <- check_blocks(blocks, messages = list(block = "my::block()"))
-  expect_identical(
-    found$detail[found$rule == "block_class"],
-    "these elements of blocks are not of the class writeit_block: b. Declare each block with my::block()"
   )
 })
 
@@ -51,11 +42,9 @@ test_that("NULL fails blocks_list, and block_class gives SKIP", {
       "blocks is not a list with 1 or more elements, so no block to check"
     )
   )
-  found <- check_blocks(NULL, require_block = FALSE)
-  expect_identical(found$status, c("FAIL", "PASS"))
 })
 
-test_that("an NA name, an empty name, a name twice, no names and a bad element fail blocks_list", {
+test_that("an NA name, an empty name, a name twice, and no names fail blocks_list", {
   blocks <- list(block(fn, "ci"), block(fn, "ci"))
   names(blocks) <- c("a", NA)
   found <- check_blocks(blocks)
@@ -65,15 +54,13 @@ test_that("an NA name, an empty name, a name twice, no names and a bad element f
     "these elements of blocks have an NA or an empty name: element 2"
   )
   blocks <- list(a = fn, a = fn, 3, b = 1)
-  found <- check_blocks(blocks, require_block = FALSE)
-  expect_identical(found$status, c("FAIL", "PASS"))
+  found <- check_blocks(blocks)
+  expect_identical(found$status, c("FAIL", "FAIL"))
   expect_identical(
     found$detail[1],
     paste0(
       "these elements of blocks have an NA or an empty name: element 3; ",
-      "these names of blocks are there more than once: a; ",
-      "these elements of blocks are neither a function nor of the class ",
-      "writeit_block: element 3, b"
+      "these names of blocks are there more than once: a"
     )
   )
   found <- check_blocks(list(fn))
@@ -94,22 +81,17 @@ test_that("an NA name, an empty name, a name twice, no names and a bad element f
   }
 })
 
-test_that("block_class = \"pbn_block\" passes a list of that class", {
+test_that("a block of another class fails block_class", {
   other <- structure(
     list(fn = fn, format = "ci", items = character(0)),
     class = "pbn_block"
   )
-  found <- check_blocks(list(a = other), block_class = "pbn_block")
-  expect_identical(found$status, c("PASS", "PASS"))
-  checkit::expect_rule_green("block_class", found)
-  # The default class fails it.
-  found <- check_blocks(list(a = other))
-  expect_identical(found$status, c("FAIL", "FAIL"))
+  expect_identical(check_blocks(list(a = other))$status, c("PASS", "FAIL"))
 })
 
 test_that("check_blocks neither prints nor stops on odd input", {
   for (x in list(NULL, 1, "a", data.frame(a = 1), list(), list(1, 2))) {
-    expect_silent(found <- check_blocks(x, messages = "not a list"))
+    expect_silent(found <- check_blocks(x))
     expect_identical(found$rule, c("blocks_list", "block_class"))
   }
 })

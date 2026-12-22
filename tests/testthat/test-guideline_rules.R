@@ -1,7 +1,7 @@
 # The rules guidelines_valid and guidelines_covered. Most cases are those
 # of the guideline tests of pbn 2026.12.20, with their inputs, and call the
 # rules with the layout of pbn: v01_functions/blocks.R holds the blocks, and
-# a block is a call of pbn::block. The details are the raw details of the
+# a block is a call of writeit::block. The details are the raw details of the
 # rule function, without the fix that the runner adds.
 
 # A project folder with the folder v01_functions/ and no file in it.
@@ -65,8 +65,7 @@ entry_text <- function(item, kind = "prose", extra = character(0)) {
 pbn_layout <- list(
   versions = "v*_functions",
   version_pattern = "^(v[0-9]{2})_functions$",
-  blocks_file = "{version}_functions/blocks.R",
-  block_call = "pbn::block"
+  blocks_file = "{version}_functions/blocks.R"
 )
 
 # The findings of guidelines_valid in `home` with the keys `keys`.
@@ -529,7 +528,7 @@ write_mini_coverage <- function(home, items) {
     "v01_functions/blocks.R",
     c(
       "blocks <- list(",
-      "  \"Effect\" = pbn::block(",
+      "  \"Effect\" = writeit::block(",
       "    function(results) results$effect,",
       "    format = \"ci\",",
       paste0(
@@ -660,7 +659,7 @@ write_effect_block <- function(home, tags, version = "v01") {
     paste0(version, "_functions/blocks.R"),
     c(
       "blocks <- list(",
-      "  \"Effect\" = pbn::block(",
+      "  \"Effect\" = writeit::block(",
       "    function(results) results$effect,",
       "    format = \"ci\",",
       paste0("    items = c(", paste0("\"", tags, "\"", collapse = ", "), ")"),

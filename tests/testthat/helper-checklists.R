@@ -47,7 +47,7 @@ checklist_project <- function(md = paper_md, env = parent.frame()) {
   write_lines(home, "v01_functions/blocks.R", mini_blocks)
   write_lines(home, "v01_functions/formatters.R", mini_formatters)
   dir.create(file.path(home, "v01_results", "real"), recursive = TRUE)
-  qs2::qs_save(
+  write_stamped(
     list(
       "Effect" = data.frame(est = 0.8, lo = 0.46, hi = 1.16, p = 0.0002),
       "Sample" = data.frame(n = 1037, total = 1509),
@@ -57,7 +57,8 @@ checklist_project <- function(md = paper_md, env = parent.frame()) {
         sd = c(4.81, 3.18)
       )
     ),
-    file.path(home, "v01_results", "real", "blocks.qs2")
+    file.path(home, "v01_results", "real", "blocks.qs2"),
+    file.path(home, "v01_functions", "blocks.R")
   )
   write_lines(home, "manuscript/built/v01/paper.md", md)
   return(home)

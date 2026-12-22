@@ -44,10 +44,15 @@ house_formatters()$n_pct(data.frame(n = 1037, total = 1509))
 }
 \seealso{
 Other blocks:
+\code{\link[=bin_counts]{bin_counts()}},
 \code{\link[=block]{block()}},
+\code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=figure]{figure()}},
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},
+\code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=txt]{txt()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }

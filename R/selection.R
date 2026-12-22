@@ -2,12 +2,23 @@
 # of a label, and the templates that hold {version} and {analysis}. The
 # rules of guideline_rules.R and built_rules.R use them.
 
+# The paths that the glob `pattern` matches in the folder `path`. `path` is
+# literal: a wildcard in the name of the folder, such as "study[1]", matches
+# itself only.
+glob_in <- function(path, pattern) {
+  if (.Platform$OS.type != "windows") {
+    path <- gsub("\\", "\\\\", path, fixed = TRUE)
+  }
+  literal <- gsub("([][*?])", "[\\1]", path)
+  return(Sys.glob(file.path(literal, pattern)))
+}
+
 # The newest label of the project in `path`: the entries that the glob
 # `versions` matches, relative to `path`, whose basename matches the regex
 # `version_pattern`, give the label of its capture group 1. The newest label
 # is the last in radix order. NA_character_ when no entry matches.
 newest_label <- function(path, versions, version_pattern) {
-  found <- basename(Sys.glob(file.path(path, versions)))
+  found <- basename(glob_in(path, versions))
   found <- found[grepl(version_pattern, found)]
   if (length(found) == 0) {
     return(NA_character_)

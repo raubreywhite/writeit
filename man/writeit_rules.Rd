@@ -4,15 +4,11 @@
 \alias{writeit_rules}
 \title{The rules of writeit}
 \usage{
-writeit_rules(stage = c("H", "M"), messages = writeit_messages())
+writeit_rules(stage = c("H", "M"))
 }
 \arguments{
 \item{stage}{The stages of the rules: one or more of \code{"H"} and \code{"M"}.
 The rules of \code{"H"} come first, whatever the order of \code{stage}.}
-
-\item{messages}{The texts that name a function, as \code{\link[=writeit_messages]{writeit_messages()}}
-gives them. The rules that take the argument \code{messages} get it as its
-default value.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
@@ -22,8 +18,7 @@ A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of 
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
 \code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
-The set \code{writeit_2026_12_03} holds 16 of the rules, and the set
-\code{writeit_2026_12_04} holds all 20.
+The set \code{writeit_2026_12_22} holds all 20 rules.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
@@ -35,12 +30,16 @@ locks it.
 \item \code{results_current}: the md5 values of the manifest of each results file
 match the files on the disk. \code{inert} names the files that the
 comparison leaves out.
-\item \code{blocks_list}: the file \code{blocks_file} assigns \code{blocks}, a list of
+\item \code{blocks_list}: the file \code{blocks_file} has the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}:
+functions, and one assignment of \code{blocks}, a list of
 blocks. No other code file and no \code{script} uses a name of that file.
 \code{others} holds the globs of the other code files, and an empty
 \code{others} means each code file.
-\item \code{check_blocks}: the names of the newest block values are the names of
-\code{blocks}, in order. It gives SKIP when the version of the newest draft
+\item \code{check_blocks}: the newest block values and those of the version of the
+newest draft pass the check of \code{\link[=read_blocks]{read_blocks()}}. So a change of the
+results file or of a block function after \code{\link[=make_blocks]{make_blocks()}} fails.
+\code{results_file} names the results file, and \code{""} means \code{results.qs2} beside
+\code{blocks_values}. The rule gives SKIP when the version of the newest draft
 has no block values.
 }
 
@@ -53,9 +52,10 @@ of stage \code{"H"} gives PASS when its file is absent:
 \itemize{
 \item \code{results_contract} and \code{results_current} fail when the results file is
 absent and needed. With the parameter \code{blocks_only: true}, they give
-a SKIP that names the file. The default is \code{false}. The rule sets \code{writeit_2026_12_03} and
-\code{writeit_2026_12_04} do not hold this parameter, so \code{writeit.yml}
-cannot set it under them.
+a SKIP that names the file. The default is \code{false}.
+\item \code{check_blocks} and \code{methods_no_results} fail block values whose results
+file is absent. With \code{blocks_only: true}, they do not compare the absent
+file, and they still compare the code of the blocks.
 \item \code{blocks_list} fails when \code{blocks_file} is absent and needed.
 \item Each of the three gives SKIP when nothing needs the absent file.
 }
@@ -130,8 +130,9 @@ newest draft folder, such as \code{manuscript/built/v001_m01}. The detail of
 \code{results/v001/output}.
 
 The rule set gives each rule its paths and patterns as parameters, and
-\code{writeit.yml} MAY change them. A detail or a fix that names a function or
-a help topic takes the text from \code{messages}.
+\code{writeit.yml} MAY change them. A project that has its blocks and no results
+file sets \code{blocks_only: true} for the four rules \code{results_contract},
+\code{results_current}, \code{check_blocks} and \code{methods_no_results}.
 }
 \examples{
 names(writeit_rules())

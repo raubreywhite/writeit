@@ -11,9 +11,8 @@ txt(
   path,
   blocks_file,
   formatters = list(),
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
-  messages = writeit_messages()
+  results_file = file.path(dirname(path), "results.qs2"),
+  blocks_only = FALSE
 )
 }
 \arguments{
@@ -34,12 +33,7 @@ parses this file and does not run it.}
 of functions. A project formatter wins over the house formatter of the
 same name.}
 
-\item{block_call}{One string: the function that declares a block in
-\code{blocks_file}, such as \code{"writeit::block"}.}
-
-\item{fake_attribute}{As in \code{\link[=read_blocks]{read_blocks()}}.}
-
-\item{messages}{As in \code{\link[=check_results]{check_results()}}.}
+\item{results_file, blocks_only}{As in \code{\link[=read_blocks]{read_blocks()}}.}
 }
 \value{
 One string.
@@ -51,10 +45,11 @@ one cell as a string. The text of a paper calls it for each number.
 \details{
 \code{txt()} does these steps, in this order:
 \enumerate{
-\item It parses \code{blocks_file}. The file MUST hold one top-level assignment
-\code{blocks <- list(...)} with a unique name for each element. The element
-\code{name} MUST be a call of \code{block_call} with a string \code{format}.
-\item It reads the values with \code{\link[=read_blocks]{read_blocks()}} from \code{path}.
+\item It parses \code{blocks_file}, which MUST have the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}
+and hold a block \code{name}. The message on another shape gives the line.
+\item It reads the values with \code{\link[=read_blocks]{read_blocks()}} from \code{path}. So it stops when
+the results file or the code of the blocks changed after
+\code{\link[=make_blocks]{make_blocks()}} wrote \code{path}.
 \item It takes the formatter \code{format} from \code{formatters}, and else from
 \code{\link[=house_formatters]{house_formatters()}}.
 \item It calls the formatter on the raw value of \code{name}. The formatter MUST
@@ -66,7 +61,6 @@ row of the raw value.
 \code{txt()} stops when one of these steps fails. It also stops in these
 cases:
 \itemize{
-\item \code{path} is absent.
 \item The values hold no element \code{name}.
 \item The raw value holds a formatted number, as in \code{\link[=make_blocks]{make_blocks()}}.
 \item The cell is not a string.
@@ -76,7 +70,9 @@ cases:
 blocks file.
 }
 \examples{
-blocks_file <- tempfile(fileext = ".R")
+folder <- tempfile()
+dir.create(folder)
+blocks_file <- file.path(folder, "blocks.R")
 writeLines(
   c(
     "blocks <- list(",
@@ -88,19 +84,30 @@ writeLines(
   ),
   blocks_file
 )
-results <- list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16))
-path <- tempfile(fileext = ".qs2")
-make_blocks(results, blocks_file, path)
+results_file <- file.path(folder, "results.qs2")
+write_results(
+  list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+  results_file,
+  version = "v001",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+)
+path <- file.path(folder, "blocks.qs2")
+make_blocks(results_file, blocks_file, path)
 txt("effect", path = path, blocks_file = blocks_file)
-unlink(c(blocks_file, path))
+unlink(folder, recursive = TRUE)
 }
 \seealso{
 Other blocks:
+\code{\link[=bin_counts]{bin_counts()}},
 \code{\link[=block]{block()}},
+\code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},
+\code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }
 \concept{blocks}

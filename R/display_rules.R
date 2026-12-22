@@ -217,7 +217,7 @@ display_absent_rows <- function(path, needs, outputs, manuscript, folder) {
   gone <- vapply(
     needs$label,
     function(l) {
-      hit <- Sys.glob(file.path(path, fill_template(outputs, l)))
+      hit <- glob_in(path, fill_template(outputs, l))
       return(!any(dir.exists(hit)))
     },
     logical(1)

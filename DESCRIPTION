@@ -1,6 +1,6 @@
 Package: writeit
 Title: File Contract Between an Analysis and Its Paper
-Version: 2026.12.7
+Version: 2026.12.22
 Authors@R:
     c(
       person(
@@ -28,6 +28,7 @@ Imports:
     ggtext,
     grid,
     knitr,
+    openxlsx,
     qs2,
     stats,
     tools,

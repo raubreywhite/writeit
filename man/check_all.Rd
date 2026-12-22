@@ -4,12 +4,7 @@
 \alias{check_all}
 \title{Check a project against the rules of writeit}
 \usage{
-check_all(
-  home = ".",
-  config = "writeit.yml",
-  texts = list(),
-  messages = writeit_messages()
-)
+check_all(home = ".", config = "writeit.yml", texts = list())
 }
 \arguments{
 \item{home}{The top folder of the project.}
@@ -18,11 +13,6 @@ check_all(
 
 \item{texts}{The texts of the general rules, as the argument \code{texts} of
 \code{\link[checkit:general_rules]{checkit::general_rules()}}.}
-
-\item{messages}{The texts that name a function, as \code{\link[=writeit_messages]{writeit_messages()}}
-gives them. The rules get them, and the errors about the config file
-name the function \code{check_all} and the help topic \code{check_help} of this
-list.}
 }
 \value{
 Invisibly, the findings: a data.frame with the columns \code{rule},
@@ -39,7 +29,7 @@ The rules run in the order of the registry: the rules of stage \code{"H"},
 then those of stage \code{"M"}, then the general rules. Each rule runs once.
 
 The config file \code{config} names the rule set with the key \code{extends}, such
-as \code{extends: writeit_2026_12_03}. The rule sets are the files of the
+as \code{extends: writeit_2026_12_22}. The rule sets are the files of the
 folder \code{rules} of writeit. The config file MAY change the level and the
 parameters of a rule, and allow paths, as \code{\link[checkit:folder_findings]{checkit::folder_findings()}}
 tells. \code{check_folder()} prints a line for each finding. In a session that
@@ -48,7 +38,7 @@ is not interactive, it quits R with status 1 after a FAIL.
 \examples{
 home <- file.path(tempdir(), "writeit_check_example")
 dir.create(home)
-writeLines("extends: writeit_2026_12_03", file.path(home, "writeit.yml"))
+writeLines("extends: writeit_2026_12_22", file.path(home, "writeit.yml"))
 found <- check_manuscript(home)
 table(found$status)
 unlink(home, recursive = TRUE)

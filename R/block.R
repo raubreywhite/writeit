@@ -12,8 +12,24 @@
 #' @param items A character vector of `"<id>:<item>"` strings, without
 #'   names. An `<id>` holds lower-case letters, digits and `-`. An `<item>`
 #'   holds no space and no `:`. Each string comes once.
+#' @param figure A [figure()], or `NULL` for a block without a figure.
+#' @param digits The significant digits of each double column of the raw
+#'   value, a whole number of 1 or more, or `NULL` for no rounding. In
+#'   `blocks.R`, it MUST be a number in the call.
+#' @param table A [table_sheet()], or `NULL` for a block without a table.
+#' @details
+#' [draw_blocks()] draws `figure` from the raw value of the block, and writes
+#' the formatted value of the block as the sheet `table`.
+#'
+#' With `digits`, [make_blocks()] rounds each double column with [signif()]
+#' before it writes the raw value. An integer column keeps its value.
+#'
+#' Give a block a name without a figure or a table number, such as `timing`.
+#' A new number then changes only `figure` or `table`, and the values stay
+#' current.
 #' @return A list with the elements `fn`, `format` and `items`, of the class
-#'   `writeit_block`. `items` has no names.
+#'   `writeit_block`. `items` has no names. The list also holds `figure`,
+#'   `digits` and `table` when they are given.
 #' @examples
 #' b <- block(
 #'   function(results) return(results$estimates),
@@ -23,7 +39,14 @@
 #' class(b)
 #' @family blocks
 #' @export
-block <- function(fn, format, items = character(0)) {
+block <- function(
+  fn,
+  format,
+  items = character(0),
+  figure = NULL,
+  digits = NULL,
+  table = NULL
+) {
   if (!is.function(fn)) {
     stop("`fn` must be a function of results.", call. = FALSE)
   }
@@ -37,10 +60,29 @@ block <- function(fn, format, items = character(0)) {
   if (!is.null(problem)) {
     stop("`items` ", problem, ".", call. = FALSE)
   }
-  return(structure(
-    list(fn = fn, format = format, items = unname(items)),
-    class = "writeit_block"
-  ))
+  out <- list(fn = fn, format = format, items = unname(items))
+  if (!is.null(figure)) {
+    if (!inherits(figure, "writeit_figure")) {
+      stop("`figure` must be a writeit::figure() or NULL.", call. = FALSE)
+    }
+    out$figure <- figure
+  }
+  if (!is.null(digits)) {
+    if (!is_count(digits)) {
+      stop(
+        "`digits` must be a whole number of 1 or more, or NULL.",
+        call. = FALSE
+      )
+    }
+    out$digits <- as.integer(digits)
+  }
+  if (!is.null(table)) {
+    if (!inherits(table, "writeit_table")) {
+      stop("`table` must be a writeit::table_sheet() or NULL.", call. = FALSE)
+    }
+    out$table <- table
+  }
+  return(structure(out, class = "writeit_block"))
 }
 
 # TRUE when `x` is one string that is not NA and not empty.
@@ -90,21 +132,17 @@ formatted_number_patterns <- c(
   "\\b[nNpP] ?[=<>] ?[0-9]"
 )
 
-# What is wrong with the raw value `value` of a block of the block class, as
+# What is wrong with the raw value `value` of a block, as
 # the end of a sentence that starts with the block, or NULL. A raw value is
 # a data.frame or a data.table. In a character or a factor column, no cell
 # matches a pattern of formatted_number_patterns. The text names the column,
-# the row and the cell of the first match, column by column. `messages`
-# gives the name of the function that declares a block.
-raw_value_problem <- function(value, messages = writeit_messages()) {
-  block_fn <- message_text(messages, "block")
+# the row and the cell of the first match, column by column.
+raw_value_problem <- function(value) {
   if (!is.data.frame(value)) {
     return(paste0(
       "returned an object of the class ",
       class(value)[1],
-      ", and a block of ",
-      block_fn,
-      " MUST return a data.frame or a data.table of numbers"
+      ", and a block of writeit::block() MUST return a data.frame or a data.table of numbers"
     ))
   }
   for (col in names(value)) {
@@ -117,9 +155,7 @@ raw_value_problem <- function(value, messages = writeit_messages()) {
         i,
         ": ",
         encodeString(as.character(value[[col]][i]), quote = "\""),
-        ". A block of ",
-        block_fn,
-        " returns numbers, and its formatter formats them"
+        ". A block of writeit::block() returns numbers, and its formatter formats them"
       ))
     }
   }

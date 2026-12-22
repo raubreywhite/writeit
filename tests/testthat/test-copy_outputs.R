@@ -112,3 +112,18 @@ test_that("is_output_name gives TRUE for each output name only", {
     c(rep(TRUE, 7), FALSE, FALSE, FALSE)
   )
 })
+
+test_that("in a project folder with a wildcard in its name, copy_outputs deletes its own stale copy, and no file of a folder that the name matches", {
+  top <- withr::local_tempdir()
+  home <- file.path(top, "study[1]")
+  other <- file.path(top, "study1")
+  for (h in c(home, other)) {
+    dir.create(file.path(h, "draft"), recursive = TRUE)
+    writeLines("old", file.path(h, "draft", "fig_1_old.pdf"))
+  }
+  dir.create(file.path(home, "output"))
+  writeLines("new", file.path(home, "output", "fig_1_new.pdf"))
+  copy_outputs("output", "draft", home = home)
+  expect_identical(list.files(file.path(home, "draft")), "fig_1_new.pdf")
+  expect_identical(list.files(file.path(other, "draft")), "fig_1_old.pdf")
+})

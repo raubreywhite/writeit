@@ -328,7 +328,7 @@ two_values_project <- function(env = parent.frame()) {
   results <- file.path(home, "v01_results")
   file.rename(file.path(results, "real"), file.path(results, "fake"))
   dir.create(file.path(results, "real"))
-  qs2::qs_save(
+  write_stamped(
     list(
       "Effect" = data.frame(est = 0.5, lo = 0.2, hi = 0.9, p = 0.04),
       "Sample" = data.frame(n = 1, total = 2),
@@ -338,7 +338,8 @@ two_values_project <- function(env = parent.frame()) {
         sd = c(1, 1)
       )
     ),
-    file.path(results, "real", "blocks.qs2")
+    file.path(results, "real", "blocks.qs2"),
+    file.path(home, "v01_functions", "blocks.R")
   )
   return(home)
 }
@@ -417,6 +418,10 @@ test_that("make_checklists() checks its arguments", {
       "`manuscript` must be NULL or one path of a .md or a .docx file."
     )
   }
+  expect_error_full(
+    make_mini(home, results_file = NA_character_),
+    "`results_file` must be one string, a results file."
+  )
   for (bad in list("Resources", NA_character_, c("flat", "flat"))) {
     expect_error_full(
       make_mini(home, layout = bad),
@@ -463,12 +468,19 @@ test_that("make_checklists() stops on a missing values file, a missing block, an
   home <- checklist_project()
   qs2 <- file.path(home, "v01_results", "real", "blocks.qs2")
   saved <- qs2::qs_read(qs2)
-  qs2::qs_save(saved[c("Effect", "Sample")], qs2)
+  write_blocks(
+    saved[c("Effect", "Sample")],
+    qs2,
+    attr(saved, "writeit_blocks")
+  )
   expect_error_full(
     make_mini(home),
     paste0(
       qs2,
-      " holds no block \"Table 1\". Write it again with ",
+      ": the names of the values are \"Effect\", \"Sample\", and the names ",
+      "of the blocks of ",
+      file.path(home, "v01_functions/blocks.R"),
+      " are \"Effect\", \"Sample\", \"Table 1\". Make the values again with ",
       "writeit::make_blocks()."
     )
   )
@@ -479,16 +491,15 @@ test_that("make_checklists() stops on a missing values file, a missing block, an
   )
   qs2::qs_save(saved, qs2)
   writeLines(
-    sub("c(\"mini:2\")", "tags", mini_blocks, fixed = TRUE),
+    sub("c(\"mini:1\")", "tags", mini_blocks, fixed = TRUE),
     file.path(home, "v01_functions/blocks.R")
   )
   expect_error_full(
     make_mini(home),
     paste0(
-      "The block \"Sample\" of ",
       file.path(home, "v01_functions/blocks.R"),
-      " needs a string format and a literal items = c(\"<id>:<item>\", ",
-      "...), so that writeit::make_checklists() reads its items."
+      ":1: the element \"Effect\" of blocks has items that are not a literal ",
+      "c(\"<id>:<item>\", ...) of strings."
     )
   )
 })
@@ -498,7 +509,7 @@ test_that("the NAMESPACE file exports make_checklists", {
   expect_true("export(make_checklists)" %in% ns)
 })
 
-test_that("tagged_strings() stops on a blocks file without a list blocks, and skips a plain block and a block without a wanted item", {
+test_that("tagged_strings() stops on a blocks file that does not parse or that holds a plain block, and skips a block without a wanted item", {
   home <- withr::local_tempdir()
   dir.create(file.path(home, "v01_functions"))
   file <- file.path(home, "v01_functions", "blocks.R")
@@ -508,17 +519,15 @@ test_that("tagged_strings() stops on a blocks file without a list blocks, and sk
     "v01_results/real/blocks.qs2",
     list(),
     globalenv(),
-    "writeit::block",
-    "writeit_fake",
-    writeit_messages()
+    "v01_results/real/results.qs2",
+    FALSE
   )
   writeLines("blocks <- list(", file)
   expect_error_full(
     tagged_strings(home, items, src),
     paste0(
-      "writeit::make_checklists() cannot read the list blocks of ",
       file,
-      ". It needs one assignment blocks <- list(...) in a file that parses."
+      ":2: R cannot parse this file: 2:0: unexpected end of input."
     )
   )
   writeLines(
@@ -530,6 +539,15 @@ test_that("tagged_strings() stops on a blocks file without a list blocks, and sk
     ),
     file
   )
+  expect_error_full(
+    tagged_strings(home, items, src),
+    paste0(
+      file,
+      ":1: the element \"A\" of blocks is not a call ",
+      "writeit::block(fn, format, items)."
+    )
+  )
+  writeLines(readLines(file)[-2], file)
   expect_identical(tagged_strings(home, items, src), list())
 })
 

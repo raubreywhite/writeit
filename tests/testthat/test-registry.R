@@ -25,10 +25,10 @@ m_rules <- c(
   "cross_references_found"
 )
 
-# The entries of the rule set writeit_2026_12_04, as YAML reads them.
+# The entries of the rule set writeit_2026_12_22, as YAML reads them.
 checkit_set_entries <- function() {
   return(yaml::read_yaml(
-    system.file("rules", "writeit_2026_12_04.yml", package = "writeit")
+    system.file("rules", "writeit_2026_12_22.yml", package = "writeit")
   ))
 }
 
@@ -82,11 +82,12 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     cross_references_found = rule_cross_references_found
   )
   expect_identical(names(fns), names(rules))
-  # Twelve rules take a YAML map, an empty sequence or a boolean word, and
+  # Thirteen rules take a YAML map, an empty sequence or a boolean word, and
   # their function holds the rule function.
   from_yaml <- c(
     "results_contract",
     "results_current",
+    "check_blocks",
     "built_reads_own_version",
     "display_numbering",
     "guidelines_valid",
@@ -116,24 +117,6 @@ test_that("each entry is a checkit rule whose function is the rule function", {
   )
 })
 
-test_that("a rule with the argument messages gets the messages of writeit_rules", {
-  own <- writeit_messages()
-  own$writer <- "other::save()"
-  rules <- writeit_rules("H", messages = own)
-  expect_identical(
-    formals(environment(rules$results_contract$fn)$fn)$messages,
-    own
-  )
-  expect_identical(
-    rules$results_contract$fix,
-    "delete the file if it is there, and write it with other::save()"
-  )
-  expect_identical(
-    rules$results_current$fix,
-    "run the analysis again, and write the results with other::save()"
-  )
-})
-
 test_that("each fix and each pass detail of the default rule set is in full", {
   rules <- writeit_rules()
   set <- checkit_set_entries()
@@ -152,7 +135,7 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       results_contract = "each results file results/{version}/results.qs2 of the newest label, the newest blocks file and the newest draft passes the checks of the results file",
       results_current = "each md5 value of the manifest of results/{version}/results.qs2 of the newest label, the newest blocks file and the newest draft matches its file",
       blocks_list = "manuscript/blocks.R assigns blocks, a list of blocks, and no other code uses a name of that file",
-      check_blocks = "the names of results/{version}/blocks.qs2 of the newest label that has it are the names of the blocks of manuscript/blocks.R, in order",
+      check_blocks = "each results/{version}/blocks.qs2 of the newest label that has it and of the newest draft comes from the results file and the blocks of manuscript/blocks.R as they are now",
       built_layout = "the top of the newest draft folder manuscript/built/{version} holds only the .docx files, the copies of writeit::copy_outputs() and the folder resources",
       built_outputs_current = "each file of results/{analysis}/output has a copy with the same md5 in the newest draft folder manuscript/built/{version}, and no other file there has an output name",
       built_reads_own_version = "each call of writeit::txt and writeit::read_blocks in the newest draft folder manuscript/built/{version} reads the analysis version of the draft",

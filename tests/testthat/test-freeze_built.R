@@ -20,7 +20,7 @@ built_project <- function(env = parent.frame()) {
   res <- file.path(home, mini_draft, "resources")
   file.copy(file.path(res, "paper.md"), file.path(res, "paper.qmd"), overwrite = TRUE)
   unlink(file.path(res, "paper.md"))
-  render_built_with(mini_draft, home, NULL, copy_render, writeit_messages())
+  render_built_with(mini_draft, home, NULL, copy_render)
   make_mini(home, layout = "resources", rendered = TRUE)
   return(home)
 }
@@ -95,8 +95,7 @@ test_that("render_built, make_checklists and freeze_built each stop on a frozen 
       mini_draft,
       home,
       mini_manifest,
-      copy_render,
-      writeit_messages()
+      copy_render
     ),
     frozen
   )

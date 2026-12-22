@@ -7,8 +7,7 @@
 render_built(
   folder,
   home = ".",
-  manifest = file.path(folder, "built.frozen.md5"),
-  messages = writeit_messages()
+  manifest = file.path(folder, "built.frozen.md5")
 )
 }
 \arguments{
@@ -21,9 +20,6 @@ working directory.}
 \item{manifest}{The manifest of \code{\link[=freeze_built]{freeze_built()}}, relative to \code{home}, or
 \code{NULL}. \code{render_built()} stops when this file exists, because the draft
 is then frozen. \code{NULL} skips this check.}
-
-\item{messages}{As in \code{\link[=check_results]{check_results()}}. The element \code{render_built}
-names this function in the error when Quarto is absent.}
 }
 \value{
 The paths of the moved \code{.docx} files, as

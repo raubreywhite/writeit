@@ -1081,7 +1081,8 @@ test_that("display_numbering fails an absent output folder that a values file, a
   expect_identical(default_rows(home), skip_nothing)
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v013/blocks.qs2")
+    file.path(home, "results/v013/blocks.qs2"),
+    fake_stamp()
   )
   expect_identical(
     default_rows(home),
@@ -1112,7 +1113,8 @@ test_that("display_numbering needs the output folder of the newest version with 
   dir.create(file.path(home, "results/v014"))
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v013/blocks.qs2")
+    file.path(home, "results/v013/blocks.qs2"),
+    fake_stamp()
   )
   expect_identical(
     default_rows(home),

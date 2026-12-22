@@ -137,7 +137,7 @@ write_results <- function(
   )
   on.exit(
     if (file.exists(tmp)) {
-      unlink(tmp)
+      unlink(tmp, expand = FALSE)
     },
     add = TRUE
   )

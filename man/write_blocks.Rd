@@ -4,7 +4,7 @@
 \alias{write_blocks}
 \title{Write the blocks file}
 \usage{
-write_blocks(values, path)
+write_blocks(values, path, stamp)
 }
 \arguments{
 \item{values}{A list that is not a data.frame. Each element has a name
@@ -12,33 +12,50 @@ that is not \code{NA} and not empty, and no name is there twice. An empty
 list is allowed.}
 
 \item{path}{The path of the blocks file.}
+
+\item{stamp}{The stamp of \code{\link[=blocks_stamp]{blocks_stamp()}}. Give the stamp that was made
+with the values. A project whose values come from a server has no results
+file, so the stamp MUST come from the server with the values.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
-\code{write_blocks()} writes a named list of block values to \code{path} with
-\code{qs2::qs_save()}. It is the only function of writeit that writes a
-blocks file.
+\code{write_blocks()} writes a named list of block values and their stamp to
+\code{path} with \code{qs2::qs_save()}. It is the only function of writeit that
+writes a blocks file.
 }
 \details{
-\code{write_blocks()} calls \code{qs2::qs_save(values, path)} with the defaults of
-qs2. The file keeps the attributes of \code{values}, so \code{\link[=read_blocks]{read_blocks()}} reads
-back an object identical to \code{values}.
+The file holds \code{values} with \code{stamp} as the attribute \code{writeit_blocks}.
+A stamp that \code{values} has already is replaced. \code{write_blocks()} stops on a
+stamp that is not valid, and compares it with no file.
 }
 \examples{
+stamp <- list(
+  schema = 1L,
+  results_md5 = "00112233445566778899aabbccddeeff",
+  code_md5 = "ffeeddccbbaa99887766554433221100",
+  version = "v001",
+  scenario = NULL,
+  sim = NULL,
+  fake = FALSE
+)
 path <- tempfile(fileext = ".qs2")
-write_blocks(list(estimates = data.frame(term = "x", estimate = 1.2)), path)
-read_blocks(path)
+write_blocks(list(estimates = data.frame(est = 1.2)), path, stamp)
 unlink(path)
 }
 \seealso{
 Other blocks:
+\code{\link[=bin_counts]{bin_counts()}},
 \code{\link[=block]{block()}},
+\code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},
+\code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=txt]{txt()}}
 }
 \concept{blocks}

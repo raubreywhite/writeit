@@ -9,13 +9,12 @@ checklist_file_pattern <- "^checklist_.*\\.md$"
 # .md file of the folder `built` of `home` without the checklist files and
 # without the copies of copy_outputs(). With `rendered = TRUE`, only each
 # file <stem>.md with a file <stem>.qmd in `built` counts. The other .md
-# files there are notes. `messages` names the functions in the errors.
+# files there are notes.
 checklist_manuscript_files <- function(
   home,
   built,
   manuscript,
-  rendered = FALSE,
-  messages = writeit_messages()
+  rendered = FALSE
 ) {
   if (!is.null(manuscript)) {
     if (!is_nonempty_string(manuscript)) {
@@ -31,7 +30,7 @@ checklist_manuscript_files <- function(
         "`manuscript` is ",
         manuscript,
         ", a file checklist_*.md that ",
-        message_text(messages, "make_checklists"),
+        "writeit::make_checklists()",
         " writes. Give the manuscript itself.",
         call. = FALSE
       )
@@ -63,7 +62,7 @@ checklist_manuscript_files <- function(
       folder,
       ", a file <stem>.md with a file <stem>.qmd, other than ",
       "checklist_*.md. Render the manuscript with ",
-      message_text(messages, "render_built"),
+      "writeit::render_built()",
       ", or give it as `manuscript`.",
       call. = FALSE
     )

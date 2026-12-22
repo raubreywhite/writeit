@@ -43,12 +43,10 @@ house_formatters <- function() {
 
 # The formatter `name`: the function `name` of `formatters`, a named list
 # or an environment of project formatters, when it has one, and else the
-# house formatter. Stops on a name with no formatter. `messages` gives the
-# name of the file of project formatters.
+# house formatter. Stops on a name with no formatter.
 find_formatter <- function(
   name,
-  formatters = list(),
-  messages = writeit_messages()
+  formatters = list()
 ) {
   if (!is_formatter_name(name)) {
     stop("A formatter is named by one string.", call. = FALSE)
@@ -67,7 +65,7 @@ find_formatter <- function(
     ". The house formatters are ",
     paste(names(house), collapse = ", "),
     ". A project formatter is a function in ",
-    message_text(messages, "formatters_file"),
+    "the file of project formatters",
     ".",
     call. = FALSE
   )
@@ -93,14 +91,13 @@ format_block <- function(
   name,
   format,
   value,
-  formatters = list(),
-  messages = writeit_messages()
+  formatters = list()
 ) {
-  problem <- raw_value_problem(value, messages)
+  problem <- raw_value_problem(value)
   if (!is.null(problem)) {
     stop("The block \"", name, "\" ", problem, call. = FALSE)
   }
-  fn <- find_formatter(format, formatters, messages)
+  fn <- find_formatter(format, formatters)
   out <- tryCatch(fn(value), error = function(e) {
     stop(
       "The formatter ",

@@ -90,7 +90,6 @@ unlink(path)
 }
 \seealso{
 Other results:
-\code{\link[=check_results]{check_results()}},
-\code{\link[=writeit_messages]{writeit_messages()}}
+\code{\link[=check_results]{check_results()}}
 }
 \concept{results}

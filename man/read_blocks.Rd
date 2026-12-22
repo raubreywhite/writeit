@@ -4,46 +4,94 @@
 \alias{read_blocks}
 \title{Read the blocks file}
 \usage{
-read_blocks(path, fake_attribute = "writeit_fake")
+read_blocks(
+  path,
+  blocks_file,
+  results_file = file.path(dirname(path), "results.qs2"),
+  blocks_only = FALSE
+)
 }
 \arguments{
 \item{path}{The path of the blocks file.}
 
-\item{fake_attribute}{The name of the attribute that marks fake values.
-The values are fake when this attribute of the list is \code{TRUE}.}
+\item{blocks_file}{The path of the R file that assigns \code{blocks}.
+\code{read_blocks()} parses this file and does not run it.}
+
+\item{results_file}{The path of the results file that the values come
+from. The default is \code{results.qs2} beside \code{path}.}
+
+\item{blocks_only}{\code{TRUE} for a project that has the blocks file and no
+results file, because the results stay on a server. An absent
+\code{results_file} then does not stop. A \code{results_file} that is there is
+compared also with \code{TRUE}.}
 }
 \value{
-The values: the list that \code{\link[=write_blocks]{write_blocks()}} wrote, with its
-attributes.
+The values: the list that \code{\link[=write_blocks]{write_blocks()}} wrote, with the stamp
+as its attribute \code{writeit_blocks}.
 }
 \description{
-\code{read_blocks()} reads the values that \code{\link[=write_blocks]{write_blocks()}} wrote. In a knitr
-document, fake values put the mark \verb{**FAKE DATA**} at the top of the
-output.
+\code{read_blocks()} reads the values that \code{\link[=write_blocks]{write_blocks()}} wrote. It stops when
+the results file or the code of the blocks changed after the write.
 }
 \details{
-When the values are fake and knitr renders a document,
-\code{read_blocks()} adds a knitr document hook. The hook puts
-\verb{**FAKE DATA**} at the top of the output, after the YAML header when the
-output starts with one. It keeps the document hook that was there.
+\code{read_blocks()} compares the stamp of the values, see \code{\link[=blocks_stamp]{blocks_stamp()}},
+with the files on the disk. It stops in each of these cases:
+\itemize{
+\item \code{path} is absent, or its values have no stamp or a stamp that is not
+valid.
+\item The names of the values are not the names of \code{blocks} in \code{blocks_file},
+in order.
+\item The digest of the code of the blocks in \code{blocks_file} is not \code{code_md5}.
+\item The md5 of \code{results_file} is not \code{results_md5}.
+\item \code{results_file} is absent, and \code{blocks_only} is \code{FALSE}.
+}
 
-The knitr option \code{paste0(fake_attribute, "_marked")} records the hook, so
-a document gets the mark once, however many reads it does. knitr sets its
-options and hooks back at the end of each document. Outside knitr, and on
-values that are not fake, \code{read_blocks()} only reads.
+Then run \code{\link[=make_blocks]{make_blocks()}} again. The same check serves \code{\link[=write_blocks]{write_blocks()}},
+\code{\link[=txt]{txt()}}, \code{\link[=draw_blocks]{draw_blocks()}}, \code{\link[=make_checklists]{make_checklists()}} and the rule \code{check_blocks}.
+
+When the element \code{fake} of the stamp is \code{TRUE}, \code{read_blocks()} marks a
+knitr document. It puts \verb{**FAKE DATA**} at the top of the output, after a
+YAML header. A document gets the mark once. Outside knitr,
+\code{read_blocks()} adds no mark.
 }
 \examples{
-path <- tempfile(fileext = ".qs2")
-write_blocks(list(estimates = data.frame(term = "x", estimate = 1.2)), path)
-read_blocks(path)
-unlink(path)
+folder <- tempfile()
+dir.create(folder)
+blocks_file <- file.path(folder, "blocks.R")
+writeLines(
+  c(
+    "blocks <- list(",
+    "  estimates = writeit::block(",
+    "    function(results) return(results$estimates),",
+    "    format = \"ci\"",
+    "  )",
+    ")"
+  ),
+  blocks_file
+)
+results_file <- file.path(folder, "results.qs2")
+write_results(
+  list(estimates = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+  results_file,
+  version = "v001",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+)
+path <- file.path(folder, "blocks.qs2")
+make_blocks(results_file, blocks_file, path)
+read_blocks(path, blocks_file)$estimates
+unlink(folder, recursive = TRUE)
 }
 \seealso{
 Other blocks:
+\code{\link[=bin_counts]{bin_counts()}},
 \code{\link[=block]{block()}},
+\code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},
+\code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=txt]{txt()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }

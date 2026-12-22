@@ -1,0 +1,524 @@
+# figure(), table_sheet(), block(figure, digits, table), draw_blocks() and
+# bin_counts(). The cases of figure(), table_sheet(), the drawing, the
+# workbooks and bin_counts() come from the tests of pbn.
+
+# The lines of blocks.R with the block est and its figure `figure`, the block
+# rows with no figure, and the block tab with the table `table`. `extra` are
+# more arguments of the figure, as code.
+draw_lines <- function(figure = "fig_1_est", table = "tab_1", extra = "") {
+  return(c(
+    "blocks <- list(",
+    "  est = writeit::block(",
+    "    function(results) return(results$models),",
+    "    format = \"wide\",",
+    if (!is.null(figure)) {
+      c(
+        paste0("    figure = writeit::figure(\"", figure, "\", function(x) {"),
+        "      return(ggplot2::ggplot(x, ggplot2::aes(term, est)) + ggplot2::geom_point())",
+        paste0("    }, width = 4, height = 3", extra, ")")
+      )
+    } else {
+      "    figure = NULL"
+    },
+    "  ),",
+    "  rows = writeit::block(",
+    "    function(results) return(data.frame(rows = nrow(results$models))),",
+    "    format = \"wide\"",
+    "  ),",
+    "  tab = writeit::block(",
+    "    function(results) return(results$models),",
+    "    format = \"wide\",",
+    if (!is.null(table)) {
+      paste0("    table = writeit::table_sheet(\"", table, "\")")
+    } else {
+      "    figure = NULL"
+    },
+    "  )",
+    ")"
+  ))
+}
+
+# A formatter that returns a data.frame.
+draw_formatters <- list(
+  wide = function(x) {
+    return(data.frame(term = x$term, estimate = sprintf("%.2f", x$est)))
+  }
+)
+
+draw_models <- data.frame(term = c("a", "b"), est = c(0.126, 0.5))
+
+# A project with the blocks `lines`: the paths of blocks.R, results.qs2,
+# blocks.qs2 and the output folder. `...` are manifest fields.
+local_draw_project <- function(lines = draw_lines(), ..., env = parent.frame()) {
+  home <- withr::local_tempdir(.local_envir = env)
+  p <- list(
+    blocks_file = file.path(home, "blocks.R"),
+    results = file.path(home, "results.qs2"),
+    path = file.path(home, "blocks.qs2"),
+    output = file.path(home, "output"),
+    record = file.path(home, "output.drawn.tsv")
+  )
+  writeLines(lines, p$blocks_file)
+  write_test_results(p$results, list(models = draw_models), ...)
+  make_blocks(p$results, p$blocks_file, p$path)
+  return(p)
+}
+
+# draw_blocks() on the project `p`, and the names of the files that it wrote.
+draw_on <- function(p, formatters = draw_formatters) {
+  return(basename(draw_blocks(p$path, p$blocks_file, p$output, formatters)))
+}
+
+# The names of the files in the output folder of `p`, hidden files too.
+output_of <- function(p) {
+  return(list.files(p$output, all.files = TRUE, no.. = TRUE))
+}
+
+# Each sheet of the workbook `file` as a data.frame, named by sheet.
+read_book <- function(file) {
+  sheets <- openxlsx::getSheetNames(file)
+  out <- lapply(sheets, function(s) return(openxlsx::read.xlsx(file, s)))
+  return(stats::setNames(out, sheets))
+}
+
+figure_book <- "data_behind_figures.xlsx"
+
+test_that("figure() returns a writeit_figure, and stops on a bad name, fn, size or format", {
+  fn <- function(x) return(NULL)
+  f <- figure("fig_1_est", fn)
+  expect_identical(
+    f,
+    structure(
+      list(name = "fig_1_est", fn = fn, width = 7, height = 5, formats = "pdf"),
+      class = "writeit_figure"
+    )
+  )
+  expect_s3_class(figure("fig_s2_a_b", fn), "writeit_figure")
+  expect_s3_class(figure("fig_ed3_x", fn), "writeit_figure")
+  bad <- list(
+    "figure_1", "fig_0_x", "fig_1_X", "fig_1_", "fig_1-x", "fig_x",
+    c("fig_1_a", "fig_2_b"), NA_character_, 1
+  )
+  for (name in bad) {
+    expect_error_full(
+      figure(name, fn),
+      paste0(
+        "`name` must be one name fig_N_<name>, fig_sN_<name> or ",
+        "fig_edN_<name>, with lower-case letters, digits and _ only."
+      )
+    )
+  }
+  # An Excel sheet name has at most 31 characters.
+  expect_s3_class(
+    figure(paste0("fig_1_", strrep("a", 25)), fn),
+    "writeit_figure"
+  )
+  expect_error(
+    figure(paste0("fig_1_", strrep("a", 26)), fn),
+    "`name` has 32 characters",
+    fixed = TRUE
+  )
+  expect_error(figure("fig_1_x", "plot"), "`fn` must be a function")
+  expect_error(figure("fig_1_x", fn, width = 0), "`width` and `height`")
+  expect_error(figure("fig_1_x", fn, height = NA), "`width` and `height`")
+  expect_identical(
+    figure("fig_1_x", fn, formats = c("pdf", "png"))$formats,
+    c("pdf", "png")
+  )
+  for (formats in list("svg", character(0), c("pdf", "pdf"), NA_character_)) {
+    expect_error_full(
+      figure("fig_1_x", fn, formats = formats),
+      "`formats` must be \"pdf\", \"png\" or both."
+    )
+  }
+})
+
+test_that("table_sheet() returns a writeit_table, and stops on a bad name", {
+  expect_identical(
+    table_sheet("tab_s2"),
+    structure(list(name = "tab_s2"), class = "writeit_table")
+  )
+  for (name in list("tab_1_x", "fig_1", "tab_0", NA_character_)) {
+    expect_error_full(
+      table_sheet(name),
+      "`name` must be one sheet name tab_N, tab_sN or tab_edN."
+    )
+  }
+})
+
+test_that("block() takes a figure, digits and a table, and stops on another object", {
+  fn <- function(results) return(results$x)
+  f <- figure("fig_1_x", function(x) return(NULL))
+  s <- table_sheet("tab_1")
+  b <- block(fn, "ci", figure = f, digits = 3, table = s)
+  expect_identical(
+    names(b),
+    c("fn", "format", "items", "figure", "digits", "table")
+  )
+  expect_identical(b$figure, f)
+  expect_identical(b$digits, 3L)
+  expect_identical(b$table, s)
+  expect_error_full(
+    block(fn, "ci", figure = function(x) return(NULL)),
+    "`figure` must be a writeit::figure() or NULL."
+  )
+  expect_error_full(
+    block(fn, "ci", table = "tab_1"),
+    "`table` must be a writeit::table_sheet() or NULL."
+  )
+  for (digits in list(0, 2.5, "3", c(1, 2))) {
+    expect_error_full(
+      block(fn, "ci", digits = digits),
+      "`digits` must be a whole number of 1 or more, or NULL."
+    )
+  }
+})
+
+test_that("draw_blocks() draws each figure, writes its raw value as a sheet, and writes the formatted value of each table as a sheet", {
+  p <- local_draw_project()
+  expect_invisible(draw_blocks(p$path, p$blocks_file, p$output, draw_formatters))
+  expect_identical(output_of(p), c(figure_book, "fig_1_est.pdf", "tables.xlsx"))
+  # The raw numbers, not rounded.
+  expect_equal(
+    read_book(file.path(p$output, figure_book)),
+    list(fig_1_est = data.frame(term = c("a", "b"), est = c(0.126, 0.5)))
+  )
+  expect_equal(
+    read_book(file.path(p$output, "tables.xlsx")),
+    list(tab_1 = data.frame(term = c("a", "b"), estimate = c("0.13", "0.50")))
+  )
+  expect_identical(
+    rawToChar(readBin(file.path(p$output, "fig_1_est.pdf"), "raw", 4)),
+    "%PDF"
+  )
+  # The names pass the rule of the output names.
+  expect_true(all(is_output_name(output_of(p))))
+})
+
+test_that("formats writes a PNG beside the PDF, and a format that is gone leaves no file", {
+  p <- local_draw_project(draw_lines(extra = ", formats = c(\"pdf\", \"png\")"))
+  expect_identical(
+    draw_on(p),
+    c(figure_book, "fig_1_est.pdf", "fig_1_est.png", "tables.xlsx")
+  )
+  expect_identical(
+    readBin(file.path(p$output, "fig_1_est.png"), "raw", 8),
+    as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
+  )
+  writeLines(draw_lines(), p$blocks_file)
+  draw_on(p)
+  expect_identical(output_of(p), c(figure_book, "fig_1_est.pdf", "tables.xlsx"))
+})
+
+# A workbook with the sheet `sheet`, as the analysis writes one.
+analysis_book <- function(file, sheet) {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, sheet)
+  openxlsx::writeData(wb, sheet, data.frame(mine = 1:2))
+  openxlsx::saveWorkbook(wb, file, overwrite = TRUE)
+  return(invisible(file))
+}
+
+# The md5 of each file in the output folder of `p` and of the record.
+state_of <- function(p) {
+  files <- c(list.files(p$output, full.names = TRUE, all.files = TRUE, no.. = TRUE), p$record)
+  return(tools::md5sum(files[file.exists(files)]))
+}
+
+test_that("a redraw removes the files and the sheets with an old number, and no file of the analysis", {
+  p <- local_draw_project()
+  dir.create(p$output)
+  mine <- c("fig_9_map.pdf", "nonum_n.txt", ".hidden")
+  for (f in mine) {
+    writeLines("mine", file.path(p$output, f))
+  }
+  draw_on(p)
+  writeLines(draw_lines("fig_2_est", "tab_2"), p$blocks_file)
+  draw_on(p)
+  expect_setequal(
+    output_of(p),
+    c(mine, figure_book, "tables.xlsx", "fig_2_est.pdf")
+  )
+  for (f in mine) {
+    expect_identical(readLines(file.path(p$output, f)), "mine")
+  }
+  expect_identical(names(read_book(file.path(p$output, figure_book))), "fig_2_est")
+  expect_identical(names(read_book(file.path(p$output, "tables.xlsx"))), "tab_2")
+  # Without a figure and a table, only the files of the analysis stay.
+  writeLines(draw_lines(NULL, NULL), p$blocks_file)
+  expect_identical(draw_on(p), character(0))
+  expect_setequal(output_of(p), mine)
+  expect_false(file.exists(p$record))
+})
+
+test_that("a workbook goes when no block needs a sheet of it", {
+  p <- local_draw_project()
+  draw_on(p)
+  writeLines(draw_lines(table = NULL), p$blocks_file)
+  draw_on(p)
+  expect_identical(output_of(p), c(figure_book, "fig_1_est.pdf"))
+})
+
+test_that("the record beside the output folder names each file with its md5, and draw_blocks() stops on a file that is no record", {
+  p <- local_draw_project()
+  draw_on(p)
+  files <- c(figure_book, "fig_1_est.pdf", "tables.xlsx")
+  expect_identical(
+    readLines(p$record),
+    c(
+      "name\tmd5",
+      paste0(files, "\t", unname(tools::md5sum(file.path(p$output, files))))
+    )
+  )
+  # A folder with a slash at its end has the same record.
+  draw_blocks(p$path, p$blocks_file, paste0(p$output, "/"), draw_formatters)
+  expect_identical(output_of(p), files)
+  outside <- file.path(dirname(p$output), "mine.txt")
+  writeLines("mine", outside)
+  bad <- list(
+    "other",
+    c("name\tmd5", "fig_1_est.pdf\tabc"),
+    c("name\tmd5", paste0("../mine.txt\t", unname(tools::md5sum(outside))))
+  )
+  for (lines in bad) {
+    writeLines(lines, p$record)
+    before <- state_of(p)
+    expect_error(
+      draw_on(p),
+      "is not a record of writeit::draw_blocks()",
+      fixed = TRUE
+    )
+    expect_identical(state_of(p), before)
+  }
+  expect_true(file.exists(outside))
+})
+
+test_that("draw_blocks() stops on a figure or a workbook that something else replaced, names it, and changes no file", {
+  replace <- list(
+    fig_1_est.pdf = function(file) return(writeLines("mine", file)),
+    tables.xlsx = function(file) return(analysis_book(file, "tab_1")),
+    data_behind_figures.xlsx = function(file) {
+      return(analysis_book(file, "fig_1_est"))
+    }
+  )
+  # The file is still needed, or no block names it any more.
+  blocks <- list(
+    needed = draw_lines(),
+    gone = draw_lines(NULL, NULL)
+  )
+  for (name in names(replace)) {
+    for (case in names(blocks)) {
+      p <- local_draw_project()
+      draw_on(p)
+      file <- file.path(p$output, name)
+      replace[[name]](file)
+      writeLines(blocks[[case]], p$blocks_file)
+      before <- state_of(p)
+      expect_error_full(
+        draw_on(p),
+        paste0(
+          file,
+          " changed after writeit::draw_blocks() wrote it: its md5 is not ",
+          "that of ",
+          p$record,
+          ". writeit::draw_blocks() changed no file. Move or delete that ",
+          "file, and call it again."
+        )
+      )
+      expect_identical(state_of(p), before, info = paste(name, case))
+      # Without that file, the call goes on.
+      unlink(file)
+      expect_silent(draw_on(p))
+    }
+  }
+})
+
+test_that("draw_blocks() stops on a file that it did not write, also on a workbook of the analysis with another sheet, and changes no file", {
+  for (name in c("fig_1_est.pdf", "tables.xlsx", figure_book)) {
+    p <- local_draw_project()
+    dir.create(p$output)
+    file <- analysis_book(file.path(p$output, name), "tab_9")
+    before <- state_of(p)
+    expect_error_full(
+      draw_on(p),
+      paste0(
+        file,
+        " does not come from writeit::draw_blocks(): it is not in ",
+        p$record,
+        ". writeit::draw_blocks() changed no file. Move or delete that file, ",
+        "and call it again."
+      )
+    )
+    expect_identical(state_of(p), before, info = name)
+  }
+  # A workbook that no block needs stays.
+  p <- local_draw_project(draw_lines(table = NULL))
+  dir.create(p$output)
+  file <- analysis_book(file.path(p$output, "tables.xlsx"), "tab_9")
+  before <- tools::md5sum(file)
+  draw_on(p)
+  expect_identical(tools::md5sum(file), before)
+})
+
+test_that("a call after a stop between the write of the record and the last file still knows each file", {
+  p <- local_draw_project()
+  draw_on(p)
+  writeLines(draw_lines("fig_2_est"), p$blocks_file)
+  testthat::with_mocked_bindings(
+    expect_error(draw_on(p), "stopped here"),
+    remove_files = function(files) stop("stopped here")
+  )
+  expect_true("fig_1_est.pdf" %in% output_of(p))
+  draw_on(p)
+  expect_identical(output_of(p), c(figure_book, "fig_2_est.pdf", "tables.xlsx"))
+})
+
+test_that("in an output folder with a wildcard in its name, a redraw removes its own old file, and no file of a folder that the name matches", {
+  p <- local_draw_project()
+  other <- file.path(dirname(p$output), "out1")
+  p$output <- file.path(dirname(p$output), "out[1]")
+  draw_on(p)
+  dir.create(other)
+  file.copy(file.path(p$output, "fig_1_est.pdf"), other)
+  writeLines(draw_lines("fig_2_est"), p$blocks_file)
+  err <- tryCatch(draw_on(p), error = function(e) return(e))
+  expect_identical(list.files(other), "fig_1_est.pdf")
+  expect_false(inherits(err, "error"))
+  expect_identical(output_of(p), c(figure_book, "fig_2_est.pdf", "tables.xlsx"))
+})
+
+test_that("draw_blocks() stops on a figure that stops or returns no ggplot, names the block, and changes no file", {
+  p <- local_draw_project()
+  draw_on(p)
+  before <- tools::md5sum(list.files(p$output, full.names = TRUE))
+  lines <- draw_lines()
+  i <- grep("ggplot2::ggplot(x", lines, fixed = TRUE)
+  lines[i] <- "      stop(\"no such column\")"
+  writeLines(lines, p$blocks_file)
+  expect_error_full(
+    draw_on(p),
+    "The figure fig_1_est of the block \"est\" failed: no such column"
+  )
+  lines[i] <- "      return(1)"
+  writeLines(lines, p$blocks_file)
+  expect_error_full(
+    draw_on(p),
+    paste(
+      "The figure fig_1_est of the block \"est\" returned an object of the",
+      "class numeric. It MUST return a ggplot or a patchwork."
+    )
+  )
+  expect_identical(
+    tools::md5sum(list.files(p$output, full.names = TRUE)),
+    before
+  )
+})
+
+test_that("draw_blocks() stops on a table whose formatter returns a vector", {
+  p <- local_draw_project()
+  expect_error_full(
+    draw_on(p, list(wide = function(x) return(format(x$est)))),
+    paste(
+      "The table tab_1 of the block \"tab\" needs a formatter that returns a",
+      "data.frame."
+    )
+  )
+})
+
+# draw_lines() with the code `more` as one more argument of the block rows.
+rows_with <- function(more) {
+  lines <- draw_lines()
+  i <- grep("rows = nrow", lines, fixed = TRUE) + 1
+  lines[i] <- paste0("    format = \"wide\", ", more)
+  return(lines)
+}
+
+test_that("draw_blocks() stops on two blocks with one figure name", {
+  p <- local_draw_project()
+  writeLines(
+    rows_with("figure = writeit::figure(\"fig_1_est\", function(x) x)"),
+    p$blocks_file
+  )
+  expect_error_full(
+    draw_on(p),
+    paste(
+      "More than one block has the figure fig_1_est. Give each figure a name",
+      "of its own."
+    )
+  )
+})
+
+test_that("draw_blocks() stops on two blocks with one table name", {
+  p <- local_draw_project()
+  writeLines(
+    rows_with("table = writeit::table_sheet(\"tab_1\")"),
+    p$blocks_file
+  )
+  expect_error_full(
+    draw_on(p),
+    "More than one block has the table tab_1. Give each table a name of its own."
+  )
+})
+
+test_that("draw_blocks() stops on an output that is no folder name, and on a folder that it cannot write or remove in", {
+  p <- local_draw_project()
+  for (bad in list(NA_character_, "", c("a", "b"), 1)) {
+    expect_error_full(
+      draw_blocks(p$path, p$blocks_file, bad, draw_formatters),
+      "`output` must be one string, a folder."
+    )
+  }
+  writeLines("a file", p$output)
+  # file.copy() gives a warning for each file too.
+  suppressWarnings(
+    expect_error(draw_on(p), "R could not write ", fixed = TRUE)
+  )
+  expect_identical(readLines(p$output), "a file")
+  # unlink() removes no folder, so the path is still there.
+  folder <- withr::local_tempdir()
+  expect_error_full(
+    remove_files(folder),
+    paste0("R could not remove ", folder, ".")
+  )
+})
+
+test_that("a figure of fake values has the label FAKE DATA, and a figure of real values has none", {
+  # A PDF without compression and kerning holds each text as one string.
+  pdf_options <- asNamespace("grDevices")$pdf.options
+  old <- pdf_options()[c("compress", "useKerning")]
+  pdf_options(compress = FALSE, useKerning = FALSE)
+  withr::defer(do.call(pdf_options, old))
+  label <- function(...) {
+    p <- local_draw_project(...)
+    draw_on(p)
+    text <- readLines(file.path(p$output, "fig_1_est.pdf"), warn = FALSE)
+    # The axis title shows that the figure itself is there.
+    return(c(
+      fake = any(grepl("(FAKE DATA)", text, fixed = TRUE, useBytes = TRUE)),
+      plot = any(grepl("(term)", text, fixed = TRUE, useBytes = TRUE)),
+      pages = sum(grepl("/Type /Page ", text, fixed = TRUE, useBytes = TRUE)) == 1
+    ))
+  }
+  expect_identical(label(fake = TRUE), c(fake = TRUE, plot = TRUE, pages = TRUE))
+  expect_identical(label(), c(fake = FALSE, plot = TRUE, pages = TRUE))
+})
+
+test_that("bin_counts() counts each bin, closed on the left and on the right of the last bin, and stops on a value outside the breaks", {
+  expect_identical(
+    bin_counts(c(0, 0.5, 1, 1, 2, 3, NA), breaks = c(0, 1, 2, 3)),
+    data.frame(
+      lo = c(0, 1, 2),
+      hi = c(1, 2, 3),
+      n = c(2L, 2L, 2L),
+      density = c(1, 1, 1) / 3
+    )
+  )
+  # One person in a bin is a count of 1, and gives no warning.
+  expect_silent(bin_counts(c(0.5, 1.5, 1.6), breaks = c(0, 1, 2)))
+  expect_error(
+    bin_counts(c(0.5, 4), breaks = c(0, 1, 2)),
+    "1 value is outside the breaks"
+  )
+  expect_error(bin_counts("a", breaks = c(0, 1)), "`x` must be numeric")
+  expect_error(bin_counts(1, breaks = c(1, 0)), "`breaks` must be")
+})

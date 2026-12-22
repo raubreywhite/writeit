@@ -1,6 +1,6 @@
 # writeit
 
-writeit defines the files that pass from an analysis to its paper. The analysis writes a results file with a manifest, and a check reads them. Blocks turn the results into a file of numbers, and the text of the paper reads its numbers from that file.
+writeit defines the files that pass from an analysis to its paper. The analysis writes a results file with a manifest, and a check reads them. Blocks turn the results into a file of numbers, and the paper reads its numbers there.
 
 ## What it holds
 
@@ -8,15 +8,18 @@ Results:
 
 - `write_results()`: write a results file with its manifest.
 - `check_results()`: check a results object against the contract.
-- `writeit_messages()`: give the texts that name a function in a message.
 
 Blocks:
 
 - `block()`: declare a block of numbers for the paper.
 - `check_blocks()`: check a list of blocks.
+- `figure()` and `table_sheet()`: declare the figure or the table of a block.
 - `make_blocks()`: make the values of the blocks and write the blocks file.
-- `write_blocks()`: write the blocks file.
-- `read_blocks()`: read the blocks file.
+- `blocks_stamp()`: make the stamp that binds the values to the results and the code.
+- `write_blocks()`: write the blocks file with its stamp.
+- `read_blocks()`: read the blocks file, and stop when the results or the code changed.
+- `draw_blocks()`: draw the figures and write the tables of the blocks.
+- `bin_counts()`: count the values of each bin.
 - `txt()`: give one formatted number of a block.
 - `house_formatters()`: give the house formatters.
 
@@ -51,14 +54,14 @@ Text:
 
 A build runs `render_built()`, then `make_checklists()`, then `freeze_built()`. After the freeze, each of the three stops on that draft.
 
-writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.
+writeit assumes no folder layout. A project passes its own paths as arguments.
 
 ## Check a project
 
 Put the file `writeit.yml` with this one line in the top folder of the project:
 
 ```yaml
-extends: writeit_2026_12_04
+extends: writeit_2026_12_22
 ```
 
 Then run the check from that folder:

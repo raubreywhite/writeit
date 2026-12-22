@@ -4,65 +4,63 @@
 \alias{make_blocks}
 \title{Make the values of the blocks and write the blocks file}
 \usage{
-make_blocks(
-  results,
-  blocks_file,
-  path,
-  envir = globalenv(),
-  block_class = "writeit_block",
-  require_block = TRUE,
-  messages = writeit_messages()
-)
+make_blocks(results_file, blocks_file, path, envir = globalenv())
 }
 \arguments{
-\item{results}{The results object, the argument of each block function.}
+\item{results_file}{The path of the results file, from \code{\link[=write_results]{write_results()}}.
+Its object is the argument of each block function.}
 
 \item{blocks_file}{The path of an R file that assigns the object \code{blocks},
 a named list of blocks.}
 
-\item{path}{The path of the blocks file to write.}
+\item{path}{The path of the blocks file to write. The readers look for
+\code{results.qs2} beside it, unless their argument \code{results_file} names
+another file.}
 
 \item{envir}{The environment that is the parent of the environment in
 which \code{blocks_file} runs. A block can call each function that \code{envir}
 holds or finds.}
-
-\item{block_class, require_block, messages}{As in \code{\link[=check_blocks]{check_blocks()}}.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
-\code{make_blocks()} evaluates each block of a blocks file on a results object.
-It writes the raw values with \code{\link[=write_blocks]{write_blocks()}} only when each block gives
-a valid value.
+\code{make_blocks()} evaluates each block of a blocks file on the results file.
+It writes the raw values with \code{\link[=write_blocks]{write_blocks()}}, with a stamp that binds
+them to the results file and to the code of the blocks.
 }
 \details{
 \code{make_blocks()} does these steps, in this order:
 \enumerate{
+\item It checks the shape of \code{blocks_file}, see \code{\link[=blocks_stamp]{blocks_stamp()}}, and stops
+before it runs a file of another shape.
+\item It makes the stamp, and reads \code{results_file}.
 \item It runs \code{blocks_file} with \code{sys.source()} in a new environment whose
-parent is \code{envir}. It stops when that environment holds no object
-\code{blocks}.
-\item It stops when \code{\link[=check_blocks]{check_blocks()}} gives a FAIL on \code{blocks}. The message
-gives the rule and the detail of each FAIL.
-\item It calls the function of each block on \code{results}, in the order of
-\code{blocks}. The function of a block of the class \code{block_class} is its
-element \code{fn}. A plain function is the block itself. After each call,
-it sets the options of R back to the options before the call.
-\item It stops at the first block that gives an error or an invalid value.
-A plain function MUST return a data.frame or a character vector. A
-block of the class \code{block_class} MUST return a data.frame. No
-character or factor cell of that data.frame holds a formatted number,
-such as \code{"1.2"}, \code{"5\%"} or \code{"p < 0.05"}. The message gives the number and the
-name of the block.
+parent is \code{envir}.
+\item It calls the function of each block on the results object, in the order
+of \code{blocks}. After each call, it sets the options of R back to the
+options before the call. It rounds the value to the \code{digits} of the
+block.
+\item It stops at the first block that gives an error or an invalid value. A
+block MUST return a data.frame. No character or factor cell of it holds
+a formatted number, such as \code{"1.2"}, \code{"5\%"} or \code{"p < 0.05"}. The message
+gives the number and the name of the block.
 \item It calls \code{\link[=write_blocks]{write_blocks()}} with a list of the raw values, named as
 \code{blocks} and in its order.
 }
 
-A stop in steps 1 to 4 comes before the write, so \code{make_blocks()} then
+A stop in steps 1 to 5 comes before the write, so \code{make_blocks()} then
 writes no file. No formatter runs: the blocks file holds raw values.
+
+Run \code{make_blocks()} again after a change of the results file or of a block
+function. The readers stop until then. They do not see a change of a
+function or a constant in another file. So put a constant that a block needs
+inside its function.
 }
 \examples{
-blocks_file <- tempfile(fileext = ".R")
+folder <- tempfile()
+dir.create(folder)
+blocks_file <- file.path(folder, "blocks.R")
 writeLines(
   c(
     "blocks <- list(",
@@ -74,18 +72,29 @@ writeLines(
   ),
   blocks_file
 )
-results <- list(estimates = data.frame(term = "x", estimate = 1.2))
-path <- tempfile(fileext = ".qs2")
-make_blocks(results, blocks_file, path)
-read_blocks(path)
-unlink(c(blocks_file, path))
+results_file <- file.path(folder, "results.qs2")
+write_results(
+  list(estimates = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+  results_file,
+  version = "v001",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+)
+path <- file.path(folder, "blocks.qs2")
+make_blocks(results_file, blocks_file, path)
+read_blocks(path, blocks_file)$estimates
+unlink(folder, recursive = TRUE)
 }
 \seealso{
 Other blocks:
+\code{\link[=bin_counts]{bin_counts()}},
 \code{\link[=block]{block()}},
+\code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=read_blocks]{read_blocks()}},
+\code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=txt]{txt()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }

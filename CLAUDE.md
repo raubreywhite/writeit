@@ -7,9 +7,9 @@ Rules for agents that work in this repository.
 - Use fake data only, in tests, examples, documentation and commit messages.
 - Do not write the name of a study, a coauthor, a data file or a variable from a real project.
 
-## Behaviour of an exported function does not change
+## Nothing is kept for an old format
 
-Projects and other packages call this package. A change that would give a different result for the same call gets a new function name or a new argument with the old default. Record every change in `NEWS.md`.
+A change MAY give a different result for the same call. Do not add a fallback, a second reader or an old default for an old file, an old argument or an old rule set. A file in an old format MUST stop with a message that names the function that writes it again. Record every change in `NEWS.md`.
 
 ## Every check is proved in both directions
 

@@ -27,17 +27,15 @@
 #' @param envir An environment. A formatter that `formatters` does not hold
 #'   is the function of that name in `envir`, when there is one, and else the
 #'   house formatter.
-#' @param block_call One string: the function that declares a block in
-#'   `blocks_file`, such as `"writeit::block"`.
-#' @param fake_attribute As in [read_blocks()].
 #' @param manifest The manifest of [freeze_built()], relative to `home`, or
 #'   `NULL`. `make_checklists()` stops when this file exists. `NULL` skips
 #'   this check.
-#' @param messages As in [check_results()]. The elements `make_checklists`,
-#'   `render_built` and `make_blocks` name functions in the errors.
+#' @param results_file The results file that the values come from, relative
+#'   to `home`. The default is `results.qs2` beside `blocks_values`.
+#' @param blocks_only As in [read_blocks()].
 #' @details
 #' The items come from [read_guidelines()]. A block names its items in the
-#' argument `items` of its call of `block_call` in `blocks_file`.
+#' argument `items` of its call `writeit::block()` in `blocks_file`.
 #'
 #' The formatted strings of a block are its formatted value, as [txt()]
 #' gives it: the raw value of `blocks_values`, through the formatter of the
@@ -107,9 +105,10 @@
 #' - a checklist file breaks the schema of [read_guidelines()].
 #' - an entry has a key `not_applicable` or `reported_in` that `keys` does
 #'   not name.
-#' - a block of `block_call` that names a result item has no string
-#'   `format` or no literal `items`.
-#' - `blocks_values` is missing, or holds no block that names a result item.
+#' - `blocks_file` does not have the shape of [blocks_stamp()]. The message
+#'   gives the line.
+#' - a block names a result item, and [read_blocks()] stops on
+#'   `blocks_values`.
 #' - there is no manuscript file. With `rendered = TRUE`, that is a
 #'   `<stem>.md` with a `<stem>.qmd`, other than `checklist_*.md`.
 #' - `layout = "resources"`, and neither rmarkdown with Pandoc nor Quarto is
@@ -146,8 +145,15 @@
 #'   ),
 #'   file.path(home, "blocks.R")
 #' )
-#' write_blocks(
+#' write_results(
 #'   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+#'   file.path(home, "results.qs2"),
+#'   version = "v001",
+#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#' )
+#' make_blocks(
+#'   file.path(home, "results.qs2"),
+#'   file.path(home, "blocks.R"),
 #'   file.path(home, "blocks.qs2")
 #' )
 #' dir.create(file.path(home, "draft"))
@@ -179,10 +185,9 @@ make_checklists <- function(
   rendered = TRUE,
   formatters = list(),
   envir = globalenv(),
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
   manifest = file.path(folder, "built.frozen.md5"),
-  messages = writeit_messages()
+  results_file = file.path(dirname(blocks_values), "results.qs2"),
+  blocks_only = FALSE
 ) {
   check_draft_folder(folder)
   if (!is_nonempty_string(home) || !dir.exists(home)) {
@@ -193,9 +198,8 @@ make_checklists <- function(
     blocks_values,
     formatters,
     envir,
-    block_call,
-    fake_attribute,
-    messages
+    results_file,
+    blocks_only
   )
   check_checklist_layout(layout, rendered)
   check_guideline_args(guidelines, keys)
@@ -206,8 +210,7 @@ make_checklists <- function(
     home,
     md_folder,
     manuscript,
-    rendered,
-    messages
+    rendered
   )
   text <- manuscript_text(files)
   items <- checklist_items(home, guidelines, keys)
@@ -218,7 +221,11 @@ make_checklists <- function(
   out$`Reported in`[given] <- items[[guideline_reported_key]][given]
   out$Status[given] <- "reported"
   if (nrow(items) > 0) {
-    dir.create(file.path(home, md_folder), recursive = TRUE, showWarnings = FALSE)
+    dir.create(
+      file.path(home, md_folder),
+      recursive = TRUE,
+      showWarnings = FALSE
+    )
   }
   out$Status[!applies] <- paste0(
     "not applicable: ",
@@ -238,8 +245,7 @@ make_checklists <- function(
       checklist_docx(
         md,
         file.path(home, folder, paste0("checklist_", id, ".docx")),
-        file.path(home, md_folder, "reference.docx"),
-        messages
+        file.path(home, md_folder, "reference.docx")
       )
     }
   }
@@ -253,15 +259,17 @@ checklist_sources <- function(
   blocks_values,
   formatters,
   envir,
-  block_call,
-  fake_attribute,
-  messages
+  results_file,
+  blocks_only
 ) {
   if (!is_nonempty_string(blocks_file)) {
     stop("`blocks_file` must be one string, an R file.", call. = FALSE)
   }
   if (!is_nonempty_string(blocks_values)) {
     stop("`blocks_values` must be one string, a blocks file.", call. = FALSE)
+  }
+  if (!is_nonempty_string(results_file)) {
+    stop("`results_file` must be one string, a results file.", call. = FALSE)
   }
   if (!is.list(formatters) && !is.environment(formatters)) {
     stop(
@@ -272,23 +280,13 @@ checklist_sources <- function(
   if (!is.environment(envir)) {
     stop("`envir` must be an environment.", call. = FALSE)
   }
-  if (!is_formatter_name(block_call)) {
-    stop(
-      "`block_call` must be one string, such as \"writeit::block\".",
-      call. = FALSE
-    )
-  }
-  if (!is_formatter_name(fake_attribute)) {
-    stop("`fake_attribute` must be one string.", call. = FALSE)
-  }
   return(list(
     blocks_file = blocks_file,
     blocks_values = blocks_values,
     formatters = formatters,
     envir = envir,
-    block_call = block_call,
-    fake_attribute = fake_attribute,
-    messages = messages
+    results_file = results_file,
+    blocks_only = blocks_only
   ))
 }
 
@@ -308,7 +306,7 @@ check_checklist_layout <- function(layout, rendered) {
 # styles of `reference` when that file exists. Pandoc comes from
 # rmarkdown::pandoc_convert() when rmarkdown finds it, as in RStudio, and
 # else from `quarto pandoc`. Stops when neither is there.
-checklist_docx <- function(md, docx, reference, messages) {
+checklist_docx <- function(md, docx, reference) {
   options <- if (file.exists(reference)) {
     paste0("--reference-doc=", normalizePath(reference, winslash = "/"))
   }
@@ -330,7 +328,7 @@ checklist_docx <- function(md, docx, reference, messages) {
   quarto <- Sys.which("quarto")
   if (!nzchar(quarto)) {
     stop(
-      message_text(messages, "make_checklists"),
+      "writeit::make_checklists()",
       " needs Pandoc to write ",
       docx,
       ". Install the package rmarkdown and Pandoc, or Quarto.",
@@ -382,91 +380,37 @@ tagged_strings <- function(home, items, src) {
   if (length(wanted) == 0 || !file.exists(file)) {
     return(list())
   }
-  elements <- checklist_block_elements(file, src)
+  elements <- checked_elements(file)
   out <- list()
   values <- NULL
   path <- file.path(home, src$blocks_values)
   for (name in names(elements)) {
     e <- elements[[name]]
-    tags <- checklist_block_tags(name, e, wanted, file, src$messages)
+    tags <- intersect(block_items(e), wanted)
     if (length(tags) == 0) {
       next
     }
     # The values are read once, at the first block that names a wanted
     # item.
     if (is.null(values)) {
-      values <- txt_values(path, src$fake_attribute, src$messages)
+      values <- read_blocks(
+        path,
+        file,
+        file.path(home, src$results_file),
+        src$blocks_only
+      )
     }
-    value <- checklist_block_value(name, e, values, path, src)
+    value <- format_block(
+      name,
+      e$format,
+      values[[name]],
+      checklist_formatters(e$format, src)
+    )
     for (tag in tags) {
       out[[tag]] <- c(out[[tag]], formatted_strings(value))
     }
   }
   return(out)
-}
-
-# The elements of the list blocks of the file `file`, read without running
-# it, see blocks_elements_of_file(). Stops when the file has no such list.
-checklist_block_elements <- function(file, src) {
-  elements <- blocks_elements_of_file(file, str2lang(src$block_call))
-  if (is.null(elements)) {
-    stop(
-      message_text(src$messages, "make_checklists"),
-      " cannot read the list blocks of ",
-      file,
-      ". It needs one assignment blocks <- list(...) in a file that parses.",
-      call. = FALSE
-    )
-  }
-  return(elements)
-}
-
-# The tags of `wanted` that the element `e` of the file `file`, the block
-# `name`, names. Nothing for an element that is not a block call. Stops on
-# a block call without a string format or a literal items.
-checklist_block_tags <- function(name, e, wanted, file, messages) {
-  if (!e$is_block) {
-    return(character(0))
-  }
-  items <- block_items(e)
-  if (is.null(items) || !is_formatter_name(e$format)) {
-    stop(
-      "The block \"",
-      name,
-      "\" of ",
-      file,
-      " needs a string format and a literal items = c(\"<id>:<item>\", ",
-      "...), so that ",
-      message_text(messages, "make_checklists"),
-      " reads its items.",
-      call. = FALSE
-    )
-  }
-  return(intersect(items, wanted))
-}
-
-# The formatted value of the block `name`, the element `e`, from the raw
-# values `values` of the blocks file `path`. Stops when `values` holds no
-# such block.
-checklist_block_value <- function(name, e, values, path, src) {
-  if (!name %in% names(values)) {
-    stop(
-      path,
-      " holds no block \"",
-      name,
-      "\". Write it again with ",
-      message_text(src$messages, "make_blocks"),
-      ".",
-      call. = FALSE
-    )
-  }
-  return(format_block(
-    name,
-    e$format,
-    values[[name]],
-    checklist_formatters(e$format, src),
-    src$messages
-  ))
 }
 
 # The project formatters of the format `format`: `src$formatters`, and

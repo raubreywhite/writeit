@@ -1,5 +1,5 @@
 # cross_references() and the rule cross_references_found under the rule
-# set writeit_2026_12_04. The drafts are invented.
+# set writeit_2026_12_22. The drafts are invented.
 
 xref_res <- "manuscript/built/v001_m01/resources"
 
@@ -34,14 +34,14 @@ xref_files <- function(main = xref_main, si = xref_si, env = parent.frame()) {
 
 # A project with the draft v001_m01 whose rendered files are `md` (a named
 # list: file name, lines), each with its .qmd, and writeit.yml with
-# `extends: writeit_2026_12_04`.
+# `extends: writeit_2026_12_22`.
 xref_project <- function(md, env = parent.frame()) {
   home <- withr::local_tempdir(.local_envir = env)
   for (n in names(md)) {
     write_lines(home, file.path(xref_res, n), md[[n]])
     write_lines(home, file.path(xref_res, sub("\\.md$", ".qmd", n)), "---")
   }
-  writeLines("extends: writeit_2026_12_04", file.path(home, "writeit.yml"))
+  writeLines("extends: writeit_2026_12_22", file.path(home, "writeit.yml"))
   return(home)
 }
 
@@ -213,7 +213,7 @@ test_that("cross_references_found gives one SKIP row when the newest draft has n
 
 test_that("the set entry of cross_references_found holds each parameter of the rule function with its default", {
   set <- yaml::read_yaml(
-    system.file("rules", "writeit_2026_12_04.yml", package = "writeit")
+    system.file("rules", "writeit_2026_12_22.yml", package = "writeit")
   )
   defaults <- lapply(
     formals(rule_cross_references_found)[-(1:2)],

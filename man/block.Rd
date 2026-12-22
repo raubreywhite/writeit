@@ -4,7 +4,14 @@
 \alias{block}
 \title{Declare a block of numbers for the paper}
 \usage{
-block(fn, format, items = character(0))
+block(
+  fn,
+  format,
+  items = character(0),
+  figure = NULL,
+  digits = NULL,
+  table = NULL
+)
 }
 \arguments{
 \item{fn}{A function of one argument, the results object. It MUST return
@@ -17,15 +24,35 @@ formatter.}
 \item{items}{A character vector of \code{"<id>:<item>"} strings, without
 names. An \verb{<id>} holds lower-case letters, digits and \code{-}. An \verb{<item>}
 holds no space and no \code{:}. Each string comes once.}
+
+\item{figure}{A \code{\link[=figure]{figure()}}, or \code{NULL} for a block without a figure.}
+
+\item{digits}{The significant digits of each double column of the raw
+value, a whole number of 1 or more, or \code{NULL} for no rounding. In
+\code{blocks.R}, it MUST be a number in the call.}
+
+\item{table}{A \code{\link[=table_sheet]{table_sheet()}}, or \code{NULL} for a block without a table.}
 }
 \value{
 A list with the elements \code{fn}, \code{format} and \code{items}, of the class
-\code{writeit_block}. \code{items} has no names.
+\code{writeit_block}. \code{items} has no names. The list also holds \code{figure},
+\code{digits} and \code{table} when they are given.
 }
 \description{
 \code{block()} joins a function of the results object to the name of the
 formatter that formats its value. \code{\link[=make_blocks]{make_blocks()}} evaluates the function
 and writes its raw value to the blocks file.
+}
+\details{
+\code{\link[=draw_blocks]{draw_blocks()}} draws \code{figure} from the raw value of the block, and writes
+the formatted value of the block as the sheet \code{table}.
+
+With \code{digits}, \code{\link[=make_blocks]{make_blocks()}} rounds each double column with \code{\link[=signif]{signif()}}
+before it writes the raw value. An integer column keeps its value.
+
+Give a block a name without a figure or a table number, such as \code{timing}.
+A new number then changes only \code{figure} or \code{table}, and the values stay
+current.
 }
 \examples{
 b <- block(
@@ -37,10 +64,15 @@ class(b)
 }
 \seealso{
 Other blocks:
+\code{\link[=bin_counts]{bin_counts()}},
+\code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},
+\code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=txt]{txt()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }

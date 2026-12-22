@@ -119,8 +119,7 @@ rule_built_layout <- function(
   versions = "manuscript/built/*",
   version_pattern = "^(v[0-9]{3}_m[0-9]{2})$",
   draft = "manuscript/built/{version}",
-  resources = "resources",
-  messages = writeit_messages()
+  resources = "resources"
 ) {
   entries <- scope_entries(files)
   label <- newest_label(path, versions, version_pattern)
@@ -145,7 +144,7 @@ rule_built_layout <- function(
       ": the top of ",
       built,
       "/ holds only the .docx files, the copies of ",
-      message_text(messages, "copy_outputs"),
+      "writeit::copy_outputs()",
       " and the folder ",
       resources,
       "/",
@@ -155,7 +154,7 @@ rule_built_layout <- function(
   return(built_pass(
     "built_layout",
     found,
-    pass_built_layout(list(draft = built, resources = resources), messages),
+    pass_built_layout(list(draft = built, resources = resources)),
     path,
     built
   ))

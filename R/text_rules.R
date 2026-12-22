@@ -13,13 +13,12 @@ text_built_md <- "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.m
 
 # The rule methods_no_results (D7): no formatted value of a block is in the
 # Methods section of the manuscript text, the section of the heading
-# `heading`. The blocks are the calls of `block_call` in `blocks_file`, and
+# `heading`. The blocks are the calls of writeit::block() in `blocks_file`, and
 # their raw values are in `blocks_values`, both templates with {version} of
 # the newest label. Each block is formatted as make_checklists() formats
 # it. The project formatters are the list `formatters` that the R file
 # `formatters_file` assigns, when that file exists, and they win over
-# house_formatters(). A block that the values do not hold is not checked:
-# the rule check_blocks fails it.
+# house_formatters().
 #
 # The rule looks for the section before it looks for the block values, so a
 # manuscript without the section fails also when there are no values.
@@ -36,7 +35,7 @@ text_built_md <- "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.m
 #
 # Open choice: an absent `blocks_values` is a SKIP also with a draft, as in
 # the rule check_blocks. The rule checks the manuscript, and the values are
-# what it compares with. The SKIP of the version of the manuscript stays
+# what it compares with. Values on which read_blocks() stops give a FAIL. The SKIP of the version of the manuscript stays
 # beside the findings on the values of the other version.
 rule_methods_no_results <- function(
   path,
@@ -51,12 +50,11 @@ rule_methods_no_results <- function(
   blocks_file = "manuscript/blocks.R",
   blocks_values = "results/{version}/blocks.qs2",
   formatters_file = "manuscript/formatters.R",
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
   heading = "Methods",
   drafts = "manuscript/built/*",
   draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$",
-  messages = writeit_messages()
+  results_file = "",
+  blocks_only = FALSE
 ) {
   rule <- "methods_no_results"
   manuscript <- manuscript_files(
@@ -128,9 +126,8 @@ rule_methods_no_results <- function(
       blocks_file,
       blocks_values,
       formatters_file,
-      block_call,
-      fake_attribute,
-      messages
+      results_file,
+      blocks_only
     ))
   })
   is_row <- vapply(got, is.data.frame, logical(1))
@@ -143,34 +140,38 @@ rule_methods_no_results <- function(
   }
   out <- c(list(text_found), got[is_row])
   for (f in setdiff(manuscript, unread)) {
-    inside <- section_mask(lines[[f]], heading)
-    text <- norm_text(paste(lines[[f]]$text[inside], collapse = "\n"))
-    for (name in names(strings)) {
-      hit <- strings[[name]][vapply(
-        strings[[name]],
-        string_found,
-        logical(1),
-        text = text
-      )]
-      out[[length(out) + 1]] <- text_row(
-        rule,
-        "FAIL",
-        rep(f, length(hit)),
-        paste0(
-          f,
-          ": the ",
-          heading,
-          " section holds the value \"",
-          hit,
-          "\" of the block \"",
-          name,
-          "\", and a result value belongs in the Results section",
-          recycle0 = TRUE
-        )
-      )
-    }
+    out[[length(out) + 1]] <- methods_hits(f, lines[[f]], strings, heading)
   }
   return(do.call(rbind, out))
+}
+
+# The FAIL rows of methods_no_results on the file `f` with the lines `lines`
+# of text_lines(): one row for each string of `strings` of merge_strings()
+# that the section `heading` holds.
+methods_hits <- function(f, lines, strings, heading) {
+  inside <- section_mask(lines, heading)
+  text <- norm_text(paste(lines$text[inside], collapse = "\n"))
+  rows <- lapply(names(strings), function(name) {
+    found <- vapply(strings[[name]], string_found, logical(1), text = text)
+    hit <- strings[[name]][found]
+    return(text_row(
+      "methods_no_results",
+      "FAIL",
+      rep(f, length(hit)),
+      paste0(
+        f,
+        ": the ",
+        heading,
+        " section holds the value \"",
+        hit,
+        "\" of the block \"",
+        name,
+        "\", and a result value belongs in the Results section",
+        recycle0 = TRUE
+      )
+    ))
+  })
+  return(do.call(rbind, rows))
 }
 
 # One FAIL row of the rule `rule` when the newest draft folder `draft` of
@@ -295,9 +296,8 @@ methods_block_strings <- function(
   blocks_file,
   blocks_values,
   formatters_file,
-  block_call,
-  fake_attribute,
-  messages
+  results_file,
+  blocks_only
 ) {
   rule <- "methods_no_results"
   if (is.na(label)) {
@@ -317,21 +317,23 @@ methods_block_strings <- function(
   bf <- fill_template(blocks_file, label)
   bv <- fill_template(blocks_values, label)
   ff <- fill_template(formatters_file, label)
+  rf <- results_beside(fill_template(results_file, label), bv)
   for (f in c(bf, bv)) {
     if (!file.exists(file.path(path, f))) {
       return(text_row(rule, "SKIP", f, paste0("there is no file ", f)))
     }
   }
-  elements <- blocks_elements_of_file(file.path(path, bf), str2lang(block_call))
+  elements <- blocks_elements_of_file(file.path(path, bf))
   if (is.null(elements)) {
     return(text_row(
       rule,
       "SKIP",
       bf,
-      paste0(
-        bf,
-        ": there is no list blocks to read, which needs one assignment ",
-        "blocks <- list(...) in a file that parses"
+      gsub(
+        file.path(path, ""),
+        "",
+        blocks_code(file.path(path, bf))$fault,
+        fixed = TRUE
       )
     ))
   }
@@ -351,10 +353,13 @@ methods_block_strings <- function(
   return(tryCatch(
     block_strings(
       elements,
-      file.path(path, bv),
-      formatters,
-      fake_attribute,
-      messages
+      read_blocks(
+        file.path(path, bv),
+        file.path(path, bf),
+        file.path(path, rf),
+        blocks_only
+      ),
+      formatters
     ),
     error = function(e) {
       return(text_row(
@@ -364,7 +369,7 @@ methods_block_strings <- function(
         paste0(
           bv,
           ": the rule cannot format the block values, because of the error: ",
-          conditionMessage(e)
+          gsub(file.path(path, ""), "", conditionMessage(e), fixed = TRUE)
         )
       ))
     }
@@ -372,27 +377,17 @@ methods_block_strings <- function(
 }
 
 # The formatted strings of each block of `elements` of
-# blocks_elements_of_file() whose raw value the blocks file `file` holds:
-# a named list, one character vector of unique strings for each block, NA
-# and blank strings left out.
-block_strings <- function(
-  elements,
-  file,
-  formatters,
-  fake_attribute,
-  messages
-) {
-  values <- read_blocks(file, fake_attribute)
+# blocks_elements_of_file(), from the values `values` of read_blocks(): a
+# named list, one character vector of unique strings for each block, NA and
+# blank strings left out.
+block_strings <- function(elements, values, formatters) {
   out <- list()
   for (name in names(elements)) {
     e <- elements[[name]]
     if (!e$is_block || !is_formatter_name(e$format)) {
       next
     }
-    if (!name %in% names(values)) {
-      next
-    }
-    value <- format_block(name, e$format, values[[name]], formatters, messages)
+    value <- format_block(name, e$format, values[[name]], formatters)
     s <- unique(formatted_strings(value))
     out[[name]] <- s[!is.na(s) & nzchar(trimws(s))]
   }

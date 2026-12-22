@@ -37,14 +37,18 @@ reference:
     contents:
       - check_results
       - write_results
-      - writeit_messages
   - title: Blocks
     contents:
       - block
+      - figure
+      - table_sheet
+      - bin_counts
       - check_blocks
       - make_blocks
+      - blocks_stamp
       - write_blocks
       - read_blocks
+      - draw_blocks
       - txt
       - house_formatters
   - title: Figures

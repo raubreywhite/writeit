@@ -7,8 +7,8 @@
 #
 # results_contract and results_current read the results files of the newest
 # label, and of each label of handover_needs(). check_blocks reads the values
-# file of the newest label that has one. The results
-# files are on the disk, because git ignores the results folder, so the
+# file of the newest label that has one and that of the newest draft. The
+# results files are on the disk, because git ignores the results folder, so the
 # rules read the disk and not `files`.
 
 # The findings of the rule `rule` with the status `status`, one row for each
@@ -36,7 +36,7 @@ handover_rows <- function(rule, rows) {
 # `folder`, relative to `path`, and `analysis`, capture group 1 of
 # `draft_pattern`. NULL when there is no draft folder.
 newest_draft <- function(path, drafts, draft_pattern) {
-  found <- Sys.glob(file.path(path, drafts))
+  found <- glob_in(path, drafts)
   found <- found[dir.exists(found) & grepl(draft_pattern, basename(found))]
   if (length(found) == 0) {
     return(NULL)
@@ -58,7 +58,7 @@ newest_blocks_label <- function(
   version_pattern,
   blocks_values
 ) {
-  found <- basename(Sys.glob(file.path(path, versions)))
+  found <- basename(glob_in(path, versions))
   found <- found[grepl(version_pattern, found)]
   labels <- unique(sub(version_pattern, "\\1", found))
   has <- vapply(
@@ -186,7 +186,7 @@ results_files <- function(
 label_results <- function(path, label, results) {
   prefix <- file.path(path, "")
   found <- unlist(lapply(fill_template(results, label), function(t) {
-    return(Sys.glob(file.path(path, t)))
+    return(glob_in(path, t))
   }))
   found <- found[!dir.exists(found)]
   return(sort(unique(substring(found, nchar(prefix) + 1L)), method = "radix"))
@@ -224,8 +224,7 @@ rule_results_contract <- function(
   blocks_values = "results/{version}/blocks.qs2",
   drafts = "manuscript/built/*",
   draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$",
-  blocks_only = FALSE,
-  messages = writeit_messages()
+  blocks_only = FALSE
 ) {
   rule <- "results_contract"
   found <- results_files(
@@ -251,7 +250,7 @@ rule_results_contract <- function(
       )
       next
     }
-    checked <- check_results(x, home = NULL, messages = messages)
+    checked <- check_results(x, home = NULL)
     checked <- checked[checked$rule != "results_current", , drop = FALSE]
     for (status in c("FAIL", "SKIP")) {
       hit <- checked[checked$status == status, , drop = FALSE]
@@ -290,8 +289,7 @@ rule_results_current_files <- function(
   blocks_values = "results/{version}/blocks.qs2",
   drafts = "manuscript/built/*",
   draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$",
-  blocks_only = FALSE,
-  messages = writeit_messages()
+  blocks_only = FALSE
 ) {
   rule <- "results_current"
   found <- results_files(
@@ -318,7 +316,7 @@ rule_results_current_files <- function(
       next
     }
     x <- without_inert(x, inert)
-    checked <- rule_results_current(x, path, messages)
+    checked <- rule_results_current(x, path)
     if (checked$status != "PASS") {
       rows[[f]] <- handover_row(
         rule,
@@ -345,16 +343,21 @@ without_inert <- function(x, inert) {
   return(x)
 }
 
-# The rule check_blocks (D9): the values file `blocks_values` of
-# newest_blocks_label(), read with read_blocks(), has the names of the blocks of
-# `blocks_file`, in order. The rule parses `blocks_file` and runs none of
-# its code. One SKIP row when there is no label or no values file. One FAIL
-# row when read_blocks() stops, when `blocks_file` has no list blocks to
-# read, or when the names differ. One more SKIP row when the newest draft
-# folder has no values file of its own analysis version.
+# The rule check_blocks (D9): values_fault() finds no fault in the values file
+# `blocks_values` of newest_blocks_label() and in that of the analysis version
+# of the newest draft folder. So the names of the values are those of the
+# blocks of `blocks_file`, and neither the code of the blocks nor the results
+# file changed after the write. The rule parses `blocks_file` and runs none of
+# its code. The results file is `results_file`, a template with {version}, or
+# results.qs2 beside the values file when `results_file` is "". With
+# `blocks_only = TRUE`, an absent results file is not compared.
 #
-# Open choice: when the draft has an older values file, the rule does not
-# compare it, because blocks.R can have new blocks since that version.
+# One FAIL row for each values file with a fault. One SKIP row when there is
+# no label or no values file. One more SKIP row when the newest draft folder
+# has no values file of its own analysis version.
+#
+# Open choice: the older values file of a draft counts too, because txt() of
+# that draft stops on it.
 rule_check_blocks <- function(
   path,
   files,
@@ -362,11 +365,10 @@ rule_check_blocks <- function(
   version_pattern = "^(v[0-9]{3})$",
   blocks_file = "manuscript/blocks.R",
   blocks_values = "results/{version}/blocks.qs2",
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
+  results_file = "",
   drafts = "manuscript/built/*",
   draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$",
-  messages = writeit_messages()
+  blocks_only = FALSE
 ) {
   rule <- "check_blocks"
   label <- newest_label(path, versions, version_pattern)
@@ -387,73 +389,55 @@ rule_check_blocks <- function(
   if (!is.na(with_values)) {
     label <- with_values
   }
-  bf <- fill_template(blocks_file, label)
   bv <- fill_template(blocks_values, label)
   if (!utils::file_test("-f", file.path(path, bv))) {
     return(handover_row(rule, "SKIP", bv, paste0(bv, " is absent")))
   }
   draft <- newest_draft(path, drafts, draft_pattern)
-  own <- fill_template_each(blocks_values, draft$analysis)
-  own <- own[!utils::file_test("-f", file.path(path, own))]
+  labels <- unique(c(label, draft$analysis))
+  own <- fill_template_each(blocks_values, labels)
+  there <- utils::file_test("-f", file.path(path, own))
+  rows <- lapply(labels[there], function(l) {
+    return(values_rows(
+      path,
+      fill_template(blocks_file, l),
+      fill_template(blocks_values, l),
+      results_beside(
+        fill_template(results_file, l),
+        fill_template(blocks_values, l)
+      ),
+      blocks_only
+    ))
+  })
+  gone <- own[!there]
   return(rbind(
-    values_rows(rule, path, bf, bv, block_call, fake_attribute),
-    needed_rows(rule, own, rep(draft$folder, length(own)), "SKIP")
+    do.call(rbind, rows),
+    needed_rows(rule, gone, rep(draft$folder, length(gone)), "SKIP")
   ))
 }
 
-# The FAIL row of the rule `rule` on the names of the values file `bv` and
-# the blocks of the file `bf` of `path`, or no row when they are equal.
-values_rows <- function(rule, path, bf, bv, block_call, fake_attribute) {
-  values <- tryCatch(
-    read_blocks(file.path(path, bv), fake_attribute),
-    error = function(e) return(structure(conditionMessage(e), class = "failed"))
-  )
-  if (inherits(values, "failed")) {
-    return(handover_row(rule, "FAIL", bv, paste0(bv, ": ", unclass(values))))
-  }
-  elements <- blocks_elements_of_file(file.path(path, bf), str2lang(block_call))
-  if (is.null(elements)) {
-    return(handover_row(
-      rule,
-      "FAIL",
-      bf,
-      paste0(
-        bf,
-        ": there is no list blocks to read, which needs one assignment ",
-        "blocks <- list(...) in a file that parses"
-      )
-    ))
-  }
-  have <- names(values)
-  if (is.null(have)) {
-    have <- character(0)
-  }
-  want <- names(elements)
-  if (!identical(have, want)) {
-    return(handover_row(
-      rule,
-      "FAIL",
-      bv,
-      paste0(
-        bv,
-        ": the names of the values are ",
-        names_text(have),
-        ", and the names of the blocks of ",
-        bf,
-        " are ",
-        names_text(want),
-        ". Make the values again"
-      )
-    ))
-  }
-  return(handover_row(rule, "FAIL", character(0), character(0)))
+# The results file of the values file `bv`: `rf`, or results.qs2 beside `bv`
+# when `rf` is "".
+results_beside <- function(rf, bv) {
+  return(if (nzchar(rf)) rf else file.path(dirname(bv), "results.qs2"))
 }
 
-# The names `x` as one text: each name in quotes, separated by commas, or
-# "none".
-names_text <- function(x) {
-  if (length(x) == 0) {
-    return("none")
+# The FAIL row of check_blocks on the values file `bv` of `path`, against the
+# blocks file `bf` and the results file `rf`, or no row when values_fault()
+# finds no fault. The detail gives each path relative to `path`.
+values_rows <- function(path, bf, bv, rf, blocks_only) {
+  fault <- tryCatch(
+    values_fault(
+      qs2::qs_read(file.path(path, bv)),
+      file.path(path, bf),
+      file.path(path, rf),
+      blocks_only
+    ),
+    error = function(e) return(conditionMessage(e))
+  )
+  if (is.null(fault)) {
+    return(handover_row("check_blocks", "FAIL", character(0), character(0)))
   }
-  return(paste(encodeString(x, quote = "\""), collapse = ", "))
+  fault <- gsub(file.path(path, ""), "", fault, fixed = TRUE)
+  return(handover_row("check_blocks", "FAIL", bv, paste0(bv, ": ", fault)))
 }

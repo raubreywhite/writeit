@@ -14,16 +14,14 @@
 #' @param formatters The project formatters: a named list or an environment
 #'   of functions. A project formatter wins over the house formatter of the
 #'   same name.
-#' @param block_call One string: the function that declares a block in
-#'   `blocks_file`, such as `"writeit::block"`.
-#' @param fake_attribute As in [read_blocks()].
-#' @param messages As in [check_results()].
+#' @param results_file,blocks_only As in [read_blocks()].
 #' @details
 #' `txt()` does these steps, in this order:
-#' 1. It parses `blocks_file`. The file MUST hold one top-level assignment
-#'    `blocks <- list(...)` with a unique name for each element. The element
-#'    `name` MUST be a call of `block_call` with a string `format`.
-#' 2. It reads the values with [read_blocks()] from `path`.
+#' 1. It parses `blocks_file`, which MUST have the shape of [blocks_stamp()]
+#'    and hold a block `name`. The message on another shape gives the line.
+#' 2. It reads the values with [read_blocks()] from `path`. So it stops when
+#'    the results file or the code of the blocks changed after
+#'    [make_blocks()] wrote `path`.
 #' 3. It takes the formatter `format` from `formatters`, and else from
 #'    [house_formatters()].
 #' 4. It calls the formatter on the raw value of `name`. The formatter MUST
@@ -33,7 +31,6 @@
 #'
 #' `txt()` stops when one of these steps fails. It also stops in these
 #' cases:
-#' - `path` is absent.
 #' - The values hold no element `name`.
 #' - The raw value holds a formatted number, as in [make_blocks()].
 #' - The cell is not a string.
@@ -42,7 +39,9 @@
 #' blocks file.
 #' @return One string.
 #' @examples
-#' blocks_file <- tempfile(fileext = ".R")
+#' folder <- tempfile()
+#' dir.create(folder)
+#' blocks_file <- file.path(folder, "blocks.R")
 #' writeLines(
 #'   c(
 #'     "blocks <- list(",
@@ -54,11 +53,17 @@
 #'   ),
 #'   blocks_file
 #' )
-#' results <- list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16))
-#' path <- tempfile(fileext = ".qs2")
-#' make_blocks(results, blocks_file, path)
+#' results_file <- file.path(folder, "results.qs2")
+#' write_results(
+#'   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+#'   results_file,
+#'   version = "v001",
+#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#' )
+#' path <- file.path(folder, "blocks.qs2")
+#' make_blocks(results_file, blocks_file, path)
 #' txt("effect", path = path, blocks_file = blocks_file)
-#' unlink(c(blocks_file, path))
+#' unlink(folder, recursive = TRUE)
 #' @family blocks
 #' @export
 txt <- function(
@@ -68,9 +73,8 @@ txt <- function(
   path,
   blocks_file,
   formatters = list(),
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
-  messages = writeit_messages()
+  results_file = file.path(dirname(path), "results.qs2"),
+  blocks_only = FALSE
 ) {
   if (!is_formatter_name(name)) {
     stop("`name` must be one string, the name of a block.", call. = FALSE)
@@ -84,86 +88,44 @@ txt <- function(
       call. = FALSE
     )
   }
-  format <- txt_format(name, blocks_file, block_call)
-  values <- txt_values(path, fake_attribute, messages)
-  if (!name %in% names(values)) {
-    stop(
-      path,
-      " holds no block \"",
-      name,
-      "\". Write it again with ",
-      message_text(messages, "make_blocks"),
-      ".",
-      call. = FALSE
-    )
-  }
-  value <- format_block(name, format, values[[name]], formatters, messages)
+  format <- txt_format(name, blocks_file)
+  # read_blocks() stops unless the values have the names of `blocks`.
+  values <- read_blocks(path, blocks_file, results_file, blocks_only)
+  value <- format_block(name, format, values[[name]], formatters)
   return(txt_cell(value, name, row, col))
 }
 
-# The values of the blocks file `path`, read with read_blocks(). Stops when
-# the file is absent.
-txt_values <- function(path, fake_attribute, messages) {
-  if (!is_one_string(path) || !file.exists(path)) {
-    stop(
-      "There is no ",
-      format(path),
-      ". Write it with ",
-      message_text(messages, "make_blocks"),
-      ".",
-      call. = FALSE
-    )
-  }
-  return(read_blocks(path, fake_attribute))
-}
-
 # The format of the block `name` of the file `file`, read without running
-# the file. Stops when the file gives no list blocks, when it has no element
-# `name`, or when that element is not a call of `block_call` with a string
-# format.
-txt_format <- function(name, file, block_call) {
-  if (!is_formatter_name(block_call)) {
-    stop("`block_call` must be one string, such as \"writeit::block\".",
-      call. = FALSE
-    )
-  }
-  elements <- blocks_elements_of_file(file, str2lang(block_call))
-  if (is.null(elements)) {
-    stop(
-      "There is no list blocks to read in ",
-      format(file),
-      ". It needs one assignment blocks <- list(...) in a file that parses.",
-      call. = FALSE
-    )
-  }
+# the file. Stops as checked_elements() does, and when the file has no block
+# `name`.
+txt_format <- function(name, file) {
+  elements <- checked_elements(file)
   if (!name %in% names(elements)) {
     stop("There is no block \"", name, "\" in ", file, ".", call. = FALSE)
   }
-  e <- elements[[name]]
-  if (!e$is_block || !is_formatter_name(e$format)) {
-    stop(
-      "The block \"",
-      name,
-      "\" of ",
-      file,
-      " is not a call ",
-      block_call,
-      "() with a string format.",
-      call. = FALSE
-    )
+  return(elements[[name]]$format)
+}
+
+# The value of blocks_elements_of_file() for a reader. Stops with the file and
+# the line when the file has not the shape of blocks_shape(). So each element
+# is a call writeit::block() with a string format and literal items.
+checked_elements <- function(file) {
+  fault <- blocks_code(file)$fault
+  if (!is.null(fault)) {
+    stop(fault, ".", call. = FALSE)
   }
-  return(e$format)
+  return(blocks_elements_of_file(file))
 }
 
 # The elements of the list `blocks` that the file `file` assigns once at its
 # top level, read without running code: a named list with one element for
 # each block. Each holds `call`, the code of the element; `is_block`, TRUE
-# for a call of the function `fn`, a name or a call such as writeit::block;
+# for a call of writeit::block();
 # `args`, the arguments of that call matched to block(), or NULL when they
 # do not match; and `format`, the string format or NULL. NULL when the file
 # does not parse or does not assign blocks to list(...) exactly once, or
 # when the names of the elements are not unique and non-empty.
-blocks_elements_of_file <- function(file, fn) {
+blocks_elements_of_file <- function(file) {
   value <- blocks_value_of_file(file)
   if (!is.call(value) || !identical(value[[1]], as.name("list"))) {
     return(NULL)
@@ -175,15 +137,15 @@ blocks_elements_of_file <- function(file, fn) {
   ) {
     return(NULL)
   }
-  return(lapply(parts, block_element, fn = fn))
+  return(lapply(parts, block_element))
 }
 
 # The parts of the element `x` of the list blocks, as
-# blocks_elements_of_file() returns them, for the block function `fn`.
-block_element <- function(x, fn) {
+# blocks_elements_of_file() returns them.
+block_element <- function(x) {
   out <- list(
     call = x,
-    is_block = is.call(x) && identical(x[[1]], fn),
+    is_block = is.call(x) && identical(x[[1]], quote(writeit::block)),
     args = NULL,
     format = NULL
   )
@@ -231,7 +193,7 @@ is_assignment_to <- function(e, name) {
 # The expressions of the file `file`, or NULL when it does not parse.
 parse_or_null <- function(file) {
   return(tryCatch(
-    parse(file, keep.source = FALSE),
+    parse(file, keep.source = FALSE, encoding = "UTF-8"),
     error = function(e) return(NULL)
   ))
 }

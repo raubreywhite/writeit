@@ -244,7 +244,9 @@ test_that("check_blocks gives a SKIP without the values file, a FAIL when the na
     )
   )
   values <- list(effect = data.frame(est = 1), counts = data.frame(n = 2))
-  write_blocks(rev(values), file.path(home, "results/v001/blocks.qs2"))
+  path <- file.path(home, "results/v001/blocks.qs2")
+  blocks_file <- file.path(home, "manuscript/blocks.R")
+  write_stamped(rev(values), path, blocks_file)
   expect_identical(
     rule_check_blocks(home, list()),
     handover_expect(
@@ -254,11 +256,12 @@ test_that("check_blocks gives a SKIP without the values file, a FAIL when the na
       paste0(
         "results/v001/blocks.qs2: the names of the values are \"counts\", ",
         "\"effect\", and the names of the blocks of manuscript/blocks.R are ",
-        "\"effect\", \"counts\". Make the values again"
+        "\"effect\", \"counts\". Make the values again with ",
+        "writeit::make_blocks()"
       )
     )
   )
-  write_blocks(values, file.path(home, "results/v001/blocks.qs2"))
+  write_stamped(values, path, blocks_file)
   expect_identical(
     rule_check_blocks(home, list()),
     handover_none("check_blocks")
@@ -271,7 +274,8 @@ test_that("check_blocks fails a values file that read_blocks() cannot read, and 
   write_blocks_file(home, "effect")
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v001/blocks.qs2")
+    file.path(home, "results/v001/blocks.qs2"),
+    fake_stamp()
   )
   expect_identical(
     rule_check_blocks(withr::local_tempdir(), list()),
@@ -283,10 +287,12 @@ test_that("check_blocks fails a values file that read_blocks() cannot read, and 
     handover_expect(
       "check_blocks",
       "FAIL",
-      "manuscript/blocks.R",
+      "results/v001/blocks.qs2",
       paste0(
-        "manuscript/blocks.R: there is no list blocks to read, which needs ",
-        "one assignment blocks <- list(...) in a file that parses"
+        "results/v001/blocks.qs2: manuscript/blocks.R:1: the top level of ",
+        "blocks.R holds `blocks <- c(1)`. It MUST hold only assignments of a ",
+        "name to function(...), and one blocks <- list(...). Put a constant ",
+        "inside the function that needs it"
       )
     )
   )
@@ -322,9 +328,10 @@ test_that("the runner gives each handover rule red and green", {
     handover_findings(home, "results_contract", rule_results_contract)
   )
   write_blocks_file(home, "effect")
-  write_blocks(
+  write_stamped(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v001/blocks.qs2")
+    file.path(home, "results/v001/blocks.qs2"),
+    file.path(home, "manuscript/blocks.R")
   )
   checkit::expect_rule_green(
     "check_blocks",
@@ -645,7 +652,8 @@ test_that("results_contract and results_current fail an absent results file when
   dir.create(file.path(home, "results", "v001"), recursive = TRUE)
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v001/blocks.qs2")
+    file.path(home, "results/v001/blocks.qs2"),
+    fake_stamp()
   )
   for (rule in names(results_rules)) {
     expect_identical(
@@ -697,7 +705,8 @@ test_that("results_contract and results_current fail an absent results file when
   dir.create(file.path(home, "results/v013"), recursive = TRUE)
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v013/blocks.qs2")
+    file.path(home, "results/v013/blocks.qs2"),
+    fake_stamp()
   )
   expect_identical(
     rule_results_contract(home, list()),
@@ -719,7 +728,8 @@ test_that("blocks_only: true gives a SKIP for an absent results file, also throu
   dir.create(file.path(home, "manuscript/built/v001_m01"), recursive = TRUE)
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v001/blocks.qs2")
+    file.path(home, "results/v001/blocks.qs2"),
+    fake_stamp()
   )
   sets <- withr::local_tempdir()
   writeLines("extends: checkit_2026_01_01", file.path(home, "checkit.yml"))
@@ -817,8 +827,9 @@ test_that("the newest version with a values file needs its results file, also wh
     dir.create(file.path(home, "results", v), recursive = TRUE)
   }
   values <- list(effect = data.frame(est = 1))
-  write_blocks(values, file.path(home, "results/v012/blocks.qs2"))
-  write_blocks(values, file.path(home, "results/v013/blocks.qs2"))
+  for (v in c("v012", "v013")) {
+    write_blocks(values, file.path(home, "results", v, "blocks.qs2"), fake_stamp())
+  }
   for (rule in names(results_rules)) {
     expect_identical(
       results_rules[[rule]](home, list()),
@@ -846,9 +857,11 @@ test_that("check_blocks reads the values file of the newest version that has one
   home <- withr::local_tempdir()
   dir.create(file.path(home, "results/v013"), recursive = TRUE)
   dir.create(file.path(home, "results/v014"))
-  write_blocks(
+  write_blocks_file(home, "effect")
+  write_stamped(
     list(effect = data.frame(est = 1)),
-    file.path(home, "results/v013/blocks.qs2")
+    file.path(home, "results/v013/blocks.qs2"),
+    file.path(home, "manuscript/blocks.R")
   )
   write_blocks_file(home, "counts")
   found <- rule_check_blocks(home, list())
@@ -944,9 +957,17 @@ wanted_statuses <- function(x) {
   } else {
     if (length(labels) > 0) "PASS" else "SKIP"
   }
+  # The values files that check_blocks reads: the newest, and that of the
+  # draft. Each needs its own results file, and blocks_only exempts an absent
+  # one.
+  read <- unique(c(values, if (x$draft) intersect("v013", has("values"))))
+  unbound <- setdiff(read, has("valid"))
+  if (x$blocks_only) {
+    unbound <- intersect(unbound, has("bare"))
+  }
   check_blocks <- if (length(values) == 0) {
     "SKIP"
-  } else if (!x$blocks_r) {
+  } else if (!x$blocks_r || length(unbound) > 0) {
     "FAIL"
   } else if (x$draft && !"v013" %in% has("values")) {
     "SKIP"
@@ -961,6 +982,56 @@ wanted_statuses <- function(x) {
   ))
 }
 
+test_that("check_blocks fails the older values file of the newest draft when blocks.R changed after it, and reads results_file", {
+  home <- withr::local_tempdir()
+  write_blocks_file(home, "effect")
+  blocks_file <- file.path(home, "manuscript/blocks.R")
+  values <- list(effect = data.frame(est = 1))
+  dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+  old <- file.path(home, "results/v013/blocks.qs2")
+  dir.create(dirname(old), recursive = TRUE)
+  write_stamped(values, old, blocks_file)
+  lines <- readLines(blocks_file)
+  writeLines(sub("results$estimates", "results$new", lines, fixed = TRUE), blocks_file)
+  new <- file.path(home, "results/v014/blocks.qs2")
+  dir.create(dirname(new))
+  write_stamped(values, new, blocks_file)
+  found <- rule_check_blocks(home, list())
+  expect_identical(found$status, "FAIL")
+  expect_identical(found$path, "results/v013/blocks.qs2")
+  # The results file of the parameter results_file.
+  unlink(file.path(home, "manuscript/built"), recursive = TRUE)
+  expect_identical(rule_check_blocks(home, list()), handover_none("check_blocks"))
+  file.rename(
+    file.path(home, "results/v014/results.qs2"),
+    file.path(home, "results/v014/other.qs2")
+  )
+  expect_identical(rule_check_blocks(home, list())$status, "FAIL")
+  expect_identical(
+    rule_check_blocks(home, list(), results_file = "results/{version}/other.qs2"),
+    handover_none("check_blocks")
+  )
+})
+
+test_that("check_blocks fails a values file without the attribute writeit_blocks", {
+  home <- withr::local_tempdir()
+  write_blocks_file(home, "effect")
+  save_at(home, "results/v001/blocks.qs2", list(effect = data.frame(est = 1)))
+  expect_identical(
+    rule_check_blocks(home, list()),
+    handover_expect(
+      "check_blocks",
+      "FAIL",
+      "results/v001/blocks.qs2",
+      paste0(
+        "results/v001/blocks.qs2: the values have no attribute ",
+        "writeit_blocks, so nothing tells which results and which code they ",
+        "come from. Make the values again with writeit::make_blocks()"
+      )
+    )
+  )
+})
+
 test_that("for each combination of draft, blocks file, results file, blocks.R and blocks_only, no handover rule gives a PASS on a missing file", {
   home <- withr::local_tempdir()
   lines_at(home, "run.R", "x <- 1")
@@ -969,9 +1040,15 @@ test_that("for each combination of draft, blocks file, results file, blocks.R an
   good$manifest$data_files <- NULL
   save_at(home, "store/valid", good)
   save_at(home, "store/bare", results_without_manifest())
+  # The values come from the file `valid`, and not from the file `bare`.
+  write_blocks_file(home, "effect")
   write_blocks(
     list(effect = data.frame(est = 1)),
-    file.path(home, "store/values")
+    file.path(home, "store/values"),
+    blocks_stamp(
+      file.path(home, "store/valid"),
+      file.path(home, "manuscript/blocks.R")
+    )
   )
   target <- c(
     values = "blocks.qs2",
@@ -1022,7 +1099,8 @@ test_that("for each combination of draft, blocks file, results file, blocks.R an
       blocks_list = status_of_rows(
         rule_blocks_list_static(home, list(code = character(0)))
       ),
-      check_blocks = status_of_rows(rule_check_blocks(home, list()))
+      check_blocks = status_of_rows(rule_check_blocks(home, list(), blocks_only = only)
+      )
     )
     want[[i]] <- wanted_statuses(x)
   }

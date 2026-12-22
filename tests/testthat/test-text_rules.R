@@ -37,12 +37,13 @@ text_project <- function(values = TRUE, env = parent.frame()) {
   write_lines(home, "manuscript/blocks.R", text_blocks)
   write_lines(home, "manuscript/formatters.R", text_formatters)
   if (values) {
-    write_blocks(
+    write_stamped(
       list(
         effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16),
         share = data.frame(p = 0.25)
       ),
-      file.path(home, "results", "v001", "blocks.qs2")
+      file.path(home, "results", "v001", "blocks.qs2"),
+      file.path(home, "manuscript/blocks.R")
     )
   }
   return(home)
@@ -513,12 +514,13 @@ test_that("methods_no_results compares the manuscript with the values of its own
     text_rows(rule_methods_no_results, home),
     methods_fail(f, effect_text, "effect")
   )
-  write_blocks(
+  write_stamped(
     list(
       effect = data.frame(est = 2, lo = 1, hi = 3),
       share = data.frame(p = 0.5)
     ),
-    file.path(home, "results/v002/blocks.qs2")
+    file.path(home, "results/v002/blocks.qs2"),
+    file.path(home, "manuscript/blocks.R")
   )
   expect_identical(
     text_rows(rule_methods_no_results, home),
@@ -533,6 +535,56 @@ test_that("methods_no_results compares the manuscript with the values of its own
       "SKIP",
       "results/v001/blocks.qs2",
       "there is no file results/v001/blocks.qs2"
+    )
+  )
+})
+
+test_that("methods_no_results fails values that do not belong to the results file, and with blocks_only it does not compare an absent one", {
+  home <- text_project()
+  write_manuscript(home, "md", list(list(1, "Methods"), "We counted."))
+  bv <- "results/v001/blocks.qs2"
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    no_rows("methods_no_results")
+  )
+  results <- file.path(home, "results/v001/results.qs2")
+  write_test_results(results, list(new = 1))
+  found <- text_rows(rule_methods_no_results, home)
+  expect_identical(found$status, "FAIL")
+  expect_identical(
+    found$detail,
+    paste0(
+      bv,
+      ": the rule cannot format the block values, because of the error: ",
+      bv,
+      ": the values do not come from results/v001/results.qs2 as it is now, ",
+      "because its md5 differs. Make the values again with ",
+      "writeit::make_blocks()."
+    )
+  )
+  unlink(results)
+  expect_identical(text_rows(rule_methods_no_results, home)$status, "FAIL")
+  expect_identical(
+    rule_methods_no_results(
+      home,
+      checkit::default_scope(home),
+      blocks_only = TRUE
+    )$status,
+    character(0)
+  )
+})
+
+test_that("methods_no_results gives the message and the line of the parser for a blocks file that does not parse", {
+  home <- text_project()
+  write_manuscript(home, "md", list(list(1, "Methods"), "We counted."))
+  write_lines(home, "manuscript/blocks.R", c("f <- function(x) x", "blocks <- list(]"))
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    text_rows_of(
+      "methods_no_results",
+      "SKIP",
+      "manuscript/blocks.R",
+      "manuscript/blocks.R:2: R cannot parse this file: 2:16: unexpected ']'"
     )
   )
 })

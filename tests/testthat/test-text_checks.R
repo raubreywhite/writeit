@@ -1,5 +1,5 @@
 # The text rules no_em_dash, no_list_lines and no_internal_names under the
-# rule set writeit_2026_12_04, and text_notes(). The drafts are invented.
+# rule set writeit_2026_12_22, and text_notes(). The drafts are invented.
 
 text_res <- "manuscript/built/v001_m01/resources"
 text_paper <- file.path(text_res, "paper.md")
@@ -53,7 +53,7 @@ text_good <- c(
 
 # A project with the draft v001_m01 whose rendered files are `md` (a named
 # list: file name, lines), each with its .qmd, and writeit.yml with
-# `extends: writeit_2026_12_04` and the lines `yml`.
+# `extends: writeit_2026_12_22` and the lines `yml`.
 text_project <- function(md, yml = character(0), env = parent.frame()) {
   home <- withr::local_tempdir(.local_envir = env)
   for (n in names(md)) {
@@ -61,7 +61,7 @@ text_project <- function(md, yml = character(0), env = parent.frame()) {
     write_lines(home, file.path(text_res, sub("\\.md$", ".qmd", n)), "---")
   }
   writeLines(
-    c("extends: writeit_2026_12_04", yml),
+    c("extends: writeit_2026_12_22", yml),
     file.path(home, "writeit.yml")
   )
   return(home)
@@ -293,7 +293,7 @@ test_that("text_notes gives the unfinished markers, the mannered words and the c
 
 test_that("each set entry of a text rule holds each parameter of the rule function with its default", {
   set <- yaml::read_yaml(
-    system.file("rules", "writeit_2026_12_04.yml", package = "writeit")
+    system.file("rules", "writeit_2026_12_22.yml", package = "writeit")
   )
   fns <- list(
     no_em_dash = rule_no_em_dash,

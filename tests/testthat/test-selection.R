@@ -46,3 +46,30 @@ test_that("fill_template fills {version} and {analysis}, and leaves {analysis} w
     c("v01_functions/blocks.R", "x")
   )
 })
+
+# Expects that the project folder `name` beside the folder `other`, which the
+# glob `name` matches, gives its own results only.
+expect_literal_home <- function(name, other) {
+  top <- withr::local_tempdir()
+  home <- file.path(top, name)
+  dir.create(file.path(home, "results", "v001"), recursive = TRUE)
+  dir.create(file.path(top, other, "results", "v009"), recursive = TRUE)
+  expect_identical(
+    glob_in(home, "results/*"),
+    file.path(home, "results/v001"),
+    info = name
+  )
+  expect_identical(newest_label(home, "results/*", "^(v[0-9]{3})$"), "v001")
+  return(invisible(NULL))
+}
+
+test_that("brackets in the name of the project folder are plain text, and the glob of the rule still matches", {
+  expect_literal_home("study[1]", "study1")
+})
+
+test_that("* and ? in the name of the project folder are plain text", {
+  # Windows allows no such name.
+  skip_on_os("windows")
+  expect_literal_home("a*b", "axb")
+  expect_literal_home("q?", "qq")
+})

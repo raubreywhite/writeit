@@ -6,7 +6,9 @@ local_txt_files <- function(lines, values, env = parent.frame()) {
   blocks_file <- file.path(dir, "blocks.R")
   writeLines(c("blocks <- list(", lines, ")"), blocks_file)
   path <- file.path(dir, "blocks.qs2")
-  write_blocks(values, path)
+  if (!is.null(values)) {
+    write_stamped(values, path, blocks_file)
+  }
   return(list(blocks_file = blocks_file, path = path))
 }
 
@@ -57,25 +59,15 @@ test_that("txt() formats a cell with a house formatter, from a file of writeit::
   )
 })
 
-test_that("txt() with block_call = \"pbn::block\" reads a file of pbn::block() calls, and the default block_call stops on that file", {
-  f <- local_txt_files(txt_block_lines("pbn::block"), txt_values)
-  expect_identical(
-    txt(
-      "Effect",
-      path = f$path,
-      blocks_file = f$blocks_file,
-      block_call = "pbn::block"
-    ),
-    "0.80 (95% CI 0.46 to 1.16)"
-  )
-  expect_error(
+test_that("txt() stops on a block that another function declares", {
+  f <- local_txt_files(txt_block_lines("pbn::block"), NULL)
+  expect_error_full(
     txt("Effect", path = f$path, blocks_file = f$blocks_file),
     paste0(
-      "The block \"Effect\" of ",
       f$blocks_file,
-      " is not a call writeit::block() with a string format."
-    ),
-    fixed = TRUE
+      ":1: the element \"Effect\" of blocks is not a call ",
+      "writeit::block(fn, format, items)."
+    )
   )
 })
 
@@ -190,10 +182,7 @@ test_that("txt() stops on a name that the blocks file or the values do not hold,
   )
   expect_error(
     txt("Sample", path = f$path, blocks_file = f$blocks_file),
-    paste0(
-      f$path,
-      " holds no block \"Sample\". Write it again with writeit::make_blocks()."
-    ),
+    paste0(f$path, ": the names of the values are \"Effect\", and the names of"),
     fixed = TRUE
   )
   missing <- paste0(f$path, ".absent")
@@ -204,16 +193,24 @@ test_that("txt() stops on a name that the blocks file or the values do not hold,
   )
 })
 
+test_that("txt() gives the message and the line of the parser for a blocks file that does not parse", {
+  f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
+  writeLines(c("f <- function(x) return(x)", "blocks <- list(]"), f$blocks_file)
+  expect_error_full(
+    txt("Effect", path = f$path, blocks_file = f$blocks_file),
+    paste0(
+      f$blocks_file,
+      ":2: R cannot parse this file: 2:16: unexpected ']'."
+    )
+  )
+})
+
 test_that("txt() stops on a blocks file with no list blocks, on an unknown formatter and on a formatter of the wrong shape", {
   f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
   writeLines("other <- list()", f$blocks_file)
   expect_error(
     txt("Effect", path = f$path, blocks_file = f$blocks_file),
-    paste0(
-      "There is no list blocks to read in ",
-      f$blocks_file,
-      ". It needs one assignment blocks <- list(...) in a file that parses."
-    ),
+    paste0(f$blocks_file, ":1: the top level of blocks.R holds `other <- list()`"),
     fixed = TRUE
   )
   f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
@@ -240,4 +237,213 @@ test_that("txt() stops on a blocks file with no list blocks, on an unknown forma
     ),
     fixed = TRUE
   )
+})
+
+# The contract of the values -------------------------------------------------------
+
+# A project of the writeit layout: manuscript/blocks.R with the blocks timing
+# and flow, results/v001/results.qs2 and results/v001/blocks.qs2 of
+# make_blocks(). The names of the blocks hold no figure number.
+contract_blocks <- function(timing = 1, flow = 2, factor = "") {
+  return(c(
+    "blocks <- list(",
+    "  timing = writeit::block(",
+    paste0("    function(results) {"),
+    "      d <- results$timing",
+    paste0("      d$est <- ", factor, "d$est"),
+    "      return(d)",
+    "    },",
+    "    format = \"ci\",",
+    paste0("    figure = writeit::figure(\"fig_", timing, "_timing\", function(x) {"),
+    "      return(ggplot2::ggplot(x, ggplot2::aes(lo, est)) + ggplot2::geom_point())",
+    "    })",
+    "  ),",
+    "  flow = writeit::block(",
+    "    function(results) return(results$flow),",
+    "    format = \"n_pct\",",
+    paste0("    figure = writeit::figure(\"fig_", flow, "_flow\", function(x) {"),
+    "      return(ggplot2::ggplot(x, ggplot2::aes(n, total)) + ggplot2::geom_point())",
+    "    })",
+    "  )",
+    ")"
+  ))
+}
+
+local_contract_project <- function(env = parent.frame()) {
+  home <- withr::local_tempdir(.local_envir = env)
+  dir.create(file.path(home, "manuscript"))
+  p <- list(
+    home = home,
+    blocks_file = file.path(home, "manuscript", "blocks.R"),
+    results = file.path(home, "results", "v001", "results.qs2"),
+    path = file.path(home, "results", "v001", "blocks.qs2"),
+    output = file.path(home, "results", "v001", "output")
+  )
+  writeLines(contract_blocks(), p$blocks_file)
+  write_test_results(
+    p$results,
+    list(
+      timing = data.frame(est = 0.8, lo = 0.46, hi = 1.16),
+      flow = data.frame(n = 12, total = 48)
+    )
+  )
+  make_blocks(p$results, p$blocks_file, p$path)
+  return(p)
+}
+
+test_that("a factor of 100 in a function of blocks.R, without a new make_blocks(), stops txt() and fails check_blocks", {
+  p <- local_contract_project()
+  expect_identical(
+    txt("timing", path = p$path, blocks_file = p$blocks_file),
+    "0.80 (95% CI 0.46 to 1.16)"
+  )
+  expect_identical(nrow(rule_check_blocks(p$home, list())), 0L)
+  writeLines(contract_blocks(factor = "100 * "), p$blocks_file)
+  expect_error_full(
+    txt("timing", path = p$path, blocks_file = p$blocks_file),
+    paste0(
+      p$path,
+      ": the functions of the blocks in ",
+      p$blocks_file,
+      " changed after the values were made. Make the values again with ",
+      "writeit::make_blocks()."
+    )
+  )
+  found <- rule_check_blocks(p$home, list())
+  expect_identical(
+    found,
+    data.frame(
+      rule = "check_blocks",
+      status = "FAIL",
+      path = "results/v001/blocks.qs2",
+      detail = paste0(
+        "results/v001/blocks.qs2: the functions of the blocks in ",
+        "manuscript/blocks.R changed after the values were made. Make the ",
+        "values again with writeit::make_blocks()"
+      )
+    )
+  )
+  make_blocks(p$results, p$blocks_file, p$path)
+  expect_identical(
+    txt("timing", path = p$path, blocks_file = p$blocks_file),
+    "80.00 (95% CI 0.46 to 1.16)"
+  )
+  expect_identical(nrow(rule_check_blocks(p$home, list())), 0L)
+})
+
+test_that("two swapped figure numbers need a redraw and no make_blocks(), also with only the blocks, and the old files go", {
+  p <- local_contract_project()
+  draw <- function(...) {
+    return(basename(draw_blocks(p$path, p$blocks_file, p$output, ...)))
+  }
+  book <- "data_behind_figures.xlsx"
+  expect_identical(draw(), c(book, "fig_1_timing.pdf", "fig_2_flow.pdf"))
+  before <- tools::md5sum(p$path)
+  writeLines(contract_blocks(timing = 2, flow = 1), p$blocks_file)
+  unlink(p$results)
+  expect_identical(
+    draw(blocks_only = TRUE),
+    c(book, "fig_1_flow.pdf", "fig_2_timing.pdf")
+  )
+  expect_identical(
+    list.files(p$output, all.files = TRUE, no.. = TRUE),
+    c(book, "fig_1_flow.pdf", "fig_2_timing.pdf")
+  )
+  expect_identical(
+    openxlsx::getSheetNames(file.path(p$output, book)),
+    c("fig_2_timing", "fig_1_flow")
+  )
+  expect_identical(tools::md5sum(p$path), before)
+  expect_identical(
+    txt(
+      "timing",
+      path = p$path,
+      blocks_file = p$blocks_file,
+      blocks_only = TRUE
+    ),
+    "0.80 (95% CI 0.46 to 1.16)"
+  )
+})
+
+test_that("swapped figure numbers and a changed function at once stop txt(), draw_blocks() and check_blocks", {
+  p <- local_contract_project()
+  draw_blocks(p$path, p$blocks_file, p$output)
+  before <- tools::md5sum(list.files(p$output, full.names = TRUE))
+  writeLines(
+    contract_blocks(timing = 2, flow = 1, factor = "100 * "),
+    p$blocks_file
+  )
+  changed <- "changed after the values were made"
+  expect_error(
+    txt("flow", path = p$path, blocks_file = p$blocks_file),
+    changed,
+    fixed = TRUE
+  )
+  expect_error(
+    draw_blocks(p$path, p$blocks_file, p$output),
+    changed,
+    fixed = TRUE
+  )
+  expect_identical(
+    tools::md5sum(list.files(p$output, full.names = TRUE)),
+    before
+  )
+  expect_identical(rule_check_blocks(p$home, list())$status, "FAIL")
+})
+
+test_that("a render with resources/ as the working directory reads the values through relative paths, and stops after a change of the results", {
+  p <- local_contract_project()
+  resources <- file.path(p$home, "manuscript/built/v001_m01/resources")
+  dir.create(resources, recursive = TRUE)
+  writeLines(
+    c(
+      "The effect was `r txt(\"timing\", path = \"../../../../results/v001/blocks.qs2\", blocks_file = \"../../../blocks.R\")`."
+    ),
+    file.path(resources, "paper.Rmd")
+  )
+  render <- function() {
+    withr::local_dir(resources)
+    env <- new.env()
+    env$txt <- txt
+    # An error in inline code stops the render, as in Quarto.
+    knitr::knit("paper.Rmd", "paper.md", quiet = TRUE, envir = env)
+    return(readLines("paper.md"))
+  }
+  expect_identical(render(), "The effect was 0.80 (95% CI 0.46 to 1.16).")
+  write_test_results(
+    p$results,
+    list(
+      timing = data.frame(est = 80, lo = 0.46, hi = 1.16),
+      flow = data.frame(n = 12, total = 48)
+    )
+  )
+  expect_error(render(), "because its md5 differs", fixed = TRUE)
+})
+
+test_that("with a different blocks.R in two folders, each reader checks against the path that it got", {
+  p <- local_contract_project()
+  other <- file.path(p$home, "other", "blocks.R")
+  dir.create(dirname(other))
+  writeLines(contract_blocks(factor = "100 * "), other)
+  changed <- paste("the functions of the blocks in", other, "changed after")
+  # The working directory holds the other file, and no reader takes it.
+  withr::local_dir(dirname(other))
+  expect_identical(
+    txt("timing", path = p$path, blocks_file = p$blocks_file),
+    "0.80 (95% CI 0.46 to 1.16)"
+  )
+  expect_silent(read_blocks(p$path, p$blocks_file))
+  expect_length(draw_blocks(p$path, p$blocks_file, p$output), 3)
+  expect_error(
+    txt("timing", path = p$path, blocks_file = other),
+    changed,
+    fixed = TRUE
+  )
+  expect_error(read_blocks(p$path, other), changed, fixed = TRUE)
+  expect_error(draw_blocks(p$path, other, p$output), changed, fixed = TRUE)
+  expect_identical(
+    rule_check_blocks(p$home, list(), blocks_file = "other/blocks.R")$status,
+    "FAIL"
+  )
+  expect_identical(nrow(rule_check_blocks(p$home, list())), 0L)
 })

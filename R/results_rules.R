@@ -22,10 +22,10 @@ lacks_manifest <- function(x) {
 }
 
 # The failure of a manifest rule on a list with no element manifest.
-no_manifest_detail <- function(messages) {
+no_manifest_detail <- function() {
   return(paste0(
     "x has no manifest. Write it again with ",
-    message_text(messages, "writer")
+    "writeit::write_results()"
   ))
 }
 
@@ -37,7 +37,7 @@ manifest_of <- function(x) {
   return(x[["manifest"]])
 }
 
-rule_element_names <- function(x, messages) {
+rule_element_names <- function(x) {
   rule <- "element_names"
   if (!is.list(x) || is.data.frame(x)) {
     return(result_row(rule, "the object is not a list", ""))
@@ -52,7 +52,7 @@ rule_element_names <- function(x, messages) {
     failures <- "manifest MUST NOT be there more than once"
   }
   if (lacks_manifest(x)) {
-    failures <- no_manifest_detail(messages)
+    failures <- no_manifest_detail()
   }
   failures <- c(failures, name_failures(nm))
   return(result_row(
@@ -210,10 +210,10 @@ person_failures <- function(where) {
   ))
 }
 
-rule_manifest_data <- function(x, messages) {
+rule_manifest_data <- function(x) {
   rule <- "manifest_data"
   if (lacks_manifest(x)) {
-    return(result_row(rule, no_manifest_detail(messages), ""))
+    return(result_row(rule, no_manifest_detail(), ""))
   }
   m <- manifest_of(x)
   if (!is.list(m)) {
@@ -244,10 +244,10 @@ rule_manifest_data <- function(x, messages) {
   ))
 }
 
-rule_manifest_source <- function(x, messages) {
+rule_manifest_source <- function(x) {
   rule <- "manifest_source"
   if (lacks_manifest(x)) {
-    return(result_row(rule, no_manifest_detail(messages), ""))
+    return(result_row(rule, no_manifest_detail(), ""))
   }
   m <- manifest_of(x)
   if (!is.list(m)) {
@@ -255,19 +255,19 @@ rule_manifest_source <- function(x, messages) {
   }
   return(result_row(
     rule,
-    source_md5_failure(m, messages),
+    source_md5_failure(m),
     "the manifest has source_md5, with the md5 of each source file"
   ))
 }
 
 # The failure of the rule manifest_source for the manifest `m`, or
 # character(0).
-source_md5_failure <- function(m, messages) {
+source_md5_failure <- function(m) {
   s <- m[["source_md5"]]
   if (is.null(s)) {
     return(paste0(
       "manifest has no source_md5. Write the results again with ",
-      message_text(messages, "writer")
+      "writeit::write_results()"
     ))
   }
   if (!is_data_md5(s) || length(s) == 0) {
@@ -286,10 +286,10 @@ source_md5_failure <- function(m, messages) {
   return(character(0))
 }
 
-rule_results_current <- function(x, home, messages) {
+rule_results_current <- function(x, home) {
   rule <- "results_current"
   if (lacks_manifest(x)) {
-    return(result_row(rule, no_manifest_detail(messages), ""))
+    return(result_row(rule, no_manifest_detail(), ""))
   }
   m <- manifest_of(x)
   if (!is.list(m)) {

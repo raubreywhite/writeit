@@ -1,54 +1,492 @@
 #' Read the blocks file
 #'
-#' `read_blocks()` reads the values that [write_blocks()] wrote. In a knitr
-#' document, fake values put the mark `**FAKE DATA**` at the top of the
-#' output.
+#' `read_blocks()` reads the values that [write_blocks()] wrote. It stops when
+#' the results file or the code of the blocks changed after the write.
 #'
 #' @param path The path of the blocks file.
-#' @param fake_attribute The name of the attribute that marks fake values.
-#'   The values are fake when this attribute of the list is `TRUE`.
+#' @param blocks_file The path of the R file that assigns `blocks`.
+#'   `read_blocks()` parses this file and does not run it.
+#' @param results_file The path of the results file that the values come
+#'   from. The default is `results.qs2` beside `path`.
+#' @param blocks_only `TRUE` for a project that has the blocks file and no
+#'   results file, because the results stay on a server. An absent
+#'   `results_file` then does not stop. A `results_file` that is there is
+#'   compared also with `TRUE`.
 #' @details
-#' When the values are fake and knitr renders a document,
-#' `read_blocks()` adds a knitr document hook. The hook puts
-#' `**FAKE DATA**` at the top of the output, after the YAML header when the
-#' output starts with one. It keeps the document hook that was there.
+#' `read_blocks()` compares the stamp of the values, see [blocks_stamp()],
+#' with the files on the disk. It stops in each of these cases:
+#' - `path` is absent, or its values have no stamp or a stamp that is not
+#'   valid.
+#' - The names of the values are not the names of `blocks` in `blocks_file`,
+#'   in order.
+#' - The digest of the code of the blocks in `blocks_file` is not `code_md5`.
+#' - The md5 of `results_file` is not `results_md5`.
+#' - `results_file` is absent, and `blocks_only` is `FALSE`.
 #'
-#' The knitr option `paste0(fake_attribute, "_marked")` records the hook, so
-#' a document gets the mark once, however many reads it does. knitr sets its
-#' options and hooks back at the end of each document. Outside knitr, and on
-#' values that are not fake, `read_blocks()` only reads.
-#' @return The values: the list that [write_blocks()] wrote, with its
-#'   attributes.
+#' Then run [make_blocks()] again. The same check serves [write_blocks()],
+#' [txt()], [draw_blocks()], [make_checklists()] and the rule `check_blocks`.
+#'
+#' When the element `fake` of the stamp is `TRUE`, `read_blocks()` marks a
+#' knitr document. It puts `**FAKE DATA**` at the top of the output, after a
+#' YAML header. A document gets the mark once. Outside knitr,
+#' `read_blocks()` adds no mark.
+#' @return The values: the list that [write_blocks()] wrote, with the stamp
+#'   as its attribute `writeit_blocks`.
 #' @examples
-#' path <- tempfile(fileext = ".qs2")
-#' write_blocks(list(estimates = data.frame(term = "x", estimate = 1.2)), path)
-#' read_blocks(path)
-#' unlink(path)
+#' folder <- tempfile()
+#' dir.create(folder)
+#' blocks_file <- file.path(folder, "blocks.R")
+#' writeLines(
+#'   c(
+#'     "blocks <- list(",
+#'     "  estimates = writeit::block(",
+#'     "    function(results) return(results$estimates),",
+#'     "    format = \"ci\"",
+#'     "  )",
+#'     ")"
+#'   ),
+#'   blocks_file
+#' )
+#' results_file <- file.path(folder, "results.qs2")
+#' write_results(
+#'   list(estimates = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+#'   results_file,
+#'   version = "v001",
+#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#' )
+#' path <- file.path(folder, "blocks.qs2")
+#' make_blocks(results_file, blocks_file, path)
+#' read_blocks(path, blocks_file)$estimates
+#' unlink(folder, recursive = TRUE)
 #' @family blocks
 #' @export
-read_blocks <- function(path, fake_attribute = "writeit_fake") {
+read_blocks <- function(
+  path,
+  blocks_file,
+  results_file = file.path(dirname(path), "results.qs2"),
+  blocks_only = FALSE
+) {
+  if (!is_one_string(path) || !file.exists(path)) {
+    stop(
+      "There is no ",
+      format(path),
+      ". Write it with writeit::make_blocks().",
+      call. = FALSE
+    )
+  }
+  if (!is_one_string(blocks_file)) {
+    stop(
+      "`blocks_file` must be one string, the path of the R file that assigns ",
+      "blocks.",
+      call. = FALSE
+    )
+  }
   values <- qs2::qs_read(path)
-  if (isTRUE(attr(values, fake_attribute))) {
-    mark_fake_document(paste0(fake_attribute, "_marked"))
+  fault <- values_fault(values, blocks_file, results_file, blocks_only)
+  if (!is.null(fault)) {
+    stop(path, ": ", fault, ".", call. = FALSE)
+  }
+  if (attr(values, stamp_attribute)[["fake"]]) {
+    mark_fake_document()
   }
   return(values)
+}
+
+#' Make the stamp of a blocks file
+#'
+#' `blocks_stamp()` gives the stamp that binds block values to the results
+#' file and to the code of the blocks. [make_blocks()] makes the stamp itself.
+#' Call `blocks_stamp()` only to carry the values through another file, such as
+#' a text export from a server, and then give the stamp to [write_blocks()].
+#'
+#' @param results_file The path of the results file. It MUST have a manifest,
+#'   as [write_results()] writes.
+#' @param blocks_file The path of the R file that assigns `blocks`.
+#'   `blocks_stamp()` parses this file and does not run it.
+#' @details
+#' `results_md5` is the md5 of the bytes of the results file. A results file
+#' written again with the same bytes has the same md5.
+#'
+#' `code_md5` is a digest of the code of the blocks, from the parsed
+#' `blocks_file`. It covers each function that the file assigns, and the
+#' arguments `fn` and `digits` of each block, in the order of the file. It does
+#' not cover the names of the blocks, `format`, `items`, `figure`, `table`, the
+#' comments and the line breaks. So a new figure number needs no new values.
+#' [read_blocks()] compares the names of the blocks apart from the digest.
+#'
+#' @section The shape of the blocks file:
+#' The digest shows each change of a block only when the file has this shape:
+#' - The top level holds only assignments `<name> <- function(...)` and one
+#'   assignment `blocks <- list(...)`. It assigns each name once. Comments are
+#'   free.
+#' - Each element of `blocks` has a name of its own and is a call
+#'   `writeit::block()`.
+#' - `fn` is `function(...)`, or the name of a function that the file assigns
+#'   before `blocks`.
+#' - `format` is one string, `items` is `c()` of strings, and `digits` is a
+#'   number.
+#' - `figure` is a call `writeit::figure()` and `table` is a call
+#'   `writeit::table_sheet()`. Their arguments are constants, names, `c()` of
+#'   these, or `function(...)`.
+#' - No function has the name `list`, `c`, `function`, `::`, `<-` or `=`.
+#'
+#' So a call such as `library()`, `source()` or `rm()` and a constant such as
+#' `k <- 3` are not allowed at the top level. Put a constant that a block needs
+#' inside its function. [make_blocks()], `blocks_stamp()`, each reader and the
+#' rule `blocks_list` stop or fail on a file of another shape, and name the
+#' line.
+#'
+#' **`code_md5` does not cover a function or a constant of another file.**
+#' After a change of one that a block uses, run [make_blocks()] again.
+#'
+#' @section The digest in each session:
+#' The digest comes from the parsed code and never from a function in memory.
+#' So it is the same in RStudio, Rscript and knitr.
+#' @return A list with these 7 elements:
+#'   - `schema`: `1L`, the version of this list.
+#'   - `results_md5` and `code_md5`: 32 lower-case hex digits each.
+#'   - `version`, `scenario` and `sim`: the elements of the manifest of the
+#'     results file with these names, or `NULL`. `version` and `scenario` are
+#'     one string, and `sim` is one whole number of 1 or more. The argument
+#'     `manifest_extra` of [write_results()] adds `scenario` and `sim`.
+#'   - `fake`: the element `fake` of the manifest, `TRUE` for fake data, or
+#'     `FALSE` when the manifest has none.
+#' @examples
+#' folder <- tempfile()
+#' dir.create(folder)
+#' blocks_file <- file.path(folder, "blocks.R")
+#' writeLines(
+#'   c(
+#'     "blocks <- list(",
+#'     "  estimates = writeit::block(",
+#'     "    function(results) return(results$estimates),",
+#'     "    format = \"ci\"",
+#'     "  )",
+#'     ")"
+#'   ),
+#'   blocks_file
+#' )
+#' results_file <- file.path(folder, "results.qs2")
+#' write_results(
+#'   list(estimates = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+#'   results_file,
+#'   version = "v001",
+#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210"),
+#'   manifest_extra = list(scenario = "null", sim = 1L, fake = TRUE)
+#' )
+#' str(blocks_stamp(results_file, blocks_file))
+#' unlink(folder, recursive = TRUE)
+#' @family blocks
+#' @export
+blocks_stamp <- function(results_file, blocks_file) {
+  code <- blocks_code(blocks_file)
+  if (!is.null(code$fault)) {
+    stop(code$fault, call. = FALSE)
+  }
+  return(stamp_of(read_with_md5(results_file), code$md5, results_file))
+}
+
+# The name of the attribute of the values that holds the stamp, and the
+# names of the elements of the stamp.
+stamp_attribute <- "writeit_blocks"
+stamp_fields <- c(
+  "schema",
+  "results_md5",
+  "code_md5",
+  "version",
+  "scenario",
+  "sim",
+  "fake"
+)
+
+# The md5 and the object of the results file `file`, as list(md5, results).
+# The md5 comes before the read, so a file that changes between the two gives
+# a stamp that no reader accepts.
+read_with_md5 <- function(file) {
+  if (!is_one_string(file) || !utils::file_test("-f", file)) {
+    stop(
+      "There is no results file ",
+      format(file),
+      ". Write it with writeit::write_results().",
+      call. = FALSE
+    )
+  }
+  md5 <- unname(tools::md5sum(file))
+  return(list(md5 = md5, results = qs2::qs_read(file)))
+}
+
+# The stamp for `read`, the value of read_with_md5() of `file`, and the
+# digest `code_md5`. Stops on a results file without a manifest, and on a
+# manifest field that is not valid.
+stamp_of <- function(read, code_md5, file) {
+  manifest <- manifest_of(read$results)
+  if (!is.list(manifest)) {
+    stop(
+      file,
+      " has no manifest. Write it again with writeit::write_results().",
+      call. = FALSE
+    )
+  }
+  fake <- manifest[["fake"]]
+  stamp <- list(
+    schema = 1L,
+    results_md5 = read$md5,
+    code_md5 = code_md5,
+    version = manifest[["version"]],
+    scenario = manifest[["scenario"]],
+    sim = manifest[["sim"]],
+    fake = if (is.null(fake)) FALSE else fake
+  )
+  fault <- stamp_fault(stamp)
+  if (!is.null(fault)) {
+    stop("The manifest of ", file, " is not valid: ", fault, call. = FALSE)
+  }
+  return(stamp)
+}
+
+# What is wrong with the stamp `stamp`, or NULL.
+stamp_fault <- function(stamp) {
+  if (!is.list(stamp) || !identical(names(stamp), stamp_fields)) {
+    return(paste0(
+      "the stamp MUST be a list with the elements ",
+      paste(stamp_fields, collapse = ", "),
+      ", as writeit::blocks_stamp() gives"
+    ))
+  }
+  is_md5 <- function(x) {
+    return(is_one_string(x) && grepl("^[0-9a-f]{32}$", x))
+  }
+  ok <- c(
+    schema = identical(stamp[["schema"]], 1L),
+    results_md5 = is_md5(stamp[["results_md5"]]),
+    code_md5 = is_md5(stamp[["code_md5"]]),
+    version = is.null(stamp[["version"]]) || is_one_string(stamp[["version"]]),
+    scenario = is.null(stamp[["scenario"]]) ||
+      is_one_string(stamp[["scenario"]]),
+    sim = is.null(stamp[["sim"]]) || is_count(stamp[["sim"]]),
+    fake = isTRUE(stamp[["fake"]]) || isFALSE(stamp[["fake"]])
+  )
+  if (all(ok)) {
+    return(NULL)
+  }
+  want <- c(
+    schema = "1L",
+    results_md5 = "32 lower-case hex digits",
+    code_md5 = "32 lower-case hex digits",
+    version = "one string or NULL",
+    scenario = "one string or NULL",
+    sim = "one whole number of 1 or more, or NULL",
+    fake = "TRUE or FALSE"
+  )
+  bad <- stamp_fields[!ok][1]
+  return(paste0("the element ", bad, " of the stamp MUST be ", want[[bad]]))
+}
+
+# What is wrong with the block values `values`, or NULL. The one check of
+# write_blocks(), read_blocks() and the rule check_blocks; txt(),
+# draw_blocks() and the other readers call read_blocks(). It checks the list
+# and its stamp, and compares them with the file `blocks_file` and the file
+# `results_file`. An absent results file is a fault unless `blocks_only` is
+# TRUE. Only write_blocks() gives `stamp_only = TRUE`, which compares with no
+# file. A NULL `blocks_file` is a fault, and never skips the comparison.
+values_fault <- function(
+  values,
+  blocks_file,
+  results_file,
+  blocks_only = FALSE,
+  stamp_only = FALSE
+) {
+  again <- ". Make the values again with writeit::make_blocks()"
+  if (!is_named_list(values)) {
+    return(paste(
+      "values MUST be a list, not a data.frame, with a unique name for",
+      "each element that is not NA and not empty"
+    ))
+  }
+  stamp <- attr(values, stamp_attribute, exact = TRUE)
+  if (is.null(stamp)) {
+    return(paste0(
+      "the values have no attribute ",
+      stamp_attribute,
+      ", so nothing tells which results and which code they come from",
+      again
+    ))
+  }
+  fault <- stamp_fault(stamp)
+  if (!is.null(fault) || stamp_only) {
+    return(fault)
+  }
+  code <- blocks_code(blocks_file)
+  if (!is.null(code$fault)) {
+    return(code$fault)
+  }
+  have <- as.character(names(values))
+  if (!identical(have, code$names)) {
+    return(paste0(
+      "the names of the values are ",
+      names_text(have),
+      ", and the names of the blocks of ",
+      blocks_file,
+      " are ",
+      names_text(code$names),
+      again
+    ))
+  }
+  if (!identical(code$md5, stamp[["code_md5"]])) {
+    return(paste0(
+      "the functions of the blocks in ",
+      blocks_file,
+      " changed after the values were made",
+      again
+    ))
+  }
+  return(results_fault(stamp, results_file, blocks_only))
+}
+
+# What is wrong with the results file `results_file` for the stamp `stamp`,
+# or NULL.
+results_fault <- function(stamp, results_file, blocks_only) {
+  if (!is_one_string(results_file)) {
+    return("`results_file` must be one string, the path of the results file")
+  }
+  if (!utils::file_test("-f", results_file)) {
+    if (isTRUE(blocks_only)) {
+      return(NULL)
+    }
+    return(paste0(
+      "the results file ",
+      results_file,
+      " is absent, so nothing shows that the values are current. Give its ",
+      "path as results_file, or set blocks_only to TRUE when the project has ",
+      "only its blocks"
+    ))
+  }
+  if (identical(unname(tools::md5sum(results_file)), stamp[["results_md5"]])) {
+    return(NULL)
+  }
+  return(paste0(
+    "the values do not come from ",
+    results_file,
+    " as it is now, because its md5 differs. Make the values again with ",
+    "writeit::make_blocks()"
+  ))
+}
+
+# The code of the blocks of the file `file`, read without running it, as
+# list(names, md5, fault): the names of the blocks in order, and code_md5 of
+# blocks_stamp(). `fault` is NULL, or the first fault of blocks_shape() with its
+# line, and then there is no digest.
+blocks_code <- function(file) {
+  if (!is_one_string(file) || !utils::file_test("-f", file)) {
+    return(list(fault = paste0("there is no blocks file ", format(file))))
+  }
+  shape <- blocks_shape(file)
+  if (length(shape$line) > 0) {
+    return(list(
+      fault = paste0(file, ":", shape$line[1], ": ", shape$problem[1])
+    ))
+  }
+  functions <- lapply(names(shape$functions), function(n) {
+    return(c("function", n, code_tokens(shape$functions[[n]])))
+  })
+  blocks <- lapply(shape$elements, function(e) {
+    return(c(
+      "block",
+      code_tokens(e$args[["fn"]]),
+      code_tokens(e$args[["digits"]])
+    ))
+  })
+  return(list(
+    names = names(shape$elements),
+    md5 = tokens_md5(unlist(c(functions, blocks), use.names = FALSE)),
+    fault = NULL
+  ))
+}
+
+# The parsed code `x` as a character vector, one token for each name,
+# constant and bracket. It does not use deparse(), whose text depends on the
+# options scipen and keep.source and on the version of R. A number is in
+# hexadecimal, so it is exact.
+code_tokens <- function(x) {
+  if (is.symbol(x)) {
+    return(byte_token("name", as.character(x)))
+  }
+  if (is.call(x) || (is.pairlist(x) && !is.null(x))) {
+    return(call_tokens(x))
+  }
+  if (length(x) == 1 && is.na(x)) {
+    return(paste("missing", typeof(x), format(x)))
+  }
+  # sprintf("%d") does not depend on scipen, as as.character() can.
+  text <- switch(
+    typeof(x),
+    double = sprintf("%a", x),
+    complex = sprintf("%a %a", Re(x), Im(x)),
+    integer = sprintf("%d", x),
+    as.character(x)
+  )
+  return(byte_token(typeof(x), text))
+}
+
+# The tokens of the call or the formal arguments `x`, for code_tokens().
+call_tokens <- function(x) {
+  parts <- as.list(x)
+  if (is.call(x) && identical(x[[1]], as.name("function"))) {
+    # The fourth part is the source reference.
+    parts <- parts[1:3]
+  }
+  labels <- names(parts)
+  out <- "("
+  for (i in seq_along(parts)) {
+    if (!is.null(labels) && nzchar(labels[i])) {
+      out <- c(out, byte_token("label", labels[i]))
+    }
+    # An empty argument, as in x[, 1], cannot be passed to a function.
+    empty <- identical(parts[[i]], quote(expr = ))
+    out <- c(out, if (empty) "empty" else code_tokens(parts[[i]]))
+  }
+  return(c(out, ")"))
+}
+
+# One token for the text `text` of the type `type`: the bytes of the text in
+# hexadecimal, so no two texts give one token, in each locale. enc2utf8() would
+# give "<e5>" for the byte e5 in the locale C.
+byte_token <- function(type, text) {
+  return(paste(c(type, charToRaw(paste(text, collapse = ""))), collapse = " "))
+}
+
+# The md5 of the tokens `tokens`.
+tokens_md5 <- function(tokens) {
+  file <- tempfile()
+  on.exit(unlink(file), add = TRUE)
+  writeBin(charToRaw(paste(tokens, collapse = "\n")), file)
+  return(unname(tools::md5sum(file)))
+}
+
+# The names `x` as one text: each name in quotes, separated by commas, or
+# "none".
+names_text <- function(x) {
+  if (length(x) == 0) {
+    return("none")
+  }
+  return(paste(encodeString(x, quote = "\""), collapse = ", "))
 }
 
 # The text at the top of a knitr document that reads fake values.
 fake_document_label <- "**FAKE DATA**"
 
 # During knitr::knit(), adds a document hook that puts fake_document_label
-# at the top of the output, after a YAML header. The knitr option `marked`
-# records the hook, so it adds the hook once for each document. It keeps the
-# document hook that was there. Outside knitr it does nothing.
-mark_fake_document <- function(marked) {
+# at the top of the output, after a YAML header. A knitr option records the
+# hook, so it adds the hook once for each document. It keeps the document
+# hook that was there. Outside knitr it does nothing.
+mark_fake_document <- function() {
   if (!isTRUE(getOption("knitr.in.progress"))) {
     return(invisible(NULL))
   }
-  if (isTRUE(knitr::opts_knit$get(marked))) {
+  if (isTRUE(knitr::opts_knit$get("writeit_fake_marked"))) {
     return(invisible(NULL))
   }
-  knitr::opts_knit$set(structure(list(TRUE), names = marked))
+  knitr::opts_knit$set(writeit_fake_marked = TRUE)
   old <- knitr::knit_hooks$get("document")
   knitr::knit_hooks$set(document = function(x) {
     if (is.function(old)) {

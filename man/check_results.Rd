@@ -4,7 +4,7 @@
 \alias{check_results}
 \title{Check a results object against the contract}
 \usage{
-check_results(x, home = NULL, messages = writeit_messages())
+check_results(x, home = NULL)
 }
 \arguments{
 \item{x}{The results object.}
@@ -12,9 +12,6 @@ check_results(x, home = NULL, messages = writeit_messages())
 \item{home}{\code{NULL}, or the folder that holds the files that the manifest
 names. The rule \code{results_current} compares each md5 in the manifest with
 the file at \verb{file.path(home, <name>)}. With \code{NULL}, it gives SKIP.}
-
-\item{messages}{The texts that name a function in a detail, a named list
-as \code{\link[=writeit_messages]{writeit_messages()}} gives. The details use its element \code{writer}.}
 }
 \value{
 A data.frame with 6 rows, one for each rule, and the columns
@@ -108,7 +105,6 @@ check_results(list(estimates = data.frame(term = "x", estimate = 1.2)))
 }
 \seealso{
 Other results:
-\code{\link[=write_results]{write_results()}},
-\code{\link[=writeit_messages]{writeit_messages()}}
+\code{\link[=write_results]{write_results()}}
 }
 \concept{results}

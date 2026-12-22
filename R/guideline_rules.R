@@ -69,7 +69,7 @@ rule_guidelines_valid <- function(
 # has a block, and each tag of a block names an item. The blocks are those
 # of `blocks_file` for the newest label of newest_label(), the version that
 # the manuscript reads. Their tags are the literal items of each call of
-# `block_call`, read without running code. A broken checklist file gives no
+# writeit::block(), read without running code. A broken checklist file gives no
 # finding here, because guidelines_valid fails it, and a tag of its id gives
 # none either. Returns one WARN per result item without a block, with the
 # path of its checklist file, and one WARN per tag with no item, with the
@@ -88,8 +88,7 @@ rule_guidelines_covered <- function(
   keys = c("not_applicable", "reported_in"),
   versions = "results/*",
   version_pattern = "^(v[0-9]{3})$",
-  blocks_file = "manuscript/blocks.R",
-  block_call = "writeit::block"
+  blocks_file = "manuscript/blocks.R"
 ) {
   check_guideline_args(guidelines, keys)
   checked <- check_guidelines(path, guidelines, keys)
@@ -107,7 +106,7 @@ rule_guidelines_covered <- function(
   )
   broken <- vapply(checked[!ok], function(x) return(x[["id"]]), character(1))
   label <- newest_label(path, versions, version_pattern)
-  tags <- covered_tags(path, label, blocks_file, block_call)
+  tags <- covered_tags(path, label, blocks_file)
   if (length(checked) == 0) {
     return(no_guidelines_row("guidelines_covered", guidelines))
   }
@@ -203,17 +202,11 @@ not_applicable_tags <- function(items, tags, where, guidelines) {
 # The tags of the blocks of the blocks file `blocks_file` for the label
 # `label` of the project in `path`: `file`, the blocks file relative to
 # `path`; `tag` and `block`, each tag of the literal items of a call of
-# `block_call` and the name of that block. When `label` is NA and
+# writeit::block() and the name of that block. When `label` is NA and
 # `blocks_file` holds {version}, `file` is `blocks_file` as it is and there
 # is no tag. A blocks file that is missing or that gives no list of named
 # blocks gives no tag.
-covered_tags <- function(path, label, blocks_file, block_call) {
-  if (!is_nonempty_string(block_call)) {
-    stop(
-      "`block_call` must be one string, such as \"writeit::block\".",
-      call. = FALSE
-    )
-  }
+covered_tags <- function(path, label, blocks_file) {
   out <- list(file = blocks_file, tag = character(0), block = character(0))
   templated <- grepl("{version}", blocks_file, fixed = TRUE)
   if (is.na(label) && templated) {
@@ -223,8 +216,7 @@ covered_tags <- function(path, label, blocks_file, block_call) {
     out$file <- fill_template(blocks_file, label)
   }
   elements <- blocks_elements_of_file(
-    file.path(path, out$file),
-    str2lang(block_call)
+    file.path(path, out$file)
   )
   for (name in names(elements)) {
     tags <- block_items(elements[[name]])

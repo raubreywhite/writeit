@@ -44,7 +44,7 @@ test_that("render_built moves <stem>.docx of each rendered <stem>.qmd to the top
   writeLines("old top", file.path(built, "a.docx"))
   seen <- new.env()
   seen$calls <- character(0)
-  moved <- withVisible(render_built_with(draft, home, NULL, fake_render(seen), writeit_messages()))
+  moved <- withVisible(render_built_with(draft, home, NULL, fake_render(seen)))
   expect_false(moved$visible)
   expect_identical(moved$value, file.path(built, c("a.docx", "b.docx")))
   expect_identical(seen$calls, paste(c("a.qmd", "b.qmd"), res))
@@ -83,7 +83,7 @@ test_that("render_built moves a .docx that the render rewrote with the same byte
     return(0L)
   }
   expect_identical(
-    render_built_with(draft, home, NULL, render, writeit_messages()),
+    render_built_with(draft, home, NULL, render),
     file.path(built, "a.docx")
   )
   expect_identical(readLines(file.path(built, "a.docx")), "new a")
@@ -98,7 +98,7 @@ test_that("render_built never moves reference.docx, also after the render of a r
   seen <- new.env()
   seen$calls <- character(0)
   expect_identical(
-    render_built_with(draft, home, NULL, fake_render(seen), writeit_messages()),
+    render_built_with(draft, home, NULL, fake_render(seen)),
     character(0)
   )
   expect_identical(readLines(file.path(res, "reference.docx")), "styles 2")
@@ -115,7 +115,7 @@ test_that("render_built stops on a failed render, and does not move its .docx", 
   seen <- new.env()
   seen$calls <- character(0)
   expect_error_full(
-    render_built_with(draft, home, NULL, fake_render(seen, status = c(0L, 1L)), writeit_messages()),
+    render_built_with(draft, home, NULL, fake_render(seen, status = c(0L, 1L))),
     paste0(
       "quarto render b.qmd failed in ",
       res,

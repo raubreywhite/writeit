@@ -3,8 +3,7 @@
 #' `writeit_rules()` gives the rules of writeit as a registry of checkit: a
 #' named list of [checkit::rule()] entries. [check_all()] and
 #' [check_manuscript()] run it with the rule set that `writeit.yml` names.
-#' The set `writeit_2026_12_03` holds 16 of the rules, and the set
-#' `writeit_2026_12_04` holds all 20.
+#' The set `writeit_2026_12_22` holds all 20 rules.
 #'
 #' The rules of stage `"H"` check the handover from the analysis to the
 #' paper:
@@ -14,12 +13,16 @@
 #' - `results_current`: the md5 values of the manifest of each results file
 #'   match the files on the disk. `inert` names the files that the
 #'   comparison leaves out.
-#' - `blocks_list`: the file `blocks_file` assigns `blocks`, a list of
+#' - `blocks_list`: the file `blocks_file` has the shape of [blocks_stamp()]:
+#'   functions, and one assignment of `blocks`, a list of
 #'   blocks. No other code file and no `script` uses a name of that file.
 #'   `others` holds the globs of the other code files, and an empty
 #'   `others` means each code file.
-#' - `check_blocks`: the names of the newest block values are the names of
-#'   `blocks`, in order. It gives SKIP when the version of the newest draft
+#' - `check_blocks`: the newest block values and those of the version of the
+#'   newest draft pass the check of [read_blocks()]. So a change of the
+#'   results file or of a block function after [make_blocks()] fails.
+#'   `results_file` names the results file, and `""` means `results.qs2` beside
+#'   `blocks_values`. The rule gives SKIP when the version of the newest draft
 #'   has no block values.
 #'
 #' A blocks file `blocks_values` or a draft folder needs the results file and
@@ -30,9 +33,10 @@
 #' of stage `"H"` gives PASS when its file is absent:
 #' - `results_contract` and `results_current` fail when the results file is
 #'   absent and needed. With the parameter `blocks_only: true`, they give
-#'   a SKIP that names the file. The default is `false`. The rule sets `writeit_2026_12_03` and
-#'   `writeit_2026_12_04` do not hold this parameter, so `writeit.yml`
-#'   cannot set it under them.
+#'   a SKIP that names the file. The default is `false`.
+#' - `check_blocks` and `methods_no_results` fail block values whose results
+#'   file is absent. With `blocks_only: true`, they do not compare the absent
+#'   file, and they still compare the code of the blocks.
 #' - `blocks_list` fails when `blocks_file` is absent and needed.
 #' - Each of the three gives SKIP when nothing needs the absent file.
 #'
@@ -104,14 +108,12 @@
 #' `results/v001/output`.
 #'
 #' The rule set gives each rule its paths and patterns as parameters, and
-#' `writeit.yml` MAY change them. A detail or a fix that names a function or
-#' a help topic takes the text from `messages`.
+#' `writeit.yml` MAY change them. A project that has its blocks and no results
+#' file sets `blocks_only: true` for the four rules `results_contract`,
+#' `results_current`, `check_blocks` and `methods_no_results`.
 #'
 #' @param stage The stages of the rules: one or more of `"H"` and `"M"`.
 #'   The rules of `"H"` come first, whatever the order of `stage`.
-#' @param messages The texts that name a function, as [writeit_messages()]
-#'   gives them. The rules that take the argument `messages` get it as its
-#'   default value.
 #' @return A named list of [checkit::rule()] entries: 4 rules of stage
 #'   `"H"`, then 16 rules of stage `"M"`, each of the selected stages.
 #' @examples
@@ -119,14 +121,14 @@
 #' names(writeit_rules("H"))
 #' @family rules
 #' @export
-writeit_rules <- function(stage = c("H", "M"), messages = writeit_messages()) {
+writeit_rules <- function(stage = c("H", "M")) {
   check_stage(stage)
   rules <- list()
   if ("H" %in% stage) {
-    rules <- c(rules, handover_registry(messages))
+    rules <- c(rules, handover_registry())
   }
   if ("M" %in% stage) {
-    rules <- c(rules, manuscript_registry(messages))
+    rules <- c(rules, manuscript_registry())
   }
   return(rules)
 }
@@ -151,24 +153,17 @@ check_stage <- function(stage) {
   return(invisible(stage))
 }
 
-# The rule function `fn` with `messages` as the default value of its
-# argument `messages`.
-with_messages <- function(fn, messages) {
-  formals(fn)["messages"] <- list(messages)
-  return(fn)
-}
-
 # The paths `x` as one text, joined by " and ".
 join_paths <- function(x) {
   return(paste(unlist(x), collapse = " and "))
 }
 
 # The rules of stage H.
-handover_registry <- function(messages) {
-  writer <- message_text(messages, "writer")
+handover_registry <- function() {
+  writer <- "writeit::write_results()"
   return(list(
     results_contract = checkit::rule(
-      rule_from_yaml(with_messages(rule_results_contract, messages)),
+      rule_from_yaml(rule_results_contract),
       function(entry) {
         return(paste0(
           "each results file ",
@@ -184,7 +179,7 @@ handover_registry <- function(messages) {
       )
     ),
     results_current = checkit::rule(
-      rule_from_yaml(with_messages(rule_results_current_files, messages)),
+      rule_from_yaml(rule_results_current_files),
       function(entry) {
         return(paste0(
           "each md5 value of the manifest of ",
@@ -196,7 +191,7 @@ handover_registry <- function(messages) {
       paste0("run the analysis again, and write the results with ", writer)
     ),
     blocks_list = checkit::rule(
-      with_messages(rule_blocks_list_static, messages),
+      rule_blocks_list_static,
       function(entry) {
         return(paste0(
           entry$blocks_file,
@@ -210,29 +205,30 @@ handover_registry <- function(messages) {
       )
     ),
     check_blocks = checkit::rule(
-      with_messages(rule_check_blocks, messages),
+      rule_from_yaml(rule_check_blocks),
       function(entry) {
         return(paste0(
-          "the names of ",
+          "each ",
           entry$blocks_values,
-          " of the newest label that has it are the names of the blocks of ",
+          " of the newest label that has it and of the newest draft comes from ",
+          "the results file and the blocks of ",
           entry$blocks_file,
-          ", in order"
+          " as they are now"
         ))
       },
       paste0(
         "make the values of the blocks again with ",
-        message_text(messages, "make_blocks")
+        "writeit::make_blocks()"
       )
     )
   ))
 }
 
 # The rules of stage M.
-manuscript_registry <- function(messages) {
+manuscript_registry <- function() {
   return(c(
-    draft_registry(messages),
-    text_registry(messages),
+    draft_registry(),
+    text_registry(),
     plot_registry(),
     text_check_registry()
   ))
@@ -244,12 +240,12 @@ manuscript_registry <- function(messages) {
 # {version} and {analysis}. The rule gives each the parameters with the
 # paths of the newest draft filled in, and returns the text as its own PASS
 # row (F9 of plan 2d), because the runner cannot fill a template.
-pass_built_layout <- function(entry, messages) {
+pass_built_layout <- function(entry) {
   return(paste0(
     "the top of the newest draft folder ",
     entry$draft,
     " holds only the .docx files, the copies of ",
-    message_text(messages, "copy_outputs"),
+    "writeit::copy_outputs()",
     " and the folder ",
     entry$resources
   ))
@@ -276,16 +272,16 @@ pass_built_reads_own_version <- function(entry) {
 }
 
 # The rules of stage M that read the draft folders and the outputs.
-draft_registry <- function(messages) {
+draft_registry <- function() {
   return(list(
     built_layout = checkit::rule(
-      with_messages(rule_built_layout, messages),
+      rule_built_layout,
       function(entry) {
-        return(pass_built_layout(entry, messages))
+        return(pass_built_layout(entry))
       },
       paste0(
         "move it to the folder resources of the draft, where ",
-        message_text(messages, "render_built"),
+        "writeit::render_built()",
         " renders the .qmd files"
       )
     ),
@@ -294,7 +290,7 @@ draft_registry <- function(messages) {
       pass_built_outputs_current,
       paste0(
         "copy the output files into the draft again with ",
-        message_text(messages, "copy_outputs")
+        "writeit::copy_outputs()"
       )
     ),
     built_reads_own_version = checkit::rule(
@@ -326,7 +322,7 @@ draft_registry <- function(messages) {
       ),
       paste0(
         "rename the output file or the sheet by the scheme of ",
-        message_text(messages, "rules_help"),
+        "?writeit::writeit_rules",
         ", or renumber the figures and the tables of the outputs and of the ",
         "manuscript in the order of their first citation"
       )
@@ -335,7 +331,7 @@ draft_registry <- function(messages) {
 }
 
 # The rules of stage M that read the checklists and the manuscript text.
-text_registry <- function(messages) {
+text_registry <- function() {
   return(list(
     guidelines_valid = checkit::rule(
       rule_from_yaml(rule_guidelines_valid),
@@ -348,7 +344,7 @@ text_registry <- function(messages) {
       },
       paste0(
         "correct the file to the checklist schema of ",
-        message_text(messages, "guidelines_help")
+        "?writeit::read_guidelines"
       )
     ),
     guidelines_covered = checkit::rule(
@@ -364,13 +360,13 @@ text_registry <- function(messages) {
       },
       paste0(
         "name the item in items of a ",
-        message_text(messages, "block"),
+        "writeit::block()",
         " in the blocks file, or correct the item of the block to one of ",
         "the checklist files"
       )
     ),
     methods_no_results = checkit::rule(
-      rule_from_yaml(with_messages(rule_methods_no_results, messages)),
+      rule_from_yaml(rule_methods_no_results),
       function(entry) {
         return(paste0(
           "the ",

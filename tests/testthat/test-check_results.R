@@ -23,7 +23,7 @@ test_that("check_results gives the 6 rules in order, and passes a valid object",
 
 test_that("check_results neither prints nor stops on odd input", {
   for (x in list(NULL, 1, "a", data.frame(a = 1), list(), list(1, 2))) {
-    expect_silent(found <- check_results(x, messages = "not a list"))
+    expect_silent(found <- check_results(x))
     expect_identical(found$rule, rules)
     expect_true(all(found$status %in% c("PASS", "FAIL", "SKIP")))
   }
@@ -64,42 +64,6 @@ test_that("a result without a manifest fails each manifest rule, and allowed_obj
     detail_of(found, "allowed_objects"),
     "not allowed: x$fn (class function): convert it to a data.frame or a plain list"
   )
-})
-
-test_that("the details of a result without a manifest name the writer of messages", {
-  messages <- writeit_messages()
-  messages$writer <- "other::save()"
-  found <- check_results(results_without_manifest(), messages = messages)
-  expect_identical(
-    detail_of(found, "manifest_source"),
-    "x has no manifest. Write it again with other::save()"
-  )
-})
-
-test_that("writeit_messages gives the 15 texts", {
-  m <- writeit_messages()
-  expect_identical(
-    names(m),
-    c(
-      "program",
-      "writer",
-      "block",
-      "make_blocks",
-      "read_blocks",
-      "formatters_file",
-      "make_checklists",
-      "render_built",
-      "copy_outputs",
-      "source_md5_out",
-      "block_needed",
-      "check_all",
-      "check_help",
-      "guidelines_help",
-      "rules_help"
-    )
-  )
-  expect_true(all(vapply(m, is.character, logical(1))))
-  expect_identical(m$writer, "writeit::write_results()")
 })
 
 test_that("element_names fails a name fault, also on a result without a manifest", {

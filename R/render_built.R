@@ -18,8 +18,6 @@ built_resources <- "resources"
 #' @param manifest The manifest of [freeze_built()], relative to `home`, or
 #'   `NULL`. `render_built()` stops when this file exists, because the draft
 #'   is then frozen. `NULL` skips this check.
-#' @param messages As in [check_results()]. The element `render_built`
-#'   names this function in the error when Quarto is absent.
 #' @details
 #' `render_built()` runs `quarto render <file>` for each `.qmd` file, in
 #' radix order of the names, with `resources/` as the working directory. A
@@ -58,13 +56,12 @@ built_resources <- "resources"
 render_built <- function(
   folder,
   home = ".",
-  manifest = file.path(folder, "built.frozen.md5"),
-  messages = writeit_messages()
+  manifest = file.path(folder, "built.frozen.md5")
 ) {
   render <- function(file, where) {
-    return(quarto_render(file, where, messages))
+    return(quarto_render(file, where))
   }
-  return(render_built_with(folder, home, manifest, render, messages))
+  return(render_built_with(folder, home, manifest, render))
 }
 
 # render_built() with the function `render`, which renders one file. It
@@ -72,7 +69,7 @@ render_built <- function(
 # as its working directory, and returns the exit status of the render. The
 # tests give a function that writes a .docx without Quarto. A failed render
 # stops, and its .docx does not move. No other .docx of resources/ moves.
-render_built_with <- function(folder, home, manifest, render, messages) {
+render_built_with <- function(folder, home, manifest, render) {
   check_draft_folder(folder)
   stop_if_frozen(folder, home, manifest)
   built <- file.path(home, folder)
@@ -161,18 +158,18 @@ move_rendered_docx <- function(file, resources, built) {
   if (!file.copy(file.path(resources, docx), to, overwrite = TRUE)) {
     stop("R could not copy ", to, ".", call. = FALSE)
   }
-  unlink(file.path(resources, docx))
+  unlink(file.path(resources, docx), expand = FALSE)
   return(to)
 }
 
 # Renders the file `file` of the folder `folder` with `quarto render`, with
 # `folder` as the working directory, and returns its exit status. Stops when
 # quarto is not on the PATH.
-quarto_render <- function(file, folder, messages) {
+quarto_render <- function(file, folder) {
   quarto <- Sys.which("quarto")
   if (!nzchar(quarto)) {
     stop(
-      message_text(messages, "render_built"),
+      "writeit::render_built()",
       " needs Quarto, and quarto is not on the PATH. ",
       "Install Quarto from https://quarto.org.",
       call. = FALSE
