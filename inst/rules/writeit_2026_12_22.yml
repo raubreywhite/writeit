@@ -95,7 +95,8 @@ results_contract:
   draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
   blocks_only: false
 
-# The md5 values of the manifest of each results file match the files.
+# The md5 values of the manifest of each results file match the files. With
+# blocks_only: true, so does source_md5 of the stamp of each blocks file.
 results_current:
   level: fail
   versions: results/*
@@ -107,8 +108,8 @@ results_current:
   draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
   blocks_only: false
 
-# blocks_file assigns the list blocks, formatters_file holds only functions,
-# and no other code uses their names.
+# blocks_file assigns the list blocks, formatters_file holds only functions and
+# constants, and no other code uses their names.
 # others: the globs of the other code files; [] means all code files.
 blocks_list:
   level: fail
@@ -123,8 +124,8 @@ blocks_list:
   draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
 
 # The block values of the newest label and of the newest draft come from the
-# results file and the block functions as they are now. results_file: the
-# results file of the values; "" means results.qs2 beside blocks_values.
+# results file and the value code as they are now. results_file: the results
+# file of the values; "" means the file that the stamp of the values names.
 check_blocks:
   level: fail
   versions: results/*

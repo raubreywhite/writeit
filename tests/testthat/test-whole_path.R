@@ -125,7 +125,8 @@ make_path_blocks <- function(home) {
   return(make_blocks(
     file.path(home, "results/v001/results.qs2"),
     file.path(home, "manuscript/blocks.R"),
-    file.path(home, "results/v001/blocks.qs2")
+    file.path(home, "results/v001/blocks.qs2"),
+    home = home
   ))
 }
 
@@ -133,7 +134,8 @@ draw_path_blocks <- function(home) {
   return(draw_blocks(
     file.path(home, "results/v001/blocks.qs2"),
     file.path(home, "manuscript/blocks.R"),
-    file.path(home, "results/v001/output")
+    file.path(home, "results/v001/output"),
+    home = home
   ))
 }
 
@@ -908,7 +910,7 @@ test_that("an old table fails: new values without draw_blocks()", {
   )
 })
 
-test_that("a changed formatter of a table fails the table and the draft", {
+test_that("a changed formatter fails the table, the figure and the draft", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- whole_project()$home
   change_file(
@@ -918,10 +920,16 @@ test_that("a changed formatter of a table fails the table and the draft", {
     "paste(\"Week\", x$week)"
   )
   found <- path_findings(home)
-  expect_identical(path_fails(found), c(old_draft, old_output("tables.xlsx")))
+  expect_identical(
+    path_fails(found),
+    c(
+      old_draft,
+      old_output(c("data_behind_figures.xlsx", "fig_1_curve.png", "tables.xlsx"))
+    )
+  )
   expect_match(
     found$detail[found$status == "FAIL"][1],
-    "the draft is older than a formatter, a format or a figure of the blocks",
+    "the draft is older than the code of blocks.R or formatters.R",
     fixed = TRUE
   )
 })
@@ -1004,7 +1012,7 @@ test_that("draft_current fails a figure that something else wrote, and names an 
     "did not write the file that is there",
     fixed = TRUE
   )
-  write_lines(home, "manuscript/formatters.R", "k <- 3")
+  write_lines(home, "manuscript/formatters.R", "k <- Sys.time()")
   found <- rule_draft_current(home, list())
   expect_identical(
     path_fails(found),

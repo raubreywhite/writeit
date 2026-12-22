@@ -30,18 +30,19 @@ version of the manifest that is not the label of the folder, also \code{NA}. The
 rule set locks it.
 \item \code{results_current}: the md5 values of the manifest of each results file
 match the files on the disk. \code{inert} names the files that the
-comparison leaves out.
+comparison leaves out. With \code{blocks_only: true}, the rule also compares
+\code{source_md5} of the stamp of each blocks file.
 \item \code{blocks_list}: the file \code{blocks_file} has the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}:
-functions, and one assignment of \code{blocks}, a list of
+functions, constants and one assignment of \code{blocks}, a list of
 blocks. The format of each block is a function of \code{formatters_file} or a
 house formatter, and \code{\link[=txt]{txt()}} gives the shape of that file. No other code file and no \code{script} uses a name of that file.
 \code{others} holds the globs of the other code files, and an empty
 \code{others} means each code file.
 \item \code{check_blocks}: the newest block values and those of the version of the
 newest draft pass the check of \code{\link[=read_blocks]{read_blocks()}}. So a change of the
-results file or of a block function after \code{\link[=make_blocks]{make_blocks()}} fails.
-\code{results_file} names the results file, and \code{""} means \code{results.qs2} beside
-\code{blocks_values}. The rule gives SKIP when the version of the newest draft
+results file or of the value code after \code{\link[=make_blocks]{make_blocks()}} fails.
+\code{results_file} names the results file, and \code{""} means the file that the
+stamp names. The rule gives SKIP when the version of the newest draft
 has no block values.
 }
 
@@ -54,10 +55,11 @@ of stage \code{"H"} gives PASS when its file is absent:
 \itemize{
 \item \code{results_contract} and \code{results_current} fail when the results file is
 absent and needed. With the parameter \code{blocks_only: true}, they give
-a SKIP that names the file. The default is \code{false}.
+a SKIP that names the file. \code{results_current} still fails when a source file
+is not that of the stamp. The default is \code{false}.
 \item \code{check_blocks} and \code{methods_no_results} fail block values whose results
 file is absent. With \code{blocks_only: true}, they do not compare the absent
-file, and they still compare the code of the blocks.
+file, and they still compare the value code.
 \item \code{blocks_list} fails when \code{blocks_file} is absent and needed.
 \item Each of the three gives SKIP when nothing needs the absent file.
 }

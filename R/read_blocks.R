@@ -6,12 +6,12 @@
 #' @param path The path of the blocks file.
 #' @param blocks_file The path of the R file that assigns `blocks`.
 #'   `read_blocks()` parses this file and does not run it.
-#' @param results_file The path of the results file that the values come
-#'   from. The default is `results.qs2` beside `path`.
+#' @param results_file `NULL`, or the path of the results file that the values
+#'   come from. `NULL` takes the file that the stamp names.
 #' @param blocks_only `TRUE` for a project that has the blocks file and no
 #'   results file, because the results stay on a server. An absent
 #'   `results_file` then does not stop. A `results_file` that is there is
-#'   compared also with `TRUE`.
+#'   compared also with `TRUE`. A stamp without `results_md5` needs `TRUE`.
 #' @details
 #' `read_blocks()` compares the stamp of the values, see [blocks_stamp()],
 #' with the files on the disk. It stops in each of these cases:
@@ -19,9 +19,13 @@
 #'   valid.
 #' - The names of the values are not the names of `blocks` in `blocks_file`,
 #'   in order.
-#' - The digest of the code of the blocks in `blocks_file` is not `code_md5`.
+#' - The digest of the value code in `blocks_file` is not `code_md5`.
 #' - The md5 of `results_file` is not `results_md5`.
 #' - `results_file` is absent, and `blocks_only` is `FALSE`.
+#' - The stamp has no `results_md5`, and `blocks_only` is `FALSE`.
+#'
+#' `read_blocks()` does not compare the analysis files with `source_md5`. The
+#' rule `results_current` of [check_all()] and [draw_blocks()] do.
 #'
 #' Then run [make_blocks()] again. The same check serves [write_blocks()],
 #' [txt()], [draw_blocks()], [make_checklists()] and the rule `check_blocks`.
@@ -48,14 +52,16 @@
 #'   blocks_file
 #' )
 #' results_file <- file.path(folder, "results.qs2")
+#' run <- file.path(folder, "run.R")
+#' writeLines("# The run script.", run)
 #' write_results(
 #'   list(estimates = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
 #'   results_file,
 #'   version = "v001",
-#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#'   source_md5 = c(run.R = unname(tools::md5sum(run)))
 #' )
 #' path <- file.path(folder, "blocks.qs2")
-#' make_blocks(results_file, blocks_file, path)
+#' make_blocks(results_file, blocks_file, path, home = folder)
 #' read_blocks(path, blocks_file)$estimates
 #' unlink(folder, recursive = TRUE)
 #' @family blocks
@@ -63,7 +69,7 @@
 read_blocks <- function(
   path,
   blocks_file,
-  results_file = file.path(dirname(path), "results.qs2"),
+  results_file = NULL,
   blocks_only = FALSE
 ) {
   if (!is_one_string(path) || !file.exists(path)) {
@@ -82,7 +88,13 @@ read_blocks <- function(
     )
   }
   values <- qs2::qs_read(path)
-  fault <- values_fault(values, blocks_file, results_file, blocks_only)
+  fault <- values_fault(
+    values,
+    blocks_file,
+    results_file,
+    blocks_only,
+    folder = dirname(path)
+  )
   if (!is.null(fault)) {
     stop(path, ": ", fault, ".", call. = FALSE)
   }
@@ -103,22 +115,48 @@ read_blocks <- function(
 #'   as [write_results()] writes.
 #' @param blocks_file The path of the R file that assigns `blocks`.
 #'   `blocks_stamp()` parses this file and does not run it.
+#' @param path The path of the blocks file that gets the stamp. Its folder MUST
+#'   exist. The stamp gives the results file relative to this folder.
+#' @param run_all As in [make_blocks()]. Give the value with which the values were
+#'   made.
 #' @details
+#' A definition of `blocks.R` is drawing code when its name starts with `draw_`, in
+#' any case, such as `draw_theme()` or `DRAW_COLOURS`. Each other definition is
+#' value code.
+#'
 #' `results_md5` is the md5 of the bytes of the results file. A results file
 #' written again with the same bytes has the same md5.
 #'
-#' `code_md5` is a digest of the code of the blocks, from the parsed
-#' `blocks_file`. It covers each function that the file assigns, and the
-#' arguments `fn` and `digits` of each block, in the order of the file. It does
-#' not cover the names of the blocks, `format`, `items`, `figure`, `table`, the
-#' comments and the line breaks. So a new figure number needs no new values.
-#' [read_blocks()] compares the names of the blocks apart from the digest.
+#' `code_md5` is one digest for all values, from the parsed `blocks_file`. It
+#' covers the value code, and the arguments `fn` and `digits` of each block, in
+#' the order of the file. It does not cover the drawing code, the names of the
+#' blocks, `format`, `items`, `figure`, `table`, the comments and the line breaks.
+#' So a new figure number or a new theme needs no new values. [read_blocks()]
+#' compares the names of the blocks apart from the digest.
+#'
+#' @section Value code and drawing code:
+#' A definition is a function or a constant that `blocks_file` assigns. Its name
+#' tells what it is:
+#' - The `fn` of a block is value code, and it MUST NOT name a `draw_` definition,
+#'   as a symbol or anywhere in a string, such as `"draw_f(x)"`. Nor may another
+#'   definition of value code. A longer name in a string, such as `"draw_f2"`,
+#'   counts as `draw_f` too.
+#'   [make_blocks()], each reader and the rule `blocks_list` stop or fail with the
+#'   line. A name that the code puts together, such as `paste0("draw_", k)`, is
+#'   not found.
+#' - The `fn` of a [figure()] that is `function(...)` is drawing code. When it is a
+#'   name, it MUST be that of a `draw_` definition.
+#' - Drawing code MAY call value code. A change of value code makes the numbers and
+#'   the drawings old.
 #'
 #' @section The shape of the blocks file:
 #' The digest shows each change of a block only when the file has this shape:
-#' - The top level holds only assignments `<name> <- function(...)` and one
-#'   assignment `blocks <- list(...)`. It assigns each name once. Comments are
-#'   free.
+#' - The top level holds only assignments `<name> <- function(...)`, assignments
+#'   of a constant and one assignment `blocks <- list(...)`. It assigns each name
+#'   once. Comments are free.
+#' - The expression of a constant holds only literals, `c()`, `list()`,
+#'   `stats::setNames()`, arithmetic and names that the file assigns before it.
+#'   An example is `sizes <- c(small = 2, large = 2 * 3)`.
 #' - Each element of `blocks` has a name of its own and is a call
 #'   `writeit::block()`.
 #' - `fn` is `function(...)`, or the name of a function that the file assigns
@@ -129,32 +167,43 @@ read_blocks <- function(
 #'   number.
 #' - `figure` is a call `writeit::figure()` and `table` is a call
 #'   `writeit::table_sheet()`. Their arguments are constants or `c()` of
-#'   constants. The `fn` of a figure follows the rule of the `fn` of a block.
-#' - No function has the name `list`, `c`, `function`, `::`, `<-` or `=`.
+#'   constants. The `fn` of a figure is `function(...)`, or the name of a function
+#'   that starts with `draw_` and that the file assigns before `blocks`.
+#' - No definition has the name `list`, `c`, `function`, `::`, `<-`, `=`, `(` or
+#'   that of an arithmetic operator.
 #'
-#' So a call such as `library()`, `source()` or `rm()` and a constant such as
-#' `k <- 3` are not allowed at the top level. Put a constant that a block needs
-#' inside its function. [make_blocks()], `blocks_stamp()`, each reader and the
+#' So a call such as `library()`, `source()` or `rm()` is not allowed at the top
+#' level. [make_blocks()], `blocks_stamp()`, each reader and the
 #' rule `blocks_list` stop or fail on a file of another shape, and name the
 #' line.
 #'
-#' **`code_md5` does not cover a function or a constant of another file.**
-#' After a change of one that a block uses, run [make_blocks()] again.
+#' **`code_md5` does not cover a function or a constant of another file.** The
+#' element `source_md5` covers the analysis files, see [make_blocks()].
 #'
 #' @section The digest in each session:
 #' The digest comes from the parsed code and never from a function in memory.
 #' So it is the same in RStudio, Rscript and knitr, on each platform, and with
-#' the line ends LF and CR LF. A number of a function counts as the text of the
+#' the line ends LF and CR LF. A number of a definition counts as the text of the
 #' file, so a change from `16` to `0x10` gives another digest.
-#' @return A list with these 7 elements:
-#'   - `schema`: `1L`, the version of this list.
-#'   - `results_md5` and `code_md5`: 32 lower-case hex digits each.
+#' @return A list with these 11 elements:
+#'   - `schema`: `2L`, the version of this list.
+#'   - `results_md5`: 32 lower-case hex digits. It MAY be `NULL` in a stamp that
+#'     you make, for values whose results file has no known md5. Each reader then
+#'     needs `blocks_only = TRUE`.
+#'   - `results_file`: the path of the results file relative to the folder of the
+#'     blocks file, with slashes. Each reader finds the results file with it.
+#'   - `code_md5`: 32 lower-case hex digits.
+#'   - `source_md5`: the element of the manifest, the md5 of each analysis file.
+#'   - `run_all`: `TRUE` or `FALSE`, the argument of [make_blocks()].
+#'     [draw_blocks()] runs the same analysis files with it.
 #'   - `version`, `scenario` and `sim`: the elements of the manifest of the
-#'     results file with these names, or `NULL`. A version `NA` gives `NULL`. `version` and `scenario` are
-#'     one string, and `sim` is one whole number of 1 or more. The argument
-#'     `manifest_extra` of [write_results()] adds `scenario` and `sim`.
+#'     results file with these names, or `NULL`. A version `NA` gives `NULL`.
+#'     `version` and `scenario` are one string, and `sim` is one whole number of 1
+#'     or more. The argument `manifest_extra` of [write_results()] adds `scenario` and `sim`.
 #'   - `fake`: the element `fake` of the manifest, `TRUE` for fake data, or
 #'     `FALSE` when the manifest has none.
+#'   - `manifest_extra`: a named list of the other elements that `manifest_extra`
+#'     of [write_results()] added.
 #' @examples
 #' folder <- tempfile()
 #' dir.create(folder)
@@ -182,12 +231,19 @@ read_blocks <- function(
 #' unlink(folder, recursive = TRUE)
 #' @family blocks
 #' @export
-blocks_stamp <- function(results_file, blocks_file) {
+blocks_stamp <- function(
+  results_file,
+  blocks_file,
+  path = file.path(dirname(results_file), "blocks.qs2"),
+  run_all = FALSE
+) {
+  check_run_all(run_all)
   code <- blocks_code(blocks_file)
   if (!is.null(code$fault)) {
     stop(code$fault, call. = FALSE)
   }
-  return(stamp_of(read_with_md5(results_file), code$md5, results_file))
+  read <- read_with_md5(results_file)
+  return(stamp_of(read, code$md5, results_file, path, run_all))
 }
 
 # The name of the attribute of the values that holds the stamp, and the
@@ -196,11 +252,15 @@ stamp_attribute <- "writeit_blocks"
 stamp_fields <- c(
   "schema",
   "results_md5",
+  "results_file",
   "code_md5",
+  "source_md5",
+  "run_all",
   "version",
   "scenario",
   "sim",
-  "fake"
+  "fake",
+  "manifest_extra"
 )
 
 # The md5 and the object of the results file `file`, as list(md5, results).
@@ -220,9 +280,11 @@ read_with_md5 <- function(file) {
 }
 
 # The stamp for `read`, the value of read_with_md5() of `file`, and the
-# digest `code_md5`. Stops on a results file without a manifest, and on a
+# digest `code_md5`, for the blocks file `path`. Each element of manifest_extra is
+# in the stamp once: scenario, sim and fake on their own, and the others in
+# `manifest_extra`. Stops on a results file without a manifest, and on a
 # manifest field that is not valid.
-stamp_of <- function(read, code_md5, file) {
+stamp_of <- function(read, code_md5, file, path, run_all) {
   manifest <- manifest_of(read$results)
   if (!is.list(manifest)) {
     stop(
@@ -236,14 +298,20 @@ stamp_of <- function(read, code_md5, file) {
   if (is.atomic(version) && length(version) == 1 && is.na(version)) {
     version <- NULL
   }
+  own <- c(manifest_core, "scenario", "sim", "fake")
+  extra <- setdiff(names(manifest), own)
   stamp <- list(
-    schema = 1L,
+    schema = 2L,
     results_md5 = read$md5,
+    results_file = relative_file(file, path),
     code_md5 = code_md5,
+    source_md5 = manifest[["source_md5"]],
+    run_all = run_all,
     version = version,
     scenario = manifest[["scenario"]],
     sim = manifest[["sim"]],
-    fake = if (is.null(fake)) FALSE else fake
+    fake = if (is.null(fake)) FALSE else fake,
+    manifest_extra = if (length(extra) == 0) list() else manifest[extra]
   )
   fault <- stamp_fault(stamp)
   if (!is.null(fault)) {
@@ -265,44 +333,99 @@ stamp_fault <- function(stamp) {
     return(is_one_string(x) && grepl("^[0-9a-f]{32}$", x))
   }
   ok <- c(
-    schema = identical(stamp[["schema"]], 1L),
-    results_md5 = is_md5(stamp[["results_md5"]]),
+    schema = identical(stamp[["schema"]], 2L),
+    results_md5 = is.null(stamp[["results_md5"]]) ||
+      is_md5(stamp[["results_md5"]]),
+    results_file = is_relative_file(stamp[["results_file"]]),
     code_md5 = is_md5(stamp[["code_md5"]]),
+    source_md5 = length(source_md5_failure(stamp)) == 0,
+    run_all = isTRUE(stamp[["run_all"]]) || isFALSE(stamp[["run_all"]]),
     version = is.null(stamp[["version"]]) || is_one_string(stamp[["version"]]),
     scenario = is.null(stamp[["scenario"]]) ||
       is_one_string(stamp[["scenario"]]),
     sim = is.null(stamp[["sim"]]) || is_count(stamp[["sim"]]),
-    fake = isTRUE(stamp[["fake"]]) || isFALSE(stamp[["fake"]])
+    fake = isTRUE(stamp[["fake"]]) || isFALSE(stamp[["fake"]]),
+    manifest_extra = is_named_list(stamp[["manifest_extra"]])
   )
   if (all(ok)) {
     return(NULL)
   }
   want <- c(
-    schema = "1L",
-    results_md5 = "32 lower-case hex digits",
+    schema = "2L",
+    results_md5 = "32 lower-case hex digits, or NULL",
+    results_file = "one path relative to the folder of the blocks file",
     code_md5 = "32 lower-case hex digits",
+    source_md5 = "a named character vector of md5 values, each name once",
+    run_all = "TRUE or FALSE",
     version = "one string or NULL",
     scenario = "one string or NULL",
     sim = "one whole number of 1 or more, or NULL",
-    fake = "TRUE or FALSE"
+    fake = "TRUE or FALSE",
+    manifest_extra = "a list with a unique name for each element"
   )
   bad <- stamp_fields[!ok][1]
   return(paste0("the element ", bad, " of the stamp MUST be ", want[[bad]]))
+}
+
+# TRUE when `x` is one path that is not absolute.
+is_relative_file <- function(x) {
+  return(is_nonempty_string(x) && !grepl("^([/\\\\~]|[A-Za-z]:)", x))
+}
+
+# The path of the file `file` relative to the folder of the file `path`, with
+# slashes. Both folders MUST exist. normalizePath() gives one spelling of each
+# folder first, and Windows does not tell capital letters from small ones.
+relative_file <- function(
+  file,
+  path,
+  windows = .Platform$OS.type == "windows"
+) {
+  parts <- function(x) {
+    dir <- dirname(x)
+    if (!dir.exists(dir)) {
+      stop("There is no folder ", dir, ".", call. = FALSE)
+    }
+    return(strsplit(normalizePath(dir, winslash = "/"), "/+")[[1]])
+  }
+  return(paste(
+    c(relative_parts(parts(file), parts(path), windows), basename(file)),
+    collapse = "/"
+  ))
+}
+
+# The steps from the folder with the parts `from` to the folder with the parts
+# `to`. Stops when they are on two drives of Windows, or on two network shares.
+relative_parts <- function(to, from, windows) {
+  one_case <- if (windows) tolower else identity
+  n <- min(length(to), length(from))
+  same <- one_case(to[seq_len(n)]) == one_case(from[seq_len(n)])
+  shared <- sum(cumprod(same))
+  # A network share starts with two slashes, a server and a share.
+  root <- if (windows && identical(to[1], "")) 3 else 1
+  if (shared < root) {
+    stop(
+      "The results file and the blocks file MUST be on the same drive.",
+      call. = FALSE
+    )
+  }
+  return(c(rep("..", length(from) - shared), to[-seq_len(shared)]))
 }
 
 # What is wrong with the block values `values`, or NULL. The one check of
 # write_blocks(), read_blocks() and the rule check_blocks; txt(),
 # draw_blocks() and the other readers call read_blocks(). It checks the list
 # and its stamp, and compares them with the file `blocks_file` and the file
-# `results_file`. An absent results file is a fault unless `blocks_only` is
-# TRUE. Only write_blocks() gives `stamp_only = TRUE`, which compares with no
+# `results_file`. A NULL `results_file` is the one that the stamp names, relative
+# to `folder`, the folder of the blocks file. An absent results file is a fault
+# unless `blocks_only` is TRUE. Only write_blocks() gives `stamp_only = TRUE`, which compares with no
 # file. A NULL `blocks_file` is a fault, and never skips the comparison.
 values_fault <- function(
   values,
   blocks_file,
-  results_file,
+  results_file = NULL,
   blocks_only = FALSE,
-  stamp_only = FALSE
+  stamp_only = FALSE,
+  folder = "."
 ) {
   again <- ". Make the values again with writeit::make_blocks()"
   if (!is_named_list(values)) {
@@ -342,20 +465,32 @@ values_fault <- function(
   }
   if (!identical(code$md5, stamp[["code_md5"]])) {
     return(paste0(
-      "the functions of the blocks in ",
+      "the code of the values in ",
       blocks_file,
       " changed after the values were made",
       again
     ))
   }
-  return(results_fault(stamp, results_file, blocks_only))
+  return(results_fault(stamp, results_file, blocks_only, folder))
 }
 
 # What is wrong with the results file `results_file` for the stamp `stamp`,
-# or NULL.
-results_fault <- function(stamp, results_file, blocks_only) {
+# or NULL. The arguments are those of values_fault().
+results_fault <- function(stamp, results_file, blocks_only, folder) {
+  if (is.null(results_file)) {
+    results_file <- file.path(folder, stamp[["results_file"]])
+  }
   if (!is_one_string(results_file)) {
     return("`results_file` must be one string, the path of the results file")
+  }
+  if (is.null(stamp[["results_md5"]])) {
+    if (isTRUE(blocks_only)) {
+      return(NULL)
+    }
+    return(paste0(
+      "the stamp has no results_md5, so nothing shows which results the values ",
+      "come from. Set blocks_only to TRUE when the project has only its blocks"
+    ))
   }
   if (!utils::file_test("-f", results_file)) {
     if (isTRUE(blocks_only)) {
@@ -381,8 +516,8 @@ results_fault <- function(stamp, results_file, blocks_only) {
 }
 
 # The code of the blocks of the file `file`, read without running it, as
-# list(names, md5, fault): the names of the blocks in order, and code_md5 of
-# blocks_stamp(). `fault` is NULL, or the first fault of blocks_shape() with its
+# list(names, md5, shape, fault): the names of the blocks in order, code_md5 of
+# blocks_stamp(), and the value of blocks_shape(). `fault` is NULL, or the first fault of blocks_shape() with its
 # line, and then there is no digest.
 blocks_code <- function(file) {
   if (!is_one_string(file) || !utils::file_test("-f", file)) {
@@ -394,7 +529,7 @@ blocks_code <- function(file) {
       fault = paste0(file, ":", shape$line[1], ": ", shape$problem[1])
     ))
   }
-  functions <- function_tokens(shape$functions)
+  values <- shape$tokens[value_definitions(shape)]
   blocks <- lapply(shape$elements, function(e) {
     return(c(
       "block",
@@ -404,17 +539,10 @@ blocks_code <- function(file) {
   })
   return(list(
     names = names(shape$elements),
-    md5 = tokens_md5(unlist(c(functions, blocks), use.names = FALSE)),
+    md5 = tokens_md5(all_tokens(c(values, blocks))),
+    shape = shape,
     fault = NULL
   ))
-}
-
-# The tokens of the functions `functions`, a named list of their code.
-function_tokens <- function(functions) {
-  tokens <- lapply(names(functions), function(n) {
-    return(c("function", n, code_tokens(functions[[n]])))
-  })
-  return(as.character(unlist(tokens)))
 }
 
 # The parsed code `x` as a character vector, one token for each name,
@@ -424,7 +552,8 @@ function_tokens <- function(functions) {
 # The parsed value of a number depends on the platform: 1.7976931348623157e308 is
 # Inf on a Mac with an Arm processor. So a number of a function, with `numbers`
 # FALSE, gives its type only, and number_tokens() gives its text in the file. A
-# number outside a function, such as the width of a figure, counts with 15 digits.
+# number of a constant counts as its text too, see definition_tokens(). A number in
+# the declaration of a block, such as the width of a figure, counts with 15 digits.
 # Its last bit can differ: 0.747863 has two values on two platforms.
 code_tokens <- function(x, numbers = TRUE) {
   if (is.symbol(x)) {
@@ -458,7 +587,7 @@ number_text <- function(x, digits = 17) {
   return(sprintf(if (is.integer(x)) "%d" else paste0("%.", digits, "g"), x))
 }
 
-# The text of each number of the function with the source reference `srcref`, in
+# The text of each number of the code with the source reference `srcref`, in
 # the order of the file. R puts the parts of a call with -> or |> in another
 # order, so these signs are in the text too.
 number_tokens <- function(srcref) {

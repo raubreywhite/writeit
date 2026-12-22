@@ -127,7 +127,8 @@ needed_rows <- function(rule, file, by, status = "FAIL") {
 }
 
 # The results files to check and the findings on absent files, a list with
-# `files`, `labels` and `rows`. `labels` gives the labels of each file. `files` are the files of label_results() of the newest
+# `files`, `labels`, `needed` and `rows`. `labels` gives the labels of each file,
+# and `needed` those of handover_needs(). `files` are the files of label_results() of the newest
 # label and of each label of handover_needs(), each file once. `rows` has one
 # row for each label of handover_needs() with no results file: a FAIL, or a
 # SKIP when `blocks_only` is TRUE. With no file of the newest label and no
@@ -158,6 +159,7 @@ results_files <- function(
   })
   names(of_label) <- labels
   files <- unique(as.character(unlist(of_label)))
+  needed <- needs$label
   absent <- lengths(of_label[needs$label]) == 0
   needs <- needs[absent, , drop = FALSE]
   wanted <- vapply(
@@ -182,7 +184,12 @@ results_files <- function(
     return(names(of_label)[has])
   })
   names(labels) <- files
-  return(list(files = files, labels = labels, rows = rows))
+  return(list(
+    files = files,
+    labels = labels,
+    needed = needed,
+    rows = rows
+  ))
 }
 
 # The row of check_results() for the version of the manifest of the results
@@ -311,7 +318,8 @@ rule_results_contract <- function(
 # FAIL or a SKIP of the sub-rule gives one row "<file>: <detail>"; a PASS
 # gives no row. A file that qs2 cannot read gives a SKIP, because
 # results_contract fails it. An absent results file gives the rows of
-# results_contract.
+# results_contract. With `blocks_only = TRUE`, the rule also compares the stamp of
+# each values file, see stamp_rows().
 rule_results_current_files <- function(
   path,
   files,
@@ -337,6 +345,9 @@ rule_results_current_files <- function(
     blocks_only
   )
   rows <- list(found$rows)
+  if (isTRUE(blocks_only)) {
+    rows <- c(rows, stamp_rows(path, found$needed, blocks_values, inert))
+  }
   for (f in found$files) {
     x <- read_results_file(path, f)
     if (is.null(x)) {
@@ -362,6 +373,30 @@ rule_results_current_files <- function(
   return(handover_rows(rule, rows))
 }
 
+# The rows of results_current on the stamps of the values files `blocks_values` of
+# the labels `labels`, a list: source_md5 of each stamp against the files of `path`,
+# without the names `inert`. A values file without a valid stamp fails.
+stamp_rows <- function(path, labels, blocks_values, inert) {
+  rule <- "results_current"
+  file <- unique(fill_template_each(blocks_values, labels))
+  there <- utils::file_test("-f", file.path(path, file))
+  return(lapply(file[there], function(f) {
+    values <- read_results_file(path, f)
+    stamp <- attr(values, stamp_attribute, exact = TRUE)
+    fault <- stamp_fault(stamp)
+    if (!is.null(fault)) {
+      return(handover_row(rule, "FAIL", f, paste0(f, ": ", fault)))
+    }
+    x <- list(manifest = list(source_md5 = stamp[["source_md5"]]))
+    checked <- rule_results_current(without_inert(x, inert), path)
+    if (checked$status == "PASS") {
+      return(NULL)
+    }
+    detail <- paste0(f, ": ", checked$detail)
+    return(handover_row(rule, checked$status, f, detail))
+  }))
+}
+
 # The results object `x` with the names `inert` left out of
 # manifest$source_md5. `x` stays as it is when it has no such vector.
 without_inert <- function(x, inert) {
@@ -381,8 +416,8 @@ without_inert <- function(x, inert) {
 # of the newest draft folder. So the names of the values are those of the
 # blocks of `blocks_file`, and neither the code of the blocks nor the results
 # file changed after the write. The rule parses `blocks_file` and runs none of
-# its code. The results file is `results_file`, a template with {version}, or
-# results.qs2 beside the values file when `results_file` is "". With
+# its code. The results file is `results_file`, a template with {version}, or the
+# one that the stamp names when `results_file` is "". With
 # `blocks_only = TRUE`, an absent results file is not compared.
 #
 # One FAIL row for each values file with a fault. One SKIP row when there is
@@ -435,10 +470,7 @@ rule_check_blocks <- function(
       path,
       fill_template(blocks_file, l),
       fill_template(blocks_values, l),
-      results_beside(
-        fill_template(results_file, l),
-        fill_template(blocks_values, l)
-      ),
+      results_or_null(path, fill_template(results_file, l)),
       blocks_only
     ))
   })
@@ -449,22 +481,23 @@ rule_check_blocks <- function(
   ))
 }
 
-# The results file of the values file `bv`: `rf`, or results.qs2 beside `bv`
-# when `rf` is "".
-results_beside <- function(rf, bv) {
-  return(if (nzchar(rf)) rf else file.path(dirname(bv), "results.qs2"))
+# The results file `rf` in the folder `path`, or NULL when `rf` is "". A reader then
+# takes the file that the stamp names.
+results_or_null <- function(path, rf) {
+  return(if (nzchar(rf)) file.path(path, rf))
 }
 
 # The FAIL row of check_blocks on the values file `bv` of `path`, against the
-# blocks file `bf` and the results file `rf`, or no row when values_fault()
+# blocks file `bf` and the results file `rf` of results_or_null(), or no row when values_fault()
 # finds no fault. The detail gives each path relative to `path`.
 values_rows <- function(path, bf, bv, rf, blocks_only) {
   fault <- tryCatch(
     values_fault(
       qs2::qs_read(file.path(path, bv)),
       file.path(path, bf),
-      file.path(path, rf),
-      blocks_only
+      rf,
+      blocks_only,
+      folder = dirname(file.path(path, bv))
     ),
     error = function(e) return(conditionMessage(e))
   )

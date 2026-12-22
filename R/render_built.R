@@ -73,9 +73,10 @@ built_resources <- "resources"
 #' has another `.docx`.
 #'
 #' The record also has the md5 of `blocks_values` and a digest of the code that
-#' the draft shows. The digest covers the project formatters, the `format` of each
-#' block and each figure without its name and its `formats`. `draft_current` fails
-#' the draft when one of the two differs later. So a new number of a figure alone
+#' the draft shows. The digest covers each function and constant of `blocks_file`
+#' and of the project formatters. It also covers the `format` of each block, and
+#' each figure without its name and its `formats`. `draft_current` fails the draft
+#' when one of the two differs later. So a new number of a figure alone
 #' does not fail it. [draw_blocks()] tells what no digest covers.
 #'
 #' The order of a build is `render_built()`, then [make_checklists()], then
@@ -108,16 +109,19 @@ built_resources <- "resources"
 #'   "blocks <- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))",
 #'   file.path(home, "blocks.R")
 #' )
+#' run <- file.path(home, "run.R")
+#' writeLines("# The run script.", run)
 #' write_results(
 #'   list(n = data.frame(n = 12, total = 48)),
 #'   file.path(home, "results.qs2"),
 #'   version = "v001",
-#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#'   source_md5 = c(run.R = unname(tools::md5sum(run)))
 #' )
 #' make_blocks(
 #'   file.path(home, "results.qs2"),
 #'   file.path(home, "blocks.R"),
-#'   file.path(home, "blocks.qs2")
+#'   file.path(home, "blocks.qs2"),
+#'   home = home
 #' )
 #' dir.create(file.path(home, "output"))
 #' writeLines("A note.", file.path(home, "output", "nonum_note.txt"))

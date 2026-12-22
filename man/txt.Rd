@@ -11,7 +11,7 @@ txt(
   path,
   blocks_file,
   formatters_file = NULL,
-  results_file = file.path(dirname(path), "results.qs2"),
+  results_file = NULL,
   blocks_only = FALSE
 )
 }
@@ -47,8 +47,8 @@ one cell as a string. The text of a paper calls it for each number.
 \item It parses \code{blocks_file}, which MUST have the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}
 and hold a block \code{name}. The message on another shape gives the line.
 \item It reads the values with \code{\link[=read_blocks]{read_blocks()}} from \code{path}. So it stops when
-the results file or the code of the blocks changed after
-\code{\link[=make_blocks]{make_blocks()}} wrote \code{path}.
+the results file or the value code changed after \code{\link[=make_blocks]{make_blocks()}} wrote
+\code{path}.
 \item It takes the formatter \code{format} from the file of project formatters,
 and else from \code{\link[=house_formatters]{house_formatters()}}.
 \item It calls the formatter on the raw value of \code{name}. The formatter MUST
@@ -70,9 +70,10 @@ blocks file.
 }
 \section{The file of project formatters}{
 
-The top level of the file holds only assignments \verb{<name> <- function(...)},
-each name once. Each function takes the raw value of a block. A project
-formatter wins over the house formatter of the same name. \code{txt()},
+The top level of the file holds only assignments of a function or a constant,
+each name once. A constant has the form of \code{\link[=blocks_stamp]{blocks_stamp()}}. A block names a
+function that takes its raw value. The other functions are helpers, and a
+figure MAY call each one. A project formatter wins over the house formatter of the same name. \code{txt()},
 \code{\link[=draw_blocks]{draw_blocks()}}, \code{\link[=make_checklists]{make_checklists()}} and the rules of \code{\link[=check_all]{check_all()}} read
 this file, and stop or fail on another shape with the line.
 }
@@ -93,14 +94,16 @@ writeLines(
   blocks_file
 )
 results_file <- file.path(folder, "results.qs2")
+run <- file.path(folder, "run.R")
+writeLines("# The run script.", run)
 write_results(
   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
   results_file,
   version = "v001",
-  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+  source_md5 = c(run.R = unname(tools::md5sum(run)))
 )
 path <- file.path(folder, "blocks.qs2")
-make_blocks(results_file, blocks_file, path)
+make_blocks(results_file, blocks_file, path, home = folder)
 txt("effect", path = path, blocks_file = blocks_file)
 unlink(folder, recursive = TRUE)
 }

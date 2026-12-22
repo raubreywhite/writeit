@@ -9,13 +9,20 @@
 # sheet; and `digest`. It parses `blocks_file` and `formatters_file` and runs no
 # function of them.
 #
-# A digest covers all functions of the file, because a function can call another
-# one by a name in a string.
+# A digest covers the value, the declaration, each function and constant of
+# `blocks_file` and `formatters_file`, and source_md5, run_all and fake of the
+# stamp. It covers the value code too, because a drawing function MAY call it.
 drawn_items <- function(values, blocks_file, formatters_file) {
   shape <- checked_shape(blocks_file)
-  own <- function_tokens(shape$functions)
-  formatters <- function_tokens(formatters_code(formatters_file))
-  fake <- paste("fake", attr(values, stamp_attribute)[["fake"]])
+  stamp <- attr(values, stamp_attribute)
+  shared <- c(
+    paste("fake", stamp[["fake"]]),
+    paste("run_all", stamp[["run_all"]]),
+    source_tokens(stamp[["source_md5"]]),
+    all_tokens(shape$tokens),
+    "formatters",
+    all_tokens(formatters_code(formatters_file)$tokens)
+  )
   # is_declared() passed each call, so it runs only figure() or table_sheet().
   env <- list2env(lapply(shape$functions, eval, envir = baseenv()))
   rows <- list()
@@ -28,7 +35,7 @@ drawn_items <- function(values, blocks_file, formatters_file) {
       rows[[length(rows) + 1]] <- data.frame(
         name = c(paste0(f$name, ".", f$formats), display_figure_data_file),
         item = f$name,
-        digest = tokens_md5(c(fake, own, code_tokens(code), value))
+        digest = tokens_md5(c(shared, code_tokens(code), value))
       )
     }
     code <- e$args[["table"]]
@@ -36,7 +43,7 @@ drawn_items <- function(values, blocks_file, formatters_file) {
       rows[[length(rows) + 1]] <- data.frame(
         name = display_tables_file,
         item = eval(code, env)$name,
-        digest = tokens_md5(c(formatters, e$format, code_tokens(code), value))
+        digest = tokens_md5(c(shared, e$format, code_tokens(code), value))
       )
     }
   }
@@ -49,6 +56,22 @@ drawn_items <- function(values, blocks_file, formatters_file) {
   out <- out[order(out$name, method = "radix"), , drop = FALSE]
   rownames(out) <- NULL
   return(out)
+}
+
+# The tokens of the source_md5 `x` of a stamp. The order of the files counts: when
+# two files assign one name, the last one wins.
+source_tokens <- function(x) {
+  return(c(
+    "source_md5",
+    vapply(
+      names(x),
+      byte_token,
+      character(1),
+      type = "name",
+      USE.NAMES = FALSE
+    ),
+    unname(x)
+  ))
 }
 
 # The value `x` of a block as a character vector of tokens, with its types and
@@ -104,11 +127,10 @@ are_drawn <- function(files, wanted, record, output) {
 rendered_file <- "rendered.tsv"
 
 # What a draft of the project `home` shows now: `blocks`, the md5 of
-# `blocks_values`, and `code`, the digest of the project formatters, of the
-# format of each block and of its figure. Neither changes with the number of a
-# figure or a table. The md5 of `blocks_values` covers the functions of
-# `blocks_file`, because its stamp holds code_md5. The paths are relative to
-# `home`.
+# `blocks_values`, and `code`, the digest of the functions and the constants of
+# `blocks_file` and of the project formatters, of the format of each block and of
+# its figure. Neither changes with the number of a figure or a table. The paths are
+# relative to `home`.
 rendered_record <- function(
   home,
   blocks_file,
@@ -132,7 +154,8 @@ rendered_record <- function(
       call. = FALSE
     )
   }
-  elements <- checked_shape(file.path(home, blocks_file))$elements
+  shape <- checked_shape(file.path(home, blocks_file))
+  elements <- shape$elements
   formatters <- formatters_path(formatters_file, blocks_file, home)
   shown <- lapply(names(elements), function(k) {
     args <- elements[[k]]$args
@@ -142,7 +165,12 @@ rendered_record <- function(
       code_tokens(unnumbered_figure(args[["figure"]]))
     ))
   })
-  code <- c(function_tokens(formatters_code(formatters)), unlist(shown))
+  code <- c(
+    all_tokens(shape$tokens),
+    "formatters",
+    all_tokens(formatters_code(formatters)$tokens),
+    all_tokens(shown)
+  )
   return(c(
     blocks = unname(tools::md5sum(values)),
     code = tokens_md5(code)
@@ -252,7 +280,7 @@ old_draft_rows <- function(path, draft, at) {
   old <- names(now)[!paste(names(now), now, sep = "\t") %in% had]
   than <- c(
     blocks = paste0("the values of ", at$values),
-    code = "a formatter, a format or a figure of the blocks"
+    code = "the code of blocks.R or formatters.R"
   )
   return(rbind(
     current_row(

@@ -135,10 +135,10 @@ test_that("read_formatters() gives the functions of the file, which find each ot
   got <- read_formatters(file)
   expect_identical(names(got), c("one", "two"))
   expect_identical(got$one(data.frame(n = 1:2)), c("n1", "n2"))
-  expect_identical(read_formatters(NULL), list())
+  expect_length(read_formatters(NULL), 0)
   bad <- list(
     list("formatters <- list(ci = function(x) return(x))", 1, "the top level of "),
-    list(c("a <- function(x) return(x)", "k <- 3"), 2, "the top level of "),
+    list(c("a <- function(x) return(x)", "k <- Sys.time()"), 2, "the top level of "),
     list(rep("a <- function(x) return(x)", 2), 2, "a is assigned more than once")
   )
   for (b in bad) {

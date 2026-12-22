@@ -513,10 +513,10 @@ test_that("make_checklists() stops on a blocks.R of another shape, also when no 
   )
   expect_identical(unique(make_mini(home)$Status), "to fill")
   file <- file.path(home, "v01_functions/blocks.R")
-  writeLines(c("k <- 3", mini_blocks), file)
+  writeLines(c("k <- Sys.time()", mini_blocks), file)
   expect_error(
     make_mini(home),
-    paste0(file, ":1: the top level of blocks.R holds `k <- 3`"),
+    paste0(file, ":1: the top level of blocks.R holds `k <- Sys.time()`"),
     fixed = TRUE
   )
 })

@@ -316,7 +316,7 @@ methods_block_strings <- function(
   bf <- fill_template(blocks_file, label)
   bv <- fill_template(blocks_values, label)
   ff <- fill_template(formatters_file, label)
-  rf <- results_beside(fill_template(results_file, label), bv)
+  rf <- results_or_null(path, fill_template(results_file, label))
   for (f in c(bf, bv)) {
     if (!file.exists(file.path(path, f))) {
       return(text_row(rule, "SKIP", f, paste0("there is no file ", f)))
@@ -337,7 +337,7 @@ methods_block_strings <- function(
       read_blocks(
         file.path(path, bv),
         file.path(path, bf),
-        file.path(path, rf),
+        rf,
         blocks_only
       ),
       read_formatters(file_or_null(file.path(path, ff)))

@@ -11,15 +11,22 @@
 #'   lower-case letters, digits and `_` only, and at most 31 characters. The
 #'   file of the figure is `<name>.pdf`, and its sheet of
 #'   `data_behind_figures.xlsx` is `<name>`.
-#' @param fn A function of the raw value of the block, a data.frame. It
-#'   returns a ggplot or a patchwork.
+#' @param fn A function of the raw value of the block, a data.frame or a named
+#'   list of data.frames. It returns a ggplot or a patchwork.
 #' @param width,height The size of the figure in inches.
 #' @param formats The files of the figure: `"pdf"`, `"png"` or both. A PNG
 #'   has 300 dots per inch.
 #' @details
 #' `fn` MUST draw from its argument only, not from the results or from a file.
 #' It MUST name the package of each function that it calls, for example
-#' `ggplot2::ggplot()`.
+#' `ggplot2::ggplot()`. In `blocks.R`, `fn` is `function(...)` or the name of a
+#' function that starts with `draw_`, see [blocks_stamp()]. It MAY call the functions and the constants of
+#' `formatters.R` and of the analysis files, see [make_blocks()].
+#'
+#' For a figure of more than one table, the block returns a named list of
+#' data.frames. Each one is a sheet `<name>.<element>`. [make_blocks()] and
+#' [draw_blocks()] stop when a sheet name has more than 31 characters or is there
+#' twice. Excel reads capital and small letters as equal.
 #'
 #' Use `formats = "png"` for a figure in a Word file. Quarto puts a PDF into the
 #' `.docx` as a PDF, and not as an image format of Word.
@@ -164,8 +171,8 @@ table_sheet <- function(name) {
 #'
 #' `draw_blocks()` draws each [figure()] and writes each [table_sheet()] of
 #' `blocks_file` from the values of the blocks file. It reads the values with
-#' [read_blocks()], so it stops when the results file or the code of the
-#' blocks changed after [make_blocks()] wrote them.
+#' [read_blocks()], so it stops when the results file or the value code changed
+#' after [make_blocks()] wrote them. It also stops when an analysis file changed.
 #'
 #' @param path The path of the blocks file that [make_blocks()] wrote.
 #' @param blocks_file The path of the R file that assigns `blocks`.
@@ -173,17 +180,21 @@ table_sheet <- function(name) {
 #' @param output The output folder, such as `"results/v001/output"`.
 #'   `draw_blocks()` creates it when it is missing.
 #' @param formatters_file The file of the project formatters, as in [txt()].
-#'   They format the tables.
-#' @param envir The environment that is the parent of the environment in
-#'   which `blocks_file` runs. A figure can call each function that `envir`
-#'   holds or finds.
+#'   They format the tables, and a figure can call them.
+#' @param home As in [make_blocks()]. The stamp gives `source_md5`, so
+#'   `draw_blocks()` needs no results file for them.
 #' @param results_file,blocks_only As in [read_blocks()].
 #' @details
+#' A definition of `blocks.R` is drawing code when its name starts with `draw_`, in
+#' any case, such as `draw_theme()` or `DRAW_COLOURS`. Each other definition is
+#' value code.
+#'
 #' `draw_blocks()` writes these files into `output`:
 #' - `<name>.pdf` or `<name>.png` for each figure, such as
 #'   `fig_2_timing.pdf`.
 #' - `data_behind_figures.xlsx`, with the raw value of each block with a
-#'   figure, as the sheet `<name>`.
+#'   figure, as the sheet `<name>`. A list gives one sheet `<name>.<element>` for
+#'   each data.frame.
 #' - `tables.xlsx`, with the formatted value of each block with a table, as
 #'   the sheet `tab_N`.
 #'
@@ -196,22 +207,24 @@ table_sheet <- function(name) {
 #'
 #' **How it knows its own files.** `draw_blocks()` writes a record beside the
 #' output folder, `<output>.drawn.tsv`, such as `results/v001/output.drawn.tsv`.
-#' The record has one line for each figure file and for each sheet of a workbook.
+#' The record has one line for each figure file, and for each figure or table of a
+#' workbook.
 #' A line gives the file, its md5, the figure or the sheet, and a digest. The
 #' next call writes over or removes a file only when the file still
 #' has the md5 of the record. It removes each file that no block names any
 #' more, so a new number of a figure leaves no file with the old number.
 #'
-#' **When it writes a file again.** Each digest covers the value of the block.
-#' The digest of a figure also covers the code of `figure` and the functions of
-#' `blocks_file`. The digest of a table also covers the code of `table`, the name
-#' of the formatter and the functions of the project formatters.
+#' **When it writes a file again.** The digest of a figure or a table covers:
+#' - the raw value of the block.
+#' - the code of `figure`, or the code of `table` and the name of the formatter.
+#' - each function and constant of `blocks_file` and of the project formatters.
+#' - `source_md5`, `run_all` and `fake` of the stamp.
+#'
 #' `draw_blocks()` writes a file only when a digest changed or the file is
 #' absent. So a second call without a change leaves each file as it is. The rule
 #' `draft_current` of [check_all()] fails a file with an old digest.
 #'
-#' The digest does not cover a function of another file, a house formatter or a
-#' package. After a change of one, delete the files and call `draw_blocks()`
+#' The digest does not cover a house formatter or a package. After a change of one, delete the files and call `draw_blocks()`
 #' again.
 #'
 #' `draw_blocks()` stops before it changes a file, and names the file, in these
@@ -249,15 +262,18 @@ table_sheet <- function(name) {
 #'   blocks_file
 #' )
 #' results_file <- file.path(folder, "results.qs2")
+#' run <- file.path(folder, "run.R")
+#' writeLines("# The run script.", run)
 #' write_results(
 #'   list(timing = data.frame(week = 1:3, est = c(0.2, 0.5, 0.4))),
 #'   results_file,
 #'   version = "v001",
-#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#'   source_md5 = c(run.R = unname(tools::md5sum(run)))
 #' )
 #' path <- file.path(folder, "blocks.qs2")
-#' make_blocks(results_file, blocks_file, path)
-#' basename(draw_blocks(path, blocks_file, file.path(folder, "output")))
+#' make_blocks(results_file, blocks_file, path, home = folder)
+#' output <- file.path(folder, "output")
+#' basename(draw_blocks(path, blocks_file, output, home = folder))
 #' unlink(folder, recursive = TRUE)
 #' @family blocks
 #' @export
@@ -266,19 +282,23 @@ draw_blocks <- function(
   blocks_file,
   output,
   formatters_file = NULL,
-  envir = globalenv(),
-  results_file = file.path(dirname(path), "results.qs2"),
-  blocks_only = FALSE
+  results_file = NULL,
+  blocks_only = FALSE,
+  home = "."
 ) {
   if (!is_nonempty_string(output)) {
     stop("`output` must be one string, a folder.", call. = FALSE)
   }
   output <- sub("/+$", "", output)
   values <- read_blocks(path, blocks_file, results_file, blocks_only)
-  blocks <- sourced_blocks(blocks_file, envir)
+  stamp <- attr(values, stamp_attribute)
+  analysis <- analysis_env(stamp[["source_md5"]], home, stamp[["run_all"]])
+  formatters_file <- formatters_path(formatters_file, blocks_file)
+  # A figure also finds what formatters.R assigns.
+  shared <- list2env(formatters_objects(formatters_file), parent = analysis$env)
+  blocks <- sourced_blocks(blocks_file, shared)
   figures <- blocks_with(blocks, "figure")
   tables <- blocks_with(blocks, "table")
-  formatters_file <- formatters_path(formatters_file, blocks_file)
   wanted <- drawn_items(values, blocks_file, formatters_file)
   record <- read_drawn(output)
   files <- unique(wanted$name)
@@ -290,13 +310,7 @@ draw_blocks <- function(
   drawn <- tempfile("drawn")
   dir.create(drawn)
   on.exit(unlink(drawn, recursive = TRUE), add = TRUE)
-  draw_figures(
-    figures,
-    values,
-    drawn,
-    attr(values, stamp_attribute)[["fake"]],
-    old
-  )
+  draw_figures(figures, values, drawn, stamp[["fake"]], old, analysis$skipped)
   if (display_figure_data_file %in% old) {
     write_book(figure_sheets(figures, values), display_figure_data_file, drawn)
   }
@@ -348,47 +362,59 @@ blocks_with <- function(blocks, what) {
 
 # Draws the figures of the blocks `figures` from the raw values `values` into
 # the folder `dir`: the files of `files`, and no other. `fake` TRUE puts the
-# label "FAKE DATA" on each figure.
-draw_figures <- function(figures, values, dir, fake, files) {
+# label "FAKE DATA" on each figure. An error names the figure and the block, also
+# one that comes only when ggplot2 draws. `skipped` as in analysis_env().
+draw_figures <- function(figures, values, dir, fake, files, skipped) {
   for (k in names(figures)) {
     f <- figures[[k]]$figure
     formats <- f$formats[paste0(f$name, ".", f$formats) %in% files]
     if (length(formats) == 0) {
       next
     }
-    q <- draw_one_figure(f, k, values[[k]])
+    q <- or_figure_error(f$fn(values[[k]]), f, k, skipped)
+    check_drawn_object(q, f, k)
     if (fake) {
       q <- fake_label_plot(q)
     }
     for (ext in formats) {
-      ggplot2::ggsave(
-        file.path(dir, paste0(f$name, ".", ext)),
-        q,
-        width = f$width,
-        height = f$height,
-        units = "in",
-        device = ext,
-        dpi = 300
+      or_figure_error(
+        ggplot2::ggsave(
+          file.path(dir, paste0(f$name, ".", ext)),
+          q,
+          width = f$width,
+          height = f$height,
+          units = "in",
+          device = ext,
+          dpi = 300
+        ),
+        f,
+        k,
+        skipped
       )
     }
   }
   return(invisible(NULL))
 }
 
-# The figure `f` of the block `k` drawn from `value`. Stops when the figure
-# function stops or returns no ggplot, and the error names both.
-draw_one_figure <- function(f, k, value) {
-  q <- tryCatch(f$fn(value), error = function(e) {
+# The value of `code`, which draws the figure `f` of the block `k`. An error of it
+# names both.
+or_figure_error <- function(code, f, k, skipped) {
+  return(tryCatch(code, error = function(e) {
     stop(
       "The figure ",
       f$name,
       " of the block \"",
       k,
       "\" failed: ",
-      conditionMessage(e),
+      block_error(e, skipped),
       call. = FALSE
     )
-  })
+  }))
+}
+
+# Stops when the figure function of the figure `f` of the block `k` returned `q`,
+# and it is no ggplot.
+check_drawn_object <- function(q, f, k) {
   if (!inherits(q, "ggplot")) {
     stop(
       "The figure ",
@@ -401,7 +427,7 @@ draw_one_figure <- function(f, k, value) {
       call. = FALSE
     )
   }
-  return(q)
+  return(invisible(NULL))
 }
 
 # The ggplot or patchwork `q` with the label "FAKE DATA" over the whole
@@ -423,18 +449,68 @@ drawDetails.writeit_fake_figure <- function(x, recording) {
   return(invisible(NULL))
 }
 
-# The sheets of data_behind_figures.xlsx: the raw value of each block of
-# `figures`, named by figure.
+# The sheets of data_behind_figures.xlsx: the value_sheets() of each block of
+# `figures`. Stops on a sheet name that Excel does not take: the figure can have
+# another name than when make_blocks() checked it.
 figure_sheets <- function(figures, values) {
   out <- lapply(names(figures), function(k) {
-    return(as.data.frame(values[[k]]))
+    sheets <- value_sheets(figures[[k]]$figure$name, values[[k]])
+    problem <- sheets_problem(sheets)
+    if (!is.null(problem)) {
+      stop("The block \"", k, "\" ", problem, ".", call. = FALSE)
+    }
+    return(sheets)
   })
-  names(out) <- vapply(
-    figures,
-    function(b) return(b$figure$name),
-    character(1)
+  return(do.call(c, out))
+}
+
+# The sheets of the raw value `value` of a block with the figure `name`, a named
+# list of data.frames: one sheet `name`, or one sheet <name>.<element> for each
+# element of a list.
+value_sheets <- function(name, value) {
+  if (is.data.frame(value)) {
+    return(stats::setNames(list(as.data.frame(value)), name))
+  }
+  return(stats::setNames(
+    lapply(value, as.data.frame),
+    paste0(name, ".", names(value))
+  ))
+}
+
+# What is wrong with the names of the sheets `sheets` of one block, as the end of a
+# sentence that starts with the block, or NULL. Excel does not tell capital letters
+# from small ones. No figure name holds a dot, so two blocks share no sheet.
+sheets_problem <- function(sheets) {
+  sheet <- names(sheets)
+  twice <- duplicated(tolower(sheet))
+  why <- ifelse(
+    nchar(sheet) > figure_name_chars,
+    paste0(
+      "has ",
+      nchar(sheet),
+      " characters, and Excel allows at most ",
+      figure_name_chars
+    ),
+    ifelse(
+      twice,
+      "is used twice, because Excel reads capital and small letters as equal",
+      ifelse(
+        grepl("[][*?:/\\\\]|'$", sheet),
+        "has a character that Excel does not allow",
+        NA_character_
+      )
+    )
   )
-  return(out)
+  bad <- which(!is.na(why))
+  if (length(bad) == 0) {
+    return(NULL)
+  }
+  return(paste(
+    "gives the sheet",
+    encodeString(sheet[bad[1]], quote = "\""),
+    "of data_behind_figures.xlsx, whose name",
+    why[bad[1]]
+  ))
 }
 
 # The sheets of tables.xlsx: the formatted value of each block of `tables`,

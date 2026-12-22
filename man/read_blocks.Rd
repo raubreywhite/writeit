@@ -4,12 +4,7 @@
 \alias{read_blocks}
 \title{Read the blocks file}
 \usage{
-read_blocks(
-  path,
-  blocks_file,
-  results_file = file.path(dirname(path), "results.qs2"),
-  blocks_only = FALSE
-)
+read_blocks(path, blocks_file, results_file = NULL, blocks_only = FALSE)
 }
 \arguments{
 \item{path}{The path of the blocks file.}
@@ -17,13 +12,13 @@ read_blocks(
 \item{blocks_file}{The path of the R file that assigns \code{blocks}.
 \code{read_blocks()} parses this file and does not run it.}
 
-\item{results_file}{The path of the results file that the values come
-from. The default is \code{results.qs2} beside \code{path}.}
+\item{results_file}{\code{NULL}, or the path of the results file that the values
+come from. \code{NULL} takes the file that the stamp names.}
 
 \item{blocks_only}{\code{TRUE} for a project that has the blocks file and no
 results file, because the results stay on a server. An absent
 \code{results_file} then does not stop. A \code{results_file} that is there is
-compared also with \code{TRUE}.}
+compared also with \code{TRUE}. A stamp without \code{results_md5} needs \code{TRUE}.}
 }
 \value{
 The values: the list that \code{\link[=write_blocks]{write_blocks()}} wrote, with the stamp
@@ -41,10 +36,14 @@ with the files on the disk. It stops in each of these cases:
 valid.
 \item The names of the values are not the names of \code{blocks} in \code{blocks_file},
 in order.
-\item The digest of the code of the blocks in \code{blocks_file} is not \code{code_md5}.
+\item The digest of the value code in \code{blocks_file} is not \code{code_md5}.
 \item The md5 of \code{results_file} is not \code{results_md5}.
 \item \code{results_file} is absent, and \code{blocks_only} is \code{FALSE}.
+\item The stamp has no \code{results_md5}, and \code{blocks_only} is \code{FALSE}.
 }
+
+\code{read_blocks()} does not compare the analysis files with \code{source_md5}. The
+rule \code{results_current} of \code{\link[=check_all]{check_all()}} and \code{\link[=draw_blocks]{draw_blocks()}} do.
 
 Then run \code{\link[=make_blocks]{make_blocks()}} again. The same check serves \code{\link[=write_blocks]{write_blocks()}},
 \code{\link[=txt]{txt()}}, \code{\link[=draw_blocks]{draw_blocks()}}, \code{\link[=make_checklists]{make_checklists()}} and the rule \code{check_blocks}.
@@ -70,14 +69,16 @@ writeLines(
   blocks_file
 )
 results_file <- file.path(folder, "results.qs2")
+run <- file.path(folder, "run.R")
+writeLines("# The run script.", run)
 write_results(
   list(estimates = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
   results_file,
   version = "v001",
-  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+  source_md5 = c(run.R = unname(tools::md5sum(run)))
 )
 path <- file.path(folder, "blocks.qs2")
-make_blocks(results_file, blocks_file, path)
+make_blocks(results_file, blocks_file, path, home = folder)
 read_blocks(path, blocks_file)$estimates
 unlink(folder, recursive = TRUE)
 }

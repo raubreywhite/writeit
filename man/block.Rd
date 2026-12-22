@@ -15,7 +15,8 @@ block(
 }
 \arguments{
 \item{fn}{A function of one argument, the results object. It MUST return
-a data.frame of numbers. A character or a factor column MAY hold labels,
+a data.frame of numbers, or a named list of them for a \code{figure} of more than
+one table. A character or a factor column MAY hold labels,
 but no cell of it holds a formatted number, such as \code{"1.2"} or \code{"5\%"}.}
 
 \item{format}{One string that is not \code{NA} and not empty: the name of a

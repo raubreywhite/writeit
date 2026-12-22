@@ -32,13 +32,17 @@ stamp that is not valid, and compares it with no file.
 }
 \examples{
 stamp <- list(
-  schema = 1L,
+  schema = 2L,
   results_md5 = "00112233445566778899aabbccddeeff",
+  results_file = "results.qs2",
   code_md5 = "ffeeddccbbaa99887766554433221100",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210"),
+  run_all = FALSE,
   version = "v001",
   scenario = NULL,
   sim = NULL,
-  fake = FALSE
+  fake = FALSE,
+  manifest_extra = list()
 )
 path <- tempfile(fileext = ".qs2")
 write_blocks(list(estimates = data.frame(est = 1.2)), path, stamp)

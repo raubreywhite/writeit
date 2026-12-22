@@ -6,6 +6,7 @@
 ^doc$
 ^Meta$
 ^\.github$
+^\.gitattributes$
 ^_pkgdown\.yml$
 ^Rplots\.pdf$
 ^CLAUDE\.md$

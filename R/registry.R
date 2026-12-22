@@ -13,18 +13,19 @@
 #'   rule set locks it.
 #' - `results_current`: the md5 values of the manifest of each results file
 #'   match the files on the disk. `inert` names the files that the
-#'   comparison leaves out.
+#'   comparison leaves out. With `blocks_only: true`, the rule also compares
+#'   `source_md5` of the stamp of each blocks file.
 #' - `blocks_list`: the file `blocks_file` has the shape of [blocks_stamp()]:
-#'   functions, and one assignment of `blocks`, a list of
+#'   functions, constants and one assignment of `blocks`, a list of
 #'   blocks. The format of each block is a function of `formatters_file` or a
 #'   house formatter, and [txt()] gives the shape of that file. No other code file and no `script` uses a name of that file.
 #'   `others` holds the globs of the other code files, and an empty
 #'   `others` means each code file.
 #' - `check_blocks`: the newest block values and those of the version of the
 #'   newest draft pass the check of [read_blocks()]. So a change of the
-#'   results file or of a block function after [make_blocks()] fails.
-#'   `results_file` names the results file, and `""` means `results.qs2` beside
-#'   `blocks_values`. The rule gives SKIP when the version of the newest draft
+#'   results file or of the value code after [make_blocks()] fails.
+#'   `results_file` names the results file, and `""` means the file that the
+#'   stamp names. The rule gives SKIP when the version of the newest draft
 #'   has no block values.
 #'
 #' A blocks file `blocks_values` or a draft folder needs the results file and
@@ -35,10 +36,11 @@
 #' of stage `"H"` gives PASS when its file is absent:
 #' - `results_contract` and `results_current` fail when the results file is
 #'   absent and needed. With the parameter `blocks_only: true`, they give
-#'   a SKIP that names the file. The default is `false`.
+#'   a SKIP that names the file. `results_current` still fails when a source file
+#'   is not that of the stamp. The default is `false`.
 #' - `check_blocks` and `methods_no_results` fail block values whose results
 #'   file is absent. With `blocks_only: true`, they do not compare the absent
-#'   file, and they still compare the code of the blocks.
+#'   file, and they still compare the value code.
 #' - `blocks_list` fails when `blocks_file` is absent and needed.
 #' - Each of the three gives SKIP when nothing needs the absent file.
 #'

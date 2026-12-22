@@ -14,7 +14,7 @@ local_read_project <- function(..., env = parent.frame()) {
     p$blocks_file
   )
   write_test_results(p$results, list(d = data.frame(est = 0.5)), ...)
-  make_blocks(p$results, p$blocks_file, p$path)
+  make_blocks(p$results, p$blocks_file, p$path, home = dirname(p$path))
   return(p)
 }
 
@@ -183,7 +183,7 @@ test_that("read_blocks stops when two blocks swap their names, also when the dig
     results,
     list(x = data.frame(est = 1), y = data.frame(est = 2))
   )
-  make_blocks(results, file, path)
+  make_blocks(results, file, path, home = dir)
   md5 <- blocks_code(file)$md5
   writeLines(lines("high", "low"), file)
   expect_identical(blocks_code(file)$md5, md5)
@@ -222,7 +222,7 @@ test_that("read_blocks stops on an absent path, a results_file that is no string
     paste0("There is no ", absent, ". Write it with writeit::make_blocks().")
   )
   expect_error_full(
-    read_blocks(p$path, p$blocks_file, results_file = NULL),
+    read_blocks(p$path, p$blocks_file, results_file = NA_character_),
     paste0(
       p$path,
       ": `results_file` must be one string, the path of the results file."

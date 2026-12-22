@@ -380,7 +380,13 @@ test_that("blocks_only: true in writeit.yml exempts an absent results file throu
   writeLines(lines, blocks_file)
   results <- file.path(home, "results", "v001", "results.qs2")
   write_test_results(results, list(d = data.frame(est = 1, lo = 0, hi = 2)))
-  make_blocks(results, blocks_file, file.path(dirname(results), "blocks.qs2"))
+  write_lines(home, "run.R", "run_all()")
+  make_blocks(
+    results,
+    blocks_file,
+    file.path(dirname(results), "blocks.qs2"),
+    home = home
+  )
   unlink(results)
   write_lines(
     home,

@@ -16,7 +16,7 @@ make_checklists(
   rendered = TRUE,
   formatters_file = NULL,
   manifest = file.path(folder, "built.frozen.md5"),
-  results_file = file.path(dirname(blocks_values), "results.qs2"),
+  results_file = NULL,
   blocks_only = FALSE
 )
 }
@@ -56,7 +56,7 @@ there. \code{\link[=txt]{txt()}} gives its shape.}
 this check.}
 
 \item{results_file}{The results file that the values come from, relative
-to \code{home}. The default is \code{results.qs2} beside \code{blocks_values}.}
+to \code{home}. \code{NULL} takes the file that the stamp names.}
 
 \item{blocks_only}{As in \code{\link[=read_blocks]{read_blocks()}}.}
 }
@@ -192,16 +192,19 @@ writeLines(
   ),
   file.path(home, "blocks.R")
 )
+run <- file.path(home, "run.R")
+writeLines("# The run script.", run)
 write_results(
   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
   file.path(home, "results.qs2"),
   version = "v001",
-  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+  source_md5 = c(run.R = unname(tools::md5sum(run)))
 )
 make_blocks(
   file.path(home, "results.qs2"),
   file.path(home, "blocks.R"),
-  file.path(home, "blocks.qs2")
+  file.path(home, "blocks.qs2"),
+  home = home
 )
 dir.create(file.path(home, "draft"))
 writeLines(

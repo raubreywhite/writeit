@@ -155,7 +155,7 @@ test_that("pbn: blocks_list gives a SKIP without a blocks file, fails a named li
   bad <- list(
     not_list = c(
       "blocks <- c(a = function(results) 1)",
-      "v01_functions/blocks.R:1: the top level of blocks.R holds `blocks <- c(a = function(results) 1)`. It MUST hold only assignments of a name to function(...), and one blocks <- list(...). Put a constant inside the function that needs it"
+      "v01_functions/blocks.R:1: the top level of blocks.R holds `blocks <- c(a = function(results) 1)`. It MUST hold only assignments of a name to function(...) or to a constant, and one blocks <- list(...). A constant holds literals, c(), list(), stats::setNames(), arithmetic and names that the file assigns before it"
     ),
     empty = c(
       "blocks <- list()",
@@ -302,8 +302,9 @@ test_that("pbn: blocks_list fails a name of blocks.R that another file of the fo
         paste0(
           "v01_functions/blocks.R:1: the top level of blocks.R holds ",
           "`CFG$labels <- c(x = \"X\")`. It MUST hold only assignments of a ",
-          "name to function(...), and one blocks <- list(...). Put a ",
-          "constant inside the function that needs it"
+          "name to function(...) or to a constant, and one ",
+          "blocks <- list(...). ",
+          constant_text
         ),
         paste0(
           "v01_functions/blocks.R:1: CFG is assigned here and at ",
@@ -343,9 +344,9 @@ test_that("pbn: blocks_list fails each top-level expression of blocks.R that is 
         paste0(
           "v01_functions/blocks.R:2: the top level of blocks.R holds ",
           bad[[case]][2],
-          ". It MUST hold only assignments of a name to function(...), and ",
-          "one blocks <- list(...). Put a constant inside the function that ",
-          "needs it"
+          ". It MUST hold only assignments of a name to function(...) or to ",
+          "a constant, and one blocks <- list(...). ",
+          constant_text
         )
       ),
       info = case
@@ -412,7 +413,8 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
   not_declared <- paste0(
     " has a figure or a table that is not a call writeit::figure() or ",
     "writeit::table_sheet() of constants, c() of constants, function(...) ",
-    "and functions that the blocks file assigns before blocks"
+    "and functions whose name starts with draw_, which the blocks file ",
+    "assigns before blocks"
   )
   bad <- list(
     plain = c("function(results) results$table1", not_call),
@@ -524,7 +526,9 @@ test_that("pbn: blocks_list fails a plain function and checks formatters.R on ea
         paste0(
           "v01_functions/formatters.R:1: the top level of formatters.R ",
           "holds `options(digits = 3)`. It MUST hold only assignments of a ",
-          "name to function(...), because manifest$source_md5 leaves it out"
+          "name to function(...) or to a constant, because ",
+          "manifest$source_md5 leaves it out. ",
+          constant_text
         ),
         paste0(
           "v01_functions/uses.R:1: uses own, which ",
@@ -551,7 +555,9 @@ test_that("pbn: blocks_list fails a top-level expression of formatters.R that is
       paste0(
         "v01_functions/formatters.R:2: the top level of formatters.R holds ",
         "`options(digits = 3)`. It MUST hold only assignments of a name to ",
-        "function(...), because manifest$source_md5 leaves it out"
+        "function(...) or to a constant, because manifest$source_md5 leaves ",
+        "it out. ",
+        constant_text
       )
     )
   )
@@ -602,6 +608,31 @@ test_that("blocks_list fails a formatters.R that does not parse, and one that as
       "v01_functions/formatters.R:2: R cannot parse this file: 2:11: ",
       "unexpected ']'"
     )
+  )
+})
+
+test_that("a file that does not parse gives its own line and no path, for a short path and for one of more than 100 characters", {
+  short <- withr::local_tempdir()
+  long <- file.path(short, strrep("a", 60), strrep("b", 60))
+  dir.create(long, recursive = TRUE)
+  for (folder in c(short, long)) {
+    for (name in c("formatters.R", "blocks.R")) {
+      file <- file.path(folder, name)
+      writeLines(c("own <- function(x) return(x)", "x <- list(]"), file)
+      want <- "R cannot parse this file: 2:11: unexpected ']'"
+      shape <- if (name == "blocks.R") blocks_shape else formatters_shape
+      expect_identical(shape(file), list(line = 2L, problem = want))
+    }
+    expect_identical(
+      blocks_code(file)$fault,
+      paste0(file, ":2: ", want)
+    )
+  }
+  # The end of the file, where R gives the line after the last one.
+  writeLines(c("own <- function(x) {", "  return(x)"), file)
+  expect_identical(
+    formatters_shape(file)$problem,
+    "R cannot parse this file: 3:0: unexpected end of input"
   )
 })
 

@@ -4,7 +4,7 @@
 \alias{make_blocks}
 \title{Make the values of the blocks and write the blocks file}
 \usage{
-make_blocks(results_file, blocks_file, path, envir = globalenv())
+make_blocks(results_file, blocks_file, path, home = ".", run_all = FALSE)
 }
 \arguments{
 \item{results_file}{The path of the results file, from \code{\link[=write_results]{write_results()}}.
@@ -13,38 +13,48 @@ Its object is the argument of each block function.}
 \item{blocks_file}{The path of an R file that assigns the object \code{blocks},
 a named list of blocks.}
 
-\item{path}{The path of the blocks file to write. The readers look for
-\code{results.qs2} beside it, unless their argument \code{results_file} names
-another file.}
+\item{path}{The path of the blocks file to write. Its folder MUST exist. The
+stamp names \code{results_file} relative to this folder, and the readers find it
+there.}
 
-\item{envir}{The environment that is the parent of the environment in
-which \code{blocks_file} runs. A block can call each function that \code{envir}
-holds or finds.}
+\item{home}{The folder of the project. The names of \code{source_md5} in the
+manifest are paths relative to it.}
+
+\item{run_all}{\code{FALSE} runs an analysis file only when its top level holds
+functions and constants. \code{TRUE} also runs a file that assigns another value,
+see the section "The analysis files". Give \code{TRUE} only when you know that such
+a file holds definitions.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
 \code{make_blocks()} evaluates each block of a blocks file on the results file.
-It writes the raw values with \code{\link[=write_blocks]{write_blocks()}}, with a stamp that binds
-them to the results file and to the code of the blocks.
+It writes the raw values with \code{\link[=write_blocks]{write_blocks()}}. Their stamp binds them to the
+results file, to the value code and to the analysis files.
 }
 \details{
+A definition of \code{blocks.R} is drawing code when its name starts with \code{draw_}, in
+any case, such as \code{draw_theme()} or \code{DRAW_COLOURS}. Each other definition is
+value code.
+
 \code{make_blocks()} does these steps, in this order:
 \enumerate{
 \item It checks the shape of \code{blocks_file}, see \code{\link[=blocks_stamp]{blocks_stamp()}}, and stops
 before it runs a file of another shape.
 \item It makes the stamp, and reads \code{results_file}.
-\item It runs \code{blocks_file} with \code{sys.source()} in a new environment whose
-parent is \code{envir}.
+\item It compares the analysis files with the manifest and runs them, as the next
+section tells. Then it runs \code{blocks_file} in a new environment that finds
+their functions and constants.
 \item It calls the function of each block on the results object, in the order
 of \code{blocks}. After each call, it sets the options of R back to the
 options before the call. It rounds the value to the \code{digits} of the
 block.
 \item It stops at the first block that gives an error or an invalid value. A
-block MUST return a data.frame. No character or factor cell of it holds
-a formatted number, such as \code{"1.2"}, \code{"5\%"} or \code{"p < 0.05"}. The message
-gives the number and the name of the block.
+block MUST return a data.frame. A block with a \code{\link[=figure]{figure()}} MAY return a named
+list of data.frames. No character or factor cell holds a formatted number,
+such as \code{"1.2"}, \code{"5\%"} or \code{"p < 0.05"}. The message gives the number and
+the name of the block.
 \item It calls \code{\link[=write_blocks]{write_blocks()}} with a list of the raw values, named as
 \code{blocks} and in its order.
 }
@@ -52,11 +62,57 @@ gives the number and the name of the block.
 A stop in steps 1 to 5 comes before the write, so \code{make_blocks()} then
 writes no file. No formatter runs: the blocks file holds raw values.
 
-Run \code{make_blocks()} again after a change of the results file or of a block
-function. The readers stop until then. They do not see a change of a
-function or a constant in another file. So put a constant that a block needs
-inside its function.
+Run \code{make_blocks()} again after a change of the results file or of the value
+code, see \code{\link[=blocks_stamp]{blocks_stamp()}}. The readers stop until then.
 }
+\section{The analysis files}{
+
+The analysis files are those that \code{source_md5} of the manifest names.
+\code{make_blocks()} and \code{\link[=draw_blocks]{draw_blocks()}} stop when one of them is absent or has
+another md5. So the code that runs is the code of the stamp.
+
+They then run each \code{.R} file whose top level holds only functions and constants,
+in the order of \code{source_md5}. When two files assign one name, the last one wins.
+The files run in a new environment that does not find the objects of your
+workspace. So a constant that you changed in your session cannot reach a value.
+Both functions stop when \code{attach()} put a list, a data.frame or a file on the
+search path. The message gives the call of \code{detach()}.
+
+A file with another expression at the top level is a script, such as the run
+script, and they do not run it.
+
+An analysis file MAY build a constant in steps, such as \code{CFG <- list()} and then
+\code{CFG$a$b <- 3}. The expression of a constant holds literals, names, formulas,
+operators and calls of these functions only:
+\itemize{
+\item \code{c()}, \code{list()}, \code{data.frame()}, \code{data.table::data.table()}, \code{matrix()},
+\code{factor()}, \code{character()}, \code{numeric()}, \code{integer()} and \code{logical()}.
+\item \code{as.character()}, \code{as.numeric()}, \code{as.integer()}, \code{as.logical()} and
+\code{as.Date()}.
+\item \code{rep()}, \code{rep_len()}, \code{seq()}, \code{seq_len()}, \code{seq_along()}, \code{rev()}, \code{sort()},
+\code{unique()}, \code{length()}, \code{names()}, \code{unname()}, \code{unlist()}, \code{setNames()} and
+\code{utils::modifyList()}.
+\item \code{isTRUE()}, \code{isFALSE()}, \code{is.null()}, \code{is.na()}, \code{nchar()}, \code{sum()}, \code{min()},
+\code{max()}, \code{exp()}, \code{log()}, \code{log10()}, \code{sqrt()} and \code{round()}.
+\item \code{paste()}, \code{paste0()}, \code{sprintf()}, \code{sub()}, \code{gsub()}, \code{toupper()},
+\code{tolower()} and \code{file.path()}.
+}
+
+With another call, such as \code{lapply()} or one of your own functions, the whole file
+does not run. A call inside a \verb{function(...)} does not count. A file that assigns
+the name of one of these functions, such as \code{c}, does not run either.
+
+With \code{run_all = TRUE}, an assignment MAY call any function, such as
+\code{LEVELS <- make_levels()}. A file with a top-level call that is no assignment,
+such as \code{library()} or \code{run_plan()}, is still a script. It does not run, so the
+manifest MAY name the run script. The stamp holds \code{run_all}, and
+\code{\link[=draw_blocks]{draw_blocks()}} takes it from there. So the values and the drawings run the same
+files.
+
+The error of a block that does not find a function or a constant names each file
+that did not run.
+}
+
 \examples{
 folder <- tempfile()
 dir.create(folder)
@@ -73,14 +129,16 @@ writeLines(
   blocks_file
 )
 results_file <- file.path(folder, "results.qs2")
+run <- file.path(folder, "run.R")
+writeLines("# The run script.", run)
 write_results(
   list(estimates = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
   results_file,
   version = "v001",
-  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+  source_md5 = c(run.R = unname(tools::md5sum(run)))
 )
 path <- file.path(folder, "blocks.qs2")
-make_blocks(results_file, blocks_file, path)
+make_blocks(results_file, blocks_file, path, home = folder)
 read_blocks(path, blocks_file)$estimates
 unlink(folder, recursive = TRUE)
 }

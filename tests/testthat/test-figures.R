@@ -61,13 +61,13 @@ local_draw_project <- function(lines = draw_lines(), ..., env = parent.frame()) 
   writeLines(lines, p$blocks_file)
   writeLines(draw_formatters, file.path(home, "formatters.R"))
   write_test_results(p$results, list(models = draw_models), ...)
-  make_blocks(p$results, p$blocks_file, p$path)
+  make_blocks(p$results, p$blocks_file, p$path, home = home)
   return(p)
 }
 
 # draw_blocks() on the project `p`, and the names of the files that it wrote.
 draw_on <- function(p) {
-  return(basename(draw_blocks(p$path, p$blocks_file, p$output)))
+  return(basename(draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$path))))
 }
 
 # The names of the files in the output folder of `p`, hidden files too.
@@ -183,7 +183,7 @@ test_that("block() takes a figure, digits and a table, and stops on another obje
 
 test_that("draw_blocks() draws each figure, writes its raw value as a sheet, and writes the formatted value of each table as a sheet", {
   p <- local_draw_project()
-  expect_invisible(draw_blocks(p$path, p$blocks_file, p$output))
+  expect_invisible(draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$path)))
   expect_identical(output_of(p), c(figure_book, "fig_1_est.pdf", "tables.xlsx"))
   # The raw numbers, not rounded.
   expect_equal(
@@ -227,12 +227,13 @@ test_that("a second draw_blocks() without a change leaves each file and the reco
 test_that("draw_blocks() writes again the files whose digest changed and an absent file, and no other", {
   p <- local_draw_project()
   draw_on(p)
-  # Another formatter changes the table only.
+  # Another formatter changes the figure too, which can call a formatter.
   writeLines(
     sub("%.2f", "%.1f", draw_formatters, fixed = TRUE),
     file.path(dirname(p$blocks_file), "formatters.R")
   )
-  expect_identical(drawn_again(p), "tables.xlsx")
+  every <- c(figure_book, "fig_1_est.pdf", "tables.xlsx")
+  expect_identical(drawn_again(p), every)
   expect_identical(
     read_book(file.path(p$output, "tables.xlsx"))$tab_1$estimate,
     c("0.1", "0.5")
@@ -356,7 +357,7 @@ test_that("the record beside the output folder names each file with its md5, and
     )
   )
   # A folder with a slash at its end has the same record.
-  draw_blocks(p$path, p$blocks_file, paste0(p$output, "/"))
+  draw_blocks(p$path, p$blocks_file, paste0(p$output, "/"), home = dirname(p$path))
   expect_identical(output_of(p), files)
   outside <- file.path(dirname(p$output), "mine.txt")
   writeLines("mine", outside)
@@ -558,7 +559,7 @@ test_that("draw_blocks() stops on an output that is no folder name, and on a fol
   p <- local_draw_project()
   for (bad in list(NA_character_, "", c("a", "b"), 1)) {
     expect_error_full(
-      draw_blocks(p$path, p$blocks_file, bad),
+      draw_blocks(p$path, p$blocks_file, bad, home = dirname(p$path)),
       "`output` must be one string, a folder."
     )
   }

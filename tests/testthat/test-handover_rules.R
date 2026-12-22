@@ -327,8 +327,8 @@ test_that("check_blocks fails a values file that read_blocks() cannot read, and 
       paste0(
         "results/v001/blocks.qs2: manuscript/blocks.R:1: the top level of ",
         "blocks.R holds `blocks <- c(1)`. It MUST hold only assignments of a ",
-        "name to function(...), and one blocks <- list(...). Put a constant ",
-        "inside the function that needs it"
+        "name to function(...) or to a constant, and one blocks <- list(...). ",
+        constant_text
       )
     )
   )
@@ -765,7 +765,10 @@ test_that("blocks_only: true gives a SKIP for an absent results file, also throu
   write_blocks(
     list(effect = data.frame(est = 1)),
     file.path(home, "results/v001/blocks.qs2"),
-    fake_stamp()
+    fake_stamp(source_md5 = {
+      lines_at(home, "run.R", "run_all()")
+      md5_at(home, "run.R")
+    })
   )
   sets <- withr::local_tempdir()
   writeLines("extends: checkit_2026_01_01", file.path(home, "checkit.yml"))
@@ -1080,13 +1083,16 @@ test_that("for each combination of draft, blocks file, results file, blocks.R an
     good$manifest$version <- v
     save_at(home, file.path("store", v, "valid"), good)
     save_at(home, file.path("store", v, "bare"), results_without_manifest())
+    stamp <- blocks_stamp(
+      file.path(home, "store", v, "valid"),
+      file.path(home, "manuscript/blocks.R")
+    )
+    # The name of `valid` in the folder of the version.
+    stamp$results_file <- "results.qs2"
     write_blocks(
       list(effect = data.frame(est = 1)),
       file.path(home, "store", v, "values"),
-      blocks_stamp(
-        file.path(home, "store", v, "valid"),
-        file.path(home, "manuscript/blocks.R")
-      )
+      stamp
     )
   }
   target <- c(

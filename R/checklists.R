@@ -29,7 +29,7 @@
 #'   `NULL`. `make_checklists()` stops when this file exists. `NULL` skips
 #'   this check.
 #' @param results_file The results file that the values come from, relative
-#'   to `home`. The default is `results.qs2` beside `blocks_values`.
+#'   to `home`. `NULL` takes the file that the stamp names.
 #' @param blocks_only As in [read_blocks()].
 #' @details
 #' The items come from [read_guidelines()]. A block names its items in the
@@ -146,16 +146,19 @@
 #'   ),
 #'   file.path(home, "blocks.R")
 #' )
+#' run <- file.path(home, "run.R")
+#' writeLines("# The run script.", run)
 #' write_results(
 #'   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
 #'   file.path(home, "results.qs2"),
 #'   version = "v001",
-#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#'   source_md5 = c(run.R = unname(tools::md5sum(run)))
 #' )
 #' make_blocks(
 #'   file.path(home, "results.qs2"),
 #'   file.path(home, "blocks.R"),
-#'   file.path(home, "blocks.qs2")
+#'   file.path(home, "blocks.qs2"),
+#'   home = home
 #' )
 #' dir.create(file.path(home, "draft"))
 #' writeLines(
@@ -186,7 +189,7 @@ make_checklists <- function(
   rendered = TRUE,
   formatters_file = NULL,
   manifest = file.path(folder, "built.frozen.md5"),
-  results_file = file.path(dirname(blocks_values), "results.qs2"),
+  results_file = NULL,
   blocks_only = FALSE
 ) {
   check_draft_folder(folder)
@@ -276,7 +279,7 @@ checklist_sources <- function(
   if (!is_nonempty_string(blocks_values)) {
     stop("`blocks_values` must be one string, a blocks file.", call. = FALSE)
   }
-  if (!is_nonempty_string(results_file)) {
+  if (!is.null(results_file) && !is_nonempty_string(results_file)) {
     stop("`results_file` must be one string, a results file.", call. = FALSE)
   }
   return(list(
@@ -402,7 +405,7 @@ tagged_strings <- function(home, items, src) {
       values <- read_blocks(
         path,
         file,
-        file.path(home, src$results_file),
+        if (!is.null(src$results_file)) file.path(home, src$results_file),
         src$blocks_only
       )
     }

@@ -208,10 +208,10 @@ test_that("txt() gives the message and the line of the parser for a blocks file 
 
 test_that("txt() stops on a blocks file with no list blocks, on an unknown formatter and on a formatter of the wrong shape", {
   f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
-  writeLines("other <- list()", f$blocks_file)
+  writeLines("other <- data.frame()", f$blocks_file)
   expect_error(
     txt("Effect", path = f$path, blocks_file = f$blocks_file),
-    paste0(f$blocks_file, ":1: the top level of blocks.R holds `other <- list()`"),
+    paste0(f$blocks_file, ":1: the top level of blocks.R holds `other <- data.frame()`"),
     fixed = TRUE
   )
   f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
@@ -309,7 +309,7 @@ local_contract_project <- function(env = parent.frame()) {
       flow = data.frame(n = 12, total = 48)
     )
   )
-  make_blocks(p$results, p$blocks_file, p$path)
+  make_blocks(p$results, p$blocks_file, p$path, home = dirname(p$results))
   return(p)
 }
 
@@ -325,7 +325,7 @@ test_that("a factor of 100 in a function of blocks.R, without a new make_blocks(
     txt("timing", path = p$path, blocks_file = p$blocks_file),
     paste0(
       p$path,
-      ": the functions of the blocks in ",
+      ": the code of the values in ",
       p$blocks_file,
       " changed after the values were made. Make the values again with ",
       "writeit::make_blocks()."
@@ -339,13 +339,13 @@ test_that("a factor of 100 in a function of blocks.R, without a new make_blocks(
       status = "FAIL",
       path = "results/v001/blocks.qs2",
       detail = paste0(
-        "results/v001/blocks.qs2: the functions of the blocks in ",
+        "results/v001/blocks.qs2: the code of the values in ",
         "manuscript/blocks.R changed after the values were made. Make the ",
         "values again with writeit::make_blocks()"
       )
     )
   )
-  make_blocks(p$results, p$blocks_file, p$path)
+  make_blocks(p$results, p$blocks_file, p$path, home = dirname(p$results))
   expect_identical(
     txt("timing", path = p$path, blocks_file = p$blocks_file),
     "80.00 (95% CI 0.46 to 1.16)"
@@ -356,7 +356,7 @@ test_that("a factor of 100 in a function of blocks.R, without a new make_blocks(
 test_that("two swapped figure numbers need a redraw and no make_blocks(), also with only the blocks, and the old files go", {
   p <- local_contract_project()
   draw <- function(...) {
-    return(basename(draw_blocks(p$path, p$blocks_file, p$output, ...)))
+    return(basename(draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$results), ...)))
   }
   book <- "data_behind_figures.xlsx"
   expect_identical(draw(), c(book, "fig_1_timing.pdf", "fig_2_flow.pdf"))
@@ -389,7 +389,7 @@ test_that("two swapped figure numbers need a redraw and no make_blocks(), also w
 
 test_that("swapped figure numbers and a changed function at once stop txt(), draw_blocks() and check_blocks", {
   p <- local_contract_project()
-  draw_blocks(p$path, p$blocks_file, p$output)
+  draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$results))
   before <- tools::md5sum(list.files(p$output, full.names = TRUE))
   writeLines(
     contract_blocks(timing = 2, flow = 1, factor = "100 * "),
@@ -402,7 +402,7 @@ test_that("swapped figure numbers and a changed function at once stop txt(), dra
     fixed = TRUE
   )
   expect_error(
-    draw_blocks(p$path, p$blocks_file, p$output),
+    draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$results)),
     changed,
     fixed = TRUE
   )
@@ -447,7 +447,7 @@ test_that("with a different blocks.R in two folders, each reader checks against 
   other <- file.path(p$home, "other", "blocks.R")
   dir.create(dirname(other))
   writeLines(contract_blocks(factor = "100 * "), other)
-  changed <- paste("the functions of the blocks in", other, "changed after")
+  changed <- paste("the code of the values in", other, "changed after")
   # The working directory holds the other file, and no reader takes it.
   withr::local_dir(dirname(other))
   expect_identical(
@@ -455,14 +455,14 @@ test_that("with a different blocks.R in two folders, each reader checks against 
     "0.80 (95% CI 0.46 to 1.16)"
   )
   expect_silent(read_blocks(p$path, p$blocks_file))
-  expect_length(draw_blocks(p$path, p$blocks_file, p$output), 3)
+  expect_length(draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$results)), 3)
   expect_error(
     txt("timing", path = p$path, blocks_file = other),
     changed,
     fixed = TRUE
   )
   expect_error(read_blocks(p$path, other), changed, fixed = TRUE)
-  expect_error(draw_blocks(p$path, other, p$output), changed, fixed = TRUE)
+  expect_error(draw_blocks(p$path, other, p$output, home = dirname(p$results)), changed, fixed = TRUE)
   expect_identical(
     rule_check_blocks(p$home, list(), blocks_file = "other/blocks.R")$status,
     "FAIL"

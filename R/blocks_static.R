@@ -217,9 +217,15 @@ blocks_assignments <- function(path, files) {
   return(as.character(unlist(where)))
 }
 
-# The functions of R that build blocks in a blocks file. The file MUST NOT
-# assign one, and sourced_blocks() takes them from R.
-blocks_builders <- c("list", "c", "function", "::", "<-", "=")
+# The arithmetic of a constant of blocks.R and formatters.R.
+constant_arithmetic <- c("(", "+", "-", "*", "/", "^", "%%", "%/%")
+
+# The functions of R that build blocks and constants in a blocks file. The file
+# MUST NOT assign one, and sourced_blocks() takes them from R.
+blocks_builders <- c(
+  c("list", "c", "function", "::", "<-", "="),
+  constant_arithmetic
+)
 
 # The one check of the shape of a blocks file, for make_blocks(),
 # blocks_stamp(), each reader and the rule blocks_list. It parses the file
@@ -228,51 +234,86 @@ blocks_builders <- c("list", "c", "function", "::", "<-", "=")
 # gives the shape.
 #
 # The value is a list: `line` and `problem`, one for each fault, in the order of
-# the file; `functions`, the code of each function that the file assigns, named;
-# and `elements`, the block_element() of each block, named.
+# the file; `functions` and `constants`, the code of each one that the file
+# assigns, named; `tokens`, the definition_tokens() of both, named, in the order of
+# the file; `lines`, the line of each name; and `elements`, the block_element() of
+# each block, named. A file without another fault gets that of
+# drawing_name_fault(). `block_lines` gives the line of each element.
 blocks_shape <- function(file) {
   exprs <- parse_kept(file)
   if (is.null(exprs)) {
     return(parse_fault(file))
   }
-  out <- list(line = integer(0), problem = character(0), functions = list())
+  out <- empty_shape()
   lines <- expr_lines(exprs)
-  seen <- integer(0)
   for (i in seq_along(exprs)) {
     e <- exprs[[i]]
-    problem <- top_level_problem(e, seen, basename(file))
+    problem <- top_level_problem(e, out$lines, basename(file))
     if (is.null(problem)) {
       name <- as.character(e[[2]])
-      seen[[name]] <- lines[i]
+      out$lines[[name]] <- lines[i]
       if (name == "blocks") {
         out$elements <- lapply(as.list(e[[3]])[-1], block_element)
+        out$block_lines <- block_lines(attr(exprs, "srcref")[[i]])
         problem <- blocks_problem(out$elements, names(out$functions))
       } else {
-        out$functions[[name]] <- e[[3]]
+        out <- add_definition(out, name, e[[3]], attr(exprs, "srcref")[[i]])
       }
     }
     out$line <- c(out$line, rep(lines[i], length(problem)))
     out$problem <- c(out$problem, problem)
   }
-  if (is.null(out$elements) && length(out$line) == 0) {
-    out$line <- 1L
-    out$problem <- "this file has no assignment blocks <- list(...)"
+  if (length(out$line) > 0) {
+    return(out)
   }
+  fault <- if (is.null(out$elements)) {
+    list(line = 1L, problem = "this file has no assignment blocks <- list(...)")
+  } else {
+    drawing_name_fault(out)
+  }
+  out$line <- as.integer(fault$line)
+  out$problem <- as.character(fault$problem)
   return(out)
 }
 
+# The value of blocks_shape() and formatters_shape() for an empty file.
+empty_shape <- function() {
+  return(list(
+    line = integer(0),
+    problem = character(0),
+    functions = list(),
+    constants = list(),
+    tokens = list(),
+    lines = integer(0)
+  ))
+}
+
+# The value `shape` with the function or the constant `name`, whose code is `code`
+# and whose assignment has the source reference `ref`.
+add_definition <- function(shape, name, code, ref) {
+  kind <- if (is_function_code(code)) "functions" else "constants"
+  # A constant NULL MUST NOT remove the element.
+  shape[[kind]][name] <- list(code)
+  shape$tokens[[name]] <- definition_tokens(name, code, ref)
+  return(shape)
+}
+
 # The fault of blocks_shape() on the file `file` that does not parse: the
-# first line of the message of the parser without the path of the file, and the
-# line that it gives. The parser gives the line at which it stopped, as <line>:<column>.
+# first line of the message of the parser, and the line that it gives. It parses the
+# text and not the file, because R cuts a long path in the message. The parser gives the line at which it stopped, as <line>:<column>.
 parse_fault <- function(file) {
+  if (!utils::file_test("-f", file)) {
+    return(list(line = 1L, problem = "there is no such file"))
+  }
   text <- tryCatch(
     {
-      parse(file, keep.source = TRUE, encoding = "UTF-8")
+      lines <- readLines(file, warn = FALSE, encoding = "UTF-8")
+      parse(text = lines, keep.source = TRUE, encoding = "UTF-8")
       ""
     },
     error = function(e) return(conditionMessage(e))
   )
-  text <- gsub(paste0(file, ":"), "", text, fixed = TRUE)
+  text <- sub("^<text>:", "", text)
   text <- trimws(strsplit(text, "\n", fixed = TRUE)[[1]][1])
   at <- regmatches(
     text,
@@ -288,14 +329,15 @@ parse_fault <- function(file) {
 # name `file`, or NULL. `seen` gives the line of each name that the file
 # assigned before `e`.
 top_level_problem <- function(e, seen, file) {
-  if (!is_blocks_shape(e)) {
+  if (!is_blocks_shape(e) && !is_constant_shape(e, names(seen))) {
     return(paste0(
       "the top level of ",
       file,
       " holds ",
       cut_code(e),
-      ". It MUST hold only assignments of a name to function(...), and one ",
-      "blocks <- list(...). Put a constant inside the function that needs it"
+      ". It MUST hold only assignments of a name to function(...) or to a ",
+      "constant, and one blocks <- list(...). ",
+      constant_text
     ))
   }
   name <- as.character(e[[2]])
@@ -321,36 +363,40 @@ top_level_problem <- function(e, seen, file) {
 
 # The one check of the shape of a formatters file, for read_formatters() and the
 # rule blocks_list. It parses the file `file` and runs none of its code. The
-# top level holds only assignments with <- or = of a name to function(...),
-# each name once. The value is a list: `line` and `problem`, one for each fault,
-# and `functions`, the code of each function, named.
+# top level holds only assignments with <- or = of a name to function(...) or to a
+# constant, each name once. The value has the elements of blocks_shape() without
+# `elements`.
 formatters_shape <- function(file) {
   exprs <- parse_kept(file)
   if (is.null(exprs)) {
     return(parse_fault(file))
   }
-  out <- list(line = integer(0), problem = character(0), functions = list())
+  out <- empty_shape()
   lines <- expr_lines(exprs)
   for (i in seq_along(exprs)) {
     e <- exprs[[i]]
     problem <- NULL
-    if (!is_formatters_shape(e)) {
+    if (!is_formatters_shape(e) && !is_constant_shape(e, names(out$lines))) {
       problem <- paste0(
         "the top level of ",
         basename(file),
         " holds ",
         cut_code(e),
-        ". It MUST hold only assignments of a name to function(...), ",
-        "because ",
-        source_md5_text("it")
+        ". It MUST hold only assignments of a name to function(...) or to a ",
+        "constant, because ",
+        source_md5_text("it"),
+        ". ",
+        constant_text
       )
-    } else if (as.character(e[[2]]) %in% names(out$functions)) {
+    } else if (as.character(e[[2]]) %in% names(out$lines)) {
       problem <- paste0(
         as.character(e[[2]]),
         " is assigned more than once. Assign each name once"
       )
     } else {
-      out$functions[[as.character(e[[2]])]] <- e[[3]]
+      name <- as.character(e[[2]])
+      out$lines[[name]] <- lines[i]
+      out <- add_definition(out, name, e[[3]], attr(exprs, "srcref")[[i]])
     }
     out$line <- c(out$line, rep(lines[i], length(problem)))
     out$problem <- c(out$problem, problem)
@@ -412,7 +458,7 @@ blocks_file_problems <- function(path, bf, ff, others, script) {
   if (length(shape$line) == 0) {
     shape$problem <- block_formats_problem(
       shape$elements,
-      blocks_file_names(file.path(path, ff)),
+      names(formatters_shape(file.path(path, ff))$functions),
       basename(ff)
     )
     shape$line <- rep(blocks_line(file), length(shape$problem))
@@ -454,6 +500,43 @@ is_blocks_shape <- function(e) {
   }
   want <- if (identical(e[[2]], as.name("blocks"))) "list" else "function"
   return(identical(e[[3]][[1]], as.name(want)))
+}
+
+# TRUE when the top-level expression `e` assigns with <- or = a constant to a name
+# other than blocks. `known` names what the file assigned before `e`.
+is_constant_shape <- function(e, known) {
+  return(
+    is_assignment_call(e) &&
+      !identical(e[[1]], as.name("<<-")) &&
+      is.symbol(e[[2]]) &&
+      !identical(e[[2]], as.name("blocks")) &&
+      is_plain_constant(e[[3]], setdiff(known, "blocks"))
+  )
+}
+
+# What a constant of blocks.R and formatters.R can hold.
+constant_text <- paste0(
+  "A constant holds literals, c(), list(), stats::setNames(), arithmetic and ",
+  "names that the file assigns before it"
+)
+
+# TRUE when the code `x` is a constant of constant_text. `known` as in
+# is_constant_shape(). An empty argument is a symbol that is not in `known`.
+is_plain_constant <- function(x, known) {
+  if (is.symbol(x)) {
+    return(as.character(x) %in% known)
+  }
+  if (!is.call(x)) {
+    return(TRUE)
+  }
+  head <- x[[1]]
+  builds <- is.symbol(head) &&
+    as.character(head) %in% c("c", "list", constant_arithmetic)
+  if (!builds && !identical(head, quote(stats::setNames))) {
+    return(FALSE)
+  }
+  ok <- vapply(as.list(x)[-1], is_plain_constant, logical(1), known = known)
+  return(all(ok))
 }
 
 # The first line of the code of `e`, cut at 40 characters, in backticks.
@@ -699,7 +782,8 @@ block_shown_problem <- function(e, functions) {
     return(paste0(
       " has a figure or a table that is not a call writeit::figure() or ",
       "writeit::table_sheet() of constants, c() of constants, function(...) ",
-      "and functions that the blocks file assigns before blocks"
+      "and functions whose name starts with draw_, which the blocks file ",
+      "assigns before blocks"
     ))
   }
   return(no_format_problem(format, figure, table))
@@ -708,7 +792,7 @@ block_shown_problem <- function(e, functions) {
 # TRUE when the code `x` of a figure or a table is NULL, or a call of
 # `declares` whose arguments the text of the blocks file shows in full. So the
 # digest of drawn_items() shows each change, and the call changes nothing when
-# it runs.
+# it runs. A function that it names MUST be drawing code.
 is_declared <- function(x, declares, functions) {
   if (is.null(x)) {
     return(TRUE)
@@ -716,9 +800,10 @@ is_declared <- function(x, declares, functions) {
   if (!is.call(x) || !identical(x[[1]], declares)) {
     return(FALSE)
   }
+  drawing <- functions[is_drawing_name(functions)]
   ok <- vapply(
     as.list(x)[-1],
-    function(a) return(is_constant(a) || is_own_function(a, functions)),
+    function(a) return(is_constant(a) || is_own_function(a, drawing)),
     logical(1)
   )
   return(all(ok))

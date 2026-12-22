@@ -18,10 +18,11 @@ fake_results <- function() {
 
 # make_blocks() of the blocks file `file` on fake_results(), written to
 # results.qs2 beside `path`.
-make_on_fake <- function(file, path, ...) {
+# `own` are the lines of the analysis file own.R.
+make_on_fake <- function(file, path, own = NULL, ...) {
   results <- file.path(dirname(path), "results.qs2")
-  write_test_results(results, fake_results())
-  return(make_blocks(results, file, path, ...))
+  write_test_results(results, fake_results(), own = own)
+  return(make_blocks(results, file, path, ..., home = dirname(path)))
 }
 
 test_that("make_blocks writes the raw value of each block, in the order of blocks, and read_blocks reads them back", {
@@ -41,9 +42,8 @@ test_that("make_blocks writes the raw value of each block, in the order of block
   expect_identical(qs2::qs_read(path), read_blocks(path, file))
 })
 
-test_that("a block can call a function of envir", {
-  envir <- new.env(parent = globalenv())
-  envir$first_rows <- function(d) return(d[1, , drop = FALSE])
+test_that("a block can call a function of an analysis file", {
+  own <- "first_rows <- function(d) return(d[1, , drop = FALSE])"
   file <- local_blocks_file(c(
     "blocks <- list(",
     "  est = writeit::block(",
@@ -53,13 +53,11 @@ test_that("a block can call a function of envir", {
     ")"
   ))
   path <- file.path(dirname(file), "blocks.qs2")
-  make_on_fake(file, path, envir = envir)
+  make_on_fake(file, path, own)
   expect_identical(
     bare_values(read_blocks(path, file)),
     list(est = fake_results()$estimates[1, , drop = FALSE])
   )
-  # The blocks file runs in a child of envir, and leaves envir as it was.
-  expect_identical(ls(envir), "first_rows")
 })
 
 test_that("a raw value with a formatted number stops, and writes no file", {
@@ -132,10 +130,11 @@ test_that("a block that calls an unknown function gets the hint to name the pack
     make_on_fake(file, path),
     paste0(
       "block 1 \"est\" failed, so writeit::make_blocks() wrote no file: ",
-      "could not find function \"no_such_fn_x7\". A block function MUST ",
-      "name the package of each function that it calls, for example ",
-      "data.table::data.table(), because writeit::make_blocks() does not ",
-      "attach a package"
+      "could not find function \"no_such_fn_x7\". A function of blocks.R ",
+      "MUST name the package of each function that it calls, for example ",
+      "data.table::data.table(), because writeit attaches no package. ",
+      "writeit did not run run.R:1, because the top level holds more than ",
+      "functions and constants."
     ),
     fixed = TRUE
   )
@@ -197,6 +196,11 @@ code_md5 <- function(lines) {
   return(code$md5)
 }
 
+# source_md5 of write_test_results() for the results file `file`.
+run_md5 <- function(file) {
+  return(c(run.R = unname(tools::md5sum(file.path(dirname(file), "run.R")))))
+}
+
 # `stamp_lines` with `from` changed to `to`. Expects that a line changed.
 changed_lines <- function(from, to, lines = stamp_lines) {
   out <- sub(from, to, lines, fixed = TRUE)
@@ -209,16 +213,20 @@ test_that("make_blocks stamps the values with the md5 of the results file and of
   results <- file.path(dirname(file), "results.qs2")
   path <- file.path(dirname(file), "blocks.qs2")
   write_test_results(results, fake_results())
-  make_blocks(results, file, path)
+  make_blocks(results, file, path, home = dirname(path))
   stamp <- attr(qs2::qs_read(path), "writeit_blocks")
   want <- list(
-    schema = 1L,
+    schema = 2L,
     results_md5 = unname(tools::md5sum(results)),
+    results_file = "results.qs2",
     code_md5 = code_md5(stamp_lines),
+    source_md5 = run_md5(results),
+    run_all = FALSE,
     version = "v001",
     scenario = NULL,
     sim = NULL,
-    fake = FALSE
+    fake = FALSE,
+    manifest_extra = list()
   )
   expect_identical(stamp, want)
   write_test_results(
@@ -228,7 +236,7 @@ test_that("make_blocks stamps the values with the md5 of the results file and of
     sim = 2L,
     fake = TRUE
   )
-  make_blocks(results, file, path)
+  make_blocks(results, file, path, home = dirname(path))
   stamp <- attr(qs2::qs_read(path), "writeit_blocks")
   expect_identical(
     stamp[c("version", "scenario", "sim", "fake")],
@@ -245,22 +253,27 @@ test_that("blocks_stamp gives the stamp that make_blocks writes, with each field
     fake_results(),
     scenario = "null",
     sim = 2L,
-    fake = TRUE
+    fake = TRUE,
+    n_rows_data = 40L
   )
   stamp <- blocks_stamp(results, file)
   expect_identical(
     stamp,
     list(
-      schema = 1L,
+      schema = 2L,
       results_md5 = unname(tools::md5sum(results)),
+      results_file = "results.qs2",
       code_md5 = code_md5(stamp_lines),
+      source_md5 = run_md5(results),
+      run_all = FALSE,
       version = "v001",
       scenario = "null",
       sim = 2L,
-      fake = TRUE
+      fake = TRUE,
+      manifest_extra = list(n_rows_data = 40L)
     )
   )
-  make_blocks(results, file, path)
+  make_blocks(results, file, path, home = dirname(path))
   expect_identical(attr(qs2::qs_read(path), "writeit_blocks"), stamp)
 })
 
@@ -269,17 +282,18 @@ test_that("a version NA in the manifest gives a stamp without a version, and mak
     "blocks <- list(est = writeit::block(function(results) results$estimates, \"ci\"))"
   )
   results <- file.path(dirname(file), "results.qs2")
+  writeLines("run_all()", file.path(dirname(file), "run.R"))
   write_results(
     list(estimates = data.frame(est = 1, lo = 0, hi = 2)),
     results,
     version = NA_character_,
-    source_md5 = c(run.R = "ffeeddccbbaa99887766554433221100")
+    source_md5 = run_md5(results)
   )
   expect_no_error(stamp <- blocks_stamp(results, file))
   expect_identical(names(stamp), stamp_fields)
   expect_null(stamp$version)
   path <- file.path(dirname(file), "blocks.qs2")
-  make_blocks(results, file, path)
+  make_blocks(results, file, path, home = dirname(path))
   expect_identical(read_blocks(path, file)$est$est, 1)
 })
 
@@ -292,18 +306,18 @@ test_that("make_blocks and blocks_stamp stop on an absent results file, a result
     results,
     ". Write it with writeit::write_results()."
   )
-  expect_error_full(make_blocks(results, file, path), absent)
+  expect_error_full(make_blocks(results, file, path, home = dirname(path)), absent)
   expect_error_full(blocks_stamp(results, file), absent)
   qs2::qs_save(fake_results(), results)
   bare <- paste0(
     results,
     " has no manifest. Write it again with writeit::write_results()."
   )
-  expect_error_full(make_blocks(results, file, path), bare)
+  expect_error_full(make_blocks(results, file, path, home = dirname(path)), bare)
   expect_error_full(blocks_stamp(results, file), bare)
   write_test_results(results, fake_results(), fake = "yes")
   expect_error_full(
-    make_blocks(results, file, path),
+    make_blocks(results, file, path, home = dirname(path)),
     paste0(
       "The manifest of ",
       results,
@@ -545,11 +559,11 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
     )
     writeBin(as.raw(1:3), file.path(home, "blocks.qs2"))
     results <- write_test_results(file.path(home, "r.qs2"), list(n = data.frame(n = 1)))
-    expect_no_error(make_blocks(results, b, file.path(home, "made.qs2")))
+    expect_no_error(make_blocks(results, b, file.path(home, "made.qs2"), home = home))
     return(c(
       code = blocks_code(b)$md5,
       figure = drawn_items(values, b, f)$digest[1],
-      formatters = tokens_md5(function_tokens(formatters_code(f))),
+      formatters = tokens_md5(all_tokens(formatters_code(f)$tokens)),
       rendered = rendered_record(home, "blocks.R", "blocks.qs2", NULL)[["code"]]
     ))
   })
@@ -560,9 +574,9 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
     got[[1]],
     c(
       code = "a8e627ded62c8374e9922df4d6c70359",
-      figure = "156887eab38d8d290383957f63b134ba",
+      figure = "f459e0232495673fbbb8a241a5e52804",
       formatters = "a87a5a983adb7bab1591367cbd535daa",
-      rendered = "bdfdfeb4de4c478980cf804aed43ec75"
+      rendered = "5c13a3f2c9481d823bf8ef5b8aba6d2c"
     )
   )
 })
@@ -643,7 +657,7 @@ shape_blocks <- "blocks <- list(est = writeit::block(f, \"ci\"))"
 shape_top <- "the top level of blocks.R holds "
 
 # Each forbidden shape: its lines, the line of the fault and the text of the
-# fault. R runs each file but the last two without an error, because `envir`
+# fault. R runs each file but the last two without an error, because own.R
 # of the test holds f and elsewhere.
 forbidden_shapes <- list(
   "a call such as rm(f)" = list(
@@ -656,10 +670,10 @@ forbidden_shapes <- list(
     2,
     paste0(shape_top, "`source(tempfile_of_test)`")
   ),
-  "a constant" = list(
-    c("k <- 3", shape_own, shape_blocks),
+  "a constant that is a call of another function" = list(
+    c("k <- Sys.time()", shape_own, shape_blocks),
     1,
-    paste0(shape_top, "`k <- 3`")
+    paste0(shape_top, "`k <- Sys.time()`")
   ),
   "a function that is no function(...)" = list(
     c("f <- identity", shape_blocks),
@@ -769,17 +783,18 @@ shape_checklist <- function(home) {
 for (shape in names(forbidden_shapes)) {
   test_that(paste0("forbidden shape: ", shape, " stops make_blocks(), blocks_stamp() and each reader with its line, and fails blocks_list"), {
     bad <- forbidden_shapes[[shape]]
-    envir <- new.env(parent = globalenv())
-    envir$f <- function(results) return(results$estimates)
-    envir$elsewhere <- envir$f
-    envir$block <- block
-    envir$three <- 3
-    envir$ci_name <- "ci"
-    envir$tempfile_of_test <- withr::local_tempfile(lines = shape_own)
+    own <- c(
+      shape_own,
+      "elsewhere <- function(results) return(results$estimates)",
+      "block <- function(...) return(writeit::block(...))",
+      "three <- 3",
+      "ci_name <- \"ci\"",
+      "tempfile_of_test <- file.path(R.home(\"doc\"), \"none.R\")"
+    )
     file <- local_blocks_file(c(shape_own, shape_blocks))
     path <- file.path(dirname(file), "blocks.qs2")
     # The values of a file with the right shape, which the reader accepts.
-    make_on_fake(file, path, envir = envir)
+    make_on_fake(file, path, own, run_all = TRUE)
     expect_silent(read_blocks(path, file))
     expect_identical(shape_checklist(dirname(file))$Status, "no block")
     before <- tools::md5sum(path)
@@ -789,12 +804,12 @@ for (shape in names(forbidden_shapes)) {
     # Each call gives its own failure, so one call that does not stop hides no
     # other.
     calls <- list(
-      make_blocks = function() return(make_on_fake(file, path, envir = envir)),
+      make_blocks = function() return(make_on_fake(file, path, own, run_all = TRUE)),
       blocks_stamp = function() return(blocks_stamp(results, file)),
       read_blocks = function() return(read_blocks(path, file)),
       txt = function() return(txt("est", path = path, blocks_file = file)),
       draw_blocks = function() {
-        return(draw_blocks(path, file, file.path(dirname(file), "output"), envir = envir))
+        return(draw_blocks(path, file, file.path(dirname(file), "output"), home = dirname(file)))
       },
       make_checklists = function() return(shape_checklist(dirname(file)))
     )
@@ -832,9 +847,10 @@ test_that("blocks.R holds functions, comments and blocks, and make_blocks runs n
   lines <- c(
     "# A comment.",
     "helper = function(d) return(d[1, , drop = FALSE])",
+    "draw_f <- function(x) return(x)",
     shape_own,
     "blocks <- list(",
-    "  a = writeit::block(f, \"ci\", figure = writeit::figure(\"fig_1_a\", f, formats = c(\"pdf\", \"png\"))),",
+    "  a = writeit::block(f, \"ci\", figure = writeit::figure(\"fig_1_a\", draw_f, formats = c(\"pdf\", \"png\"))),",
     "  b = writeit::block(function(results) return(helper(f(results))), \"ci\", table = writeit::table_sheet(\"tab_1\"))",
     ")",
     "later <- function(x) return(x)"
@@ -850,14 +866,15 @@ test_that("blocks.R holds functions, comments and blocks, and make_blocks runs n
   expect_match(conditionMessage(err), "`file.create(", fixed = TRUE)
 })
 
-test_that("a function list() of envir does not build blocks", {
-  envir <- new.env(parent = globalenv())
-  envir$list <- function(...) {
-    return(base::list(est = block(function(results) return(results$counts), "ci")))
-  }
+test_that("a function list() of an analysis file does not build blocks", {
+  own <- c(
+    "list <- function(...) {",
+    "  return(base::list(est = writeit::block(function(results) return(results$counts), \"ci\")))",
+    "}"
+  )
   file <- local_blocks_file(c(shape_own, shape_blocks))
   path <- file.path(dirname(file), "blocks.qs2")
-  make_on_fake(file, path, envir = envir)
+  make_on_fake(file, path, own, run_all = TRUE)
   expect_identical(read_blocks(path, file)$est, fake_results()$estimates)
 })
 
@@ -927,19 +944,24 @@ test_that("write_blocks stops on a stamp that is not valid", {
     write_blocks(values, path, fake_stamp()[-1]),
     paste0(
       "the stamp MUST be a list with the elements schema, results_md5, ",
-      "code_md5, version, scenario, sim, fake, as writeit::blocks_stamp() ",
-      "gives."
+      "results_file, code_md5, source_md5, run_all, version, scenario, sim, ",
+      "fake, manifest_extra, as writeit::blocks_stamp() gives."
     )
   )
   bad <- list(
-    schema = 2L,
+    schema = 1L,
     results_md5 = "abc",
+    results_file = "/results.qs2",
     code_md5 = NULL,
+    source_md5 = c("ffeeddccbbaa99887766554433221100"),
+    run_all = NA,
     version = 1,
     scenario = c("a", "b"),
     sim = 1.5,
-    fake = NA
+    fake = NA,
+    manifest_extra = list(1)
   )
+  expect_identical(names(bad), stamp_fields)
   for (n in names(bad)) {
     stamp <- fake_stamp()
     stamp[n] <- list(bad[[n]])

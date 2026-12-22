@@ -5,7 +5,8 @@
 #' function and writes its raw value to the blocks file.
 #'
 #' @param fn A function of one argument, the results object. It MUST return
-#'   a data.frame of numbers. A character or a factor column MAY hold labels,
+#'   a data.frame of numbers, or a named list of them for a `figure` of more than
+#'   one table. A character or a factor column MAY hold labels,
 #'   but no cell of it holds a formatted number, such as `"1.2"` or `"5%"`.
 #' @param format One string that is not `NA` and not empty: the name of a
 #'   formatter, as in [txt()]. `NULL` is for a block with a `figure` and no
@@ -157,8 +158,35 @@ formatted_number_patterns <- c(
 # the end of a sentence that starts with the block, or NULL. A raw value is
 # a data.frame or a data.table. In a character or a factor column, no cell
 # matches a pattern of formatted_number_patterns. The text names the column,
-# the row and the cell of the first match, column by column.
+# the row and the cell of the first match, column by column. A raw value MAY also be
+# a named list of such tables, for a figure of more than one table.
 raw_value_problem <- function(value) {
+  if (is_value_list(value)) {
+    for (name in names(value)) {
+      problem <- raw_table_problem(value[[name]])
+      if (!is.null(problem)) {
+        return(paste0(
+          "returned a list whose element ",
+          encodeString(name, quote = "\""),
+          " is not valid: it ",
+          problem
+        ))
+      }
+    }
+    return(NULL)
+  }
+  return(raw_table_problem(value))
+}
+
+# TRUE when `value` is a list of one or more elements, not a data.frame and of no
+# class, with a unique name for each element.
+is_value_list <- function(value) {
+  return(is_named_list(value) && length(value) > 0 && !is.object(value))
+}
+
+# What is wrong with the table `value` of a raw value, as raw_value_problem()
+# gives it.
+raw_table_problem <- function(value) {
   if (!is.data.frame(value)) {
     return(paste0(
       "returned an object of the class ",

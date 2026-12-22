@@ -35,7 +35,9 @@ CHANGELOG.md                              the changelog of the drafts
 
 The analysis writes `results/v001/results.qs2` with `write_results()`. That function creates the folder and adds a manifest with the version label, the md5 of each source file and the package versions. `write_results()` runs `check_results()` first and writes no file after a FAIL. The version label MUST be the name of the folder, here `v001`. The rule `results_contract` of `check_all()` fails another label, and it fails `NA`.
 
-The file `manuscript/blocks.R` assigns `blocks`, a named list. Each `block()` call names a function of the results object, a formatter and the checklist items that the block answers, such as `items = "strobe:16a"`. The function returns a data.frame of raw numbers, never a formatted string.
+The file `manuscript/blocks.R` assigns `blocks`, a named list. Each `block()` call names a function of the results object, a formatter and the checklist items that the block answers, such as `items = "strobe:16a"`. The function returns a data.frame of raw numbers, never a formatted string. For a figure of more than one table, it MAY return a named list of data.frames.
+
+A definition of `manuscript/blocks.R` is drawing code when its name starts with `draw_`, in any case, such as `draw_theme()` or `DRAW_COLOURS`. Each other definition is value code. Value code MUST NOT name a `draw_` definition. When the function of a `figure()` is a name, that name MUST start with `draw_`.
 
 `make_blocks()` runs each block on the results file and writes the raw values to `results/v001/blocks.qs2`. It writes no file when a block gives an error or an invalid value.
 
@@ -47,9 +49,15 @@ writeit::make_blocks(
 )
 ```
 
-`make_blocks()` also stamps the values with the md5 of the results file and a digest of the code of the blocks. When either changes, `txt()`, `draw_blocks()` and `make_checklists()` stop, and the rule `check_blocks` fails. Then run `make_blocks()` again. The digest does not cover a function or a constant in a file other than `manuscript/blocks.R`. After a change of one that a block uses, run `make_blocks()` again.
+Run it in the top folder of the project, or give that folder as `home`. A block can call the functions and the constants of the analysis files, which are the files that `source_md5` of the manifest names. `make_blocks()` and `draw_blocks()` first compare the md5 of each file, and stop when one changed. They then run each file whose top level holds only functions and constants, in a new environment. They never run a script, such as the run script. The help page of `make_blocks()` tells what counts as a constant. It also tells when to give `run_all = TRUE`.
 
-`manuscript/blocks.R` has a fixed shape, so that the digest shows each change. Its top level holds only functions, such as `total <- function(d) ...`, and then one `blocks <- list(...)`. Put a constant that a block needs inside its function. A top-level call, such as `library()`, or a top-level constant stops `make_blocks()` and each reader, and the message names the line. The help page of `blocks_stamp()` gives the whole shape.
+`make_blocks()` also stamps the values. The stamp binds them to three things:
+
+- **The results file.** `txt()`, `draw_blocks()` and `make_checklists()` stop when its md5 changed, and the rule `check_blocks` fails. The stamp also names this file, so it can be in another folder than `blocks.qs2`.
+- **The value code of `manuscript/blocks.R`.** The same functions stop when it changed. A change of drawing code makes the figures and the tables old, and no number.
+- **The analysis files.** When one changed, the rule `results_current` fails, and `make_blocks()` and `draw_blocks()` stop. Run the analysis again, and then both functions.
+
+`manuscript/blocks.R` has a fixed shape, so that the digest shows each change. Its top level holds only functions, such as `total <- function(d) ...`, constants, such as `DRAW_COLOURS <- c(a = "red")`, and one `blocks <- list(...)`. A constant holds literals, `c()`, `list()`, `stats::setNames()`, arithmetic and earlier names. Another top-level call, such as `library()`, stops `make_blocks()` and each reader, and the message names the line. The help page of `blocks_stamp()` gives the whole shape.
 
 A block can declare a `figure()` or a `table_sheet()`. A block with only a figure needs no `format`, and `txt()` stops on it:
 
@@ -85,7 +93,7 @@ weekly <- function(x) {
 }
 ```
 
-The top level of `manuscript/formatters.R` holds only functions, each name once. A project formatter wins over the house formatter of the same name. `txt()`, `draw_blocks()`, `render_built()` and `make_checklists()` find the file beside `manuscript/blocks.R`. Give another path as `formatters_file`.
+The top level of `manuscript/formatters.R` holds only functions and constants, each name once. A figure can call them too, and a value function cannot. A project formatter wins over the house formatter of the same name. `txt()`, `draw_blocks()`, `render_built()` and `make_checklists()` find the file beside `manuscript/blocks.R`. Give another path as `formatters_file`.
 
 `draw_blocks()` draws each figure from the values. For these blocks, it writes `fig_2_timing.png`, `data_behind_figures.xlsx` and `tables.xlsx` into the output folder:
 
@@ -97,11 +105,11 @@ writeit::draw_blocks(
 )
 ```
 
-A second run writes a file again only when the value, the code or the formatter of its block changed. The rule `draft_current` fails a file that is older than one of these. `draw_blocks()` stops when a file that it needs to write or remove is not as it wrote it. So the analysis MUST NOT write a workbook of the same name into that folder.
+A second run writes a file again only when something that it shows can be old. That is its value, a source file of the analysis, `manuscript/formatters.R`, or a function or a constant of `manuscript/blocks.R`. A change inside `figure()` of one block draws only that figure again. The rule `draft_current` fails a file that is older than one of these. `draw_blocks()` stops when a file that it needs to write or remove is not as it wrote it. So the analysis MUST NOT write a workbook of the same name into that folder.
 
 **Give a block a name without a figure or a table number,** such as `timing`. To give the figure a new number, change only `fig_2_timing` in `figure()` and run `draw_blocks()` again. The values stay current, and `draw_blocks()` removes its files with the old number. A new name of a block needs a new run of `make_blocks()`.
 
-Some projects have only `blocks.qs2`, because the results file stays on a server. Such a project gives `blocks_only = TRUE` to `txt()`, `draw_blocks()` and `make_checklists()`. It sets `blocks_only: true` in `writeit.yml` for the rules `results_contract`, `results_current`, `check_blocks` and `methods_no_results`. The code of the blocks is still compared.
+Some projects have only `blocks.qs2`, because the results file stays on a server. Such a project gives `blocks_only = TRUE` to `txt()`, `draw_blocks()` and `make_checklists()`. It sets `blocks_only: true` in `writeit.yml` for the rules `results_contract`, `results_current`, `check_blocks` and `methods_no_results`. The value code is still compared, and `results_current` compares the source files with the stamp.
 
 The `.qmd` file gives each number with `txt()`, in inline R code. `txt()` formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
 
@@ -267,7 +275,7 @@ Then the functions do these steps:
 
 A frozen draft MUST NOT change. A later draft takes the next number, such as `manuscript/built/v001_m02/`. A fix after `freeze_built()` goes into the next draft.
 
-The rule `draft_current` compares that record with the project. It fails when a value, a formatter, a format or the code of a figure changed after the render. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. Then run `draw_blocks()` and build the next draft. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
+The rule `draft_current` compares that record with the project. It fails when a value, a format, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. Then run `draw_blocks()` and build the next draft. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
 
 After a new run of `draw_blocks()`, render the draft again. Until then, the copies in the draft differ from the output folder, and the rule `built_outputs_current` fails.
 

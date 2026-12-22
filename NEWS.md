@@ -1,3 +1,18 @@
+# writeit 2026.12.23
+
+- A definition of `blocks.R` is drawing code when its name starts with `draw_`, in any case. Each other definition is value code, and the digest `code_md5` covers all value code. A new theme in `draw_theme()` makes the figures and the tables old, and no number. Before, each change made each number old.
+- `make_blocks()`, each reader and `blocks_list` stop or fail when value code names a `draw_` definition. They also do when the `fn` of a `figure()` is a name without `draw_`.
+- `make_blocks()` and `draw_blocks()` compare the files of `source_md5` with the manifest, and stop when one changed. They then run each file of functions and constants. New argument `home` is the folder of the project. With `run_all = TRUE`, `make_blocks()` also runs a file that assigns the value of any call. The argument `envir` is gone. Before, a change of `CFG` made no number old.
+- `make_blocks()` and `draw_blocks()` stop when `attach()` put a list, a data.frame or a file on the search path.
+- The stamp has the new elements `results_file`, `source_md5`, `run_all` and `manifest_extra`, and `results_md5` MAY be `NULL`. A blocks file with the old stamp stops: write it again with `make_blocks()`. `blocks_stamp()` takes the new arguments `path` and `run_all`.
+- `read_blocks()`, `txt()`, `draw_blocks()`, `make_checklists()`, `check_blocks` and `methods_no_results` find the results file through the stamp. Before, they took `results.qs2` beside the blocks file.
+- `results_current` with `blocks_only: true` fails when a source file of the project is not that of the stamp. Before, nothing compared them.
+- `blocks.R` and `formatters.R` MAY assign a constant at the top level.
+- The digest of a figure or a table also covers `formatters.R`, the constants of `blocks.R` and `source_md5`. `draw_blocks()` draws each figure again once after this update.
+- A figure can call the functions of `formatters.R`. An error names the figure and the block also when it comes from ggplot2 during the draw.
+- A block with a figure MAY return a named list of data.frames. Each one is a sheet `<figure>.<element>` of `data_behind_figures.xlsx`.
+- `blocks_list` and the readers give the right line and no path for a file that R cannot parse, also when its path is long.
+
 # writeit 2026.12.22
 
 - `make_blocks()` takes the path of the results file in place of the results object. It stamps the values with the md5 of that file and a digest of the code of the blocks. The stamp also holds the version, scenario, sim and fake mark of the manifest.

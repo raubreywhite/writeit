@@ -19,8 +19,8 @@
 #' 1. It parses `blocks_file`, which MUST have the shape of [blocks_stamp()]
 #'    and hold a block `name`. The message on another shape gives the line.
 #' 2. It reads the values with [read_blocks()] from `path`. So it stops when
-#'    the results file or the code of the blocks changed after
-#'    [make_blocks()] wrote `path`.
+#'    the results file or the value code changed after [make_blocks()] wrote
+#'    `path`.
 #' 3. It takes the formatter `format` from the file of project formatters,
 #'    and else from [house_formatters()].
 #' 4. It calls the formatter on the raw value of `name`. The formatter MUST
@@ -38,9 +38,10 @@
 #' blocks file.
 #'
 #' @section The file of project formatters:
-#' The top level of the file holds only assignments `<name> <- function(...)`,
-#' each name once. Each function takes the raw value of a block. A project
-#' formatter wins over the house formatter of the same name. `txt()`,
+#' The top level of the file holds only assignments of a function or a constant,
+#' each name once. A constant has the form of [blocks_stamp()]. A block names a
+#' function that takes its raw value. The other functions are helpers, and a
+#' figure MAY call each one. A project formatter wins over the house formatter of the same name. `txt()`,
 #' [draw_blocks()], [make_checklists()] and the rules of [check_all()] read
 #' this file, and stop or fail on another shape with the line.
 #' @return One string.
@@ -60,14 +61,16 @@
 #'   blocks_file
 #' )
 #' results_file <- file.path(folder, "results.qs2")
+#' run <- file.path(folder, "run.R")
+#' writeLines("# The run script.", run)
 #' write_results(
 #'   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
 #'   results_file,
 #'   version = "v001",
-#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#'   source_md5 = c(run.R = unname(tools::md5sum(run)))
 #' )
 #' path <- file.path(folder, "blocks.qs2")
-#' make_blocks(results_file, blocks_file, path)
+#' make_blocks(results_file, blocks_file, path, home = folder)
 #' txt("effect", path = path, blocks_file = blocks_file)
 #' unlink(folder, recursive = TRUE)
 #' @family blocks
@@ -79,7 +82,7 @@ txt <- function(
   path,
   blocks_file,
   formatters_file = NULL,
-  results_file = file.path(dirname(path), "results.qs2"),
+  results_file = NULL,
   blocks_only = FALSE
 ) {
   if (!is_formatter_name(name)) {
@@ -123,11 +126,11 @@ txt_format <- function(name, file) {
 # when the file has another shape. So each element is a call writeit::block()
 # with literal items, and with a string format or a figure.
 checked_shape <- function(file) {
-  fault <- blocks_code(file)$fault
-  if (!is.null(fault)) {
-    stop(fault, ".", call. = FALSE)
+  code <- blocks_code(file)
+  if (!is.null(code$fault)) {
+    stop(code$fault, ".", call. = FALSE)
   }
-  return(blocks_shape(file))
+  return(code$shape)
 }
 
 # The elements of the list `blocks` that the file `file` assigns once at its

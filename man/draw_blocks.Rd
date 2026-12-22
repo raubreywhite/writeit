@@ -9,9 +9,9 @@ draw_blocks(
   blocks_file,
   output,
   formatters_file = NULL,
-  envir = globalenv(),
-  results_file = file.path(dirname(path), "results.qs2"),
-  blocks_only = FALSE
+  results_file = NULL,
+  blocks_only = FALSE,
+  home = "."
 )
 }
 \arguments{
@@ -24,13 +24,12 @@ draw_blocks(
 \code{draw_blocks()} creates it when it is missing.}
 
 \item{formatters_file}{The file of the project formatters, as in \code{\link[=txt]{txt()}}.
-They format the tables.}
-
-\item{envir}{The environment that is the parent of the environment in
-which \code{blocks_file} runs. A figure can call each function that \code{envir}
-holds or finds.}
+They format the tables, and a figure can call them.}
 
 \item{results_file, blocks_only}{As in \code{\link[=read_blocks]{read_blocks()}}.}
+
+\item{home}{As in \code{\link[=make_blocks]{make_blocks()}}. The stamp gives \code{source_md5}, so
+\code{draw_blocks()} needs no results file for them.}
 }
 \value{
 The paths of the files of the figures and the tables, also of those
@@ -40,16 +39,21 @@ that it did not write again, in radix order, invisibly.
 \description{
 \code{draw_blocks()} draws each \code{\link[=figure]{figure()}} and writes each \code{\link[=table_sheet]{table_sheet()}} of
 \code{blocks_file} from the values of the blocks file. It reads the values with
-\code{\link[=read_blocks]{read_blocks()}}, so it stops when the results file or the code of the
-blocks changed after \code{\link[=make_blocks]{make_blocks()}} wrote them.
+\code{\link[=read_blocks]{read_blocks()}}, so it stops when the results file or the value code changed
+after \code{\link[=make_blocks]{make_blocks()}} wrote them. It also stops when an analysis file changed.
 }
 \details{
+A definition of \code{blocks.R} is drawing code when its name starts with \code{draw_}, in
+any case, such as \code{draw_theme()} or \code{DRAW_COLOURS}. Each other definition is
+value code.
+
 \code{draw_blocks()} writes these files into \code{output}:
 \itemize{
 \item \verb{<name>.pdf} or \verb{<name>.png} for each figure, such as
 \code{fig_2_timing.pdf}.
 \item \code{data_behind_figures.xlsx}, with the raw value of each block with a
-figure, as the sheet \verb{<name>}.
+figure, as the sheet \verb{<name>}. A list gives one sheet \verb{<name>.<element>} for
+each data.frame.
 \item \code{tables.xlsx}, with the formatted value of each block with a table, as
 the sheet \code{tab_N}.
 }
@@ -63,22 +67,26 @@ When the element \code{fake} of the stamp is \code{TRUE}, each figure has the la
 
 \strong{How it knows its own files.} \code{draw_blocks()} writes a record beside the
 output folder, \verb{<output>.drawn.tsv}, such as \code{results/v001/output.drawn.tsv}.
-The record has one line for each figure file and for each sheet of a workbook.
+The record has one line for each figure file, and for each figure or table of a
+workbook.
 A line gives the file, its md5, the figure or the sheet, and a digest. The
 next call writes over or removes a file only when the file still
 has the md5 of the record. It removes each file that no block names any
 more, so a new number of a figure leaves no file with the old number.
 
-\strong{When it writes a file again.} Each digest covers the value of the block.
-The digest of a figure also covers the code of \code{figure} and the functions of
-\code{blocks_file}. The digest of a table also covers the code of \code{table}, the name
-of the formatter and the functions of the project formatters.
+\strong{When it writes a file again.} The digest of a figure or a table covers:
+\itemize{
+\item the raw value of the block.
+\item the code of \code{figure}, or the code of \code{table} and the name of the formatter.
+\item each function and constant of \code{blocks_file} and of the project formatters.
+\item \code{source_md5}, \code{run_all} and \code{fake} of the stamp.
+}
+
 \code{draw_blocks()} writes a file only when a digest changed or the file is
 absent. So a second call without a change leaves each file as it is. The rule
 \code{draft_current} of \code{\link[=check_all]{check_all()}} fails a file with an old digest.
 
-The digest does not cover a function of another file, a house formatter or a
-package. After a change of one, delete the files and call \code{draw_blocks()}
+The digest does not cover a house formatter or a package. After a change of one, delete the files and call \code{draw_blocks()}
 again.
 
 \code{draw_blocks()} stops before it changes a file, and names the file, in these
@@ -116,15 +124,18 @@ writeLines(
   blocks_file
 )
 results_file <- file.path(folder, "results.qs2")
+run <- file.path(folder, "run.R")
+writeLines("# The run script.", run)
 write_results(
   list(timing = data.frame(week = 1:3, est = c(0.2, 0.5, 0.4))),
   results_file,
   version = "v001",
-  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+  source_md5 = c(run.R = unname(tools::md5sum(run)))
 )
 path <- file.path(folder, "blocks.qs2")
-make_blocks(results_file, blocks_file, path)
-basename(draw_blocks(path, blocks_file, file.path(folder, "output")))
+make_blocks(results_file, blocks_file, path, home = folder)
+output <- file.path(folder, "output")
+basename(draw_blocks(path, blocks_file, output, home = folder))
 unlink(folder, recursive = TRUE)
 }
 \seealso{

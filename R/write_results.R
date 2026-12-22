@@ -85,16 +85,7 @@ write_results <- function(
       call. = FALSE
     )
   }
-  core <- c(
-    "writer",
-    "r_version",
-    "packages",
-    "run_date",
-    "version",
-    "source_md5",
-    "data_files"
-  )
-  reused <- intersect(names(manifest_extra), core)
+  reused <- intersect(names(manifest_extra), manifest_core)
   if (length(reused) > 0) {
     stop(
       "manifest_extra MUST NOT use a core name of the manifest: ",
@@ -156,6 +147,17 @@ write_results <- function(
   }
   return(invisible(path))
 }
+
+# The core names of the manifest. manifest_extra adds the others.
+manifest_core <- c(
+  "writer",
+  "r_version",
+  "packages",
+  "run_date",
+  "version",
+  "source_md5",
+  "data_files"
+)
 
 # file.rename(from, to). A test mocks it to make the rename fail.
 rename_file <- function(from, to) {

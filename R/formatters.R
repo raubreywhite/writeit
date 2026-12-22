@@ -70,27 +70,36 @@ file_or_null <- function(file) {
   return(if (utils::file_test("-f", file)) file)
 }
 
-# The code of the functions of the formatters file `file`, a named list. NULL
-# is no file, and gives an empty list. Stops with the line on a file with
-# another shape than formatters_shape() allows.
+# The value of formatters_shape() for the formatters file `file`. NULL is no file,
+# and gives the shape of an empty one. Stops with the line on a file with another
+# shape than formatters_shape() allows.
 formatters_code <- function(file) {
   if (is.null(file)) {
-    return(list())
+    return(empty_shape())
   }
   shape <- formatters_shape(file)
   if (length(shape$line) > 0) {
     stop(file, ":", shape$line[1], ": ", shape$problem[1], ".", call. = FALSE)
   }
-  return(shape$functions)
+  return(shape)
 }
 
-# The project formatters of the file `file`, a named list of functions. The
-# one reader of that file. Each function finds the others.
-read_formatters <- function(file) {
+# The functions and the constants of the formatters file `file`, a named list in
+# the order of the file. The one reader of that file. Each function finds the
+# others and the constants.
+formatters_objects <- function(file) {
+  shape <- formatters_code(file)
   env <- new.env(parent = globalenv())
-  functions <- lapply(formatters_code(file), eval, envir = env)
-  list2env(functions, envir = env)
-  return(functions)
+  for (name in names(shape$lines)) {
+    value <- eval(c(shape$functions, shape$constants)[[name]], env)
+    list2env(stats::setNames(list(value), name), envir = env)
+  }
+  return(mget(as.character(names(shape$lines)), envir = env))
+}
+
+# The project formatters of the file `file`: the functions of formatters_objects().
+read_formatters <- function(file) {
+  return(Filter(is.function, formatters_objects(file)))
 }
 
 # The formatter `name`: the function `name` of `formatters`, the value of
@@ -147,11 +156,23 @@ format_block <- function(
       call. = FALSE
     )
   })
-  if (is.character(out) && length(out) == nrow(value)) {
+  # The value of a figure of more than one table is a list, which has no rows.
+  rows <- if (is.data.frame(value)) nrow(value)
+  if (is.character(out) && identical(length(out), rows)) {
     return(out)
   }
   if (is.data.frame(out)) {
     return(out)
+  }
+  if (is.null(rows)) {
+    stop(
+      "The formatter ",
+      format,
+      " of the block \"",
+      name,
+      "\" MUST return a data.frame, because the raw value is a list.",
+      call. = FALSE
+    )
   }
   stop(
     "The formatter ",
@@ -160,7 +181,7 @@ format_block <- function(
     name,
     "\" MUST return a data.frame, or a character vector with one string ",
     "for each of the ",
-    nrow(value),
+    rows,
     " rows of the raw value.",
     call. = FALSE
   )

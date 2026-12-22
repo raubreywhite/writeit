@@ -13,8 +13,8 @@ lower-case letters, digits and \verb{_} only, and at most 31 characters. The
 file of the figure is \verb{<name>.pdf}, and its sheet of
 \code{data_behind_figures.xlsx} is \verb{<name>}.}
 
-\item{fn}{A function of the raw value of the block, a data.frame. It
-returns a ggplot or a patchwork.}
+\item{fn}{A function of the raw value of the block, a data.frame or a named
+list of data.frames. It returns a ggplot or a patchwork.}
 
 \item{width, height}{The size of the figure in inches.}
 
@@ -32,7 +32,14 @@ of one \code{\link[=block]{block()}}. Give it as the argument \code{figure} of \
 \details{
 \code{fn} MUST draw from its argument only, not from the results or from a file.
 It MUST name the package of each function that it calls, for example
-\code{ggplot2::ggplot()}.
+\code{ggplot2::ggplot()}. In \code{blocks.R}, \code{fn} is \verb{function(...)} or the name of a
+function that starts with \code{draw_}, see \code{\link[=blocks_stamp]{blocks_stamp()}}. It MAY call the functions and the constants of
+\code{formatters.R} and of the analysis files, see \code{\link[=make_blocks]{make_blocks()}}.
+
+For a figure of more than one table, the block returns a named list of
+data.frames. Each one is a sheet \verb{<name>.<element>}. \code{\link[=make_blocks]{make_blocks()}} and
+\code{\link[=draw_blocks]{draw_blocks()}} stop when a sheet name has more than 31 characters or is there
+twice. Excel reads capital and small letters as equal.
 
 Use \code{formats = "png"} for a figure in a Word file. Quarto puts a PDF into the
 \code{.docx} as a PDF, and not as an image format of Word.
