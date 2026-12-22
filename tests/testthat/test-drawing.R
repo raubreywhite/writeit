@@ -457,7 +457,7 @@ test_that("built_reads_own_version passes the recorded file, whatever function r
   expect_identical(other_values(code), character(0))
 })
 
-test_that("a draft without a record gives SKIP, and one with the record of an older writeit counts as fake", {
+test_that("a draft without a record gives SKIP, and one with the record of an older writeit fails", {
   home <- withr::local_tempdir()
   expect_identical(fake_rows(home, rule_real_values_used), "SKIP ")
   expect_identical(fake_rows(home, rule_draft_is_real), "SKIP ")

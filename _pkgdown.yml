@@ -63,6 +63,7 @@ reference:
   - title: Drafts
     contents:
       - render_built
+      - read_rendered
       - make_checklists
       - freeze_built
       - make_styles_docx

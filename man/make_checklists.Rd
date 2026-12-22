@@ -225,6 +225,7 @@ unlink(home, recursive = TRUE)
 \seealso{
 Other drafts:
 \code{\link[=freeze_built]{freeze_built()}},
+\code{\link[=read_rendered]{read_rendered()}},
 \code{\link[=render_built]{render_built()}}
 }
 \concept{drafts}

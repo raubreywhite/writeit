@@ -170,6 +170,14 @@ rendered_record <- function(
       )
     }
   }
+  # read_rendered() reads no other path back.
+  if (is.na(valid_or_na(blocks_values, rendered_forms[["values"]]))) {
+    stop(
+      "`blocks_values` must be the path of a blocks file relative to `home`, ",
+      "which ends with .qs2.",
+      call. = FALSE
+    )
+  }
   values <- file.path(home, blocks_values)
   if (!utils::file_test("-f", values)) {
     stop(
@@ -216,32 +224,83 @@ rendered_record <- function(
   ))
 }
 
-# The record of render_built() of the draft folder `built`, as list(values, fake,
-# files): the elements of rendered_record() with these names, and the lines of the
-# files. NULL without a record. `values` and `fake` are NA in a record of an older
-# writeit, which does not hold them.
+#' Read the record of a rendered draft
+#'
+#' `read_rendered()` reads `resources/rendered.tsv`, which [render_built()] writes into
+#' the folder of a draft. It tells which blocks file the draft shows.
+#'
+#' @param built The folder of the draft, for example `"manuscript/built/v001_m01"`.
+#' @details
+#' `read_rendered()` checks the form of each field, and compares the record with no
+#' file. The rule `draft_current` of [check_all()] does. A field that is absent, cut
+#' off, empty or of another form is `NA`. The rules `draft_current` and
+#' `real_values_used` fail a draft with such a field.
+#' @return `NULL` for a draft without a record. Otherwise a list with these 5 elements:
+#'   - `blocks`: the md5 of the blocks file, 32 lower-case hex digits.
+#'   - `code`: the digest of the code of the blocks and of the formatters, 32
+#'     lower-case hex digits.
+#'   - `values`: the argument `blocks_values` of [render_built()], the path of the
+#'     blocks file relative to the project folder. It ends with `.qs2`. An absolute
+#'     path is `NA`.
+#'   - `fake`: `"TRUE"` when the values of that file are fake, and `"FALSE"` otherwise.
+#'   - `files`: the md5 of each file of the draft, 32 lower-case hex digits, named by
+#'     the file.
+#' @examples
+#' built <- tempfile()
+#' dir.create(file.path(built, "resources"), recursive = TRUE)
+#' writeLines(
+#'   c("name\tmd5", "values\tresults/v001/real/blocks.qs2", "fake\tFALSE"),
+#'   file.path(built, "resources", "rendered.tsv")
+#' )
+#' read_rendered(built)$values
+#' unlink(built, recursive = TRUE)
+#' @family drafts
+#' @export
 read_rendered <- function(built) {
   record <- file.path(built, built_resources, rendered_file)
   if (!utils::file_test("-f", record)) {
     return(NULL)
   }
-  lines <- readLines(record, warn = FALSE, encoding = "UTF-8")
+  lines <- readLines(record, warn = FALSE, encoding = "UTF-8")[-1]
+  name <- sub("\t.*$", "", lines)
+  # A line without a tab has no value.
+  value <- ifelse(grepl("\t", lines), sub("^[^\t]*\t", "", lines), NA)
   # The elements are the first lines. A file of the output folder can have the same
   # name.
-  first <- lines[seq_len(min(length(lines), 1 + length(rendered_names)))][-1]
-  name <- sub("\t.*$", "", first)
-  value <- sub("^[^\t]*\t", "", first)
-  own <- match(rendered_names, name)
-  return(list(
-    values = value[own[3]],
-    fake = value[own[4]],
-    lines = first,
-    files = lines[-seq_len(1 + sum(!is.na(own)))]
-  ))
+  own <- match(names(rendered_forms), utils::head(name, length(rendered_forms)))
+  found <- lapply(seq_along(own), function(i) {
+    return(valid_or_na(value[own[i]], rendered_forms[[i]]))
+  })
+  names(found) <- names(rendered_forms)
+  other <- !seq_along(lines) %in% own
+  files <- valid_or_na(value[other], md5_form)
+  names(files) <- name[other]
+  return(c(found, list(files = files)))
 }
 
-# The names of the elements of rendered_record(), in order.
-rendered_names <- c("blocks", "code", "values", "fake")
+# The form of an md5, and of each element of rendered_record(), in order, as a regular
+# expression of Perl. A path is relative: it does not start with /, \, ~ or the
+# letter of a drive. It does not start with white space, and has no tab.
+md5_form <- "^[0-9a-f]{32}$"
+rendered_forms <- c(
+  blocks = md5_form,
+  code = md5_form,
+  values = "^(?![/\\\\~\\s]|[A-Za-z]:)([^\t]*[^/\\\\\t])\\.qs2$",
+  fake = "^(TRUE|FALSE)$"
+)
+
+# The values `x` as a character vector, with NA for each that does not match `form`.
+valid_or_na <- function(x, form) {
+  x[!grepl(form, x, perl = TRUE)] <- NA
+  return(as.character(x))
+}
+
+# The names of the fields of `record`, a value of read_rendered(), that are NA.
+damaged_fields <- function(record) {
+  own <- record[names(rendered_forms)]
+  bad <- names(own)[vapply(own, is.na, logical(1))]
+  return(c(bad, names(record$files)[is.na(record$files)]))
+}
 
 # The code `x` of a figure without its name and its formats, or NULL. An external()
 # gives NULL: the draft has a copy of its files, and built_outputs_current compares
@@ -323,15 +382,17 @@ old_draft_rows <- function(path, draft, at) {
       )
     ))
   }
-  if (is.na(had$values) || !had$fake %in% c("TRUE", "FALSE")) {
+  damaged <- intersect(damaged_fields(had), names(rendered_forms))
+  if (length(damaged) > 0) {
     return(current_row(
       draft,
       paste0(
         draft,
         ": the record ",
         record,
-        " does not name the values of the draft and whether they are fake, so ",
-        "an older writeit::render_built() wrote it"
+        " has no valid ",
+        damaged[1],
+        ", so an older writeit::render_built() wrote it or the file is damaged"
       )
     ))
   }
@@ -341,7 +402,7 @@ old_draft_rows <- function(path, draft, at) {
     code = "the code of blocks.R or formatters.R"
   )
   now <- now[names(than)]
-  old <- names(now)[!paste(names(now), now, sep = "\t") %in% had$lines]
+  old <- names(now)[now != unlist(had[names(now)])]
   return(rbind(
     current_row(
       rep(draft, length(old)),
@@ -352,13 +413,13 @@ old_draft_rows <- function(path, draft, at) {
 }
 
 # The rows of draft_current on the files of the draft folder `draft`. `had` holds
-# the lines of the record on the files. Each file of the record MUST be as the render left it,
+# the element files of read_rendered(). Each file of the record MUST be as the render left it,
 # and each .docx at the top MUST be in the record. record_checklists() adds the
 # checklists.
 changed_draft_rows <- function(path, draft, had) {
-  names <- sub("\t.*$", "", had)
+  names <- names(had)
   built <- file.path(path, draft)
-  changed <- changed_files(built, names, sub("^.*\t", "", had))
+  changed <- changed_files(built, names, had)
   top <- top_files(built)
   docx <- top[grepl("\\.docx$", top, ignore.case = TRUE)]
   other <- setdiff(docx, names)

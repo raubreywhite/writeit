@@ -160,6 +160,7 @@ unlink(home, recursive = TRUE)
 \seealso{
 Other drafts:
 \code{\link[=freeze_built]{freeze_built()}},
-\code{\link[=make_checklists]{make_checklists()}}
+\code{\link[=make_checklists]{make_checklists()}},
+\code{\link[=read_rendered]{read_rendered()}}
 }
 \concept{drafts}

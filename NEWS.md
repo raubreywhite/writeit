@@ -1,3 +1,9 @@
+# writeit 2026.12.24
+
+- New `read_rendered()` gives the record that `render_built()` writes into a draft, with the path of its blocks file. pbn finds the scenario of a draft with it. A field that is absent, cut off, empty or of another form is `NA`.
+- `draft_current` and `real_values_used` fail a draft whose record has such a field, and `draft_is_real` warns. Before, a damaged path of the values passed `real_values_used`.
+- `render_built()` stops when `blocks_values` is an absolute path or does not end with `.qs2`.
+
 # writeit 2026.12.23
 
 - New `external()` declares a figure or a table that a person made, as `figure` or `table` of a `block()`. `draw_blocks()` writes its note as `<name>_external.txt`, and copies its image. A block with only an `external()` needs no `fn`, and then it has no value.

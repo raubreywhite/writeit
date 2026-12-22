@@ -73,7 +73,8 @@ the newest draft has a copy with the same md5 in the draft folder. A
 draft whose output folder is absent fails.
 \item \code{draft_current}: the newest draft is not older than the values and the code of
 the blocks. It compares the record of \code{\link[=render_built]{render_built()}} with the files as they
-are now. A draft without its record fails. So does a file of the draft that
+are now. A draft without its record fails, and so does a draft whose record has a
+field that is \code{NA} in \code{\link[=read_rendered]{read_rendered()}}. So does a file of the draft that
 changed after the render, and a \code{.docx} that the last build did not write.
 \item \code{drawings_current}: each figure and each table of \code{\link[=draw_blocks]{draw_blocks()}} is not older
 than the values, the code and the external image of its block. A file of the
@@ -85,7 +86,8 @@ at the top of the draft. The \code{.docx} holds the bytes of that file. The rule
 reads the rendered \code{.docx} and \code{.md} of each \code{.qmd} file.
 \item \code{real_values_used}: the newest draft has no fake values when a file of
 \code{real_values} has real values of its version. The record of \code{\link[=render_built]{render_built()}}
-tells whether the values of the draft are fake.
+tells whether the values of the draft are fake. A draft whose record has a field
+that is \code{NA} in \code{\link[=read_rendered]{read_rendered()}} fails, also without real values.
 \item \code{draft_is_real}: the newest draft has no fake values. The rule set gives it the
 level \code{warn}, for a project that waits for its real values.
 \item \code{built_reads_own_version}: the sources of the newest draft name one values

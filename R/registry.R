@@ -52,7 +52,8 @@
 #'   draft whose output folder is absent fails.
 #' - `draft_current`: the newest draft is not older than the values and the code of
 #'   the blocks. It compares the record of [render_built()] with the files as they
-#'   are now. A draft without its record fails. So does a file of the draft that
+#'   are now. A draft without its record fails, and so does a draft whose record has a
+#'   field that is `NA` in [read_rendered()]. So does a file of the draft that
 #'   changed after the render, and a `.docx` that the last build did not write.
 #' - `drawings_current`: each figure and each table of [draw_blocks()] is not older
 #'   than the values, the code and the external image of its block. A file of the
@@ -64,7 +65,8 @@
 #'   reads the rendered `.docx` and `.md` of each `.qmd` file.
 #' - `real_values_used`: the newest draft has no fake values when a file of
 #'   `real_values` has real values of its version. The record of [render_built()]
-#'   tells whether the values of the draft are fake.
+#'   tells whether the values of the draft are fake. A draft whose record has a field
+#'   that is `NA` in [read_rendered()] fails, also without real values.
 #' - `draft_is_real`: the newest draft has no fake values. The rule set gives it the
 #'   level `warn`, for a project that waits for its real values.
 #' - `built_reads_own_version`: the sources of the newest draft name one values

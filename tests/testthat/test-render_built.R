@@ -337,3 +337,140 @@ test_that("render_built() takes no folder with the name of a .qmd file for a sou
   })
   expect_identical(rendered, "paper.qmd")
 })
+
+test_that("read_rendered() is exported, and gives NULL without a record and else the blocks file, its fake mark and the files of the draft", {
+  expect_true("read_rendered" %in% getNamespaceExports("writeit"))
+  home <- withr::local_tempdir()
+  built <- file.path(home, path_draft)
+  dir.create(built, recursive = TRUE)
+  expect_null(read_rendered(built))
+  write_path_sources(home)
+  write_path_results(home)
+  make_path_blocks(home)
+  draw_path_blocks(home)
+  build_path_draft(home)
+  got <- read_rendered(built)
+  expect_identical(names(got), c("blocks", "code", "values", "fake", "files"))
+  expect_identical(got$values, "results/v001/blocks.qs2")
+  expect_identical(got$fake, "FALSE")
+  expect_identical(
+    got$blocks,
+    unname(tools::md5sum(file.path(home, "results/v001/blocks.qs2")))
+  )
+  expect_match(got$code, "^[0-9a-f]{32}$")
+  expect_identical(
+    got$files[["paper.docx"]],
+    unname(tools::md5sum(file.path(built, "paper.docx")))
+  )
+  expect_identical(damaged_fields(got), character(0))
+})
+
+# One damage of each kind to a record with the lines `x`: the field that is then NA,
+# and the lines.
+damaged_records <- function(x) {
+  at <- function(name, line) {
+    return(replace(x, startsWith(x, paste0(name, "\t")), line))
+  }
+  md5 <- strrep("a", 31)
+  return(list(
+    "values without a tab" = list("values", at("values", "values")),
+    "values empty" = list("values", at("values", "values\t")),
+    "values absent" = list("values", x[!startsWith(x, "values\t")]),
+    "values cut off" = list("values", at("values", "values\tresults/v001/blo")),
+    "values with only an ending" = list("values", at("values", "values\t.qs2")),
+    "values with a slash first" = list("values", at("values", "values\t/v001/blocks.qs2")),
+    "values with a backslash first" = list("values", at("values", "values\t\\\\s\\b.qs2")),
+    "values on a drive" = list("values", at("values", "values\tN:/v001/blocks.qs2")),
+    "values in the home folder" = list("values", at("values", "values\t~/blocks.qs2")),
+    "values of two paths" = list("values", at("values", "values\ta.qs2\tb.qs2")),
+    "fake without a tab" = list("fake", at("fake", "fake")),
+    "fake empty" = list("fake", at("fake", "fake\t")),
+    "fake cut off" = list("fake", at("fake", "fake\tFALS")),
+    "fake of another word" = list("fake", at("fake", "fake\tno")),
+    "blocks cut off" = list("blocks", at("blocks", paste0("blocks\t", md5))),
+    "code no hex" = list("code", at("code", paste0("code\t", md5, "g"))),
+    "a file without a tab" = list("paper.docx", at("paper.docx", "paper.docx")),
+    "a file cut off" = list(
+      "paper.docx",
+      at("paper.docx", paste0("paper.docx\t", md5))
+    )
+  ))
+}
+
+test_that("read_rendered() gives NA for a field that is absent, cut off, empty or of another form, and draft_current, real_values_used and draft_is_real find each one", {
+  home <- withr::local_tempdir()
+  write_path_sources(home)
+  write_path_results(home)
+  make_path_blocks(home)
+  draw_path_blocks(home)
+  build_path_draft(home)
+  built <- file.path(home, path_draft)
+  record <- file.path(built, "resources", rendered_file)
+  lines <- readLines(record)
+  rules <- list(
+    draft_current = rule_draft_current,
+    real_values_used = rule_real_values_used
+  )
+  for (rule in rules) {
+    expect_identical(nrow(rule(home, list())), 0L)
+  }
+  cases <- damaged_records(lines)
+  for (k in names(cases)) {
+    field <- cases[[k]][[1]]
+    writeLines(cases[[k]][[2]], record)
+    got <- read_rendered(built)
+    value <- c(got[names(rendered_forms)], got$files)[[field]]
+    expect_identical(value, NA_character_, info = k)
+    expect_identical(damaged_fields(got), field, info = k)
+    for (rule in names(rules)) {
+      found <- rules[[rule]](home, list())
+      expect_true("FAIL" %in% found$status, info = paste(k, rule))
+    }
+    expect_identical(rule_draft_is_real(home, list())$status, "WARN", info = k)
+  }
+  writeLines(character(0), record)
+  expect_identical(damaged_fields(read_rendered(built)), names(rendered_forms))
+})
+
+test_that("check_all() fails a draft with a damaged path of the values, and a fake mark cut off", {
+  home <- withr::local_tempdir()
+  write_path_sources(home)
+  write_path_results(home)
+  make_path_blocks(home)
+  draw_path_blocks(home)
+  build_path_draft(home)
+  record <- file.path(home, path_draft, "resources", rendered_file)
+  lines <- readLines(record)
+  fails <- function(x) {
+    writeLines(x, record)
+    return(path_fails(path_findings(home)))
+  }
+  before <- fails(lines)
+  want <- paste(c("draft_current", "real_values_used"), path_draft)
+  expect_false(any(want %in% before))
+  cases <- damaged_records(lines)
+  damages <- c(
+    "values without a tab",
+    "values empty",
+    "values with a slash first",
+    "fake cut off"
+  )
+  for (k in damages) {
+    expect_true(all(want %in% fails(cases[[k]][[2]])), info = k)
+  }
+})
+
+test_that("render_built() stops on blocks_values that read_rendered() does not read back", {
+  home <- withr::local_tempdir()
+  write_path_sources(home)
+  write_path_results(home)
+  make_path_blocks(home)
+  absolute <- file.path(normalizePath(home, "/"), "results/v001/blocks.qs2")
+  for (path in c("results/v001/blocks", absolute)) {
+    expect_error(
+      rendered_record(home, "manuscript/blocks.R", path, NULL),
+      "`blocks_values` must be the path of a blocks file relative to `home`",
+      fixed = TRUE
+    )
+  }
+})

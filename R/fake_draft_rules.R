@@ -9,17 +9,42 @@
 # The runner gives each finding of a rule the level of that rule, so the FAIL and the
 # WARN are two rules.
 
-# The newest draft of the project in `path` as list(draft, fake). `draft` is the value
-# of newest_draft(). `fake` is FALSE when the record says that the values are real, and
-# NA without a record. Another record counts as fake, which is the safe side.
+# The newest draft of the project in `path` as list(draft, fake, damaged). `draft` is
+# the value of newest_draft(). `fake` is FALSE when the record says that the values are
+# real, and NA without a record. A record with a damaged field counts as fake, which is
+# the safe side, and `damaged` is the first such field, or character(0).
 recorded_draft <- function(path, drafts, draft_pattern) {
   draft <- newest_draft(path, drafts, draft_pattern)
   if (is.null(draft)) {
-    return(list(draft = NULL, fake = NA))
+    return(list(draft = NULL, fake = NA, damaged = character(0)))
   }
   record <- read_rendered(file.path(path, draft$folder))
-  fake <- if (is.null(record)) NA else !identical(record$fake, "FALSE")
-  return(list(draft = draft, fake = fake))
+  if (is.null(record)) {
+    return(list(draft = draft, fake = NA, damaged = character(0)))
+  }
+  damaged <- utils::head(damaged_fields(record), 1)
+  return(list(
+    draft = draft,
+    fake = length(damaged) > 0 || record$fake == "TRUE",
+    damaged = damaged
+  ))
+}
+
+# The one row of the rule `rule` with the status `status` on the draft of `found`, a
+# value of recorded_draft() with a damaged field.
+damaged_row <- function(rule, status, found) {
+  folder <- found$draft$folder
+  return(handover_row(
+    rule,
+    status,
+    folder,
+    paste0(
+      folder,
+      ": its record of writeit::render_built() has no valid ",
+      found$damaged,
+      ", so nothing shows that its values are real"
+    )
+  ))
 }
 
 # The one SKIP row of the rule `rule` when recorded_draft() has no record.
@@ -32,7 +57,8 @@ no_record_row <- function(rule, draft) {
   return(handover_row(rule, "SKIP", "", detail))
 }
 
-# The rule real_values_used: one FAIL row when the newest draft has fake values, and a
+# The rule real_values_used: one FAIL row when the record of the newest draft has a
+# damaged field, or when the draft has fake values and a
 # file of the glob templates `real_values` for its version has real ones. A file whose
 # stamp does not say that it is fake counts as real, which is the safe side.
 rule_real_values_used <- function(
@@ -49,6 +75,9 @@ rule_real_values_used <- function(
   found <- recorded_draft(path, drafts, draft_pattern)
   if (is.na(found$fake)) {
     return(no_record_row(rule, found$draft))
+  }
+  if (length(found$damaged) > 0) {
+    return(damaged_row(rule, "FAIL", found))
   }
   values <- label_results(path, found$draft$analysis, real_values)
   fake <- vapply(
@@ -87,6 +116,9 @@ rule_draft_is_real <- function(
   found <- recorded_draft(path, drafts, draft_pattern)
   if (is.na(found$fake)) {
     return(no_record_row(rule, found$draft))
+  }
+  if (length(found$damaged) > 0) {
+    return(damaged_row(rule, "WARN", found))
   }
   folder <- found$draft$folder[found$fake]
   return(handover_row(
