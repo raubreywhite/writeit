@@ -17,7 +17,9 @@ block(
 \item{fn}{A function of one argument, the results object. It MUST return
 a data.frame of numbers, or a named list of them for a \code{figure} of more than
 one table. A character or a factor column MAY hold labels,
-but no cell of it holds a formatted number, such as \code{"1.2"} or \code{"5\%"}. \code{NULL}
+but no cell of it holds a formatted number, such as \code{"1.2"} or \code{"5\%"}. A digit
+that follows a letter without a space starts no number, so \code{"IL6 (interleukin 6)"}
+is a label. \code{NULL}
 is for a block with only an \code{\link[=external]{external()}}, which has no value.}
 
 \item{format}{One string that is not \code{NA} and not empty: the name of a

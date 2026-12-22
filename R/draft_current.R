@@ -10,7 +10,8 @@
 # sheet; and `digest`. It parses `blocks_file` and `formatters_file` and runs no
 # function of them.
 #
-# A digest covers the value, the declaration, each function and constant of
+# A digest covers the value, the declaration, the rule of the background or of the
+# cells of a workbook (figure_background and book_cells), each function and constant of
 # `blocks_file` and `formatters_file`, and source_md5, run_all and fake of the
 # stamp. It covers the value code too, because a drawing function MAY call it. The
 # digest of an external() is external_digest(), with the image in the project `home`.
@@ -49,24 +50,31 @@ drawn_items <- function(values, blocks_file, formatters_file, home = ".") {
         )
       } else if (what == "figure") {
         tokens <- c(shared, code_tokens(code), value)
-        digest <- rep(tokens_md5(tokens), length(x$formats) + 1)
-        digest[which(x$formats == "pdf")] <- tokens_md5(c(
-          tokens,
-          pdf_device_name
-        ))
+        ground <- paste("background", figure_background)
+        by_format <- c(
+          pdf = tokens_md5(c(tokens, ground, pdf_device_name)),
+          png = tokens_md5(c(tokens, ground))
+        )
+        digest <- c(by_format[x$formats], tokens_md5(c(tokens, book_cells)))
         data.frame(
           name = file_of(c(
             paste0(x$name, ".", x$formats),
             display_figure_data_file
           )),
           item = x$name,
-          digest = digest
+          digest = unname(digest)
         )
       } else {
         data.frame(
           name = file_of(display_tables_file),
           item = x$name,
-          digest = tokens_md5(c(shared, e$format, code_tokens(code), value))
+          digest = tokens_md5(c(
+            shared,
+            e$format,
+            code_tokens(code),
+            value,
+            book_cells
+          ))
         )
       }
     }
@@ -150,11 +158,11 @@ are_drawn <- function(files, wanted, record, output) {
 # The name of the record of render_built() in the folder of the sources.
 rendered_file <- "rendered.tsv"
 
-# What a draft of the project `home` shows now: `blocks`, the md5 of
-# `blocks_values`; `code`, the digest of the functions and the constants of
+# What a draft of the project `home` shows now: `numbers`, the value of
+# numbers_digest() for `blocks_values`; `code`, the digest of the functions and the constants of
 # `blocks_file` and of the project formatters, of the format of each block and of
 # its figure; `values`, the path `blocks_values`; and `fake`, "TRUE" or "FALSE", that
-# element of the stamp of `blocks_values`. `blocks` and `code` do not change with the
+# element of the stamp of `blocks_values`. `numbers` and `code` do not change with the
 # number of a figure or a table. The paths are relative to `home`.
 rendered_record <- function(
   home,
@@ -187,8 +195,8 @@ rendered_record <- function(
       call. = FALSE
     )
   }
-  md5 <- unname(tools::md5sum(values))
-  stamp <- attr(qs2::qs_read(values), stamp_attribute, exact = TRUE)
+  read <- qs2::qs_read(values)
+  stamp <- attr(read, stamp_attribute, exact = TRUE)
   fault <- stamp_fault(stamp)
   if (!is.null(fault)) {
     stop(
@@ -217,11 +225,30 @@ rendered_record <- function(
     all_tokens(shown)
   )
   return(c(
-    blocks = md5,
+    numbers = numbers_digest(read),
     code = tokens_md5(code),
     values = blocks_values,
     fake = as.character(stamp[["fake"]])
   ))
+}
+
+# The digest of the block values `values` with their stamp: each value with its name,
+# and the elements of the stamp that a new run with the same values and code does not
+# change. results_md5 and manifest_extra are left out, because the results file and its
+# manifest hold the date of the run.
+numbers_digest <- function(values) {
+  stamp <- attr(values, stamp_attribute, exact = TRUE)
+  each <- lapply(names(values), function(k) {
+    return(c(byte_token("block", k), value_tokens(values[[k]])))
+  })
+  fixed <- c("code_md5", "run_all", "version", "scenario", "sim", "fake")
+  return(tokens_md5(c(
+    unlist(lapply(fixed, function(k) {
+      return(c(byte_token("stamp", k), value_tokens(stamp[[k]])))
+    })),
+    source_tokens(stamp[["source_md5"]]),
+    all_tokens(each)
+  )))
 }
 
 #' Read the record of a rendered draft
@@ -236,7 +263,9 @@ rendered_record <- function(
 #' off, empty or of another form is `NA`. The rules `draft_current` and
 #' `real_values_used` fail a draft with such a field.
 #' @return `NULL` for a draft without a record. Otherwise a list with these 5 elements:
-#'   - `blocks`: the md5 of the blocks file, 32 lower-case hex digits.
+#'   - `numbers`: the digest of the block values, of the value code and of
+#'     `source_md5`, 32 lower-case hex digits. A new run of the analysis with the same
+#'     values and the same code does not change it.
 #'   - `code`: the digest of the code of the blocks and of the formatters, 32
 #'     lower-case hex digits.
 #'   - `values`: the argument `blocks_values` of [render_built()], the path of the
@@ -283,7 +312,7 @@ read_rendered <- function(built) {
 # letter of a drive. It does not start with white space, and has no tab.
 md5_form <- "^[0-9a-f]{32}$"
 rendered_forms <- c(
-  blocks = md5_form,
+  numbers = md5_form,
   code = md5_form,
   values = "^(?![/\\\\~\\s]|[A-Za-z]:)([^\t]*[^/\\\\\t])\\.qs2$",
   fake = "^(TRUE|FALSE)$"
@@ -398,7 +427,7 @@ old_draft_rows <- function(path, draft, at) {
   }
   now <- rendered_record(path, at$blocks, at$values, at$formatters)
   than <- c(
-    blocks = paste0("the values of ", at$values),
+    numbers = paste0("the values of ", at$values, " or their analysis files"),
     code = "the code of blocks.R or formatters.R"
   )
   now <- now[names(than)]

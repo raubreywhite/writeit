@@ -809,3 +809,53 @@ test_that("a folder a.qmd does not make a.md a rendered file", {
   found <- checklist_manuscript_files(home, "resources", NULL, rendered = TRUE)
   expect_identical(basename(found), "b.md")
 })
+
+test_that("string_found() finds a number only as a whole number of the text", {
+  found <- function(x, text) return(string_found(x, norm_text(text)))
+  passes <- list(
+    c("5%", "at 5% and"), c("1.23", "It was 1.23."), c("1.23", "(1.23, 4)"),
+    c("9%", "5\u20139%"), c("68.7", "68.7%"), c("1,037", "n = 1,037, of"),
+    c("\u22121.2", "was \u22121.2 points"), c("a (b)", "the a (b) c"), c("Week 1", "Week 1 is"),
+    c("p < 0.001", "p \\< 0.001"), c("2.5", "pre-2.5")
+  )
+  for (x in passes) {
+    expect_true(found(x[1], x[2]), info = paste(x, collapse = " in "))
+  }
+  fails <- list(
+    c("5%", "95%"), c("1.23", "11.23"), c("1.23", "1.234"), c("037", "1,037"),
+    c("4.6", "R 4.6.2"), c("6.2", "R 4.6.2"), c("1,037", "1,037,000"),
+    c("1.23", "was \u22121.23"), c("1.23", "(-1.23)"), c("\u22121.2", "0\u22121.2"), c("Week 1", "Week 12")
+  )
+  for (x in fails) {
+    expect_false(found(x[1], x[2]), info = paste(x, collapse = " in "))
+  }
+  expect_false(string_found(NA_character_, "NA"))
+})
+
+test_that("string_found() does not take a decimal point or a thousands space for the start or the end of a number", {
+  found <- function(x, text) return(string_found(x, norm_text(text)))
+  expect_false(found("1234", "was .1234 of"))
+  expect_false(found("123.4", "was 1 123.4 g"))
+  expect_false(found("123.4", "was 1\u2009123.4 g"))
+  expect_false(found("123.4", "was 1\u202f123.4 g"))
+  expect_false(found("123.4", "was 12 345 123.4 g"))
+  expect_false(found("12", "was 12 345 g"))
+  # The space is no thousands separator here.
+  expect_true(found("123.4", "in 2019 123.4 g"))
+  expect_true(found("23.4", "in 1 23.4 g"))
+  expect_true(found("0.12", "p = 0.12 345 persons"))
+  expect_true(found("1 123.4", "was 1 123.4 g"))
+})
+
+test_that("string_found() takes a dash after a digit, a percent sign or a closing bracket for a range and no sign", {
+  found <- function(x, text) return(string_found(x, norm_text(text)))
+  expect_false(found("-12.5%", "from 5%-12.5% of"))
+  expect_false(found("\u221212.5%", "from 5%\u221212.5% of"))
+  expect_false(found("-12.5", "from (5)-12.5 of"))
+  expect_false(found("-12.5", "from [5]-12.5 of"))
+  expect_false(found("-12.5", "from 5-12.5 of"))
+  expect_true(found("12.5%", "from 5%-12.5% of"))
+  expect_true(found("12.5", "from (5)-12.5 of"))
+  expect_true(found("-12.5%", "from 5% to -12.5% of"))
+  expect_true(found("-12.5%", "a change (-12.5%)"))
+})

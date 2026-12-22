@@ -794,8 +794,8 @@ test_that("blocks_only: true gives a SKIP for an absent results file, also throu
       "SKIP",
       "results/v001/results.qs2",
       paste(
-        "results/v001/results.qs2 is absent, and it is needed by",
-        "results/v001/blocks.qs2 and manuscript/built/v001_m01"
+        "results/v001/results.qs2 is on another computer.",
+        "What was checked is the stamp of results/v001/blocks.qs2"
       )
     )
     expect_identical(
@@ -931,6 +931,39 @@ test_that("with blocks_only, an absent results file of the draft gives a SKIP th
         paste(
           "results/v013/results.qs2 is absent, and it is needed by",
           "manuscript/built/v013_m01"
+        )
+      ),
+      info = rule
+    )
+  }
+})
+
+test_that("with blocks_only, the SKIP names a stamp only for a version that has its values file", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "results/v014"), recursive = TRUE)
+  dir.create(file.path(home, "manuscript/built/v013_m01"), recursive = TRUE)
+  lines_at(home, "run.R", "x <- 1")
+  write_blocks(
+    list(effect = data.frame(est = 1)),
+    file.path(home, "results/v014/blocks.qs2"),
+    fake_stamp(source_md5 = md5_at(home, "run.R"))
+  )
+  for (rule in names(results_rules)) {
+    expect_identical(
+      results_rules[[rule]](home, list(), blocks_only = TRUE),
+      handover_expect(
+        rule,
+        "SKIP",
+        c("results/v014/results.qs2", "results/v013/results.qs2"),
+        c(
+          paste(
+            "results/v014/results.qs2 is on another computer.",
+            "What was checked is the stamp of results/v014/blocks.qs2"
+          ),
+          paste(
+            "results/v013/results.qs2 is absent, and it is needed by",
+            "manuscript/built/v013_m01"
+          )
         )
       ),
       info = rule

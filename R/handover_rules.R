@@ -126,12 +126,45 @@ needed_rows <- function(rule, file, by, status = "FAIL") {
   ))
 }
 
+# One SKIP row of the rule `rule` for each unique file of `file`, the absent results
+# files of a project with blocks_only: true. `values` holds the values file of each
+# element, and `by` what needs it. With the values file, the results file is on
+# another computer, and the rules results_current and check_blocks check the stamp.
+# Without it no stamp was checked, so the row is that of needed_rows().
+elsewhere_rows <- function(path, rule, file, values, by) {
+  there <- utils::file_test("-f", file.path(path, values))
+  away <- file %in% file[there]
+  files <- unique(file[away])
+  stamps <- vapply(
+    files,
+    function(f) {
+      return(paste(unique(values[there & file == f]), collapse = " and "))
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
+  return(rbind(
+    handover_row(
+      rule,
+      "SKIP",
+      files,
+      paste0(
+        files,
+        " is on another computer. What was checked is the stamp of ",
+        stamps,
+        recycle0 = TRUE
+      )
+    ),
+    needed_rows(rule, file[!away], by[!away], "SKIP")
+  ))
+}
+
 # The results files to check and the findings on absent files, a list with
 # `files`, `labels`, `needed` and `rows`. `labels` gives the labels of each file,
 # and `needed` those of handover_needs(). `files` are the files of label_results() of the newest
 # label and of each label of handover_needs(), each file once. `rows` has one
 # row for each label of handover_needs() with no results file: a FAIL, or a
-# SKIP when `blocks_only` is TRUE. With no file of the newest label and no
+# SKIP of elsewhere_rows() when `blocks_only` is TRUE. With no file of the newest label and no
 # such row, `rows` is one SKIP row, also when another label has a file.
 results_files <- function(
   path,
@@ -168,8 +201,12 @@ results_files <- function(
     character(1),
     USE.NAMES = FALSE
   )
-  status <- if (isTRUE(blocks_only)) "SKIP" else "FAIL"
-  rows <- needed_rows(rule, wanted, needs$by, status)
+  rows <- if (isTRUE(blocks_only)) {
+    values <- fill_template_each(blocks_values, needs$label)
+    elsewhere_rows(path, rule, wanted, values, needs$by)
+  } else {
+    needed_rows(rule, wanted, needs$by)
+  }
   newest_absent <- is.na(label) || length(of_label[[label]]) == 0
   if (newest_absent && nrow(rows) == 0) {
     detail <- if (is.na(label)) {
@@ -246,7 +283,7 @@ read_results_file <- function(path, file) {
 # qs2 cannot read gives a FAIL. results_files() gives the rows when the
 # results file is absent: a FAIL when a values file or a draft needs it, and
 # else a SKIP. `blocks_only = TRUE` is for a project that has the values
-# file and no results file: it gives a SKIP that names the file in place of
+# file and no results file: it gives the SKIP of elsewhere_rows() in place of
 # the FAIL.
 #
 # The sub-rule results_current of check_results() is left out: with home

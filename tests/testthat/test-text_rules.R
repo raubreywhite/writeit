@@ -23,7 +23,7 @@ text_blocks <- c(
   ")"
 )
 text_formatters <- c(
-  "pct <- function(x) return(paste0(round(100 * x$p), \" percent\"))"
+  "pct <- function(x) return(paste0(round(100 * x$p, 1), \"%\"))"
 )
 effect_text <- "0.80 (95% CI 0.46 to 1.16)"
 
@@ -38,7 +38,7 @@ text_project <- function(values = TRUE, env = parent.frame()) {
     write_stamped(
       list(
         effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16),
-        share = data.frame(p = 0.25)
+        share = data.frame(p = 0.253)
       ),
       file.path(home, "results", "v001", "blocks.qs2"),
       file.path(home, "manuscript/blocks.R")
@@ -306,17 +306,17 @@ test_that("methods_no_results fails a value that only the project formatter give
     f <- write_manuscript(
       home,
       format,
-      list(list(1, "methods"), "A share of 25 percent took part.")
+      list(list(1, "methods"), "A share of 25.3% took part.")
     )
     expect_identical(
       text_rows(rule_methods_no_results, home),
-      methods_fail(f, "25 percent", "share"),
+      methods_fail(f, "25.3%", "share"),
       info = format
     )
     write_manuscript(
       home,
       format,
-      list(list(1, "Methods"), "A share of 0.25 took part.")
+      list(list(1, "Methods"), "A share of 0.253 took part.")
     )
     expect_identical(
       text_rows(rule_methods_no_results, home),
@@ -352,34 +352,148 @@ test_that("methods_no_results skips a block with a figure and no format, and sti
   expect_identical(text_rows(rule_methods_no_results, home)$status, "FAIL")
 })
 
-test_that("methods_no_results ignores a value without a digit, a whole number below 1,000 and a year, and fails each other value", {
-  pass <- c("Control", "Yes", "8", "0", "999", "1900", "2019", "2100")
-  fail <- c(
-    c("1000", "1,037", "1,950", "1899", "2101", "0.8", "12%", "8.0"),
-    c("1 to 3", "\u22125", "Week 8", "p < 0.001", "12 (3)")
+# The findings of methods_no_results, and the file, for a project whose one block
+# `arms` gives the strings `all`, each of them in the Methods section. `kind` is the
+# value of the formatter: a "table" with one column, or a "vector".
+strings_found <- function(all, kind = "vector", env = parent.frame()) {
+  home <- text_project(values = FALSE, env = env)
+  shown <- paste(deparse(all), collapse = "")
+  write_lines(home, "manuscript/formatters.R", paste0(
+    "own <- function(x) return(",
+    if (kind == "table") paste0("data.frame(a = ", shown, ")") else shown,
+    ")"
+  ))
+  write_lines(home, "manuscript/blocks.R", "blocks <- list(arms = writeit::block(function(r) return(r$arms), \"own\"))")
+  write_stamped(
+    list(arms = data.frame(i = seq_along(all))),
+    file.path(home, "results", "v001", "blocks.qs2"),
+    file.path(home, "manuscript/blocks.R")
   )
+  f <- write_manuscript(home, "md", list(
+    list(1, "Methods"),
+    paste0(paste(all, collapse = "; "), ".")
+  ))
+  return(list(rows = text_rows(rule_methods_no_results, home), file = f))
+}
+
+# Each string of `all` in a project of its own: the strings that fail.
+strings_failed <- function(all) {
+  hit <- vapply(
+    all,
+    function(s) {
+      got <- strings_found(s)
+      if (nrow(got$rows) == 0) {
+        return(FALSE)
+      }
+      expect_identical(got$rows, methods_fail(got$file, s, "arms"))
+      return(TRUE)
+    },
+    logical(1)
+  )
+  return(all[hit])
+}
+
+test_that("methods_no_results passes each label and threshold of a design", {
+  expect_identical(strings_failed("10th percentile"), character(0))
+  expect_identical(strings_failed("0%"), character(0))
+  expect_identical(strings_failed("5%"), character(0))
+  expect_identical(strings_failed("0.02"), character(0))
+  expect_identical(strings_failed("0.03"), character(0))
+  expect_identical(strings_failed("0.04"), character(0))
+  expect_identical(strings_failed("0.05"), character(0))
+})
+
+test_that("methods_no_results fails an interval, and passes a label with two numbers", {
+  results <- c(
+    c("0.80 (95% CI 0.46 to 1.16)", "95% CI 0.4 to 1.1", "CI 0.4 to 1.1"),
+    c("1.64 to 2.43", "1.5-3", "1.5\u20133", "0.4, 1.2", "0.4,1.2", "[1.5, 2]"),
+    c("\u22120.5 to \u22120.1", "(1 to 3.5)", "0.8 (0.4 to 1.2)", "5% to 9.5%", "1 to 2.5")
+  )
+  expect_identical(strings_failed(results), results)
+  labels <- c("Aged 18.5 to 24.9", "18.5 to 24.9 years", "Week 1-3", "Effect (95% CI)", "0,5", "2026-12-22")
+  expect_identical(strings_failed(labels), character(0))
+})
+
+test_that("methods_no_results fails an interval with the label CI or CrI, with and without a percentage", {
+  expect_identical(strings_failed("95% CI 0.4 to 1.2"), "95% CI 0.4 to 1.2")
+  expect_identical(strings_failed("90% CI 0.4 to 1.2"), "90% CI 0.4 to 1.2")
+  expect_identical(strings_failed("CI 0.4 to 1.2"), "CI 0.4 to 1.2")
+  expect_identical(strings_failed("90% CrI 0.4 to 1.2"), "90% CrI 0.4 to 1.2")
+  expect_identical(strings_failed("CrI 0.4 to 1.2"), "CrI 0.4 to 1.2")
+  expect_identical(strings_failed("0.8 (95% CrI 0.4 to 1.2)"), "0.8 (95% CrI 0.4 to 1.2)")
+  expect_identical(strings_failed("95% PI 0.4 to 1.2"), character(0))
+})
+
+test_that("methods_no_results fails an interval with a comma, with and without a space", {
+  expect_identical(strings_failed("0.1234,0.5678"), "0.1234,0.5678")
+  expect_identical(strings_failed("1,2.5"), "1,2.5")
+  expect_identical(strings_failed("0.1234, 0.5678"), "0.1234, 0.5678")
+  # One number with a thousands separator is that number.
+  expect_identical(is_interval(c("1,234.5", "1,2.5")), c(FALSE, TRUE))
+})
+
+test_that("methods_no_results passes a text that holds an interval and more", {
+  expect_identical(strings_failed("Example CI 0.4 to 1.2 weeks"), character(0))
+  expect_identical(strings_failed("Example CI 0.4 to 1.2"), character(0))
+  expect_identical(strings_failed("CI 0.4 to 1.2 weeks"), character(0))
+  expect_identical(strings_failed("12 weeks (0.4 to 1.2)"), character(0))
+})
+
+test_that("methods_no_results takes 1,950 for a count and 1950 for a year", {
+  expect_identical(strings_failed("1,950"), "1,950")
+  expect_identical(strings_failed("1950"), character(0))
+})
+
+test_that("methods_no_results passes two whole numbers with a dash or to between them", {
+  expect_identical(strings_failed("18-64"), character(0))
+  expect_identical(strings_failed("18 to 64"), character(0))
+  expect_identical(strings_failed("2010-2015"), character(0))
+  expect_identical(strings_failed("12 (95% CI 8 to 16)"), character(0))
+})
+
+test_that("methods_no_results fails a number with a number in brackets, and passes a label with one of them", {
+  expect_identical(strings_failed("1,037 (68.7%)"), "1,037 (68.7%)")
+  expect_identical(strings_failed("30.7 (4.8)"), "30.7 (4.8)")
+  results <- c("12 (3)", "12 (3%)", "\u22121.2 (0.4)")
+  expect_identical(strings_failed(results), results)
+  labels <- c("Week 12 (3)", "12 (weeks)", "12 (3) weeks", "12 (n = 3)")
+  expect_identical(strings_failed(labels), character(0))
+})
+
+test_that("methods_no_results fails a p-value in any case, and passes a word that ends with p", {
+  results <- c("p = 0.04", "P < 0.05", "p<0.001", "Trend, p = 0.2", "*p* = 0.03")
+  expect_identical(strings_failed(results), results)
+  expect_identical(strings_failed(c("Group = 2", "p", "Step < 3")), character(0))
+})
+
+test_that("methods_no_results fails a number with three or more significant digits, and passes a whole number below 1,000 and a year", {
+  results <- c(
+    c("0.123", "0.100", "12.5", "12.5%", "12.5 %", "+1.25", "\u22121.25", "100.0"),
+    c("1000", "1,037", "1 037", "1\u202f037", "1,950", "1899", "2101", " 1.25 ")
+  )
+  expect_identical(strings_failed(results), results)
+  passed <- c(
+    c("Control", "0", "8", "999", "100%", "\u2212150", "1900", "2019", "2100"),
+    c("0.8", "8.0", "12%", "0.012", "0.000", "\u22125", "Week 1000")
+  )
+  expect_identical(strings_failed(passed), character(0))
+})
+
+test_that("methods_no_results passes a software version, and a value that is only a part of a number of the text", {
+  expect_identical(strings_failed(c("4.6.2", "0.7.3")), character(0))
+  home <- text_project()
+  # The value of the block share is 25.3%.
+  f <- write_manuscript(home, "md", list(list(1, "Methods"), "We used 125.3% and 25.35%."))
+  expect_identical(text_rows(rule_methods_no_results, home), no_rows("methods_no_results"))
+  write_manuscript(home, "md", list(list(1, "Methods"), "We used 125.3% and 25.3%."))
+  expect_identical(text_rows(rule_methods_no_results, home), methods_fail(f, "25.3%", "share"))
+})
+
+test_that("methods_no_results reads the strings of a formatter that gives a table or a vector", {
+  all <- c("Control", "5%", "1.5 to 3", "p < 0.001", "1,037")
   for (kind in c("table", "vector")) {
-    home <- text_project(values = FALSE)
-    all <- c(pass, fail)
-    # The formatter gives the strings of the raw numbers, as a column or a vector.
-    shown <- paste(deparse(all), collapse = "")
-    write_lines(home, "manuscript/formatters.R", paste0(
-      "own <- function(x) return(",
-      if (kind == "table") paste0("data.frame(a = ", shown, ")") else shown,
-      ")"
-    ))
-    write_lines(home, "manuscript/blocks.R", "blocks <- list(arms = writeit::block(function(r) return(r$arms), \"own\"))")
-    write_stamped(
-      list(arms = data.frame(i = seq_along(all))),
-      file.path(home, "results", "v001", "blocks.qs2"),
-      file.path(home, "manuscript/blocks.R")
-    )
-    f <- write_manuscript(home, "md", list(
-      list(1, "Methods"),
-      paste0(paste(all, collapse = "; "), ".")
-    ))
-    found <- text_rows(rule_methods_no_results, home)
-    expect_identical(found, methods_fail(f, fail, "arms"), info = kind)
+    got <- strings_found(all, kind)
+    expect_identical(got$rows, methods_fail(got$file, all[3:5], "arms"), info = kind)
   }
 })
 

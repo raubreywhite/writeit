@@ -55,7 +55,9 @@ of stage \code{"H"} gives PASS when its file is absent:
 \itemize{
 \item \code{results_contract} and \code{results_current} fail when the results file is
 absent and needed. With the parameter \code{blocks_only: true}, they give
-a SKIP that names the file. \code{results_current} still fails when a source file
+a SKIP that names the file. When the version has its blocks file, the SKIP
+says that the results file is on another computer. It also says that the stamp
+of the blocks file is what was checked. \code{results_current} still fails when a source file
 is not that of the stamp. The default is \code{false}.
 \item \code{check_blocks} and \code{methods_no_results} fail block values whose results
 file is absent. With \code{blocks_only: true}, they do not compare the absent
@@ -78,8 +80,9 @@ field that is \code{NA} in \code{\link[=read_rendered]{read_rendered()}}. So doe
 changed after the render, and a \code{.docx} that the last build did not write.
 \item \code{drawings_current}: each figure and each table of \code{\link[=draw_blocks]{draw_blocks()}} is not older
 than the values, the code and the external image of its block. A file of the
-output folder whose name starts with \code{fig_} or \code{tab_} fails when no block has it,
-also after the prefix \code{fake_data_}. The rule needs no draft. It gives SKIP when
+output folder whose name starts with \code{fig_} or \code{tab_} fails when no block has it.
+So does \code{tables.xlsx} or \code{data_behind_figures.xlsx}, and each of these names after
+the prefix \code{fake_data_}. The rule needs no draft. It gives SKIP when
 there are no block values and no such file.
 \item \code{image_paths}: each image of the newest draft has the path \verb{../<name>} of a file
 at the top of the draft. The \code{.docx} holds the bytes of that file. The rule
@@ -114,11 +117,14 @@ and each item of a block is in a checklist file. It gives SKIP when
 there is no checklist file, or when \code{blocks_file} is absent and no
 result item needs a block. The rule set gives it the level \code{warn}.
 \item \code{methods_no_results}: the Methods section of the manuscript holds no
-formatted value of a block. The rule ignores a value without a digit, a whole
-number below 1,000, and a year from 1900 to 2100 (\code{Control}, \code{8}, \code{2019}). Each
-other value fails, such as one with a decimal, a
-percent sign, a confidence interval or a thousands comma. An absent \code{blocks_file} fails when a blocks
-file or a draft needs it.
+interval with a decimal, no p-value, no number with three or more significant
+digits, and no number with another in brackets (\verb{1,037 (68.7\%)}) from a block. A
+whole number below 1,000 and a whole number from 1900 to 2100 without a
+separator do not count. An interval MAY have the label \code{CI} or \code{CrI} in front, with
+or without a percentage, such as \verb{90\% CrI}. So the rule misses \verb{5\%}, \code{0.04}, \code{12},
+and an interval of whole numbers, such as \verb{12 (95\% CI 8 to 16)}.
+
+An absent \code{blocks_file} fails when a blocks file or a draft needs it.
 \item \code{limitations_heading}: the Discussion section of each manuscript file
 has a heading that holds the word "limitation".
 

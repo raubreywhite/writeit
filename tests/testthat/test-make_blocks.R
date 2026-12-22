@@ -565,7 +565,8 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
       figure = drawn_items(values, b, f)$digest[1],
       pdf = drawn_items(values, b, f)$digest[2],
       formatters = tokens_md5(all_tokens(formatters_code(f)$tokens)),
-      rendered = rendered_record(home, "blocks.R", "blocks.qs2", NULL)[["code"]]
+      rendered = rendered_record(home, "blocks.R", "blocks.qs2", NULL)[["code"]],
+      numbers = rendered_record(home, "blocks.R", "blocks.qs2", NULL)[["numbers"]]
     ))
   })
   expect_identical(got[[2]], got[[1]])
@@ -575,10 +576,11 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
     got[[1]],
     c(
       code = "a8e627ded62c8374e9922df4d6c70359",
-      figure = "f459e0232495673fbbb8a241a5e52804",
-      pdf = "0dd95a184276ea892753eda1693be129",
+      figure = "ec757c8cb17753ec77f5ea7de8827980",
+      pdf = "824d8a9a0d571eb32e97a8e66d8ff1c4",
       formatters = "a87a5a983adb7bab1591367cbd535daa",
-      rendered = "5c13a3f2c9481d823bf8ef5b8aba6d2c"
+      rendered = "5c13a3f2c9481d823bf8ef5b8aba6d2c",
+      numbers = "4cd4a05964f65567747aef7a382299f1"
     )
   )
 })

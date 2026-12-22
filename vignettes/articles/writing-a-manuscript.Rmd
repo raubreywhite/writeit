@@ -122,7 +122,7 @@ writeit::draw_blocks(
 )
 ```
 
-A second run writes a file again only when something that it shows can be old. That is its value, a source file of the analysis, `manuscript/formatters.R`, or a function or a constant of `manuscript/blocks.R`. A change inside `figure()` of one block draws only that figure again. The rule `drawings_current` fails a file that is older than one of these, also in a project without a draft. It also fails a file `fig_*` or `tab_*` of the output folder that no block has. `draw_blocks()` stops when a file that it needs to write or remove is not as it wrote it. So the analysis MUST NOT write a workbook of the same name into that folder.
+A second run writes a file again only when something that it shows can be old. That is its value, a source file of the analysis, `manuscript/formatters.R`, or a function or a constant of `manuscript/blocks.R`. A change inside `figure()` of one block draws only that figure again. The rule `drawings_current` fails a file that is older than one of these, also in a project without a draft. It also fails a file `fig_*` or `tab_*`, a `tables.xlsx` or a `data_behind_figures.xlsx` of the output folder that no block has. `draw_blocks()` stops when a file that it needs to write or remove is not as it wrote it. So the analysis MUST NOT write a workbook of the same name into that folder.
 
 **Give a block a name without a figure or a table number,** such as `timing`. To give the figure a new number, change only `fig_2_timing` in `figure()` and run `draw_blocks()` again. The values stay current, and `draw_blocks()` removes its files with the old number. A new name of a block needs a new run of `make_blocks()`.
 
@@ -307,9 +307,9 @@ The three functions do these steps:
 
 A frozen draft MUST NOT change. A later draft takes the next number, such as `manuscript/built/v001_m02/`. A fix after `freeze_built()` goes into the next draft.
 
-The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, a format, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. Then run `draw_blocks()` and build the next draft. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
+The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, an analysis file, a format, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. A new run of the analysis with the same values and the same code leaves the draft current. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. Then run `draw_blocks()` and build the next draft. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
 
-After a new run of `draw_blocks()`, render the draft again. Until then, the copies in the draft differ from the output folder, and the rule `built_outputs_current` fails.
+When `draw_blocks()` wrote a new file, render the draft again. Until then, the copies in the draft differ from the output folder, and the rule `built_outputs_current` fails.
 
 `render_built()`, `make_checklists()` and `freeze_built()` stop on a frozen draft. The rule `frozen_versions_unchanged` of `check_all()` fails when a file of a frozen draft changed.
 
@@ -334,7 +334,7 @@ The check script of step 2 finds these three problems:
 
 Before you trust a pass from the script, show that it fails on a broken copy. Copy the rendered `.md` and add one violation for each of the three checks. Compare the md5 of the copy before and after, to show that the copy changed. Then the script MUST fail on the copy and pass on the real `.md`.
 
-The rule `methods_no_results` fails a result in the Methods. It ignores a value of a block without a digit, a whole number below 1,000 and a year from 1900 to 2100. So the Methods MAY name an arm or give a number of weeks.
+The rule `methods_no_results` fails a result in the Methods. A result is a value of a block that is an interval with a decimal, a p-value, a number with three or more significant digits, or a number with a number in brackets. A whole number below 1,000 and a whole number from 1900 to 2100 without a separator do not count. So the Methods MAY name an arm, a number of weeks, an age band such as 18-64 or a threshold such as 5%.
 
 The rules `no_em_dash`, `no_list_lines` and `no_internal_names` of step 1 MUST pass. They fail on an em dash, on a list line in the main text and on an internal name. They read the rendered `.md` files of the newest draft. When the newest draft is a coauthor `.docx`, each of them gives SKIP.
 

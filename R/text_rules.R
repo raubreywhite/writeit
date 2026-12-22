@@ -11,8 +11,8 @@
 text_manual_pattern <- "^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\\.docx$"
 text_built_md <- "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.md$"
 
-# The rule methods_no_results (D7): no formatted value of a block is in the
-# Methods section of the manuscript text, the section of the heading
+# The rule methods_no_results (D7): no formatted value of a block that is a result,
+# see is_result(), is in the Methods section of the manuscript text, the section of the heading
 # `heading`. The blocks are the calls of writeit::block() in `blocks_file`, and
 # their raw values are in `blocks_values`, both templates with {version} of
 # the newest label. Each block is formatted as make_checklists() formats
@@ -23,7 +23,7 @@ text_built_md <- "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.m
 # manuscript without the section fails also when there are no values.
 #
 # One FAIL row for each file, block and formatted string that the Methods
-# section holds, except the strings of is_no_result(). One FAIL row when the newest draft has no manuscript file,
+# section holds and is_result() takes. One FAIL row when the newest draft has no manuscript file,
 # when no manuscript file has the section, or when `blocks_file` is absent
 # and handover_needs() gives a need of it. Else one SKIP row when there is no
 # label, no `blocks_file`, no `blocks_values` or no manuscript file.
@@ -283,9 +283,7 @@ merge_strings <- function(x) {
   return(stats::setNames(out, names))
 }
 
-# The formatted strings of the blocks of the label `label` for
-# methods_no_results, as a named
-# list with one character vector for each block, or a data.frame with one
+# The strings of block_strings() for the label `label`, as a named list with one character vector for each block, or a data.frame with one
 # SKIP or FAIL row when the rule cannot get them.
 methods_block_strings <- function(
   path,
@@ -359,8 +357,8 @@ methods_block_strings <- function(
 
 # The formatted strings of each block of `elements` of
 # blocks_elements_of_file(), from the values `values` of read_blocks(): a
-# named list, one character vector of unique strings for each block, NA and the
-# strings of is_no_result() left out.
+# named list, one character vector of unique strings for each block, only those
+# of is_result().
 block_strings <- function(elements, values, formatters) {
   out <- list()
   for (name in names(elements)) {
@@ -370,19 +368,109 @@ block_strings <- function(elements, values, formatters) {
     }
     value <- format_block(name, e$format, values[[name]], formatters)
     s <- unique(formatted_strings(value))
-    out[[name]] <- s[!is.na(s) & !is_no_result(s)]
+    out[[name]] <- s[!is.na(s) & is_result(s)]
   }
   return(out)
 }
 
-# TRUE for each formatted string of `x` that a Methods section MAY hold: one without a
-# digit, such as the name of an arm, and one that is only a whole number below 1,000 or
-# a year from 1900 to 2100, such as a week number. "1,950" has a comma, so it is a count
-# and no year.
-is_no_result <- function(x) {
+# One number in a string of plain_signs(): a sign, digits with a comma or a space as
+# the thousands separator, decimals and a percent sign, each optional.
+number_pattern <- paste0(
+  "[-+]?(?:[0-9]{1,3}(?:[, ][0-9]{3})+(?:\\.[0-9]+)?|",
+  "[0-9]+(?:\\.[0-9]+)?|\\.[0-9]+)(?: ?%)?"
+)
+
+# The same number with decimals, which are not optional.
+decimal_pattern <- paste0(
+  "[-+]?(?:[0-9]{1,3}(?:[, ][0-9]{3})+|[0-9]+)?\\.[0-9]+(?: ?%)?"
+)
+
+# Two numbers with "to", a dash or a comma between them, of which one or both have
+# decimals: "18-64" is a label.
+range_separator <- "(?: to | ?- ?|, ?)"
+range_pattern <- paste0(
+  "(?:",
+  decimal_pattern,
+  range_separator,
+  number_pattern,
+  "|",
+  number_pattern,
+  range_separator,
+  decimal_pattern,
+  ")"
+)
+
+# TRUE for each formatted string of `x` that is a result, which a Methods section
+# MUST NOT hold: an interval, a p-value, a number of three or more significant
+# digits, or a number with a number in brackets. The string is the whole cell, so
+# "Aged 18.5 to 24.9" is a label and no result.
+is_result <- function(x) {
+  x <- plain_signs(x)
+  return(is_interval(x) | is_p_value(x) | is_long_number(x) | is_number_pair(x))
+}
+
+# The strings `x` as norm_text() gives them, with "-" for each minus sign and dash,
+# and a space for the narrow no-break space.
+plain_signs <- function(x) {
+  x <- gsub("[\u2010-\u2015\u2212]", "-", x, perl = TRUE)
+  return(norm_text(gsub("\u202f", " ", x, fixed = TRUE)))
+}
+
+# TRUE for each string of plain_signs() that is an interval and nothing else: the two
+# numbers with an optional label in front and optional brackets. The label is CI or CrI,
+# with or without a percentage, such as "95% CI" and "90% CrI". The interval is alone or in
+# brackets after an estimate, as the house formatter ci writes it. A string that is one
+# number with a thousands separator, such as "1,234.5", is no interval.
+is_interval <- function(x) {
+  label <- "(?:(?:[0-9.]+ ?% ?)?Cr?I:? ?)?"
+  alone <- paste0("^[(\\[]?", label, "[(\\[]?", range_pattern, "[)\\]]?$")
+  after_estimate <- paste0(
+    "^",
+    number_pattern,
+    " ?[(\\[]",
+    label,
+    range_pattern,
+    "[)\\]]$"
+  )
+  one_number <- paste0("^", number_pattern, "$")
   return(
-    !grepl("[0-9]", x) |
-      grepl("^\\s*([0-9]{1,3}|19[0-9]{2}|20[0-9]{2}|2100)\\s*$", x)
+    (grepl(alone, x, perl = TRUE) | grepl(after_estimate, x, perl = TRUE)) &
+      !grepl(one_number, x, perl = TRUE)
+  )
+}
+
+# TRUE for each string of plain_signs() that is a number and then a number in brackets,
+# as the house formatters n_pct and mean_sd write them: "1,037 (68.7%)", "30.7 (4.8)".
+is_number_pair <- function(x) {
+  pattern <- paste0("^", number_pattern, " ?\\(", number_pattern, "\\)$")
+  return(grepl(pattern, x, perl = TRUE))
+}
+
+# TRUE for each string of plain_signs() that holds "p =" or "p <", in any case, also
+# with the Markdown marks of "*p* = 0.03". The p of "Group = 2" ends a word and does
+# not count.
+is_p_value <- function(x) {
+  return(grepl(
+    "(?<![A-Za-z0-9])p[*_]* ?[=<]",
+    x,
+    ignore.case = TRUE,
+    perl = TRUE
+  ))
+}
+
+# TRUE for each string of plain_signs() that is one number with three or more
+# significant digits, from the first digit that is not 0. A whole number below 1,000
+# and a year, a whole number from 1900 to 2100 without a separator, do not count.
+# "1,950" is a count.
+is_long_number <- function(x) {
+  digits <- sub("^0+", "", gsub("[^0-9]", "", x))
+  below_1000 <- !grepl(".", x, fixed = TRUE) & nchar(digits) <= 3
+  year <- grepl("^(19[0-9]{2}|20[0-9]{2}|2100)$", x)
+  return(
+    grepl(paste0("^", number_pattern, "$"), x, perl = TRUE) &
+      nchar(digits) >= 3 &
+      !below_1000 &
+      !year
   )
 }
 

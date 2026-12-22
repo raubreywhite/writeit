@@ -202,6 +202,11 @@ table_sheet <- function(name) {
 #'   the sheet `tab_N`.
 #' - `<name>_external.txt` for each [external()], and its image when it has one.
 #'
+#' Each PNG and PDF has a white background, also with `ggplot2::theme_void()`.
+#'
+#' In both workbooks, `NA` and `NaN` give an empty cell, and `Inf` and `-Inf` give the
+#' text `Inf` and `-Inf`. The blocks file keeps the raw value.
+#'
 #' It writes a workbook only when a block needs a sheet of it. It draws
 #' each new file first, so a stop on a figure or a table changes no file in
 #' `output`.
@@ -227,12 +232,16 @@ table_sheet <- function(name) {
 #' - each function and constant of `blocks_file` and of the project formatters.
 #' - `source_md5`, `run_all` and `fake` of the stamp.
 #' - for a PDF, the name of its device.
+#' - for a PNG and a PDF, the background, and for a workbook, the rule on undefined
+#'   values.
 #'
 #' The digest of an [external()] covers its name, its note, its path and the bytes of
 #' its image, and nothing else.
 #'
 #' `draw_blocks()` writes a file only when a digest changed or the file is
-#' absent. So a second call without a change leaves each file as it is. The rule
+#' absent. So a second call without a change leaves each file as it is. That also holds
+#' after a new run of the analysis with the same values: the date and the md5 of the
+#' results file are not in a digest. The rule
 #' `drawings_current` of [check_all()] fails a file with an old digest.
 #'
 #' The digest does not cover a house formatter or a package. After a change of one, delete the files and call `draw_blocks()`
@@ -245,9 +254,9 @@ table_sheet <- function(name) {
 #' - A file with a name that it needs is there, and the record does not name
 #'   it.
 #'
-#' Then move or delete that file. So the analysis MUST NOT write a
-#' `tables.xlsx` or a `data_behind_figures.xlsx` into `output` when a block
-#' needs the same workbook. A file that is open in Excel and saved there has
+#' Then move or delete that file. The analysis MUST NOT write a
+#' `tables.xlsx` or a `data_behind_figures.xlsx` into `output`. The rule
+#' `drawings_current` fails such a workbook when no block needs it. A file that is open in Excel and saved there has
 #' another md5 too.
 #'
 #' Run [render_built()] after `draw_blocks()` to give a draft the new files.
@@ -423,6 +432,7 @@ draw_figures <- function(figures, values, dir, fake, files, skipped) {
           height = f$height,
           units = "in",
           device = if (ext == "pdf") pdf_device else ext,
+          bg = figure_background,
           dpi = 300
         ),
         f,
@@ -433,6 +443,10 @@ draw_figures <- function(figures, values, dir, fake, files, skipped) {
   }
   return(invisible(NULL))
 }
+
+# The background of each PNG and PDF, also under a theme without one, such as
+# ggplot2::theme_void(). drawn_items() puts it in the digest of the file.
+figure_background <- "white"
 
 # The device of each PDF. drawn_items() puts it in the digest of the file.
 pdf_device_name <- "grDevices::cairo_pdf"
@@ -634,15 +648,37 @@ table_sheets <- function(tables, values, formatters) {
   return(out)
 }
 
-# Writes the workbook `book` with the sheets `sheets` into the folder `dir`.
+# How write_book() writes an undefined value. drawn_items() puts it in the digest of
+# each workbook.
+book_cells <- "NA and NaN are empty, Inf is text"
+
+# Writes the workbook `book` with the sheets `sheets` into the folder `dir`. NA and NaN
+# give an empty cell. Inf and -Inf give the text "Inf" and "-Inf", because openxlsx
+# writes NaN and Inf as an error of Excel.
 write_book <- function(sheets, book, dir) {
   wb <- openxlsx::createWorkbook()
   for (sheet in names(sheets)) {
     openxlsx::addWorksheet(wb, sheet)
-    openxlsx::writeData(wb, sheet, sheets[[sheet]])
+    x <- sheets[[sheet]]
+    openxlsx::writeData(wb, sheet, without_undefined(x))
+    for (col in which(vapply(x, is.double, logical(1)))) {
+      # Row 1 holds the names of the columns.
+      for (row in which(is.infinite(x[[col]]))) {
+        text <- if (x[[col]][row] > 0) "Inf" else "-Inf"
+        openxlsx::writeData(wb, sheet, text, startCol = col, startRow = row + 1)
+      }
+    }
   }
   openxlsx::saveWorkbook(wb, file.path(dir, book))
   return(invisible(NULL))
+}
+
+# The data.frame `x` with NA for each NaN, Inf and -Inf of its double columns.
+without_undefined <- function(x) {
+  for (col in which(vapply(x, is.double, logical(1)))) {
+    x[[col]][is.nan(x[[col]]) | is.infinite(x[[col]])] <- NA
+  }
+  return(x)
 }
 
 # Stops unless each file of `files` that is in `output` has a md5 that the

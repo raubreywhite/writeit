@@ -821,3 +821,47 @@ test_that("the record of a draft does not change with the name and the formats o
   change_file(home, "manuscript/blocks.R", "})", "}, width = 4)")
   expect_false(identical(code(), want))
 })
+
+# A new run with the same values ----------------------------------------------------
+
+test_that("a new run with the same values leaves each figure, each table and the draft current", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- whole_project()$home
+  at <- function(x) return(file.path(home, "results/v001", x))
+  files <- c(list.files(at("output"), full.names = TRUE), at("output.drawn.tsv"))
+  drawn <- tools::md5sum(files)
+  blocks <- tools::md5sum(at("blocks.qs2"))
+  # A workbook written twice in one second has one md5, so the time tells a new write.
+  old <- as.POSIXct("2020-01-01", tz = "UTC")
+  Sys.setFileTime(list.files(at("output"), full.names = TRUE), old)
+  # The manifest of the new results file has another element, as with another date.
+  write_path_results(home, run_id = "second")
+  make_path_blocks(home)
+  draw_path_blocks(home)
+  expect_false(identical(tools::md5sum(at("blocks.qs2")), blocks))
+  expect_identical(tools::md5sum(files), drawn)
+  expect_true(all(file.mtime(list.files(at("output"), full.names = TRUE)) == old))
+  expect_identical(path_fails(path_findings(home)), character(0))
+})
+
+test_that("a changed analysis file and changed value code each make the draft old, also with the same values", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- whole_project()$home
+  numbers <- function() {
+    return(rendered_record(home, "manuscript/blocks.R", "results/v001/blocks.qs2", NULL)[["numbers"]])
+  }
+  first <- numbers()
+  write_lines(home, "R/run.R", c("ci <- c(0.4, 0.5)", "other <- 1"))
+  write_path_results(home)
+  make_path_blocks(home)
+  second <- numbers()
+  expect_false(second == first)
+  expect_match(
+    rule_draft_current(home, list())$detail,
+    "older than the values of results/v001/blocks.qs2 or their analysis files",
+    fixed = TRUE
+  )
+  change_file(home, "manuscript/blocks.R", "return(results$slope)", "return(as.data.frame(results$slope))")
+  make_path_blocks(home)
+  expect_false(numbers() == second)
+})

@@ -7,7 +7,9 @@
 #' @param fn A function of one argument, the results object. It MUST return
 #'   a data.frame of numbers, or a named list of them for a `figure` of more than
 #'   one table. A character or a factor column MAY hold labels,
-#'   but no cell of it holds a formatted number, such as `"1.2"` or `"5%"`. `NULL`
+#'   but no cell of it holds a formatted number, such as `"1.2"` or `"5%"`. A digit
+#'   that follows a letter without a space starts no number, so `"IL6 (interleukin 6)"`
+#'   is a label. `NULL`
 #'   is for a block with only an [external()], which has no value.
 #' @param format One string that is not `NA` and not empty: the name of a
 #'   formatter, as in [txt()]. `NULL` is for a block with a `figure` or an
@@ -165,10 +167,13 @@ items_problem <- function(items) {
 }
 
 # The patterns of a formatted number in a label cell of a raw value.
+# A digit that follows a letter without a space starts no number, so the label
+# "IL6 (interleukin 6)" matches no pattern.
+number_start <- "(?<![\\p{L}0-9])(?<![0-9][.,])[0-9]+"
 formatted_number_patterns <- c(
-  "[0-9][.,][0-9]",
-  "[0-9]%",
-  "[0-9] \\(",
+  paste0(number_start, "[.,][0-9]"),
+  paste0(number_start, "([.,][0-9]+)*%"),
+  paste0(number_start, "([.,][0-9]+)* \\("),
   "\\b[nNpP] ?[=<>] ?[0-9]"
 )
 
@@ -238,7 +243,7 @@ first_formatted_cell <- function(cells) {
   cells <- as.character(cells)
   hit <- rep(FALSE, length(cells))
   for (pattern in formatted_number_patterns) {
-    hit <- hit | grepl(pattern, cells)
+    hit <- hit | grepl(pattern, cells, perl = TRUE)
   }
   hit[is.na(cells)] <- FALSE
   return(which(hit)[1])

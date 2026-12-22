@@ -350,13 +350,10 @@ test_that("read_rendered() is exported, and gives NULL without a record and else
   draw_path_blocks(home)
   build_path_draft(home)
   got <- read_rendered(built)
-  expect_identical(names(got), c("blocks", "code", "values", "fake", "files"))
+  expect_identical(names(got), c("numbers", "code", "values", "fake", "files"))
   expect_identical(got$values, "results/v001/blocks.qs2")
   expect_identical(got$fake, "FALSE")
-  expect_identical(
-    got$blocks,
-    unname(tools::md5sum(file.path(home, "results/v001/blocks.qs2")))
-  )
+  expect_match(got$numbers, "^[0-9a-f]{32}$")
   expect_match(got$code, "^[0-9a-f]{32}$")
   expect_identical(
     got$files[["paper.docx"]],
@@ -387,7 +384,7 @@ damaged_records <- function(x) {
     "fake empty" = list("fake", at("fake", "fake\t")),
     "fake cut off" = list("fake", at("fake", "fake\tFALS")),
     "fake of another word" = list("fake", at("fake", "fake\tno")),
-    "blocks cut off" = list("blocks", at("blocks", paste0("blocks\t", md5))),
+    "numbers cut off" = list("numbers", at("numbers", paste0("numbers\t", md5))),
     "code no hex" = list("code", at("code", paste0("code\t", md5, "g"))),
     "a file without a tab" = list("paper.docx", at("paper.docx", "paper.docx")),
     "a file cut off" = list(

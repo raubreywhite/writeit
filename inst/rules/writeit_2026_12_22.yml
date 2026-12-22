@@ -254,8 +254,10 @@ guidelines_covered:
   version_pattern: ^(v[0-9]{3})$
   blocks_file: manuscript/blocks.R
 
-# The Methods section of the manuscript holds no formatted block value, other than
-# one without a digit, a whole number below 1,000 or a year from 1900 to 2100.
+# The Methods section of the manuscript holds no formatted block value that is an
+# interval with a decimal, a p-value, a number with three or more significant digits, or
+# a number with a number in brackets. A whole number below 1,000 and a whole number
+# from 1900 to 2100 without a separator do not count.
 methods_no_results:
   level: fail
   manual: manuscript/manual

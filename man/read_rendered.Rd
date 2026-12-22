@@ -12,7 +12,9 @@ read_rendered(built)
 \value{
 \code{NULL} for a draft without a record. Otherwise a list with these 5 elements:
 \itemize{
-\item \code{blocks}: the md5 of the blocks file, 32 lower-case hex digits.
+\item \code{numbers}: the digest of the block values, of the value code and of
+\code{source_md5}, 32 lower-case hex digits. A new run of the analysis with the same
+values and the same code does not change it.
 \item \code{code}: the digest of the code of the blocks and of the formatters, 32
 lower-case hex digits.
 \item \code{values}: the argument \code{blocks_values} of \code{\link[=render_built]{render_built()}}, the path of the

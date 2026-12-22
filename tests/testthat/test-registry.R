@@ -158,7 +158,7 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       display_numbering = "every output name and sheet name has a number or nonum_, and the manuscript cites each series in the order 1, 2, 3",
       guidelines_valid = "each guidelines/*.yml follows the checklist schema",
       guidelines_covered = "each result item of guidelines/*.yml has a block, and each item of a block is in guidelines/*.yml",
-      methods_no_results = "the Methods section of the manuscript holds no formatted value of a block",
+      methods_no_results = "the Methods section of the manuscript holds no interval, no p-value, no number with three or more significant digits and no number with a number in brackets of a block",
       limitations_heading = "the Discussion section of each manuscript file has a heading that holds the word \"limitation\"",
       no_plot_title = "no .R file gives a figure a title",
       no_plot_subtitle = "no .R file gives a figure a subtitle",
@@ -233,7 +233,7 @@ test_that("with a draft and no finding, the PASS row of each draft rule is its p
   write_lines(
     home,
     "manuscript/built/v001_m01/resources/rendered.tsv",
-    c("name\tmd5", "blocks\tx", "code\tx", "values\tresults/v001/blocks.qs2", "fake\tFALSE")
+    c("name\tmd5", "numbers\tx", "code\tx", "values\tresults/v001/blocks.qs2", "fake\tFALSE")
   )
   scope <- checkit::default_scope(home)
   rules <- writeit_rules("M")

@@ -68,3 +68,24 @@ test_that("block() takes no format for a block with a figure, and stops on a blo
     "The block has a table and no format. A formatter makes the table."
   )
 })
+
+test_that("a label with a digit after a letter holds no formatted number, and each other number before a bracket, a percent sign or a decimal does", {
+  labels <- c(
+    c("CCL5 (RANTES)", "IL6 (interleukin 6)", "TNFR1 (p55)", "v1.2", "A5%"),
+    c("\u03b12 (x)", "IL12.5 (x)", "Group 1", "CD4")
+  )
+  for (x in labels) {
+    expect_identical(first_formatted_cell(c("a", x)), NA_integer_, info = x)
+  }
+  numbers <- c(
+    c("12 (3.4)", "12 (3)", "IL6 12 (3)", "1.2", "5%", "12.5%", "1,037 (x)", "(5 (", "p < 1"),
+    c("CCL5 (1.2)", "\u22125%", "n=3")
+  )
+  for (x in numbers) {
+    expect_identical(first_formatted_cell(c("a", x)), 2L, info = x)
+  }
+})
+
+test_that("a mean with its standard deviation in brackets is a formatted number", {
+  expect_identical(first_formatted_cell(c("a", "12 (3.4)")), 2L)
+})

@@ -212,7 +212,7 @@ write_values_record <- function(home, values = "results/v001/blocks.qs2") {
     "manuscript/built/v001_m01/resources/rendered.tsv",
     c(
       "name\tmd5",
-      "blocks\t00112233445566778899aabbccddeeff",
+      "numbers\t00112233445566778899aabbccddeeff",
       "code\t00112233445566778899aabbccddeeff",
       paste0("values\t", values),
       "fake\tFALSE"

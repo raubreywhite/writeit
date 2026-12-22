@@ -5,8 +5,7 @@
 # For newest_label(), newest_blocks_label() and the version of the newest draft:
 # - Each file of `output` that drawn_items() names has the digests of now, and
 #   draw_blocks() wrote it. An image of an external() counts with its bytes.
-# - Each other file of `output` whose name starts with fig_ or tab_, with or without
-#   fake_prefix, fails. Without a file `blocks_values`, that is each such file,
+# - Each other file of `output` with a name of numbered_files() fails. Without a file `blocks_values`, that is each such file,
 #   because draw_blocks() needs that file.
 #
 # One FAIL row for each file. One SKIP row when there is no `blocks_values` and no
@@ -64,11 +63,13 @@ drawings_row <- function(path, detail, status = "FAIL") {
   return(handover_row("drawings_current", status, path, detail))
 }
 
-# The names in the folder `output` that only draw_blocks() MAY write: those of a
-# figure or a table with a number.
+# The names in the folder `output` that only draw_blocks() MAY write, with or without
+# fake_prefix: those that start with fig_ or tab_, and the two workbooks.
 numbered_files <- function(output) {
   names <- top_files(output)
-  return(names[grepl("^(fig|tab)_", without_fake(names))])
+  plain <- without_fake(names)
+  books <- c(display_tables_file, display_figure_data_file)
+  return(names[grepl("^(fig|tab)_", plain) | plain %in% books])
 }
 
 # The rows of drawings_current for a version without the values file `at$values`, or

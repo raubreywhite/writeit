@@ -114,7 +114,11 @@ It keeps the minus sign U+2212 and the case of each letter. So the
 Markdown \verb{p \\< 0.001} matches the string \code{p < 0.001}.
 
 A string is found when it occurs in the text of all files, joined line
-by line. The column Reported in names each heading whose section holds
+by line. A number at its start or its end MUST be the whole number of the text:
+\verb{5\%} is not in \verb{95\%}, and \code{1.23} is not in \code{11.234} or in a negative number. A space
+before a group of three digits is a thousands separator, so \code{123.4} is not in
+\verb{1 123.4}. A dash directly after a digit, \verb{\%} or a closing bracket is a range, so
+\verb{-12.5\%} is not in \verb{5\%-12.5\%}, and \verb{12.5\%} is. The column Reported in names each heading whose section holds
 one of the strings of the item, joined by \verb{; }.
 
 For each checklist, \code{make_checklists()} writes the table

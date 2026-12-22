@@ -244,8 +244,10 @@ test_that("drawings_current fails a numbered file of the output folder that no b
   draw_path_blocks(home)
   expect_identical(nrow(rule_drawings_current(home, list())), 0L)
   more <- c(
+    "fake_data_data_behind_figures.xlsx",
     "fake_data_fig_1_curve.png",
     "fake_data_tab_3_x.csv",
+    "fake_data_tables.xlsx",
     "fig_9_map.pdf",
     "tab_2_x_external.txt"
   )
@@ -262,9 +264,39 @@ test_that("drawings_current fails a numbered file of the output folder that no b
   found <- rule_drawings_current(home, list())
   expect_identical(
     path_fails(found),
-    old_output(sort(c(more, "fig_1_curve.png"), method = "radix"))
+    old_output(sort(
+      c(more, "data_behind_figures.xlsx", "fig_1_curve.png", "tables.xlsx"),
+      method = "radix"
+    ))
   )
   expect_match(found$detail, "so no block drew it$")
+})
+
+test_that("drawings_current fails the workbook of a removed table when the record of draw_blocks() is lost, also of fake values", {
+  curve <- grep("  curve = ", path_blocks, fixed = TRUE)
+  weekly <- grep("  weekly = ", path_blocks, fixed = TRUE)
+  # The table is the only drawing.
+  lines <- path_blocks[-(curve:(weekly - 1))]
+  for (fake in c(FALSE, TRUE)) {
+    home <- withr::local_tempdir()
+    write_path_sources(home)
+    write_lines(home, "manuscript/blocks.R", lines)
+    write_path_results(home, fake = fake)
+    make_path_blocks(home)
+    book <- value_file("tables.xlsx", fake)
+    expect_identical(basename(draw_path_blocks(home)), book)
+    unlink(file.path(home, "results/v001/output.drawn.tsv"))
+    without <- lines[!grepl("table_sheet", lines, fixed = TRUE)]
+    without <- sub("format = \"weekly\",", "format = \"weekly\"", without, fixed = TRUE)
+    write_lines(home, "manuscript/blocks.R", without)
+    make_path_blocks(home)
+    expect_identical(draw_path_blocks(home), character(0))
+    expect_identical(
+      path_fails(rule_drawings_current(home, list())),
+      old_output(book),
+      info = book
+    )
+  }
 })
 
 test_that("a project with only Word files gets SKIP from the rules on the draft folder, and the drawings are still checked", {
@@ -492,4 +524,111 @@ test_that("draft_current fails a draft with the record of an older writeit, and 
     "an older writeit::render_built() wrote it",
     fixed = TRUE
   )
+})
+
+# The background of the drawings ----------------------------------------------------
+
+# The channels of the first pixel of the PNG `file`, which has 8 bits for each. No filter
+# of a PNG changes the first pixel.
+first_pixel <- function(file) {
+  bytes <- readBin(file, "raw", file.size(file))
+  stopifnot(bytes[25] == as.raw(8), bytes[26] %in% as.raw(c(2, 6)))
+  at <- 9
+  data <- raw(0)
+  while (at < length(bytes)) {
+    size <- sum(as.integer(bytes[at:(at + 3)]) * 256^(3:0))
+    if (rawToChar(bytes[(at + 4):(at + 7)]) == "IDAT") {
+      data <- c(data, bytes[(at + 8):(at + 7 + size)])
+    }
+    at <- at + size + 12
+  }
+  channels <- if (bytes[26] == as.raw(6)) 4 else 3
+  return(as.integer(memDecompress(data, "gzip")[1 + seq_len(channels)]))
+}
+
+void_code <- c(
+  void = "return(ggplot2::ggplot(x, ggplot2::aes(week, surv)) + ggplot2::geom_point() + ggplot2::theme_void())",
+  dag = "return(writeit::plot_dag(data.frame(id = c(\"a\", \"b\"), x = c(0, 3), y = 0, label = c(\"a\", \"b\"), kind = \"main\"), data.frame(from = \"a\", to = \"b\")))"
+)
+
+test_that("a PNG has a white background under theme_void() and plot_dag(), also with fake values", {
+  for (name in names(void_code)) {
+    for (fake in c(FALSE, TRUE)) {
+      home <- drawing_project(void_code[[name]], fake = fake)
+      draw_path_blocks(home)
+      file <- file.path(home, drawing_output, value_file("fig_1_curve.png", fake))
+      expect_true(all(first_pixel(file) == 255L), info = paste(name, fake))
+    }
+  }
+})
+
+test_that("a PDF of cairo_pdf() has a white background under theme_void()", {
+  skip_without_cairo()
+  home <- drawing_project(void_code[["void"]], "pdf")
+  draw_path_blocks(home)
+  code <- pdf_code(file.path(home, drawing_output, "fig_1_curve.pdf"))
+  # The colour 1 1 1 is white. The page of 7 by 5 inches is 504 by 360 points.
+  white_page <- "(^|\n)1 1 1 rg[^\n]*\n0 0 504 360 re f"
+  expect_true(grepl(white_page, code, useBytes = TRUE))
+})
+
+test_that("a figure and a workbook of an earlier rule are old, and draw_blocks() writes them again", {
+  home <- drawing_project()
+  draw <- function(...) {
+    return(testthat::with_mocked_bindings(draw_path_blocks(home), ...))
+  }
+  old <- function() return(path_fails(rule_drawings_current(home, list())))
+  draw(figure_background = "transparent")
+  expect_identical(old(), old_output("fig_1_curve.png"))
+  draw_path_blocks(home)
+  expect_identical(old(), character(0))
+  draw(book_cells = "earlier")
+  expect_identical(old(), old_output(c("data_behind_figures.xlsx", "tables.xlsx")))
+  draw_path_blocks(home)
+  expect_identical(old(), character(0))
+})
+
+# Undefined values in a workbook ----------------------------------------------------
+
+test_that("each workbook has an empty cell for NA and NaN and the text Inf and -Inf, and the blocks file keeps the raw values", {
+  home <- drawing_project()
+  write_lines(home, "manuscript/formatters.R", "weekly <- function(x) return(x)")
+  odd <- data.frame(week = 0:4, surv = c(NA, NaN, Inf, -Inf, 0.5))
+  write_results(
+    list(slope = data.frame(est = 1, lo = 0, hi = 2), curve = odd, weekly = odd),
+    file.path(home, "results/v001/results.qs2"),
+    version = "v001",
+    source_md5 = c("R/run.R" = unname(tools::md5sum(file.path(home, "R/run.R"))))
+  )
+  make_path_blocks(home)
+  suppressWarnings(draw_path_blocks(home))
+  for (book in c("data_behind_figures.xlsx", "tables.xlsx")) {
+    folder <- withr::local_tempdir()
+    zip::unzip(file.path(home, drawing_output, book), exdir = folder)
+    part <- function(x) return(paste(readLines(file.path(folder, "xl", x), warn = FALSE), collapse = ""))
+    sheet <- xml2::read_xml(part("worksheets/sheet1.xml"))
+    shared <- xml2::xml_text(xml2::xml_find_all(
+      xml2::read_xml(part("sharedStrings.xml")),
+      "//*[local-name()='si']"
+    ))
+    cell <- function(ref) {
+      node <- xml2::xml_find_first(sheet, paste0("//*[local-name()='c'][@r='", ref, "']"))
+      text <- xml2::xml_text(node)
+      type <- xml2::xml_attr(node, "t")
+      return(if (type %in% "s") shared[as.integer(text) + 1] else text)
+    }
+    got <- vapply(paste0("B", 2:6), cell, character(1), USE.NAMES = FALSE)
+    got[got %in% ""] <- NA
+    expect_identical(got, c(NA, NA, "Inf", "-Inf", "0.5"), info = book)
+  }
+  values <- qs2::qs_read(file.path(home, "results/v001/blocks.qs2"))
+  expect_identical(values$curve$surv, odd$surv)
+})
+
+test_that("the blocks file keeps NaN, Inf and -Inf", {
+  home <- withr::local_tempdir()
+  odd <- data.frame(surv = c(NA, NaN, Inf, -Inf, 0.5))
+  path <- file.path(home, "blocks.qs2")
+  write_blocks(list(curve = odd), path, fake_stamp())
+  expect_identical(qs2::qs_read(path)$curve$surv, c(NA, NaN, Inf, -Inf, 0.5))
 })

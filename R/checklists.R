@@ -71,7 +71,11 @@
 #' Markdown `p \< 0.001` matches the string `p < 0.001`.
 #'
 #' A string is found when it occurs in the text of all files, joined line
-#' by line. The column Reported in names each heading whose section holds
+#' by line. A number at its start or its end MUST be the whole number of the text:
+#' `5%` is not in `95%`, and `1.23` is not in `11.234` or in a negative number. A space
+#' before a group of three digits is a thousands separator, so `123.4` is not in
+#' `1 123.4`. A dash directly after a digit, `%` or a closing bracket is a range, so
+#' `-12.5%` is not in `5%-12.5%`, and `12.5%` is. The column Reported in names each heading whose section holds
 #' one of the strings of the item, joined by `; `.
 #'
 #' For each checklist, `make_checklists()` writes the table
@@ -486,13 +490,49 @@ checklist_rows <- function(items, strings, text) {
 }
 
 # TRUE when the string `x`, normalised, occurs in the normalised text
-# `text`. An NA string is never found.
+# `text`. A number at the start or the end of `x` MUST be a whole number of the text, so
+# "5%" is not in "95%". A percent sign after it is a unit that the text MAY add. An NA
+# string is never found.
 string_found <- function(x, text) {
   if (is.na(x)) {
     return(FALSE)
   }
-  return(grepl(norm_text(x), text, fixed = TRUE))
+  x <- norm_text(x)
+  pattern <- gsub("([][{}()+*^$|\\\\?.-])", "\\\\\\1", x, perl = TRUE)
+  if (grepl("^[0-9.]", x)) {
+    pattern <- paste0(number_before, pattern)
+    if (grepl("^[0-9]{3}(?![0-9])", x, perl = TRUE)) {
+      pattern <- paste0(group_before, pattern)
+    }
+  } else if (grepl("^[-+\u2010-\u2015\u2212]", x, perl = TRUE)) {
+    # A dash after a digit, "%" or a closing bracket is a range, such as "5%-12.5%".
+    pattern <- paste0("(?<![0-9%)\\]])", pattern)
+  }
+  if (grepl("[0-9]$", x)) {
+    pattern <- paste0(pattern, "(?![0-9])(?![.,][0-9])")
+    if (grepl("(^|[^0-9.,])[0-9]{1,3}([, ][0-9]{3})*$", x)) {
+      pattern <- paste0(pattern, "(?![ \u202f][0-9]{3}(?![0-9]))")
+    }
+  }
+  return(grepl(pattern, text, perl = TRUE))
 }
+
+# What does not stand before a number that starts a string: a digit, a decimal point, a
+# digit with a comma, or a minus sign. A dash after a digit, a letter, "%" or a bracket is a
+# range or a hyphen, and no minus sign.
+number_before <- paste0(
+  "(?<![0-9])(?<![.])(?<![0-9],)",
+  "(?<!(?<![0-9A-Za-z%)\\]])[-\u2010-\u2015\u2212])"
+)
+
+# What does not stand before a number whose first group has three digits: a group of one
+# to three digits and a space, because "1 123.4" is one number.
+group_before <- paste0(
+  "(?<!(?<![0-9.,])[0-9]{",
+  1:3,
+  "}[ \u202f])",
+  collapse = ""
+)
 
 # The lines of the file checklist_<id>.md: the meaning of the status, where
 # the items and the text came from, and the table of the rows `rows`.

@@ -60,6 +60,11 @@ the sheet \code{tab_N}.
 \item \verb{<name>_external.txt} for each \code{\link[=external]{external()}}, and its image when it has one.
 }
 
+Each PNG and PDF has a white background, also with \code{ggplot2::theme_void()}.
+
+In both workbooks, \code{NA} and \code{NaN} give an empty cell, and \code{Inf} and \code{-Inf} give the
+text \code{Inf} and \code{-Inf}. The blocks file keeps the raw value.
+
 It writes a workbook only when a block needs a sheet of it. It draws
 each new file first, so a stop on a figure or a table changes no file in
 \code{output}.
@@ -86,13 +91,17 @@ more, so a new number of a figure leaves no file with the old number.
 \item each function and constant of \code{blocks_file} and of the project formatters.
 \item \code{source_md5}, \code{run_all} and \code{fake} of the stamp.
 \item for a PDF, the name of its device.
+\item for a PNG and a PDF, the background, and for a workbook, the rule on undefined
+values.
 }
 
 The digest of an \code{\link[=external]{external()}} covers its name, its note, its path and the bytes of
 its image, and nothing else.
 
 \code{draw_blocks()} writes a file only when a digest changed or the file is
-absent. So a second call without a change leaves each file as it is. The rule
+absent. So a second call without a change leaves each file as it is. That also holds
+after a new run of the analysis with the same values: the date and the md5 of the
+results file are not in a digest. The rule
 \code{drawings_current} of \code{\link[=check_all]{check_all()}} fails a file with an old digest.
 
 The digest does not cover a house formatter or a package. After a change of one, delete the files and call \code{draw_blocks()}
@@ -107,9 +116,9 @@ replaced it.
 it.
 }
 
-Then move or delete that file. So the analysis MUST NOT write a
-\code{tables.xlsx} or a \code{data_behind_figures.xlsx} into \code{output} when a block
-needs the same workbook. A file that is open in Excel and saved there has
+Then move or delete that file. The analysis MUST NOT write a
+\code{tables.xlsx} or a \code{data_behind_figures.xlsx} into \code{output}. The rule
+\code{drawings_current} fails such a workbook when no block needs it. A file that is open in Excel and saved there has
 another md5 too.
 
 Run \code{\link[=render_built]{render_built()}} after \code{draw_blocks()} to give a draft the new files.
