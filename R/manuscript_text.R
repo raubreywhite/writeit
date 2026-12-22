@@ -57,6 +57,7 @@ checklist_manuscript_files <- function(
   names <- names[!dir.exists(file.path(folder, names))]
   if (rendered) {
     listed <- file.path(folder, list.files(folder))
+    listed <- listed[!dir.exists(listed)]
     names <- names[has_qmd(file.path(folder, names), listed)]
   }
   if (length(names) == 0 && rendered) {
@@ -83,13 +84,12 @@ checklist_manuscript_files <- function(
 }
 
 # TRUE for each .md path of `md` whose folder holds a file <stem>.qmd, among
-# the paths `files`, with any case of the extension .qmd.
+# the paths `files`, with any case of the extension .qmd. Both MUST spell the
+# folder in one way. dirname() would change the spelling: it expands ~, and on
+# Windows it turns each backslash into a slash.
 has_qmd <- function(md, files) {
   qmd <- files[grepl("\\.qmd$", files, ignore.case = TRUE)]
-  stems <- file.path(
-    dirname(qmd),
-    sub("\\.qmd$", "", basename(qmd), ignore.case = TRUE)
-  )
+  stems <- sub("\\.qmd$", "", qmd, ignore.case = TRUE)
   return(sub("\\.md$", "", md) %in% stems)
 }
 

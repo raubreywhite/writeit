@@ -207,3 +207,14 @@ test_that("make_checklists with layout flat on the resources draft writes the fl
   )
   expect_identical(statuses(out)[["1"]], "numbers found")
 })
+
+test_that("freeze_built() leaves out a lock file, which goes away when Word closes", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "draft", "resources"), recursive = TRUE)
+  for (name in c("paper.docx", "~$paper.docx", "resources/~$b.docx")) {
+    writeLines("a", file.path(home, "draft", name))
+  }
+  freeze_built("draft", home = home)
+  lines <- readLines(file.path(home, "draft", "built.frozen.md5"))
+  expect_identical(sub("^[0-9a-f]+  ", "", lines), "draft/paper.docx")
+})

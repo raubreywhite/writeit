@@ -274,9 +274,7 @@ changed_draft_rows <- function(path, draft, had) {
   built <- file.path(path, draft)
   changed <- changed_files(built, names, sub("^.*\t", "", had[keep]))
   top <- top_files(built)
-  docx <- top[
-    grepl("\\.docx$", top, ignore.case = TRUE) & !startsWith(top, "~$")
-  ]
+  docx <- top[grepl("\\.docx$", top, ignore.case = TRUE)]
   other <- setdiff(docx, names)
   file <- paste0(draft, "/", c(changed, other), recycle0 = TRUE)
   problem <- c(

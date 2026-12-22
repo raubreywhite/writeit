@@ -44,9 +44,10 @@ file that the render wrote to the top of \code{folder}.
 }
 \details{
 \code{render_built()} copies each file at the top of \code{output} into \code{folder},
-over a file of the same name. So the Word file holds the figures as they are
-in \code{output} now. After a new draw without a new render, the copies differ, and
-the rule \code{built_outputs_current} of \code{\link[=check_all]{check_all()}} fails.
+over a file of the same name. It leaves out the lock files \verb{~$*} of Word,
+Excel and PowerPoint. So the Word file holds the figures as they are in
+\code{output} now. After a new draw without a new render, the copies differ, and the
+rule \code{built_outputs_current} of \code{\link[=check_all]{check_all()}} fails.
 
 It also deletes each file at the top of \code{folder} with an output name that
 \code{output} does not hold. So do not put a file with such a name there by hand. An
@@ -82,7 +83,8 @@ After the last render, it writes the record \code{resources/rendered.tsv}. The
 record has the digest of each rendered \code{.md} and \code{.docx} file and of each output
 copy. It also has that of each file that was in \verb{resources/} before the render,
 at any depth. It leaves out only the folders \verb{.quarto/}, \verb{_freeze/}, \verb{*_files/}
-and \verb{*_cache/}, and the lock files \verb{~$*} of Word.
+and \verb{*_cache/}, and the lock files \verb{~$*} of Word, Excel
+and PowerPoint.
 
 The record does not cover another file outside \verb{resources/} that a \code{.qmd} reads,
 such as an R script. So put each such file in \verb{resources/}.

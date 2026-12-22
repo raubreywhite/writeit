@@ -766,3 +766,46 @@ test_that("with layout resources, and resources/ that holds notes only, make_che
     )
   )
 })
+
+test_that("has_qmd() finds the .qmd file beside the .md file in each spelling of the folder, with dirname() as on Windows", {
+  folders <- c(
+    "C:\\Users\\RUNNER~1\\AppData\\file1/resources",
+    "C:/Users/a/resources",
+    "\\\\server\\share/resources",
+    "~/p/resources",
+    "p//resources/"
+  )
+  for (fn in list(has_qmd, as_on_windows(has_qmd))) {
+    for (folder in folders) {
+      md <- paste0(folder, c("/a.md", "/notes.md"))
+      files <- c(md, paste0(folder, "/a.QMD"))
+      expect_identical(fn(md, files), c(TRUE, FALSE), info = folder)
+    }
+  }
+})
+
+test_that("make_checklists() finds the rendered .md file in a home folder that starts with ~, and in a draft folder that ends with a slash", {
+  home <- withr::local_tempdir()
+  resources <- file.path(home, "p", "draft", "resources")
+  dir.create(resources, recursive = TRUE)
+  file.create(file.path(resources, c("a.md", "a.qmd", "notes.md")))
+  found <- function(home, built) {
+    return(checklist_manuscript_files(home, built, NULL, rendered = TRUE))
+  }
+  expect_identical(
+    basename(found(file.path(home, "p"), "draft/resources/")),
+    "a.md"
+  )
+  # On Windows, R reads its home folder once, when it starts.
+  skip_on_os("windows")
+  withr::local_envvar(HOME = home)
+  expect_identical(found("~/p", "draft/resources"), "~/p/draft/resources/a.md")
+})
+
+test_that("a folder a.qmd does not make a.md a rendered file", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "resources", "a.qmd"), recursive = TRUE)
+  file.create(file.path(home, "resources", c("a.md", "b.md", "b.qmd")))
+  found <- checklist_manuscript_files(home, "resources", NULL, rendered = TRUE)
+  expect_identical(basename(found), "b.md")
+})

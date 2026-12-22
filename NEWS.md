@@ -28,6 +28,7 @@
 - `results_contract` fails a manifest whose version is not the label of the folder, also `NA`. `make_blocks()` takes a results file with the version `NA`.
 - The digest of the code of the blocks is the same on each platform and with each line end. A number of a function counts as its text in `blocks.R`. Before, a constant near the largest number of R gave another digest on a Mac with an Arm processor.
 - The rules give each path without a slash at its start on Windows too. Before, a finding there named `/manuscript/built/v001_m01`.
+- `make_checklists()` finds the rendered `.md` file in a folder whose path has a backslash, starts with `~` or ends with a slash. Before, it stopped, on Windows also with the path of `tempfile()`. No function or rule reads a lock file `~$*` of Word, Excel or PowerPoint, and `freeze_built()` leaves it out. A number outside a function of `blocks.R`, such as `width = 0.747863`, has one digest on each platform. If `draft_current` fails for a figure size such as `7.2`, call `draw_blocks()` and render again.
 - `make_checklists()` stops on a `blocks.R` of another shape also when no item asks for a result.
 - `write_results()` creates the folder of its path.
 - `results_contract` and `results_current` take the parameter `blocks_only`, `false` by default. With `true`, an absent results file gives a SKIP that names it.

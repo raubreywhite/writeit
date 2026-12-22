@@ -88,11 +88,58 @@ test_that("relative_to() gives the path in the project folder, for a folder with
     }
     expect_identical(relative_to(file, home), file)
   }
-  expect_identical(relative_to("C:\\p\\a.R", "C:\\p\\"), "a.R")
+  expect_identical(relative_to("C:\\p\\a.R", "C:\\p\\", windows = TRUE), "a.R")
   expect_identical(relative_to("/a.R", "/"), "a.R")
   # Another folder that ends with the same letters.
   expect_identical(relative_to("../a.R", "."), "../a.R")
   expect_identical(relative_to("/old/tmp/a.R", "/tmp"), "/old/tmp/a.R")
   expect_identical(relative_to("/tmp2/a.R", "/tmp"), "/tmp2/a.R")
   expect_identical(relative_to(character(0), "/tmp"), character(0))
+})
+
+test_that("relative_to() on Windows takes a slash and a backslash as equal, and a path of Windows with \\E or \\Q", {
+  homes <- c(
+    "C:\\Users\\RUNNER~1\\p", "C:\\Eva\\p", "C:\\Q\\Eva\\Q", "\\\\server\\share\\p"
+  )
+  for (home in homes) {
+    for (x in c(home, chartr("\\", "/", home))) {
+      expect_identical(
+        relative_to(paste0("in ", x, "/a/b.R"), home, windows = TRUE),
+        "in a/b.R"
+      )
+    }
+  }
+})
+
+test_that("relative_to() on Linux and macOS keeps a backslash, which is a character of a name", {
+  relative <- function(x, path) {
+    return(relative_to(x, path, windows = FALSE))
+  }
+  expect_identical(relative("/tmp/p/\\data.qs2", "/tmp/p"), "\\data.qs2")
+  expect_identical(relative("/tmp/a/b/x.R", "/tmp/a\\b"), "/tmp/a/b/x.R")
+  expect_identical(relative("/tmp/a\\b/x.R", "/tmp/a/b"), "/tmp/a\\b/x.R")
+  expect_identical(relative("/tmp/a\\b/x.R", "/tmp/a\\b"), "x.R")
+  expect_identical(relative("/tmp/a\\/x.R", "/tmp/a\\"), "x.R")
+  expect_identical(relative("/tmp/Eva\\Eva//x.R", "/tmp/Eva\\Eva/"), "x.R")
+})
+
+test_that("glob_in() finds the files in a folder with a backslash before a bracket, as on Windows", {
+  home <- file.path(withr::local_tempdir(), "[a]", "-b")
+  dir.create(file.path(home, "results", "v001"), recursive = TRUE)
+  # Sys.glob() of Linux reads each backslash as a quote, and that of Windows
+  # reads it so before a bracket and before a minus.
+  typed <- chartr("/", "\\", home)
+  expect_identical(
+    glob_in(typed, "results/*", windows = TRUE),
+    file.path(typed, "results/v001")
+  )
+})
+
+test_that("glob_in() keeps the ~ of the project folder, so a rule gives paths in the project folder", {
+  # On Windows, R reads its home folder once, when it starts.
+  skip_on_os("windows")
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "p", "results", "v001"), recursive = TRUE)
+  withr::local_envvar(HOME = home)
+  expect_identical(glob_in("~/p", "results/*"), "~/p/results/v001")
 })

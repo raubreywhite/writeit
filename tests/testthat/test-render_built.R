@@ -280,3 +280,40 @@ test_that("render_built renders a .qmd with Quarto, and moves its .docx to the t
   )
   expect_true(any(grepl("A paper on the cohort.", xml, fixed = TRUE)))
 })
+
+test_that("render_sources() leaves out a lock file, with basename() as on Windows, where it expands the ~", {
+  expect_identical(windows_basename("~$a.docx"), "Documents$a.docx")
+  home <- local_built_home()
+  built <- file.path(home, draft)
+  dir.create(file.path(built, "resources", "sub"))
+  for (name in c("a.qmd", "~$a.docx", "sub/~$b.docx", "sub/a~$b.docx")) {
+    writeLines("a", file.path(built, "resources", name))
+  }
+  want <- c("resources/a.qmd", "resources/sub/a~$b.docx")
+  expect_identical(render_sources(built), want)
+  expect_identical(as_on_windows(render_sources)(built), want)
+})
+
+test_that("render_built() does not copy a lock file of the output folder, and does not stop when it goes away during the render", {
+  home <- local_built_home()
+  built <- file.path(home, draft)
+  writeLines("a", file.path(built, "resources", "a.qmd"))
+  writeLines("t", file.path(home, "output", "tables.xlsx"))
+  locks <- c(
+    file.path(home, "output", "~$tables.xlsx"),
+    file.path(built, "~$a.docx")
+  )
+  for (lock in locks) {
+    writeLines("lock", lock)
+  }
+  render <- function(file, folder) {
+    writeLines("a", file.path(folder, "a.docx"))
+    writeLines("a", file.path(folder, "a.md"))
+    unlink(file.path(built, c("~$tables.xlsx", "~$a.docx")))
+    return(0L)
+  }
+  expect_no_error(render_test(draft, home, render))
+  expect_identical(top_files(built), c("a.docx", "tables.xlsx"))
+  record <- readLines(file.path(built, "resources", "rendered.tsv"))
+  expect_false(any(grepl("~$", record, fixed = TRUE)))
+})

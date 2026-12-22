@@ -30,7 +30,8 @@ folder. It is the last step of a build. After it, \code{\link[=render_built]{ren
 \details{
 \code{freeze_built()} calls \code{\link[checkit:freeze]{checkit::freeze()}} on each file of \code{folder}, at
 any depth, hidden files included, as paths relative to \code{home}. The
-manifest has no line for itself.
+manifest has no line for itself or for a lock file \verb{~$*} of Word,
+Excel or PowerPoint.
 
 A manifest whose name ends with \code{.frozen.md5} is a frozen manifest of
 \code{\link[checkit:default_scope]{checkit::default_scope()}}. With the default \code{manifest}, it is in

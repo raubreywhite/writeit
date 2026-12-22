@@ -424,7 +424,8 @@ function_tokens <- function(functions) {
 # The parsed value of a number depends on the platform: 1.7976931348623157e308 is
 # Inf on a Mac with an Arm processor. So a number of a function, with `numbers`
 # FALSE, gives its type only, and number_tokens() gives its text in the file. A
-# number outside a function, such as digits, has a few digits only.
+# number outside a function, such as the width of a figure, counts with 15 digits.
+# Its last bit can differ: 0.747863 has two values on two platforms.
 code_tokens <- function(x, numbers = TRUE) {
   if (is.symbol(x)) {
     return(byte_token("name", as.character(x)))
@@ -438,7 +439,7 @@ code_tokens <- function(x, numbers = TRUE) {
 # The token of the constant `x`, for code_tokens().
 constant_token <- function(x, numbers) {
   if (is.numeric(x) || is.complex(x)) {
-    return(paste(typeof(x), if (numbers) number_text(x)))
+    return(paste(typeof(x), if (numbers) number_text(x, 15)))
   }
   if (length(x) == 1 && is.na(x)) {
     return(paste("missing", typeof(x)))
@@ -448,12 +449,13 @@ constant_token <- function(x, numbers) {
 
 # The numbers `x` as text that is exact and the same on each platform. The
 # format "%a" is not: Linux and macOS write 4.9e-324 with other digits. The
-# format "%d" does not depend on the option scipen, as as.character() does.
-number_text <- function(x) {
+# format "%d" does not depend on the option scipen, as as.character() does. With
+# 17 `digits`, each double has its own text.
+number_text <- function(x, digits = 17) {
   if (is.complex(x)) {
-    return(paste(number_text(Re(x)), number_text(Im(x))))
+    return(paste(number_text(Re(x), digits), number_text(Im(x), digits)))
   }
-  return(sprintf(if (is.integer(x)) "%d" else "%.17g", x))
+  return(sprintf(if (is.integer(x)) "%d" else paste0("%.", digits, "g"), x))
 }
 
 # The text of each number of the function with the source reference `srcref`, in

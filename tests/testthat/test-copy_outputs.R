@@ -131,3 +131,34 @@ test_that("in a project folder with a wildcard in its name, copy_outputs deletes
   expect_identical(list.files(file.path(home, "draft")), "fig_1_new.pdf")
   expect_identical(list.files(file.path(other, "draft")), "fig_1_old.pdf")
 })
+
+test_that("is_lock_file() is TRUE for ~$* with an extension of Word, Excel or PowerPoint only", {
+  office <- c("~$a.docx", "~$a.DOC", "sub/~$b.xlsx", "~$b.xlsm", "~$c.PPTX", "~$c.pps")
+  other <- c("~$50.png", "~$a.md", "~$docx", "a~$b.docx", "a.docx", "~a.docx", "~$a.docx/b.docx")
+  for (windows in c(TRUE, FALSE)) {
+    expect_identical(is_lock_file(office, windows), rep(TRUE, length(office)))
+    expect_identical(is_lock_file(other, windows), rep(FALSE, length(other)))
+  }
+  expect_identical(is_lock_file(character(0)), logical(0))
+})
+
+test_that("is_lock_file() takes a backslash as a separator on Windows only", {
+  files <- c("fig_1_cost\\~$50.png", "fig_1_cost\\~$50.xlsx")
+  expect_identical(is_lock_file(files, windows = TRUE), c(FALSE, TRUE))
+  expect_identical(is_lock_file(files, windows = FALSE), c(FALSE, FALSE))
+  expect_false(is_lock_file("~$a\\b.docx", windows = TRUE))
+  expect_true(is_lock_file("~$a\\b.docx", windows = FALSE))
+})
+
+test_that("copy_outputs() copies a figure whose name starts with ~$, and no lock file", {
+  home <- withr::local_tempdir()
+  dir.create(file.path(home, "output"))
+  for (name in c("~$50.png", "~$tables.xlsx", "tables.xlsx")) {
+    writeLines("a", file.path(home, "output", name))
+  }
+  copy_outputs("output", "draft", home)
+  expect_identical(
+    sort(list.files(file.path(home, "draft"), all.files = TRUE, no.. = TRUE), method = "radix"),
+    c("tables.xlsx", "~$50.png")
+  )
+})

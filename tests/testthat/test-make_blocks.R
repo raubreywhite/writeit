@@ -499,6 +499,18 @@ test_that("number_text() gives a pinned text for each number, the same on each p
   expect_identical(number_text(complex(real = 1, imaginary = -2)), "1 -2")
 })
 
+test_that("a constant outside a function has one digest for the two doubles that two platforms parse from one text", {
+  # 747863 / 1e6 is the value of 0.747863 without long double, as on a Mac with an
+  # Arm processor. With long double, the last bit differs.
+  other <- 0.747863 * (1 + .Machine$double.eps)
+  expect_false(other == 0.747863)
+  expect_identical(code_tokens(other), code_tokens(747863 / 1e6))
+  expect_identical(code_tokens(0.747863), code_tokens(747863 / 1e6))
+  expect_false(identical(code_tokens(0.747863), code_tokens(0.747864)))
+  # A value keeps each bit.
+  expect_false(identical(value_tokens(other), value_tokens(0.747863)))
+})
+
 test_that("code_md5 and the digests of the formatters and the figures have a pinned value, with the line ends LF and CR LF", {
   blocks <- c(
     "# A comment.",
@@ -525,8 +537,10 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
     }
     b <- write("blocks.R", blocks)
     f <- write("formatters.R", formatters)
+    # A power of 2 is exact. R parses 1e-300 to another double on a Mac with an Arm
+    # processor, which has no long double.
     values <- structure(
-      list(a = data.frame(n = c(0.1, 1e-300), k = c(1L, NA), s = c("a", NA))),
+      list(a = data.frame(n = c(0.1, 2^-1000), k = c(1L, NA), s = c("a", NA))),
       writeit_blocks = fake_stamp()
     )
     writeBin(as.raw(1:3), file.path(home, "blocks.qs2"))
@@ -546,7 +560,7 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
     got[[1]],
     c(
       code = "a8e627ded62c8374e9922df4d6c70359",
-      figure = "3a5ea67be972954c9c53b9d8e5f4e34c",
+      figure = "156887eab38d8d290383957f63b134ba",
       formatters = "a87a5a983adb7bab1591367cbd535daa",
       rendered = "bdfdfeb4de4c478980cf804aed43ec75"
     )

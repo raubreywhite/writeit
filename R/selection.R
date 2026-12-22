@@ -2,24 +2,51 @@
 # of a label, and the templates that hold {version} and {analysis}. The
 # rules of guideline_rules.R and built_rules.R use them.
 
-# The paths that the glob `pattern` matches in the folder `path`. `path` is
-# literal: a wildcard in the name of the folder, such as "study[1]", matches
-# itself only.
-glob_in <- function(path, pattern) {
-  if (.Platform$OS.type != "windows") {
-    path <- gsub("\\", "\\\\", path, fixed = TRUE)
+# The paths that the glob `pattern` matches in the folder `path`, with `path` as
+# the caller spells it. `path` is literal: a wildcard in the name of the folder,
+# such as "study[1]", matches itself only. Sys.glob() expands ~, and on Windows it
+# reads a backslash before [ ] { } - or ~ as a quote, so it gets slashes there.
+glob_in <- function(
+  path,
+  pattern,
+  windows = .Platform$OS.type == "windows"
+) {
+  full <- path.expand(path)
+  if (windows) {
+    full <- chartr("\\", "/", full)
   }
-  literal <- gsub("([][*?])", "[\\1]", path)
-  return(Sys.glob(file.path(literal, pattern)))
+  literal <- gsub("\\", "\\\\", full, fixed = TRUE)
+  literal <- gsub("([][*?])", "[\\1]", literal)
+  found <- Sys.glob(file.path(literal, pattern))
+  same <- startsWith(found, full)
+  found[same] <- paste0(
+    path,
+    substring(found[same], nchar(full) + 1),
+    recycle0 = TRUE
+  )
+  return(found)
 }
 
 # The texts `x`, paths or messages, with each path in the project folder `path`
 # relative to `path`. The one place that does this: file.path(path, "") ends
 # with a slash on Linux and not on Windows, so it is no prefix to remove. A
 # longer path that ends with the same letters stays, such as ../ for `path` ".".
-relative_to <- function(x, path) {
-  path <- sub("[/\\\\]+$", "", path)
-  prefix <- paste0("(?<![\\w./\\\\-])\\Q", path, "\\E[/\\\\]+")
+# On Windows a slash and a backslash are equal, because dirname() changes one into
+# the other. Elsewhere a backslash is a character of a name. \Q...\E does not work
+# for C:\Eva, which holds \E.
+relative_to <- function(
+  x,
+  path,
+  windows = .Platform$OS.type == "windows"
+) {
+  separator <- if (windows) "[/\\\\]+" else "/+"
+  parts <- strsplit(sub(paste0(separator, "$"), "", path), separator)[[1]]
+  parts <- gsub("([]\\\\[^$.|?*+(){}])", "\\\\\\1", parts, perl = TRUE)
+  prefix <- paste0(
+    "(?<![\\w./\\\\-])",
+    paste(parts, collapse = separator),
+    separator
+  )
   return(gsub(prefix, "", x, perl = TRUE))
 }
 

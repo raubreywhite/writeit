@@ -9,3 +9,28 @@ expect_error_full <- function(expr, message) {
   expect_identical(conditionMessage(err), message)
   return(invisible(err))
 }
+
+# basename() and dirname() as R has them on Windows (src/main/util.c and
+# src/gnuwin32/sys-win32.c): a ~ without a letter after it gives the home folder,
+# a backslash is a separator, and dirname() gives slashes.
+windows_expand <- function(path) {
+  return(sub("^~(?![A-Za-z])", "C:\\\\Users\\\\a\\\\Documents", path, perl = TRUE))
+}
+
+windows_basename <- function(path) {
+  return(sub("^.*[/\\\\]", "", sub("[/\\\\]+$", "", windows_expand(path))))
+}
+
+windows_dirname <- function(path) {
+  path <- sub("/+$", "", chartr("\\", "/", windows_expand(path)))
+  return(ifelse(grepl("/", path), sub("/+[^/]*$", "", path), "."))
+}
+
+# The function `fn` of writeit with windows_basename() and windows_dirname().
+as_on_windows <- function(fn) {
+  environment(fn) <- list2env(
+    list(basename = windows_basename, dirname = windows_dirname),
+    parent = environment(fn)
+  )
+  return(fn)
+}

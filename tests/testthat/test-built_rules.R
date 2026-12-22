@@ -1244,3 +1244,12 @@ test_that("draft_names gives a SKIP without a draft folder and a Word file, and 
   write_lines(home, "manuscript/manual/v001_m01_AB.docx", "")
   expect_identical(rule_rows(rule_draft_names, home), no_rows("draft_names"))
 })
+
+test_that("built_outputs_current passes a lock file of Excel in the output folder", {
+  home <- withr::local_tempdir()
+  write_lines(home, "results/v001/output/tables.xlsx", "t")
+  write_lines(home, "results/v001/output/~$tables.xlsx", "lock")
+  write_lines(home, "manuscript/built/v001_m01/tables.xlsx", "t")
+  found <- rule_built_outputs_current(home, list())
+  expect_identical(found$status, "PASS")
+})

@@ -2,12 +2,12 @@
 # files.
 
 # Copies each file at the top of the output folder `output` into the draft folder
-# `folder`, hidden files too, over a file of the same name. It also deletes each
-# file of `folder` with an output name that `output` no longer holds, so a
-# removed figure does not stay. Only render_built_with() calls it, right before
-# the render, so the Word file holds the figures that are in `output`. Both paths
-# are relative to `home`. An empty `output` is a draft without figures and
-# tables.
+# `folder`, over a file of the same name. Hidden files go too, but no lock file.
+# It also deletes each file of `folder` with an output name that `output` no longer
+# holds, so a removed figure does not stay. Only render_built_with() calls it,
+# right before the render, so the Word file holds the figures that are in
+# `output`. Both paths are relative to `home`. An empty `output` is a draft without
+# figures and tables.
 copy_outputs <- function(output, folder, home = ".") {
   from <- file.path(home, output)
   built <- file.path(home, folder)
@@ -42,11 +42,28 @@ check_output_folder <- function(output, home) {
   return(invisible(NULL))
 }
 
-# The names of the files in the folder `folder`, without its folders, in
-# radix order. character(0) when the folder does not exist.
+# The extensions of the files of Word, Excel and PowerPoint.
+office_extensions <- paste0(
+  "\\.(doc[xm]?|dot[xm]?|xls[xmb]?|xlt[xm]?|xlam?|",
+  "ppt[xm]?|pps[xm]?|pot[xm]?|ppam?)$"
+)
+
+# TRUE for each path of `files` that is a lock file of Office, which is there while
+# a document is open: a name ~$* with one of office_extensions. "~$50.png" is none.
+# basename() cannot tell: on Windows it expands the ~ of "~$a.docx" to the home
+# folder. A backslash is a separator on Windows only.
+is_lock_file <- function(files, windows = .Platform$OS.type == "windows") {
+  start <- if (windows) "(^|[/\\\\])~\\$[^/\\\\]*$" else "(^|/)~\\$[^/]*$"
+  return(
+    grepl(start, files) & grepl(office_extensions, files, ignore.case = TRUE)
+  )
+}
+
+# The names of the files in the folder `folder`, without its folders and the lock
+# files of Office, in radix order. character(0) when the folder does not exist.
 top_files <- function(folder) {
   names <- list.files(folder, all.files = TRUE, no.. = TRUE)
-  names <- names[!dir.exists(file.path(folder, names))]
+  names <- names[!is_lock_file(names) & !dir.exists(file.path(folder, names))]
   return(sort(names, method = "radix"))
 }
 

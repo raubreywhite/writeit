@@ -26,9 +26,10 @@ built_resources <- "resources"
 #'   is then frozen. `NULL` skips this check.
 #' @details
 #' `render_built()` copies each file at the top of `output` into `folder`,
-#' over a file of the same name. So the Word file holds the figures as they are
-#' in `output` now. After a new draw without a new render, the copies differ, and
-#' the rule `built_outputs_current` of [check_all()] fails.
+#' over a file of the same name. It leaves out the lock files `~$*` of Word,
+#' Excel and PowerPoint. So the Word file holds the figures as they are in
+#' `output` now. After a new draw without a new render, the copies differ, and the
+#' rule `built_outputs_current` of [check_all()] fails.
 #'
 #' It also deletes each file at the top of `folder` with an output name that
 #' `output` does not hold. So do not put a file with such a name there by hand. An
@@ -62,7 +63,8 @@ built_resources <- "resources"
 #' record has the digest of each rendered `.md` and `.docx` file and of each output
 #' copy. It also has that of each file that was in `resources/` before the render,
 #' at any depth. It leaves out only the folders `.quarto/`, `_freeze/`, `*_files/`
-#' and `*_cache/`, and the lock files `~$*` of Word.
+#' and `*_cache/`, and the lock files `~$*` of Word, Excel
+#' and PowerPoint.
 #'
 #' The record does not cover another file outside `resources/` that a `.qmd` reads,
 #' such as an R script. So put each such file in `resources/`.
@@ -259,7 +261,7 @@ remove_old_render <- function(built, stems) {
 
 # The files in resources/ of the draft folder `built` that a render can read,
 # at any depth and hidden files too, relative to `built`. It leaves out the
-# folders of Quarto and the lock files ~$* of Word, and nothing else.
+# folders of Quarto and the files of is_lock_file(), and nothing else.
 # remove_old_render() ran before, so the record and the files that the render
 # writes are not there. Quarto runs the code of a file that it renders by itself,
 # so _freeze/ gives no old number.
@@ -271,7 +273,7 @@ render_sources <- function(built) {
     no.. = TRUE
   )
   written <- grepl("(^|/)(\\.quarto|_freeze|[^/]*_files|[^/]*_cache)/", files) |
-    startsWith(basename(files), "~$")
+    is_lock_file(files)
   files <- sort(files[!written], method = "radix")
   return(paste0(built_resources, "/", files, recycle0 = TRUE))
 }
@@ -402,7 +404,8 @@ quarto_render <- function(file, folder) {
 #' @details
 #' `freeze_built()` calls [checkit::freeze()] on each file of `folder`, at
 #' any depth, hidden files included, as paths relative to `home`. The
-#' manifest has no line for itself.
+#' manifest has no line for itself or for a lock file `~$*` of Word,
+#' Excel or PowerPoint.
 #'
 #' A manifest whose name ends with `.frozen.md5` is a frozen manifest of
 #' [checkit::default_scope()]. With the default `manifest`, it is in
@@ -442,6 +445,7 @@ freeze_built <- function(
     all.files = TRUE,
     no.. = TRUE
   )
+  files <- files[!is_lock_file(files)]
   if (length(files) == 0) {
     stop("There is no file in ", file.path(home, folder), ".", call. = FALSE)
   }
