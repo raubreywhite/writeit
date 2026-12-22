@@ -48,6 +48,8 @@
 
 ## Guidelines
 
+- [`get_guideline()`](https://www.rwhite.no/writeit/reference/get_guideline.md)
+  : Get a reporting checklist from rwhite.no
 - [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
   : Read the checklist files of a project
 

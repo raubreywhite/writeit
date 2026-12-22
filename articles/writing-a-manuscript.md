@@ -490,17 +490,29 @@ Read the inputs in this order:
     criteria. It MUST exist before you write. If the journal has no
     writing guide, stop and write one first. Do not write to a journal
     from memory.
+
 2.  **The reporting checklist.** The project holds it as a checklist
     file `guidelines/<id>.yml`.
     [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
     gives the keys of that file.
+
+    [`writeit::get_guideline()`](https://www.rwhite.no/writeit/reference/get_guideline.md)
+    lists the checklists of
+    [rwhite.no](https://www.rwhite.no/guidelines.html).
+    `writeit::get_guideline("strobe")` downloads one to
+    `guidelines/strobe.yml`, and stops when that file is there with
+    other content. For another checklist, write the file yourself. No
+    other function of writeit downloads a file.
+
 3.  **The design notes** of the section “Design notes”, and the notes of
     the project when it has its own.
+
 4.  **The results file and its specification version.** The
     specification is the file of settings that produced the results,
     such as the eligibility, the outcomes and the contrasts. Read it.
     Check that the results file holds the specification version that the
     paper reports.
+
 5.  **The existing text.** Find the current manuscript, which a coauthor
     usually keeps as a `.docx`.
 

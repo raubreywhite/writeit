@@ -73,6 +73,11 @@ The error names each file that breaks the schema, with its first
 problem. `read_guidelines()` also stops when `keys` holds a key twice,
 `NA` or a key other than the two below.
 
+## See also
+
+Other guidelines:
+[`get_guideline()`](https://www.rwhite.no/writeit/reference/get_guideline.md)
+
 ## Examples
 
 ``` r

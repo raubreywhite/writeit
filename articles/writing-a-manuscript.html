@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -518,28 +518,30 @@ closed issues, the emails and the decision files of the project.</li>
 <p>Stage 1 ends with an approved display plan.</p>
 <p>Read the inputs in this order:</p>
 <ol style="list-style-type: decimal">
+<li><p><strong>The journal’s writing guide.</strong> It gives the rules
+of the journal, its submission limits, the plan of the paper and a
+rubric of criteria. It MUST exist before you write. If the journal has
+no writing guide, stop and write one first. Do not write to a journal
+from memory.</p></li>
 <li>
-<strong>The journal’s writing guide.</strong> It gives the rules of
-the journal, its submission limits, the plan of the paper and a rubric
-of criteria. It MUST exist before you write. If the journal has no
-writing guide, stop and write one first. Do not write to a journal from
-memory.</li>
-<li>
-<strong>The reporting checklist.</strong> The project holds it as a
-checklist file <code>guidelines/&lt;id&gt;.yml</code>. <a href="../reference/read_guidelines.html"><code>read_guidelines()</code></a>
-gives the keys of that file.</li>
-<li>
-<strong>The design notes</strong> of the section “Design notes”, and
-the notes of the project when it has its own.</li>
-<li>
-<strong>The results file and its specification version.</strong> The
-specification is the file of settings that produced the results, such as
-the eligibility, the outcomes and the contrasts. Read it. Check that the
-results file holds the specification version that the paper
-reports.</li>
-<li>
-<strong>The existing text.</strong> Find the current manuscript,
-which a coauthor usually keeps as a <code>.docx</code>.</li>
+<p><strong>The reporting checklist.</strong> The project holds it as
+a checklist file <code>guidelines/&lt;id&gt;.yml</code>. <a href="../reference/read_guidelines.html"><code>read_guidelines()</code></a>
+gives the keys of that file.</p>
+<p><code><a href="../reference/get_guideline.html">writeit::get_guideline()</a></code> lists the checklists of <a href="https://www.rwhite.no/guidelines.html" class="external-link">rwhite.no</a>.
+<code>writeit::get_guideline("strobe")</code> downloads one to
+<code>guidelines/strobe.yml</code>, and stops when that file is there
+with other content. For another checklist, write the file yourself. No
+other function of writeit downloads a file.</p>
+</li>
+<li><p><strong>The design notes</strong> of the section “Design notes”,
+and the notes of the project when it has its own.</p></li>
+<li><p><strong>The results file and its specification version.</strong>
+The specification is the file of settings that produced the results,
+such as the eligibility, the outcomes and the contrasts. Read it. Check
+that the results file holds the specification version that the paper
+reports.</p></li>
+<li><p><strong>The existing text.</strong> Find the current manuscript,
+which a coauthor usually keeps as a <code>.docx</code>.</p></li>
 </ol>
 <p>Then report to the lead author in four parts, in chat or in a short
 note:</p>
