@@ -86,7 +86,10 @@
 #' - `display_numbering`: each output name and sheet name has a number, such
 #'   as `fig_1`, `fig_s1`, `fig_ed1`, `tab_1`, `tab_s1` or `tab_ed1`, or
 #'   starts with `nonum_`. The manuscript cites each series in the order 1,
-#'   2, 3, and matches the outputs of its own version. An absent output folder fails when a blocks file, a draft or a
+#'   2, 3, and matches the outputs of its own version. A citation is `Figure`, `Fig.` or
+#'   `Table` and its number. Small letters count after a capital qualifier, such as
+#'   `Supplementary table 2`, or inside a bracket. A number before `(limit`, and a plural
+#'   in small letters with one number, such as `tables 4`, are counts. An absent output folder fails when a blocks file, a draft or a
 #'   manuscript file needs it. The rule gives SKIP when there is no output
 #'   file and no manuscript file.
 #' - `guidelines_valid`: each checklist file follows the schema of

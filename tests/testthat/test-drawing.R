@@ -528,23 +528,85 @@ test_that("draft_current fails a draft with the record of an older writeit, and 
 
 # The background of the drawings ----------------------------------------------------
 
-# The channels of the first pixel of the PNG `file`, which has 8 bits for each. No filter
-# of a PNG changes the first pixel.
-first_pixel <- function(file) {
-  bytes <- readBin(file, "raw", file.size(file))
-  stopifnot(bytes[25] == as.raw(8), bytes[26] %in% as.raw(c(2, 6)))
+# The chunks of the PNG with the bytes `bytes`, a list named by type. A PNG can have more
+# than one IDAT.
+png_chunks <- function(bytes) {
   at <- 9
-  data <- raw(0)
+  out <- list()
   while (at < length(bytes)) {
     size <- sum(as.integer(bytes[at:(at + 3)]) * 256^(3:0))
-    if (rawToChar(bytes[(at + 4):(at + 7)]) == "IDAT") {
-      data <- c(data, bytes[(at + 8):(at + 7 + size)])
-    }
+    type <- rawToChar(bytes[(at + 4):(at + 7)])
+    out <- c(out, stats::setNames(list(bytes[at + 7 + seq_len(size)]), type))
     at <- at + size + 12
   }
-  channels <- if (bytes[26] == as.raw(6)) 4 else 3
-  return(as.integer(memDecompress(data, "gzip")[1 + seq_len(channels)]))
+  return(out)
 }
+
+# The first pixel of the PNG `file` as c(red, green, blue, alpha), each from 0 to 255. It
+# reads each colour type with at most 8 bits for a sample: 0 grey, 2 RGB, 3 palette, 4 grey
+# with alpha and 6 RGB with alpha. The device of Windows writes a palette. No filter of a
+# PNG changes the first pixel.
+first_pixel <- function(file) {
+  chunks <- png_chunks(readBin(file, "raw", file.size(file)))
+  depth <- as.integer(chunks$IHDR[9])
+  type <- as.integer(chunks$IHDR[10])
+  stopifnot(depth %in% c(1, 2, 4, 8), type %in% c(0, 2, 3, 4, 6))
+  data <- memDecompress(unlist(unname(chunks[names(chunks) == "IDAT"])), "gzip")
+  # Byte 1 is the filter. A sample of fewer than 8 bits is in the first bits of byte 2.
+  size <- c("0" = 1, "2" = 3, "3" = 1, "4" = 2, "6" = 4)[[as.character(type)]]
+  sample <- as.integer(data[1 + seq_len(size)]) %/% 2^(8 - depth)
+  clear <- as.integer(chunks$tRNS)
+  if (type == 3) {
+    alpha <- if (sample < length(clear)) clear[sample + 1] else 255
+    return(c(as.integer(chunks$PLTE)[3 * sample + 1:3], alpha))
+  }
+  value <- sample * 255 / (2^depth - 1)
+  if (type %in% c(4, 6)) {
+    return(c(rep_len(value[-size], 3), value[size]))
+  }
+  # tRNS holds one colour that is transparent, with 2 bytes for each sample.
+  hidden <- length(clear) > 0 && all(clear[c(FALSE, TRUE)] == sample)
+  return(c(rep_len(value, 3), if (hidden) 0 else 255))
+}
+
+# Writes a PNG of 1 pixel with the bytes `pixel`. `...` are chunks between IHDR and IDAT, as
+# integers. The check sums are 0, because first_pixel() does not read them.
+write_pixel <- function(type, depth, pixel, ...) {
+  chunk <- function(name, data) {
+    size <- as.raw(c(0, 0, length(data) %/% 256, length(data) %% 256))
+    return(c(size, charToRaw(name), as.raw(data), raw(4)))
+  }
+  more <- list(...)
+  file <- withr::local_tempfile(fileext = ".png", .local_envir = parent.frame())
+  writeBin(
+    c(
+      as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)),
+      chunk("IHDR", c(0, 0, 0, 1, 0, 0, 0, 1, depth, type, 0, 0, 0)),
+      unlist(Map(chunk, names(more), more), use.names = FALSE),
+      chunk("IDAT", as.integer(memCompress(as.raw(c(0, pixel)), "gzip"))),
+      chunk("IEND", integer(0))
+    ),
+    file
+  )
+  return(file)
+}
+
+test_that("first_pixel() reads grey, RGB and a palette, each with and without alpha, at 8 bits or fewer", {
+  expect_equal(first_pixel(write_pixel(0, 8, 51)), c(51, 51, 51, 255))
+  expect_equal(first_pixel(write_pixel(0, 1, 128)), c(255, 255, 255, 255))
+  expect_equal(first_pixel(write_pixel(0, 2, 64)), c(85, 85, 85, 255))
+  expect_equal(first_pixel(write_pixel(0, 4, 0x3f)), c(51, 51, 51, 255))
+  expect_equal(first_pixel(write_pixel(0, 8, 51, tRNS = c(0, 51))), c(51, 51, 51, 0))
+  expect_equal(first_pixel(write_pixel(2, 8, c(1, 2, 3))), c(1, 2, 3, 255))
+  expect_equal(first_pixel(write_pixel(2, 8, 1:3, tRNS = c(0, 1, 0, 2, 0, 3))), c(1, 2, 3, 0))
+  colours <- c(9, 9, 9, 1, 2, 3, 7, 8, 9)
+  expect_equal(first_pixel(write_pixel(3, 8, 1, PLTE = colours)), c(1, 2, 3, 255))
+  expect_equal(first_pixel(write_pixel(3, 2, 128, PLTE = colours)), c(7, 8, 9, 255))
+  expect_equal(first_pixel(write_pixel(3, 8, 1, PLTE = colours, tRNS = c(255, 40))), c(1, 2, 3, 40))
+  expect_equal(first_pixel(write_pixel(3, 8, 2, PLTE = colours, tRNS = c(255, 40))), c(7, 8, 9, 255))
+  expect_equal(first_pixel(write_pixel(4, 8, c(51, 40))), c(51, 51, 51, 40))
+  expect_equal(first_pixel(write_pixel(6, 8, c(1, 2, 3, 40))), c(1, 2, 3, 40))
+})
 
 void_code <- c(
   void = "return(ggplot2::ggplot(x, ggplot2::aes(week, surv)) + ggplot2::geom_point() + ggplot2::theme_void())",
@@ -567,8 +629,9 @@ test_that("a PDF of cairo_pdf() has a white background under theme_void()", {
   home <- drawing_project(void_code[["void"]], "pdf")
   draw_path_blocks(home)
   code <- pdf_code(file.path(home, drawing_output, "fig_1_curve.pdf"))
-  # The colour 1 1 1 is white. The page of 7 by 5 inches is 504 by 360 points.
-  white_page <- "(^|\n)1 1 1 rg[^\n]*\n0 0 504 360 re f"
+  # White is 1 1 1 in RGB and 1 in grey. A version of cairo MAY write either, and a size
+  # with decimals. The page of 7 by 5 inches is 504 by 360 points.
+  white_page <- "(^|\n)(1 1 1 rg|1 g)[^\n]*\n0 0 504([.]0+)? 360([.]0+)? re f"
   expect_true(grepl(white_page, code, useBytes = TRUE))
 })
 

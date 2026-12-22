@@ -1167,3 +1167,73 @@ test_that("display_numbering fails a newest draft without a manuscript file, als
   write_lines(home, "manuscript/built/v001_m02/paper.md", "No item.")
   expect_identical(default_rows(home)$status, "PASS")
 })
+
+test_that("a count of a title page is no citation, and display_numbering passes a paper with one", {
+  expect_null(display_cited_keys("Tables 2 (limit 3)"))
+  expect_null(display_cited_keys("figures 4 (limit 4)"))
+  expect_null(display_cited_keys("**Tables 2** (limit 3)"))
+  expect_null(display_cited_keys("Figures 1 and 2 (limit 4)"))
+  expect_null(display_cited_keys("tables 2; figures 4"))
+  home <- display_project()
+  write_real_items(home, figures = "fig_1")
+  write_paper(home, c("Tables 2 (limit 3); figures 4 (limit 4)", "", "Figure 1 shows the gap."))
+  expect_identical(display_rows(home), pass_match())
+})
+
+test_that("each form of citation of a manuscript stays a citation", {
+  forms <- list(
+    "Figure 1" = "fig_1",
+    "Figures 1 and 2" = c("fig_1", "fig_2"),
+    "Fig. 3" = "fig_3",
+    "Fig 3" = "fig_3",
+    "Figs. 3 and 4" = c("fig_3", "fig_4"),
+    "Supplementary Table S2" = "tab_s2",
+    "supplementary Table 2" = "tab_s2",
+    "Supplementary table 2" = "tab_s2",
+    "Table 1\u20133" = c("tab_1", "tab_2", "tab_3"),
+    "Extended Data Fig. 4" = "fig_ed4",
+    "Figure 1 (limited to women)" = "fig_1",
+    "Figure 1 (left)" = "fig_1"
+  )
+  for (x in names(forms)) {
+    expect_identical(display_cited_keys(x), forms[[x]], info = x)
+  }
+})
+
+test_that("a citation in small letters counts only inside a bracket", {
+  expect_identical(display_cited_keys("It rose (figure 1)."), "fig_1")
+  expect_identical(display_cited_keys("It rose [see tables 1 and 2]."), c("tab_1", "tab_2"))
+  expect_identical(display_cited_keys("It rose (in women (all), figure 1)."), "fig_1")
+  expect_null(display_cited_keys("It rose (in women), figure 1."))
+  expect_null(display_cited_keys("It has figure 1."))
+  expect_null(display_cited_keys("a) figure 1"))
+  # The closing bracket of "a)" has no open one, so the next bracket counts.
+  expect_identical(display_cited_keys("a) It rose (figure 1)."), "fig_1")
+})
+
+test_that("only a round bracket with limit makes a count, with or without emphasis before it", {
+  expect_null(display_cited_keys("Tables 2 *(limit 3)*"))
+  expect_null(display_cited_keys("Tables 2 __(limit 3)__"))
+  expect_identical(
+    display_cited_keys("Figure 2 [limit of detection shown by the dashed line]"),
+    "fig_2"
+  )
+  # The figure that is cited too early stays a finding.
+  home <- display_project()
+  write_real_items(home, figures = c("fig_1", "fig_2"))
+  write_paper(home, "Figure 2 [limit of detection]. Figure 1. Figure 2.")
+  expect_match(display_rows(home)$detail, "in the order Figure 2, Figure 1", fixed = TRUE)
+})
+
+test_that("a plural in small letters is a citation with a list or a range, and a count with one number", {
+  expect_null(display_cited_keys("Supplementary tables 4"))
+  expect_null(display_cited_keys("Extended Data figures 4"))
+  expect_null(display_cited_keys("Supplementary figs. S4"))
+  expect_null(display_cited_keys("(words 3,000; tables 4)"))
+  expect_identical(display_cited_keys("Supplementary table 2"), "tab_s2")
+  expect_identical(display_cited_keys("Supplementary tables 1 and 2"), c("tab_s1", "tab_s2"))
+  expect_identical(display_cited_keys("Supplementary tables 1\u20133"), c("tab_s1", "tab_s2", "tab_s3"))
+  expect_identical(display_cited_keys("Supplementary tables 1 - 3"), c("tab_s1", "tab_s2", "tab_s3"))
+  # A capital letter in the word itself makes a citation of one number too.
+  expect_identical(display_cited_keys("Supplementary Tables 4"), "tab_s4")
+})

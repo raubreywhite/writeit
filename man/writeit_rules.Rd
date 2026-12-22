@@ -107,7 +107,10 @@ there is no such folder and no such file.
 \item \code{display_numbering}: each output name and sheet name has a number, such
 as \code{fig_1}, \code{fig_s1}, \code{fig_ed1}, \code{tab_1}, \code{tab_s1} or \code{tab_ed1}, or
 starts with \code{nonum_}. The manuscript cites each series in the order 1,
-2, 3, and matches the outputs of its own version. An absent output folder fails when a blocks file, a draft or a
+2, 3, and matches the outputs of its own version. A citation is \code{Figure}, \code{Fig.} or
+\code{Table} and its number. Small letters count after a capital qualifier, such as
+\verb{Supplementary table 2}, or inside a bracket. A number before \verb{(limit}, and a plural
+in small letters with one number, such as \verb{tables 4}, are counts. An absent output folder fails when a blocks file, a draft or a
 manuscript file needs it. The rule gives SKIP when there is no output
 file and no manuscript file.
 \item \code{guidelines_valid}: each checklist file follows the schema of

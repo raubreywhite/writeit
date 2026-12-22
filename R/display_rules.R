@@ -19,7 +19,7 @@ display_figure_sheet_pattern <- "^fig_(s|ed)?[1-9][0-9]*_"
 # comma, "Figures 1, 2 and 3", counts too, and display_oxford_rows() fails
 # it. A comma after one item ends the citation, so "Figures 1 and 2, 25 and
 # 30 persons" cites Figures 1 and 2 only. A number is not followed by % or a
-# decimal part.
+# decimal part. display_citations() leaves out the matches that are counts.
 display_number <- "S?[0-9]+[A-Za-z]?(?![0-9]|\\s*%|[.,][0-9])"
 display_range_part <- paste0("\\s*[-\u2013\u2014]\\s*", display_number)
 display_item <- paste0(display_number, "(?:", display_range_part, ")?")
@@ -557,13 +557,51 @@ display_paragraphs <- function(path, file) {
   )))
 }
 
+# The citations of the text `x`: the matches of display_cite_pattern without the counts
+# of a title page, such as "Tables 2 (limit 3); figures 4".
+# - A match before "(limit" is no citation, also with Markdown emphasis between them.
+#   "[limit of detection ...]" after a match is a note, and the match is a citation.
+# - A match whose words have no capital letter is a citation only inside a bracket, such
+#   as "(see figure 1)". The capital MAY be that of "Supplementary table 2".
+# - A plural in small letters with one number is a count, such as "Supplementary tables 4".
+display_citations <- function(x) {
+  at <- gregexpr(display_cite_pattern, x, perl = TRUE)[[1]]
+  hits <- regmatches(x, list(at))[[1]]
+  if (length(hits) == 0) {
+    return(hits)
+  }
+  after <- substring(x, at + attr(at, "match.length"))
+  limit <- grepl(
+    "^[*_]*\\s*[*_]*\\(limit\\b",
+    after,
+    ignore.case = TRUE,
+    perl = TRUE
+  )
+  words <- sub("\\s+S?[0-9].*$", "", hits)
+  one_number <- "\\s+S?[0-9]+[A-Za-z]?$"
+  count <- grepl(paste0("(^|\\s)(figures|figs\\.|tables)", one_number), hits)
+  before <- substring(x, 1, at - 1)
+  inside <- vapply(before, in_bracket, logical(1), USE.NAMES = FALSE)
+  return(hits[!limit & !count & (grepl("[A-Z]", words) | inside)])
+}
+
+# TRUE when a bracket ( or [ of the text `x` is still open at its end. A closing bracket
+# without an open one, such as that of "a)", counts for nothing.
+in_bracket <- function(x) {
+  marks <- regmatches(x, gregexpr("[][()]", x))[[1]]
+  open <- 0
+  for (m in marks) {
+    open <- if (m %in% c("(", "[")) open + 1 else max(0, open - 1)
+  }
+  return(open > 0)
+}
+
 # The keys of the citations of the text `x`, in their order. A list gives
 # each number, and a range gives each number from its first to its last. An
 # Extended Data citation gives keys of the series ed, also for a number
 # with S.
 display_cited_keys <- function(x) {
-  hits <- regmatches(x, gregexpr(display_cite_pattern, x, perl = TRUE))[[1]]
-  return(unlist(lapply(hits, display_hit_keys)))
+  return(unlist(lapply(display_citations(x), display_hit_keys)))
 }
 
 display_hit_keys <- function(hit) {
@@ -666,7 +704,7 @@ display_manuscript_text <- function(path, manuscript) {
 # Oxford comma, such as "Figures 1, 2 and 3". Such a list has a comma, and
 # no comma before its last "and" or "&".
 display_oxford_rows <- function(file, x) {
-  hits <- regmatches(x, gregexpr(display_cite_pattern, x, perl = TRUE))[[1]]
+  hits <- display_citations(x)
   bad <- hits[grepl(",", hits) & !grepl(",\\s*(and\\s|&)", hits, perl = TRUE)]
   fixed <- sub(
     "\\s*(and|&)\\s*(?=[^,]*$)",

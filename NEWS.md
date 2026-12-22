@@ -1,3 +1,7 @@
+# writeit 2026.12.26
+
+- `display_numbering` no longer reads the counts of a title page, such as "Tables 2 (limit 3); figures 4 (limit 4)", as citations. A citation in small letters, such as "figure 1", now counts only inside a bracket or after a capital qualifier, as in "Supplementary table 2".
+
 # writeit 2026.12.25
 
 - `methods_no_results` fails only an interval with a decimal, a p-value, a number with three or more significant digits, or a number with a number in brackets. Before, it also failed labels and thresholds, such as `10th percentile`, `18-64`, `5%` and `0.04`. It now misses an interval of whole numbers.
