@@ -60,7 +60,8 @@ The paths of the moved `.docx` files, as
 ## Details
 
 `render_built()` copies each file at the top of `output` into `folder`,
-over a file of the same name. So the Word file holds the figures as they
+over a file of the same name. It leaves out the lock files `~$*` of
+Word, Excel and PowerPoint. So the Word file holds the figures as they
 are in `output` now. After a new draw without a new render, the copies
 differ, and the rule `built_outputs_current` of
 [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
@@ -107,7 +108,7 @@ The record has the digest of each rendered `.md` and `.docx` file and of
 each output copy. It also has that of each file that was in `resources/`
 before the render, at any depth. It leaves out only the folders
 `.quarto/`, `_freeze/`, `*_files/` and `*_cache/`, and the lock files
-`~$*` of Word.
+`~$*` of Word, Excel and PowerPoint.
 
 The record does not cover another file outside `resources/` that a
 `.qmd` reads, such as an R script. So put each such file in

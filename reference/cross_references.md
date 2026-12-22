@@ -82,8 +82,8 @@ writeLines(
 )
 cross_references(f)
 #>                                  file line                target
-#> 1 /tmp/RtmpNGo0rE/file1a534c207d57.md    1                Fig. 1
-#> 2 /tmp/RtmpNGo0rE/file1a534c207d57.md    1 Supplementary Table 2
+#> 1 /tmp/RtmpvzRZZN/file1a235e569558.md    1                Fig. 1
+#> 2 /tmp/RtmpvzRZZN/file1a235e569558.md    1 Supplementary Table 2
 #>              title                                         sentence found
 #> 1   Counts by week Fig. 1 and Supplementary Table 2 give the counts  TRUE
 #> 2 Counts by region      1 and Supplementary Table 2 give the counts  TRUE

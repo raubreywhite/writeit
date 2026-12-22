@@ -144,6 +144,18 @@
 - The rules give each path without a slash at its start on Windows too.
   Before, a finding there named `/manuscript/built/v001_m01`.
 - [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  finds the rendered `.md` file in a folder whose path has a backslash,
+  starts with `~` or ends with a slash. Before, it stopped, on Windows
+  also with the path of
+  [`tempfile()`](https://rdrr.io/r/base/tempfile.html). No function or
+  rule reads a lock file `~$*` of Word, Excel or PowerPoint, and
+  [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
+  leaves it out. A number outside a function of `blocks.R`, such as
+  `width = 0.747863`, has one digest on each platform. If
+  `draft_current` fails for a figure size such as `7.2`, call
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  and render again.
+- [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
   stops on a `blocks.R` of another shape also when no item asks for a
   result.
 - [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)

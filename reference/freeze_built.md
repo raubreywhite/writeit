@@ -41,7 +41,8 @@ The path `manifest`, invisibly.
 `freeze_built()` calls
 [`checkit::freeze()`](https://www.rwhite.no/checkit/reference/freeze.html)
 on each file of `folder`, at any depth, hidden files included, as paths
-relative to `home`. The manifest has no line for itself.
+relative to `home`. The manifest has no line for itself or for a lock
+file `~$*` of Word, Excel or PowerPoint.
 
 A manifest whose name ends with `.frozen.md5` is a frozen manifest of
 [`checkit::default_scope()`](https://www.rwhite.no/checkit/reference/default_scope.html).

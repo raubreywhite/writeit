@@ -98,6 +98,8 @@
 <li>The digest of the code of the blocks is the same on each platform and with each line end. A number of a function counts as its text in <code>blocks.R</code>. Before, a constant near the largest number of R gave another digest on a Mac with an Arm processor.</li>
 <li>The rules give each path without a slash at its start on Windows too. Before, a finding there named <code>/manuscript/built/v001_m01</code>.</li>
 <li>
+<code><a href="../reference/make_checklists.html">make_checklists()</a></code> finds the rendered <code>.md</code> file in a folder whose path has a backslash, starts with <code>~</code> or ends with a slash. Before, it stopped, on Windows also with the path of <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile()</a></code>. No function or rule reads a lock file <code>~$*</code> of Word, Excel or PowerPoint, and <code><a href="../reference/freeze_built.html">freeze_built()</a></code> leaves it out. A number outside a function of <code>blocks.R</code>, such as <code>width = 0.747863</code>, has one digest on each platform. If <code>draft_current</code> fails for a figure size such as <code>7.2</code>, call <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and render again.</li>
+<li>
 <code><a href="../reference/make_checklists.html">make_checklists()</a></code> stops on a <code>blocks.R</code> of another shape also when no item asks for a result.</li>
 <li>
 <code><a href="../reference/write_results.html">write_results()</a></code> creates the folder of its path.</li>

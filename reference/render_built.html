@@ -111,9 +111,10 @@ is then frozen. <code>NULL</code> skips this check.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>render_built()</code> copies each file at the top of <code>output</code> into <code>folder</code>,
-over a file of the same name. So the Word file holds the figures as they are
-in <code>output</code> now. After a new draw without a new render, the copies differ, and
-the rule <code>built_outputs_current</code> of <code><a href="check_all.html">check_all()</a></code> fails.</p>
+over a file of the same name. It leaves out the lock files <code>~$*</code> of Word,
+Excel and PowerPoint. So the Word file holds the figures as they are in
+<code>output</code> now. After a new draw without a new render, the copies differ, and the
+rule <code>built_outputs_current</code> of <code><a href="check_all.html">check_all()</a></code> fails.</p>
 <p>It also deletes each file at the top of <code>folder</code> with an output name that
 <code>output</code> does not hold. So do not put a file with such a name there by hand. An
 output name is one of these names:</p><ul><li><p><code>fig_N_&lt;name&gt;</code>, <code>fig_sN_&lt;name&gt;</code> and <code>fig_edN_&lt;name&gt;</code>: a figure.</p></li>
@@ -140,7 +141,8 @@ That is the record, the <code>.docx</code> and <code>.md</code> of each <code>.q
 record has the digest of each rendered <code>.md</code> and <code>.docx</code> file and of each output
 copy. It also has that of each file that was in <code>resources/</code> before the render,
 at any depth. It leaves out only the folders <code>.quarto/</code>, <code>_freeze/</code>, <code>*_files/</code>
-and <code>*_cache/</code>, and the lock files <code>~$*</code> of Word.</p>
+and <code>*_cache/</code>, and the lock files <code>~$*</code> of Word, Excel
+and PowerPoint.</p>
 <p>The record does not cover another file outside <code>resources/</code> that a <code>.qmd</code> reads,
 such as an R script. So put each such file in <code>resources/</code>.
 <code><a href="make_checklists.html">make_checklists()</a></code> adds its files. The rule <code>draft_current</code> of <code><a href="check_all.html">check_all()</a></code>

@@ -93,7 +93,8 @@ end with <code>.frozen.md5</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>freeze_built()</code> calls <code><a href="https://www.rwhite.no/checkit/reference/freeze.html" class="external-link">checkit::freeze()</a></code> on each file of <code>folder</code>, at
 any depth, hidden files included, as paths relative to <code>home</code>. The
-manifest has no line for itself.</p>
+manifest has no line for itself or for a lock file <code>~$*</code> of Word,
+Excel or PowerPoint.</p>
 <p>A manifest whose name ends with <code>.frozen.md5</code> is a frozen manifest of
 <code><a href="https://www.rwhite.no/checkit/reference/default_scope.html" class="external-link">checkit::default_scope()</a></code>. With the default <code>manifest</code>, it is in
 <code>folder</code>, so the files that it covers are the files of <code>folder</code>. A rule
