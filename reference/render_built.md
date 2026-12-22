@@ -175,7 +175,8 @@ then
 
 Other drafts:
 [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md),
-[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md),
+[`read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.md)
 
 ## Examples
 

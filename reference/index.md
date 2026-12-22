@@ -55,6 +55,8 @@
 
 - [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
   : Render a draft
+- [`read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.md)
+  : Read the record of a rendered draft
 - [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
   : Write the filled-in checklist of each reporting guideline
 - [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)

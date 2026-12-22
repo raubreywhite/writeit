@@ -13,7 +13,7 @@ The set writeit_2026_12_22 holds all 25 rules."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,7 +124,8 @@ the newest draft has a copy with the same md5 in the draft folder. A
 draft whose output folder is absent fails.</p></li>
 <li><p><code>draft_current</code>: the newest draft is not older than the values and the code of
 the blocks. It compares the record of <code><a href="render_built.html">render_built()</a></code> with the files as they
-are now. A draft without its record fails. So does a file of the draft that
+are now. A draft without its record fails, and so does a draft whose record has a
+field that is <code>NA</code> in <code><a href="read_rendered.html">read_rendered()</a></code>. So does a file of the draft that
 changed after the render, and a <code>.docx</code> that the last build did not write.</p></li>
 <li><p><code>drawings_current</code>: each figure and each table of <code><a href="draw_blocks.html">draw_blocks()</a></code> is not older
 than the values, the code and the external image of its block. A file of the
@@ -136,7 +137,8 @@ at the top of the draft. The <code>.docx</code> holds the bytes of that file. Th
 reads the rendered <code>.docx</code> and <code>.md</code> of each <code>.qmd</code> file.</p></li>
 <li><p><code>real_values_used</code>: the newest draft has no fake values when a file of
 <code>real_values</code> has real values of its version. The record of <code><a href="render_built.html">render_built()</a></code>
-tells whether the values of the draft are fake.</p></li>
+tells whether the values of the draft are fake. A draft whose record has a field
+that is <code>NA</code> in <code><a href="read_rendered.html">read_rendered()</a></code> fails, also without real values.</p></li>
 <li><p><code>draft_is_real</code>: the newest draft has no fake values. The rule set gives it the
 level <code>warn</code>, for a project that waits for its real values.</p></li>
 <li><p><code>built_reads_own_version</code>: the sources of the newest draft name one values

@@ -228,6 +228,7 @@ Status. The Status is one of:
 
 Other drafts:
 [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md),
+[`read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.md),
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 
 ## Examples

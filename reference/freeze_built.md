@@ -62,6 +62,7 @@ or holds no file, when the name of `manifest` does not end with
 
 Other drafts:
 [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md),
+[`read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.md),
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 
 ## Examples

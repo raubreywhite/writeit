@@ -1,5 +1,21 @@
 # Changelog
 
+## writeit 2026.12.24
+
+- New
+  [`read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.md)
+  gives the record that
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  writes into a draft, with the path of its blocks file. pbn finds the
+  scenario of a draft with it. A field that is absent, cut off, empty or
+  of another form is `NA`.
+- `draft_current` and `real_values_used` fail a draft whose record has
+  such a field, and `draft_is_real` warns. Before, a damaged path of the
+  values passed `real_values_used`.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  stops when `blocks_values` is an absolute path or does not end with
+  `.qs2`.
+
 ## writeit 2026.12.23
 
 - New
