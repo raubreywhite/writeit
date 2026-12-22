@@ -80,4 +80,8 @@ writeLines(
 )
 read_guidelines(home)[, c("id", "item", "kind")]
 }
+\seealso{
+Other guidelines:
+\code{\link[=get_guideline]{get_guideline()}}
+}
 \concept{guidelines}

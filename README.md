@@ -32,6 +32,7 @@ Figures:
 
 Guidelines:
 
+- `get_guideline()`: list the reporting checklists of https://www.rwhite.no/guidelines.html, or download one into `guidelines/` of a project.
 - `read_guidelines()`: read the checklist files of a project, and stop when a file breaks the checklist schema.
 
 Drafts:

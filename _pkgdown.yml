@@ -59,6 +59,7 @@ reference:
       - panel_numbers
   - title: Guidelines
     contents:
+      - get_guideline
       - read_guidelines
   - title: Drafts
     contents:

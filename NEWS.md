@@ -1,3 +1,7 @@
+# writeit 2026.12.28
+
+- New `get_guideline()` lists the reporting checklists of https://www.rwhite.no/guidelines.html. `get_guideline("strobe")` checks one and writes it to `guidelines/strobe.yml`. No other function of writeit uses the network.
+
 # writeit 2026.12.27
 
 - `display_numbering`, `cross_references_found` and `cross_references()` find a caption that is bold or has "Supplementary" or "Supplemental" in front, such as `**Supplementary Table S1.** Title.`.
