@@ -45,6 +45,7 @@ Other blocks:
 [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md),
 [`check_blocks()`](https://www.rwhite.no/writeit/reference/check_blocks.md),
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+[`external()`](https://www.rwhite.no/writeit/reference/external.md),
 [`figure()`](https://www.rwhite.no/writeit/reference/figure.md),
 [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md),
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),

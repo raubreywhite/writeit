@@ -9,7 +9,7 @@ of one block(). Give it as the argument figure of block()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,8 +73,9 @@ file of the figure is <code>&lt;name&gt;.pdf</code>, and its sheet of
 
 
 <dt id="arg-fn">fn<a class="anchor" aria-label="anchor" href="#arg-fn"></a></dt>
-<dd><p>A function of the raw value of the block, a data.frame. It
-returns a ggplot or a patchwork.</p></dd>
+<dd><p>A function of the raw value of the block, a data.frame or a named
+list of data.frames. It returns a ggplot, a patchwork, or a grob of grid such
+as a gtable.</p></dd>
 
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>
@@ -95,15 +96,22 @@ has 300 dots per inch.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>fn</code> MUST draw from its argument only, not from the results or from a file.
 It MUST name the package of each function that it calls, for example
-<code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot2::ggplot()</a></code>.</p>
+<code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot2::ggplot()</a></code>. In <code>blocks.R</code>, <code>fn</code> is <code>function(...)</code> or the name of a
+function that starts with <code>draw_</code>, see <code><a href="blocks_stamp.html">blocks_stamp()</a></code>. It MAY call the functions and the constants of
+<code>formatters.R</code> and of the analysis files, see <code><a href="make_blocks.html">make_blocks()</a></code>.</p>
+<p>For a figure of more than one table, the block returns a named list of
+data.frames. Each one is a sheet <code>&lt;name&gt;.&lt;element&gt;</code>. <code><a href="make_blocks.html">make_blocks()</a></code> and
+<code><a href="draw_blocks.html">draw_blocks()</a></code> stop when a sheet name has more than 31 characters or is there
+twice. Excel reads capital and small letters as equal.</p>
 <p>Use <code>formats = "png"</code> for a figure in a Word file. Quarto puts a PDF into the
 <code>.docx</code> as a PDF, and not as an image format of Word.</p>
 <p>For a figure of the data of each person, such as a histogram, the block
 returns counts, for example from <code><a href="bin_counts.html">bin_counts()</a></code>.</p>
-<p>The device of a PDF is <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">grDevices::pdf()</a></code>. It embeds no font and draws the
-characters of the encoding Latin-1 only. It draws a hyphen for the minus
-sign U+2212, and it gives a warning for each character that it replaces.
-Use <code>formats = "png"</code> for a figure with another character too.</p>
+<p>The device of a PDF is <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">grDevices::cairo_pdf()</a></code>. It embeds the fonts, and it draws
+characters outside Latin-1, such as the minus sign U+2212. On a computer whose R
+has no cairo, <code><a href="draw_blocks.html">draw_blocks()</a></code> stops on a figure with a PDF, and uses no other
+device. <code>capabilities("cairo")</code> tells whether R was built with cairo. On macOS,
+cairo can also need XQuartz.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -113,6 +121,7 @@ Use <code>formats = "png"</code> for a figure with another character too.</p>
 <code><a href="blocks_stamp.html">blocks_stamp()</a></code>,
 <code><a href="check_blocks.html">check_blocks()</a></code>,
 <code><a href="draw_blocks.html">draw_blocks()</a></code>,
+<code><a href="external.html">external()</a></code>,
 <code><a href="house_formatters.html">house_formatters()</a></code>,
 <code><a href="make_blocks.html">make_blocks()</a></code>,
 <code><a href="read_blocks.html">read_blocks()</a></code>,

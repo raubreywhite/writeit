@@ -8,7 +8,7 @@ entries.
 and
 [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
 run it with the rule set that `writeit.yml` names. The set
-`writeit_2026_12_22` holds all 21 rules.
+`writeit_2026_12_22` holds all 25 rules.
 
 ## Usage
 
@@ -27,7 +27,7 @@ writeit_rules(stage = c("H", "M"))
 
 A named list of
 [`checkit::rule()`](https://www.rwhite.no/checkit/reference/rule.html)
-entries: 4 rules of stage `"H"`, then 17 rules of stage `"M"`, each of
+entries: 4 rules of stage `"H"`, then 21 rules of stage `"M"`, each of
 the selected stages.
 
 ## Details
@@ -43,26 +43,27 @@ paper:
 
 - `results_current`: the md5 values of the manifest of each results file
   match the files on the disk. `inert` names the files that the
-  comparison leaves out.
+  comparison leaves out. With `blocks_only: true`, the rule also
+  compares `source_md5` of the stamp of each blocks file.
 
 - `blocks_list`: the file `blocks_file` has the shape of
   [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md):
-  functions, and one assignment of `blocks`, a list of blocks. The
-  format of each block is a function of `formatters_file` or a house
+  functions, constants and one assignment of `blocks`, a list of blocks.
+  The format of each block is a function of `formatters_file` or a house
   formatter, and
   [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) gives the
   shape of that file. No other code file and no `script` uses a name of
   that file. `others` holds the globs of the other code files, and an
-  empty `others` means each code file.
+  empty `others` means each code file outside the folder `manuscript`.
 
 - `check_blocks`: the newest block values and those of the version of
   the newest draft pass the check of
   [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md).
-  So a change of the results file or of a block function after
+  So a change of the results file or of the value code after
   [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
-  fails. `results_file` names the results file, and `""` means
-  `results.qs2` beside `blocks_values`. The rule gives SKIP when the
-  version of the newest draft has no block values.
+  fails. `results_file` names the results file, and `""` means the file
+  that the stamp names. The rule gives SKIP when the version of the
+  newest draft has no block values.
 
 A blocks file `blocks_values` or a draft folder needs the results file
 and `blocks_file` of its version. The blocks file is that of the newest
@@ -73,11 +74,12 @@ rule of stage `"H"` gives PASS when its file is absent:
 
 - `results_contract` and `results_current` fail when the results file is
   absent and needed. With the parameter `blocks_only: true`, they give a
-  SKIP that names the file. The default is `false`.
+  SKIP that names the file. `results_current` still fails when a source
+  file is not that of the stamp. The default is `false`.
 
 - `check_blocks` and `methods_no_results` fail block values whose
   results file is absent. With `blocks_only: true`, they do not compare
-  the absent file, and they still compare the code of the blocks.
+  the absent file, and they still compare the value code.
 
 - `blocks_list` fails when `blocks_file` is absent and needed.
 
@@ -92,20 +94,46 @@ The rules of stage `"M"` check the manuscript:
   the newest draft has a copy with the same md5 in the draft folder. A
   draft whose output folder is absent fails.
 
-- `draft_current`: the newest draft, and the figures and the tables of
-  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
-  are not older than the values and the code of the blocks. It compares
-  the records of
+- `draft_current`: the newest draft is not older than the values and the
+  code of the blocks. It compares the record of
   [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
-  and
-  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
   with the files as they are now. A draft without its record fails. So
   does a file of the draft that changed after the render, and a `.docx`
-  that the last build did not write. The rule gives SKIP when there is
-  no draft and no block values.
+  that the last build did not write.
 
-- `built_reads_own_version`: each call of `calls` in the draft folder
-  reads the analysis version of the draft.
+- `drawings_current`: each figure and each table of
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  is not older than the values, the code and the external image of its
+  block. A file of the output folder whose name starts with `fig_` or
+  `tab_` fails when no block has it, also after the prefix `fake_data_`.
+  The rule needs no draft. It gives SKIP when there are no block values
+  and no such file.
+
+- `image_paths`: each image of the newest draft has the path `../<name>`
+  of a file at the top of the draft. The `.docx` holds the bytes of that
+  file. The rule reads the rendered `.docx` and `.md` of each `.qmd`
+  file.
+
+- `real_values_used`: the newest draft has no fake values when a file of
+  `real_values` has real values of its version. The record of
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  tells whether the values of the draft are fake.
+
+- `draft_is_real`: the newest draft has no fake values. The rule set
+  gives it the level `warn`, for a project that waits for its real
+  values.
+
+- `built_reads_own_version`: the sources of the newest draft name one
+  values file, the `blocks_values` that
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  recorded. The rule reads the text of the `.qmd` and `.R` files of
+  `resources/` and no code, so a comment counts too. A piece of text is
+  a run of characters without a space or a quote. Each piece that holds
+  `.qs2` MUST be the whole path from `resources/` to that file, such as
+  `../../../../results/v001/blocks.qs2`. Another spelling of the path
+  fails, and so does `"blocks.qs2"` in a
+  [`file.path()`](https://rdrr.io/r/base/file.path.html). In a file of a
+  folder below `resources/`, each such piece fails.
 
 - `draft_names`: each folder of `built` matches `draft_pattern`, and
   each `.docx` file of `manual` matches `manual_pattern`. It gives SKIP
@@ -129,8 +157,11 @@ The rules of stage `"M"` check the manuscript:
   no result item needs a block. The rule set gives it the level `warn`.
 
 - `methods_no_results`: the Methods section of the manuscript holds no
-  formatted value of a block. An absent `blocks_file` fails when a
-  blocks file or a draft needs it.
+  formatted value of a block. The rule ignores a value without a digit,
+  a whole number below 1,000, and a year from 1900 to 2100 (`Control`,
+  `8`, `2019`). Each other value fails, such as one with a decimal, a
+  percent sign, a confidence interval or a thousands comma. An absent
+  `blocks_file` fails when a blocks file or a draft needs it.
 
 - `limitations_heading`: the Discussion section of each manuscript file
   has a heading that holds the word "limitation".
@@ -175,6 +206,12 @@ file.
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
 gives the notes for the read of the same files.
 
+A project with Word files in `manuscript/manual/` and no draft folder
+gets SKIP from the rules on the draft folder: `built_layout`,
+`built_outputs_current`, `built_reads_own_version`, `draft_current`,
+`image_paths`, `real_values_used` and `draft_is_real`. The rules that
+read a manuscript, such as `display_numbering`, read the Word files.
+
 With a draft and no finding, `built_layout`, `built_outputs_current` and
 `built_reads_own_version` each give one PASS row. Its detail names the
 newest draft folder, such as `manuscript/built/v001_m01`. The detail of
@@ -200,14 +237,16 @@ names(writeit_rules())
 #>  [1] "results_contract"        "results_current"        
 #>  [3] "blocks_list"             "check_blocks"           
 #>  [5] "built_layout"            "built_outputs_current"  
-#>  [7] "draft_current"           "built_reads_own_version"
-#>  [9] "draft_names"             "display_numbering"      
-#> [11] "guidelines_valid"        "guidelines_covered"     
-#> [13] "methods_no_results"      "limitations_heading"    
-#> [15] "no_plot_title"           "no_plot_subtitle"       
-#> [17] "no_plot_caption"         "no_em_dash"             
-#> [19] "no_list_lines"           "no_internal_names"      
-#> [21] "cross_references_found" 
+#>  [7] "draft_current"           "drawings_current"       
+#>  [9] "image_paths"             "real_values_used"       
+#> [11] "draft_is_real"           "built_reads_own_version"
+#> [13] "draft_names"             "display_numbering"      
+#> [15] "guidelines_valid"        "guidelines_covered"     
+#> [17] "methods_no_results"      "limitations_heading"    
+#> [19] "no_plot_title"           "no_plot_subtitle"       
+#> [21] "no_plot_caption"         "no_em_dash"             
+#> [23] "no_list_lines"           "no_internal_names"      
+#> [25] "cross_references_found" 
 names(writeit_rules("H"))
 #> [1] "results_contract" "results_current"  "blocks_list"      "check_blocks"    
 ```

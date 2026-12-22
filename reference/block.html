@@ -11,7 +11,7 @@ function and writes its raw value to the blocks file."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@ function and writes its raw value to the blocks file.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">block</span><span class="op">(</span></span>
-<span>  <span class="va">fn</span>,</span>
+<span>  fn <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  format <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
 <span>  figure <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -76,14 +76,17 @@ function and writes its raw value to the blocks file.</p>
 
 <dl><dt id="arg-fn">fn<a class="anchor" aria-label="anchor" href="#arg-fn"></a></dt>
 <dd><p>A function of one argument, the results object. It MUST return
-a data.frame of numbers. A character or a factor column MAY hold labels,
-but no cell of it holds a formatted number, such as <code>"1.2"</code> or <code>"5%"</code>.</p></dd>
+a data.frame of numbers, or a named list of them for a <code>figure</code> of more than
+one table. A character or a factor column MAY hold labels,
+but no cell of it holds a formatted number, such as <code>"1.2"</code> or <code>"5%"</code>. <code>NULL</code>
+is for a block with only an <code><a href="external.html">external()</a></code>, which has no value.</p></dd>
 
 
 <dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
 <dd><p>One string that is not <code>NA</code> and not empty: the name of a
-formatter, as in <code><a href="txt.html">txt()</a></code>. <code>NULL</code> is for a block with a <code>figure</code> and no
-<code>table</code>. Such a block has no text form, and <code><a href="txt.html">txt()</a></code> stops on it.</p></dd>
+formatter, as in <code><a href="txt.html">txt()</a></code>. <code>NULL</code> is for a block with a <code>figure</code> or an
+<code><a href="external.html">external()</a></code>, and no <code><a href="table_sheet.html">table_sheet()</a></code>. Such a block has no text form, and
+<code><a href="txt.html">txt()</a></code> stops on it.</p></dd>
 
 
 <dt id="arg-items">items<a class="anchor" aria-label="anchor" href="#arg-items"></a></dt>
@@ -93,7 +96,8 @@ holds no space and no <code>:</code>. Each string comes once.</p></dd>
 
 
 <dt id="arg-figure">figure<a class="anchor" aria-label="anchor" href="#arg-figure"></a></dt>
-<dd><p>A <code><a href="figure.html">figure()</a></code>, or <code>NULL</code> for a block without a figure.</p></dd>
+<dd><p>A <code><a href="figure.html">figure()</a></code>, an <code><a href="external.html">external()</a></code>, or <code>NULL</code> for a block without a
+figure.</p></dd>
 
 
 <dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
@@ -103,7 +107,8 @@ value, a whole number of 1 or more, or <code>NULL</code> for no rounding. In
 
 
 <dt id="arg-table">table<a class="anchor" aria-label="anchor" href="#arg-table"></a></dt>
-<dd><p>A <code><a href="table_sheet.html">table_sheet()</a></code>, or <code>NULL</code> for a block without a table.</p></dd>
+<dd><p>A <code><a href="table_sheet.html">table_sheet()</a></code>, an <code><a href="external.html">external()</a></code>, or <code>NULL</code> for a block without a
+table.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -129,6 +134,7 @@ current.</p>
 <code><a href="blocks_stamp.html">blocks_stamp()</a></code>,
 <code><a href="check_blocks.html">check_blocks()</a></code>,
 <code><a href="draw_blocks.html">draw_blocks()</a></code>,
+<code><a href="external.html">external()</a></code>,
 <code><a href="figure.html">figure()</a></code>,
 <code><a href="house_formatters.html">house_formatters()</a></code>,
 <code><a href="make_blocks.html">make_blocks()</a></code>,

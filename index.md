@@ -25,6 +25,8 @@ Blocks:
 - [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) and
   [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md):
   declare the figure or the table of a block.
+- [`external()`](https://www.rwhite.no/writeit/reference/external.md):
+  declare a figure or a table that a person made.
 - [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md):
   make the values of the blocks and write the blocks file.
 - [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md):

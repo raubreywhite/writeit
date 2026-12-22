@@ -9,7 +9,7 @@ evaluates the function and writes its raw value to the blocks file.
 
 ``` r
 block(
-  fn,
+  fn = NULL,
   format = NULL,
   items = character(0),
   figure = NULL,
@@ -23,15 +23,22 @@ block(
 - fn:
 
   A function of one argument, the results object. It MUST return a
-  data.frame of numbers. A character or a factor column MAY hold labels,
-  but no cell of it holds a formatted number, such as `"1.2"` or `"5%"`.
+  data.frame of numbers, or a named list of them for a `figure` of more
+  than one table. A character or a factor column MAY hold labels, but no
+  cell of it holds a formatted number, such as `"1.2"` or `"5%"`. `NULL`
+  is for a block with only an
+  [`external()`](https://www.rwhite.no/writeit/reference/external.md),
+  which has no value.
 
 - format:
 
   One string that is not `NA` and not empty: the name of a formatter, as
   in [`txt()`](https://www.rwhite.no/writeit/reference/txt.md). `NULL`
-  is for a block with a `figure` and no `table`. Such a block has no
-  text form, and
+  is for a block with a `figure` or an
+  [`external()`](https://www.rwhite.no/writeit/reference/external.md),
+  and no
+  [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md).
+  Such a block has no text form, and
   [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) stops on it.
 
 - items:
@@ -43,8 +50,9 @@ block(
 
 - figure:
 
-  A [`figure()`](https://www.rwhite.no/writeit/reference/figure.md), or
-  `NULL` for a block without a figure.
+  A [`figure()`](https://www.rwhite.no/writeit/reference/figure.md), an
+  [`external()`](https://www.rwhite.no/writeit/reference/external.md),
+  or `NULL` for a block without a figure.
 
 - digits:
 
@@ -56,6 +64,8 @@ block(
 
   A
   [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
+  an
+  [`external()`](https://www.rwhite.no/writeit/reference/external.md),
   or `NULL` for a block without a table.
 
 ## Value
@@ -87,6 +97,7 @@ Other blocks:
 [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md),
 [`check_blocks()`](https://www.rwhite.no/writeit/reference/check_blocks.md),
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+[`external()`](https://www.rwhite.no/writeit/reference/external.md),
 [`figure()`](https://www.rwhite.no/writeit/reference/figure.md),
 [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md),
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),

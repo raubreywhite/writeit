@@ -76,17 +76,24 @@ by hand. An output name is one of these names:
 - `tables.xlsx` and `data_behind_figures.xlsx`.
 
 - `<key>_<name>_external.txt`, where `<key>` is `fig_N`, `tab_N`, or the
-  same with `s` or `ed` before `N`: an external item.
+  same with `s` or `ed` before `N`: an external item, see
+  [`external()`](https://www.rwhite.no/writeit/reference/external.md).
+
+- `tab_N_<name>.<extension>` with the extension of an image: the image
+  of an external table.
 
 - `nonum_<name>`: an item with no number.
 
+- Each of these names after `fake_data_`: a file of fake values.
+
 `N` is a whole number of 1 or more.
 
-Then `render_built()` runs `quarto render <file> --no-cache` for each
-`.qmd` file, in radix order of the names, with `resources/` as the
-working directory. A new R process runs Quarto, so the working directory
-of this R session does not change. Quarto names the output after the
-input. So after the render of `<stem>.qmd`, `render_built()` moves
+Then `render_built()` runs
+`quarto render <file> --no-cache --log-level info --verbose` for each
+`.qmd` file, in radix order of the names. The working directory is
+`resources/`. A new R process runs Quarto, so the working directory of
+this R session does not change. Quarto names the output after the input.
+So after the render of `<stem>.qmd`, `render_built()` moves
 `resources/<stem>.docx` to the top. No other `.docx` file moves, such as
 the Word lock files `~$*`. The rendered `.md` files and the other
 outputs stay in `resources/`. The option `--no-cache` turns the cache of
@@ -119,11 +126,13 @@ adds its files. The rule `draft_current` of
 fails when one of them changes later. It also fails when the top of the
 draft has another `.docx`.
 
-The record also has the md5 of `blocks_values` and a digest of the code
-that the draft shows. The digest covers the project formatters, the
-`format` of each block and each figure without its name and its
-`formats`. `draft_current` fails the draft when one of the two differs
-later. So a new number of a figure alone does not fail it.
+The record also has the path and the md5 of `blocks_values`, whether
+these values are fake, and a digest of the code that the draft shows.
+The digest covers each function and constant of `blocks_file` and of the
+project formatters. It also covers the `format` of each block, and each
+figure without its name and its `formats`. `draft_current` fails the
+draft when that md5 or that digest differs later. So a new number of a
+figure alone does not fail it.
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 tells what no digest covers.
 
@@ -150,6 +159,10 @@ then
 
 - `resources/` holds a `reference.qmd`, which would write over
   `reference.docx`.
+
+- Pandoc does not find an image. It would leave the image out of the
+  Word file, also in a part of the text that only one format shows. The
+  message names the image.
 
 - A render ends with a status other than 0, or gives no `.docx` or no
   `.md`. The files after it do not render.
@@ -179,16 +192,19 @@ writeLines(
   "blocks <- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))",
   file.path(home, "blocks.R")
 )
+run <- file.path(home, "run.R")
+writeLines("# The run script.", run)
 write_results(
   list(n = data.frame(n = 12, total = 48)),
   file.path(home, "results.qs2"),
   version = "v001",
-  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+  source_md5 = c(run.R = unname(tools::md5sum(run)))
 )
 make_blocks(
   file.path(home, "results.qs2"),
   file.path(home, "blocks.R"),
-  file.path(home, "blocks.qs2")
+  file.path(home, "blocks.qs2"),
+  home = home
 )
 dir.create(file.path(home, "output"))
 writeLines("A note.", file.path(home, "output", "nonum_note.txt"))

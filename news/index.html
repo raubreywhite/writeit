@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,48 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.23" id="writeit-20261223">writeit 2026.12.23<a class="anchor" aria-label="anchor" href="#writeit-20261223"></a></h2>
+<ul><li>New <code><a href="../reference/external.html">external()</a></code> declares a figure or a table that a person made, as <code>figure</code> or <code>table</code> of a <code><a href="../reference/block.html">block()</a></code>. <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> writes its note as <code>&lt;name&gt;_external.txt</code>, and copies its image. A block with only an <code><a href="../reference/external.html">external()</a></code> needs no <code>fn</code>, and then it has no value.</li>
+<li>A figure MAY be a gtable or another grob. The device of a PDF is now <code><a href="https://rdrr.io/r/grDevices/cairo.html" class="external-link">grDevices::cairo_pdf()</a></code>, which embeds the fonts and draws characters such as U+2212. On a computer that cannot open it, <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> stops. Before, <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">grDevices::pdf()</a></code> replaced such characters. The digest of a PDF names the device, so each earlier PDF is old, and <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> draws it again.</li>
+<li>
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> puts <code>fake_data_</code> before the name of each figure and workbook of fake values. Each rule and <code><a href="../reference/render_built.html">render_built()</a></code> know these names. The parameter <code>name_prefix</code> of <code>display_numbering</code> is gone.</li>
+<li>The rule set <code>writeit_2026_12_22</code> has 4 new rules. <code>drawings_current</code> is the part of <code>draft_current</code> on the figures and the tables, and runs without a draft. It also fails a file <code>fig_*</code> or <code>tab_*</code> of the output folder that no block has. <code>draft_current</code> gives SKIP without a draft, and lost the parameters <code>versions</code>, <code>version_pattern</code> and <code>output</code>.</li>
+<li>
+<code>image_paths</code> fails an image of the newest draft that is not a file at the top of the draft. Before, a copy of an old figure in <code>resources/</code> passed.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> records the path of <code>blocks_values</code> and whether its values are fake. The new rule <code>real_values_used</code> fails a draft with fake values when real values of its version exist. The new rule <code>draft_is_real</code> warns on a draft with fake values. <code>built_reads_own_version</code> now reads the text of the sources and no call: each piece of text that holds <code>.qs2</code> MUST be the whole path of the recorded file, in a file at the top of <code>resources/</code>. Its parameter <code>calls</code> is gone. <code>draft_current</code> fails a draft with an older record: render it again.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> stops when Pandoc does not find an image. Before, the Word file had no image, and no message told it.</li>
+<li>The general rules that read code, and the rules on the figure code, now read <code>manuscript/*.R</code> too. <code>loc_per_file</code> leaves out <code>manuscript/blocks.R</code>, with the new parameter <code>except</code> of checkit 2026.12.22. <code>blocks_list</code> does not count a file of <code>manuscript/</code> as other code when <code>others</code> is empty.</li>
+<li>
+<code>lower_case_names</code> passes a Word file of <code>manuscript/manual/</code> with a name that <code>draft_names</code> asks for. Before, it failed <code>v001_m01_AB.docx</code>, so no name passed both rules.</li>
+<li>
+<code>methods_no_results</code> ignores a value without a digit, a whole number below 1,000 and a year from 1900 to 2100. Before, it failed the name of an arm and the number of a week.</li>
+<li>
+<code><a href="../reference/txt.html">txt()</a></code> and the other readers keep <code>blocks.R</code>, <code>formatters.R</code> and the blocks file in memory, each with the md5 of its bytes. A changed file is read again.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> leaves out a folder whose name ends with <code>.qmd</code>. Before, it took it for a source.</li>
+<li>A definition of <code>blocks.R</code> is drawing code when its name starts with <code>draw_</code>, in any case. Each other definition is value code, and the digest <code>code_md5</code> covers all value code. A new theme in <code>draw_theme()</code> makes the figures and the tables old, and no number. Before, each change made each number old.</li>
+<li>
+<code><a href="../reference/make_blocks.html">make_blocks()</a></code>, each reader and <code>blocks_list</code> stop or fail when value code names a <code>draw_</code> definition. They also do when the <code>fn</code> of a <code><a href="../reference/figure.html">figure()</a></code> is a name without <code>draw_</code>.</li>
+<li>
+<code><a href="../reference/make_blocks.html">make_blocks()</a></code> and <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> compare the files of <code>source_md5</code> with the manifest, and stop when one changed. They then run each file of functions and constants. New argument <code>home</code> is the folder of the project. With <code>run_all = TRUE</code>, <code><a href="../reference/make_blocks.html">make_blocks()</a></code> also runs a file that assigns the value of any call. The argument <code>envir</code> is gone. Before, a change of <code>CFG</code> made no number old.</li>
+<li>
+<code><a href="../reference/make_blocks.html">make_blocks()</a></code> and <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> stop when <code><a href="https://rdrr.io/r/base/attach.html" class="external-link">attach()</a></code> put a list, a data.frame or a file on the search path.</li>
+<li>The stamp has the new elements <code>results_file</code>, <code>source_md5</code>, <code>run_all</code> and <code>manifest_extra</code>, and <code>results_md5</code> MAY be <code>NULL</code>. A blocks file with the old stamp stops: write it again with <code><a href="../reference/make_blocks.html">make_blocks()</a></code>. <code><a href="../reference/blocks_stamp.html">blocks_stamp()</a></code> takes the new arguments <code>path</code> and <code>run_all</code>.</li>
+<li>
+<code><a href="../reference/read_blocks.html">read_blocks()</a></code>, <code><a href="../reference/txt.html">txt()</a></code>, <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code>, <code><a href="../reference/make_checklists.html">make_checklists()</a></code>, <code>check_blocks</code> and <code>methods_no_results</code> find the results file through the stamp. Before, they took <code>results.qs2</code> beside the blocks file.</li>
+<li>
+<code>results_current</code> with <code>blocks_only: true</code> fails when a source file of the project is not that of the stamp. Before, nothing compared them.</li>
+<li>
+<code>blocks.R</code> and <code>formatters.R</code> MAY assign a constant at the top level.</li>
+<li>The digest of a figure or a table also covers <code>formatters.R</code>, the constants of <code>blocks.R</code> and <code>source_md5</code>. <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> draws each figure again once after this update.</li>
+<li>A figure can call the functions of <code>formatters.R</code>. An error names the figure and the block also when it comes from ggplot2 during the draw.</li>
+<li>A block with a figure MAY return a named list of data.frames. Each one is a sheet <code>&lt;figure&gt;.&lt;element&gt;</code> of <code>data_behind_figures.xlsx</code>.</li>
+<li>
+<code>blocks_list</code> and the readers give the right line and no path for a file that R cannot parse, also when its path is long.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.22" id="writeit-20261222">writeit 2026.12.22<a class="anchor" aria-label="anchor" href="#writeit-20261222"></a></h2>
 <ul><li>

@@ -15,6 +15,8 @@
   Declare the figure of a block
 - [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md)
   : Declare the table of a block
+- [`external()`](https://www.rwhite.no/writeit/reference/external.md) :
+  Declare a figure or a table that a person made
 - [`bin_counts()`](https://www.rwhite.no/writeit/reference/bin_counts.md)
   : Count the values of each bin, for a block figure of the data of each
   person

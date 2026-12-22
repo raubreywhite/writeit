@@ -49,6 +49,7 @@ Other blocks:
 [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md),
 [`check_blocks()`](https://www.rwhite.no/writeit/reference/check_blocks.md),
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+[`external()`](https://www.rwhite.no/writeit/reference/external.md),
 [`figure()`](https://www.rwhite.no/writeit/reference/figure.md),
 [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md),
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),
@@ -60,13 +61,17 @@ Other blocks:
 
 ``` r
 stamp <- list(
-  schema = 1L,
+  schema = 2L,
   results_md5 = "00112233445566778899aabbccddeeff",
+  results_file = "results.qs2",
   code_md5 = "ffeeddccbbaa99887766554433221100",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210"),
+  run_all = FALSE,
   version = "v001",
   scenario = NULL,
   sim = NULL,
-  fake = FALSE
+  fake = FALSE,
+  manifest_extra = list()
 )
 path <- tempfile(fileext = ".qs2")
 write_blocks(list(estimates = data.frame(est = 1.2)), path, stamp)

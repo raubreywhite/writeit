@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,6 +108,7 @@ results/v001/output.drawn.tsv             the record of the files that draw_bloc
 manuscript/blocks.R                       blocks &lt;- list(...), one block() for each set of numbers
 manuscript/formatters.R                   the formatters of the project, such as those of its tables
 results/v001/blocks.qs2                   the raw values of the blocks, from make_blocks()
+manuscript/images/                        the images that a person made, for external()
 manuscript/display.md                     the display plan of stage 1
 manuscript/built/v001_m01/                a draft: the .docx files and the copies of the outputs
 manuscript/built/v001_m01/resources/      the sources of the draft: the .qmd files and reference.docx
@@ -120,7 +121,9 @@ CHANGELOG.md                              the changelog of the drafts</code></pr
 <p>The analysis writes <code>results/v001/results.qs2</code> with
 <code><a href="../reference/write_results.html">write_results()</a></code>. That function creates the folder and adds
 a manifest with the version label, the md5 of each source file and the
-package versions. <code><a href="../reference/write_results.html">write_results()</a></code> runs
+package versions. <a href="../reference/write_results.html"><code>write_results()</code></a>
+gives its arguments: <code>source_md5</code> has no default, so give the
+md5 of each source file. <code><a href="../reference/write_results.html">write_results()</a></code> runs
 <code><a href="../reference/check_results.html">check_results()</a></code> first and writes no file after a FAIL. The
 version label MUST be the name of the folder, here <code>v001</code>.
 The rule <code>results_contract</code> of <code><a href="../reference/check_all.html">check_all()</a></code> fails
@@ -129,8 +132,15 @@ another label, and it fails <code>NA</code>.</p>
 <code>blocks</code>, a named list. Each <code><a href="../reference/block.html">block()</a></code> call names
 a function of the results object, a formatter and the checklist items
 that the block answers, such as <code>items = "strobe:16a"</code>. The
-function returns a data.frame of raw numbers, never a formatted
-string.</p>
+function returns a data.frame of raw numbers, never a formatted string.
+For a figure of more than one table, it MAY return a named list of
+data.frames.</p>
+<p>A definition of <code>manuscript/blocks.R</code> is drawing code when
+its name starts with <code>draw_</code>, in any case, such as
+<code>draw_theme()</code> or <code>DRAW_COLOURS</code>. Each other
+definition is value code. Value code MUST NOT name a <code>draw_</code>
+definition. When the function of a <code><a href="../reference/figure.html">figure()</a></code> is a name, that
+name MUST start with <code>draw_</code>.</p>
 <p><code><a href="../reference/make_blocks.html">make_blocks()</a></code> runs each block on the results file and
 writes the raw values to <code>results/v001/blocks.qs2</code>. It writes
 no file when a block gives an error or an invalid value.</p>
@@ -140,20 +150,43 @@ no file when a block gives an error or an invalid value.</p>
 <span>  <span class="st">"manuscript/blocks.R"</span>,</span>
 <span>  <span class="st">"results/v001/blocks.qs2"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/make_blocks.html">make_blocks()</a></code> also stamps the values with the md5 of the
-results file and a digest of the code of the blocks. When either
-changes, <code><a href="../reference/txt.html">txt()</a></code>, <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and
-<code><a href="../reference/make_checklists.html">make_checklists()</a></code> stop, and the rule
-<code>check_blocks</code> fails. Then run <code><a href="../reference/make_blocks.html">make_blocks()</a></code>
-again. The digest does not cover a function or a constant in a file
-other than <code>manuscript/blocks.R</code>. After a change of one that
-a block uses, run <code><a href="../reference/make_blocks.html">make_blocks()</a></code> again.</p>
+<p>Run it in the top folder of the project, or give that folder as
+<code>home</code>. A block can call the functions and the constants of
+the analysis files, which are the files that <code>source_md5</code> of
+the manifest names. <code><a href="../reference/make_blocks.html">make_blocks()</a></code> and
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> first compare the md5 of each file, and stop
+when one changed. They then run each file whose top level holds only
+functions and constants, in a new environment. They never run a script,
+such as the run script. The help page of <code><a href="../reference/make_blocks.html">make_blocks()</a></code>
+tells what counts as a constant. It also tells when to give
+<code>run_all = TRUE</code>.</p>
+<p><code><a href="../reference/make_blocks.html">make_blocks()</a></code> also stamps the values. The stamp binds
+them to three things:</p>
+<ul>
+<li>
+<strong>The results file.</strong> <code><a href="../reference/txt.html">txt()</a></code>,
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> stop when
+its md5 changed, and the rule <code>check_blocks</code> fails. The stamp
+also names this file, so it can be in another folder than
+<code>blocks.qs2</code>.</li>
+<li>
+<strong>The value code of <code>manuscript/blocks.R</code>.</strong>
+The same functions stop when it changed. A change of drawing code makes
+the figures and the tables old, and no number.</li>
+<li>
+<strong>The analysis files.</strong> When one changed, the rule
+<code>results_current</code> fails, and <code><a href="../reference/make_blocks.html">make_blocks()</a></code> and
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> stop. Run the analysis again, and then both
+functions.</li>
+</ul>
 <p><code>manuscript/blocks.R</code> has a fixed shape, so that the
 digest shows each change. Its top level holds only functions, such as
-<code>total &lt;- function(d) ...</code>, and then one
-<code>blocks &lt;- list(...)</code>. Put a constant that a block needs
-inside its function. A top-level call, such as <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>,
-or a top-level constant stops <code><a href="../reference/make_blocks.html">make_blocks()</a></code> and each
+<code>total &lt;- function(d) ...</code>, constants, such as
+<code>DRAW_COLOURS &lt;- c(a = "red")</code>, and one
+<code>blocks &lt;- list(...)</code>. A constant holds literals,
+<code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, <code><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">stats::setNames()</a></code>,
+arithmetic and earlier names. Another top-level call, such as
+<code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>, stops <code><a href="../reference/make_blocks.html">make_blocks()</a></code> and each
 reader, and the message names the line. The help page of
 <code><a href="../reference/blocks_stamp.html">blocks_stamp()</a></code> gives the whole shape.</p>
 <p>A block can declare a <code><a href="../reference/figure.html">figure()</a></code> or a
@@ -178,11 +211,35 @@ reader, and the message names the line. The help page of
 <span><span class="op">)</span></span></code></pre></div>
 <p>Give a figure of a Word file <code>formats = "png"</code>. The
 default is a PDF, which Quarto puts into the <code>.docx</code> as a
-PDF, and not as an image format of Word.</p>
+PDF, and not as an image format of Word. A PDF embeds its fonts, and
+needs an R with cairo. The function of a figure returns a ggplot, a
+patchwork or a grob, such as a gtable.</p>
+<p><strong>Each numbered figure and table that the text cites needs its
+own block.</strong> A table has a block with a
+<code><a href="../reference/table_sheet.html">table_sheet()</a></code>, also a table of the supplement, such as
+<code>table_sheet("tab_s1")</code> for Supplementary Table 1. The rule
+<code>display_numbering</code> fails a cited item that the output folder
+does not have.</p>
+<p>A figure or a table that a person made, such as a flow chart, has a
+block with an <code><a href="../reference/external.html">external()</a></code>. The block needs no function of
+the results, and it has no value:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">flow</span> <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
+<span>  figure <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/external.html">external</a></span><span class="op">(</span></span>
+<span>    <span class="st">"fig_1_flow"</span>,</span>
+<span>    <span class="st">"The flow chart, drawn by the lead author."</span>,</span>
+<span>    file <span class="op">=</span> <span class="st">"manuscript/images/flow.png"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> writes the note as
+<code>fig_1_flow_external.txt</code>, and copies the image as
+<code>fig_1_flow.png</code>. A table that you type in the
+<code>.qmd</code> has an <code><a href="../reference/external.html">external()</a></code> with a name such as
+<code>tab_2_codes</code> and no <code>file</code>.</p>
 <p>The formatter of a <code><a href="../reference/table_sheet.html">table_sheet()</a></code> MUST return a
 data.frame. No house formatter does, so the project writes it in
 <code>manuscript/formatters.R</code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">weekly</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    Week <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">week</span><span class="op">)</span>,</span>
@@ -190,7 +247,13 @@ data.frame. No house formatter does, so the project writes it in
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p>The top level of <code>manuscript/formatters.R</code> holds only
-functions, each name once. A project formatter wins over the house
+functions and constants, each name once. A figure can call them too, and
+a value function cannot. No analysis file and no run script MAY assign
+or use one of its names, or a name of <code>manuscript/blocks.R</code>:
+<code>blocks_list</code> fails it. So a formatter with the name
+<code>weekly</code> fails when the analysis has a variable
+<code>weekly</code>. Give the formatter a name such as
+<code>weekly_table</code> then. A project formatter wins over the house
 formatter of the same name. <code><a href="../reference/txt.html">txt()</a></code>,
 <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code>, <code><a href="../reference/render_built.html">render_built()</a></code> and
 <code><a href="../reference/make_checklists.html">make_checklists()</a></code> find the file beside
@@ -200,39 +263,53 @@ formatter of the same name. <code><a href="../reference/txt.html">txt()</a></cod
 these blocks, it writes <code>fig_2_timing.png</code>,
 <code>data_behind_figures.xlsx</code> and <code>tables.xlsx</code> into
 the output folder:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/draw_blocks.html">draw_blocks</a></span><span class="op">(</span></span>
 <span>  <span class="st">"results/v001/blocks.qs2"</span>,</span>
 <span>  <span class="st">"manuscript/blocks.R"</span>,</span>
 <span>  <span class="st">"results/v001/output"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>A second run writes a file again only when the value, the code or the
-formatter of its block changed. The rule <code>draft_current</code>
-fails a file that is older than one of these. <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code>
-stops when a file that it needs to write or remove is not as it wrote
-it. So the analysis MUST NOT write a workbook of the same name into that
-folder.</p>
+<p>A second run writes a file again only when something that it shows
+can be old. That is its value, a source file of the analysis,
+<code>manuscript/formatters.R</code>, or a function or a constant of
+<code>manuscript/blocks.R</code>. A change inside <code><a href="../reference/figure.html">figure()</a></code>
+of one block draws only that figure again. The rule
+<code>drawings_current</code> fails a file that is older than one of
+these, also in a project without a draft. It also fails a file
+<code>fig_*</code> or <code>tab_*</code> of the output folder that no
+block has. <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> stops when a file that it needs to
+write or remove is not as it wrote it. So the analysis MUST NOT write a
+workbook of the same name into that folder.</p>
 <p><strong>Give a block a name without a figure or a table
 number,</strong> such as <code>timing</code>. To give the figure a new
 number, change only <code>fig_2_timing</code> in <code><a href="../reference/figure.html">figure()</a></code>
 and run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> again. The values stay current, and
 <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> removes its files with the old number. A new
 name of a block needs a new run of <code><a href="../reference/make_blocks.html">make_blocks()</a></code>.</p>
+<p>When the manifest has <code>fake = TRUE</code>, the name of each
+figure and workbook starts with <code>fake_data_</code>, such as
+<code>fake_data_fig_2_timing.png</code>. The first
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> on real values removes these files. A draft
+that reads fake values gets a warning from the rule
+<code>draft_is_real</code>. It fails <code>real_values_used</code> as
+soon as real values of its version exist. Then change the paths in the
+<code>.qmd</code> files and render the draft again.</p>
 <p>Some projects have only <code>blocks.qs2</code>, because the results
 file stays on a server. Such a project gives
 <code>blocks_only = TRUE</code> to <code><a href="../reference/txt.html">txt()</a></code>,
 <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code>. It sets
 <code>blocks_only: true</code> in <code>writeit.yml</code> for the rules
 <code>results_contract</code>, <code>results_current</code>,
-<code>check_blocks</code> and <code>methods_no_results</code>. The code
-of the blocks is still compared.</p>
+<code>check_blocks</code> and <code>methods_no_results</code>. The value
+code is still compared, and <code>results_current</code> compares the
+source files with the stamp.</p>
 <p>The <code>.qmd</code> file gives each number with <code><a href="../reference/txt.html">txt()</a></code>,
 in inline R code. <code><a href="../reference/txt.html">txt()</a></code> formats the raw value of one block
 with its formatter and returns one cell as a string. The argument
 <code>row</code> picks the row, 1 by default. The argument
 <code>col</code> picks the column when the formatter returns a
 data.frame with more than one column.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/txt.html">txt</a></span><span class="op">(</span></span>
 <span>  <span class="st">"primary_effect"</span>,</span>
 <span>  path <span class="op">=</span> <span class="st">"../../../../results/v001/blocks.qs2"</span>,</span>
@@ -240,15 +317,24 @@ data.frame with more than one column.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The table of a block goes into the text with an R chunk. Read the
 values, call the formatter and print the table:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="in">#| echo: false</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="in">source("../../../formatters.R")</span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="in">values &lt;- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="in">knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")</span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="in">```</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="in">#| echo: false</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="in">source("../../../formatters.R")</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="in">values &lt;- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="in">knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="in">```</span></span></code></pre></div>
+<p>A figure goes into the text with an image line. Its path is
+<code>../</code> and the name of the file in the output folder, because
+<code><a href="../reference/render_built.html">render_built()</a></code> copies that file to the top of the
+draft:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="al">![Figure 2. The estimate of each week.](../fig_2_timing.png)</span></span></code></pre></div>
+<p>Do not copy a figure into <code>resources/</code>, and do not read
+one from another draft. Such a copy stays old when the results change,
+so the rule <code>image_paths</code> fails each other image path.
+<code><a href="../reference/render_built.html">render_built()</a></code> stops when an image is absent.</p>
 <p>The YAML header of the <code>.qmd</code> has these two lines:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">engine</span><span class="kw">:</span><span class="at"> knitr</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">format</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">docx</span><span class="kw">:</span><span class="at"> default</span><span class="kw">,</span><span class="at"> </span><span class="fu">gfm</span><span class="kw">:</span><span class="at"> default</span><span class="kw">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">engine</span><span class="kw">:</span><span class="at"> knitr</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">format</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">docx</span><span class="kw">:</span><span class="at"> default</span><span class="kw">,</span><span class="at"> </span><span class="fu">gfm</span><span class="kw">:</span><span class="at"> default</span><span class="kw">}</span></span></code></pre></div>
 <p><code>gfm</code> writes the rendered <code>.md</code> beside the
 <code>.docx</code>. <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and the text rules of
 <code><a href="../reference/check_all.html">check_all()</a></code> read that <code>.md</code>. Without one of the
@@ -257,9 +343,15 @@ two formats, <code><a href="../reference/render_built.html">render_built()</a></
 file that has no R chunk, and the render does not stop.</p>
 <p>Quarto renders the <code>.qmd</code> with <code>resources/</code> as
 the working directory, so the paths go up from <code>resources/</code>
-to <code>results/</code> and to <code>manuscript/</code>. The rule
+to <code>results/</code> and to <code>manuscript/</code>. A draft names
+one values file, with its whole path and only in files at the top of
+<code>resources/</code>: the <code>blocks_values</code> of
+<code><a href="../reference/render_built.html">render_built()</a></code>. The rule
 <code>built_reads_own_version</code> of <code><a href="../reference/check_all.html">check_all()</a></code> fails
-when a <code><a href="../reference/txt.html">txt()</a></code> call reads another analysis version.</p>
+each other piece of text that holds <code>.qs2</code> in the
+<code>.qmd</code> and <code>.R</code> files of <code>resources/</code>,
+also in a comment. So the record of the draft tells whether its values
+are fake.</p>
 <p>A draft is a folder <code>manuscript/built/v001_m01/</code>: the
 analysis version, then the number of the draft. The top of the draft
 holds only the <code>.docx</code> files, the copies of the outputs, the
@@ -274,6 +366,12 @@ after them. An optional <code>_si</code> before <code>.docx</code> marks
 the supplement. The rule <code>draft_names</code> of
 <code><a href="../reference/check_all.html">check_all()</a></code> checks the name of each draft folder and the
 name of each coauthor file.</p>
+<p>A Word file that exists before the first draft goes into
+<code>manuscript/manual/</code> too, as <code>v001_m00_AB.docx</code>.
+Draft <code>m01</code> is then the first draft that writeit builds. A
+project MAY have only Word files. The rules on the draft folder then
+give SKIP, and the rules that read a manuscript read the newest Word
+file.</p>
 <p>In one round of edits, each coauthor edits the same draft
 <code>mK</code>. The next draft <code>m(K+1)</code> includes the edits
 of each coauthor file of that round. Its entry in
@@ -427,8 +525,8 @@ writing guide, stop and write one first. Do not write to a journal from
 memory.</li>
 <li>
 <strong>The reporting checklist.</strong> The project holds it as a
-checklist file <code>guidelines/&lt;id&gt;.yml</code>, which
-<code><a href="../reference/read_guidelines.html">read_guidelines()</a></code> reads.</li>
+checklist file <code>guidelines/&lt;id&gt;.yml</code>. <a href="../reference/read_guidelines.html"><code>read_guidelines()</code></a>
+gives the keys of that file.</li>
 <li>
 <strong>The design notes</strong> of the section “Design notes”, and
 the notes of the project when it has its own.</li>
@@ -529,7 +627,7 @@ saved figure before you finish the draft.</p>
 </h2>
 <p>Run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> first when a block has a figure or a
 table. Then three functions build a draft, in this order:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">draft</span> <span class="op">&lt;-</span> <span class="st">"manuscript/built/v001_m01"</span></span>
 <span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/render_built.html">render_built</a></span><span class="op">(</span></span>
 <span>  <span class="va">draft</span>,</span>
@@ -542,7 +640,11 @@ table. Then three functions build a draft, in this order:</p>
 <span>  blocks_file <span class="op">=</span> <span class="st">"manuscript/blocks.R"</span>,</span>
 <span>  blocks_values <span class="op">=</span> <span class="st">"results/v001/blocks.qs2"</span></span>
 <span><span class="op">)</span></span>
+<span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/check_all.html">check_all</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/freeze_built.html">freeze_built</a></span><span class="op">(</span><span class="va">draft</span><span class="op">)</span></span></code></pre></div>
+<p>Run <code><a href="../reference/check_all.html">check_all()</a></code> before <code><a href="../reference/freeze_built.html">freeze_built()</a></code>.
+Correct each FAIL and build the same draft again. After the freeze, each
+correction needs a new draft number.</p>
 <p>Before the build, put the <code>.qmd</code> files and
 <code>reference.docx</code> in
 <code>manuscript/built/v001_m01/resources/</code>. Name the
@@ -552,11 +654,13 @@ such as <code>paper_si.qmd</code>. Its rendered <code>.md</code> is then
 a file that ends in <code>_si.md</code> as the supplement. To use
 another pattern, set the parameter <code>supplement</code> of
 <code>no_list_lines</code> in <code>writeit.yml</code>.</p>
-<p>Make <code>reference.docx</code> from the Word file of the coauthor
-with <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code>. In this example, the styles from
-the coauthor’s edit of draft m01 go into the next draft,
+<p><code>reference.docx</code> is optional. Without it, Pandoc uses its
+own styles. Make <code>reference.docx</code> from the Word file of the
+coauthor with <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code>. For draft m01, that is
+<code>manuscript/manual/v001_m00_AB.docx</code>. In this example, the
+styles from the coauthor’s edit of draft m01 go into the next draft,
 <code>v001_m02</code>:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_styles_docx.html">make_styles_docx</a></span><span class="op">(</span></span>
 <span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
 <span>  <span class="st">"manuscript/built/v001_m02/resources/reference.docx"</span></span>
@@ -584,7 +688,7 @@ cell on its own line. <code><a href="../reference/make_styles_docx.html">make_st
 gives <code>Table</code> 9 pt text and thin black borders on each
 cell.</li>
 </ul>
-<p>Then the functions do these steps:</p>
+<p>The three functions do these steps:</p>
 <ol style="list-style-type: decimal">
 <li>
 <code><a href="../reference/render_built.html">render_built()</a></code> copies each file at the top of
@@ -615,15 +719,16 @@ draft.</li>
 <p>A frozen draft MUST NOT change. A later draft takes the next number,
 such as <code>manuscript/built/v001_m02/</code>. A fix after
 <code><a href="../reference/freeze_built.html">freeze_built()</a></code> goes into the next draft.</p>
-<p>The rule <code>draft_current</code> compares that record with the
-project. It fails when a value, a formatter, a format or the code of a
-figure changed after the render. It also fails when a rendered file, a
-copied output or a file that was in <code>resources/</code> at the
-render changed. Then run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and build the next
-draft. A new number of a figure alone does not fail this rule. The rule
-does not see a change of an R script outside <code>resources/</code>
-that a <code>.qmd</code> reads. So put each such script in
-<code>resources/</code>.</p>
+<p>The rule <code>draft_current</code> compares the record
+<code>resources/rendered.tsv</code> with the project. It fails when a
+value, a format, <code>manuscript/formatters.R</code> or the code of
+<code>manuscript/blocks.R</code> changed after the render. It also fails
+when a rendered file, a copied output or a file that was in
+<code>resources/</code> at the render changed. Then run
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and build the next draft. A new number of a
+figure alone does not fail this rule. The rule does not see a change of
+an R script outside <code>resources/</code> that a <code>.qmd</code>
+reads. So put each such script in <code>resources/</code>.</p>
 <p>After a new run of <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code>, render the draft
 again. Until then, the copies in the draft differ from the output
 folder, and the rule <code>built_outputs_current</code> fails.</p>
@@ -649,7 +754,9 @@ their text, the checklist files and the figure code. Under
 rules <code>no_em_dash</code>, <code>no_list_lines</code> and
 <code>no_internal_names</code>, and the rule
 <code>cross_references_found</code>. The general rules of checkit check
-the code, the file names and the frozen manifests. The reference page of
+the code under <code>R/</code> and in <code>manuscript/</code>, the file
+names and the frozen manifests. <code>manuscript/blocks.R</code> can
+have any number of lines. The reference page of
 <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> lists each writeit rule. In a session that
 is not interactive, it quits R with status 1 after a FAIL.</li>
 <li>
@@ -692,6 +799,10 @@ broken copy. Copy the rendered <code>.md</code> and add one violation
 for each of the three checks. Compare the md5 of the copy before and
 after, to show that the copy changed. Then the script MUST fail on the
 copy and pass on the real <code>.md</code>.</p>
+<p>The rule <code>methods_no_results</code> fails a result in the
+Methods. It ignores a value of a block without a digit, a whole number
+below 1,000 and a year from 1900 to 2100. So the Methods MAY name an arm
+or give a number of weeks.</p>
 <p>The rules <code>no_em_dash</code>, <code>no_list_lines</code> and
 <code>no_internal_names</code> of step 1 MUST pass. They fail on an em
 dash, on a list line in the main text and on an internal name. They read
@@ -707,12 +818,12 @@ parameter <code>extra</code> of <code>no_internal_names</code> in
 such as “Key points”, MAY hold list lines. Put its level-1 or level-2
 heading in the parameter <code>lists_under</code> of
 <code>no_list_lines</code>:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
 <p>In step 6, verify each finding against its source before you act on
 it. Reject a finding that only asks for more detail or more caveats, by
 the proportion rule. Contest a wrong finding with its source.</p>
@@ -1212,7 +1323,8 @@ Give each number with writeit::txt() on a block. Never type a result.
 Edit the text of the coauthor minimally, and list each changed sentence, before and after.
 
 Build the draft as the article says, in this order: writeit::draw_blocks(),
-writeit::render_built(), writeit::make_checklists(), writeit::freeze_built().
+writeit::render_built(), writeit::make_checklists(), writeit::check_all(),
+writeit::freeze_built().
 Run the eight checks of the article in order, with the prose read last but one
 and the cross-reference sweep last. A fix after the freeze goes into the next draft.
 Then deliver as the article says, with the note to the coauthor.</code></pre>

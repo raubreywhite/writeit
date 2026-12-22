@@ -40,6 +40,15 @@ gives them.
 The rules run in the order of the registry: the rules of stage `"H"`,
 then those of stage `"M"`, then the general rules. Each rule runs once.
 
+The general rules that read code read each `.R` file under `R/`, and
+each `.R` file in the folder `manuscript`, such as
+`manuscript/blocks.R`. The rule set sets `except: [manuscript/blocks.R]`
+for `loc_per_file`, so that file can have any number of lines.
+`lower_case_names` passes a Word file of `manuscript/manual/` with a
+name that `draft_names` asks for, such as `v001_m01_AB.docx`. Its
+parameters `manual` and `manual_pattern` are those of `draft_names`:
+when you change them, change them for both rules.
+
 The config file `config` names the rule set with the key `extends`, such
 as `extends: writeit_2026_12_22`. The rule sets are the files of the
 folder `rules` of writeit. The config file MAY change the level and the
@@ -64,7 +73,11 @@ found <- check_manuscript(home)
 #> Rules: writeit_2026_12_22, 0 overrides, 0 allowed paths (writeit.yml)
 #> SKIP  built_layout  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
 #> SKIP  built_outputs_current  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
-#> SKIP  draft_current  there is no draft and no file results/{version}/blocks.qs2
+#> SKIP  draft_current  there is no draft
+#> SKIP  drawings_current  there are no block values, and no figure or table in an output folder
+#> SKIP  image_paths  there is no draft
+#> SKIP  real_values_used  there is no draft
+#> SKIP  draft_is_real  there is no draft
 #> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
 #> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/
 #> SKIP  display_numbering  there is no output file and no manuscript file, so nothing to check
@@ -84,17 +97,17 @@ found <- check_manuscript(home)
 #> PASS  frozen_versions_unchanged  no file of a frozen manifest changed, came or went after checkit::freeze()
 #> PASS  changelog_with_code  the project is not a git repository, so nothing to compare
 #> PASS  gitexclude_not_tracked  the project is not a git repository, so nothing to check
-#> PASS  loc_per_file  no .R file has more than 1000 code lines
+#> PASS  loc_per_file  no .R file has more than 1000 code lines, other than manuscript/blocks.R
 #> PASS  cyclomatic_complexity  no function of an .R file has a cyclomatic complexity above 15
 #> PASS  comment_share  no .R file has more than 25% comment lines
 #> PASS  no_environment_variables  no .R file calls Sys.getenv or Sys.setenv
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 15 PASS, 0 WARN, 0 FAIL, 14 SKIP, 0 OFF
+#> 15 PASS, 0 WARN, 0 FAIL, 18 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   15   14 
+#>   15   18 
 unlink(home, recursive = TRUE)
 ```

@@ -11,7 +11,7 @@ writes a blocks file."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,6 +101,7 @@ stamp that is not valid, and compares it with no file.</p>
 <code><a href="blocks_stamp.html">blocks_stamp()</a></code>,
 <code><a href="check_blocks.html">check_blocks()</a></code>,
 <code><a href="draw_blocks.html">draw_blocks()</a></code>,
+<code><a href="external.html">external()</a></code>,
 <code><a href="figure.html">figure()</a></code>,
 <code><a href="house_formatters.html">house_formatters()</a></code>,
 <code><a href="make_blocks.html">make_blocks()</a></code>,
@@ -112,13 +113,17 @@ stamp that is not valid, and compares it with no file.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">stamp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  schema <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>  schema <span class="op">=</span> <span class="fl">2L</span>,</span></span>
 <span class="r-in"><span>  results_md5 <span class="op">=</span> <span class="st">"00112233445566778899aabbccddeeff"</span>,</span></span>
+<span class="r-in"><span>  results_file <span class="op">=</span> <span class="st">"results.qs2"</span>,</span></span>
 <span class="r-in"><span>  code_md5 <span class="op">=</span> <span class="st">"ffeeddccbbaa99887766554433221100"</span>,</span></span>
+<span class="r-in"><span>  source_md5 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>run.R <span class="op">=</span> <span class="st">"fedcba9876543210fedcba9876543210"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  run_all <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
 <span class="r-in"><span>  version <span class="op">=</span> <span class="st">"v001"</span>,</span></span>
 <span class="r-in"><span>  scenario <span class="op">=</span> <span class="cn">NULL</span>,</span></span>
 <span class="r-in"><span>  sim <span class="op">=</span> <span class="cn">NULL</span>,</span></span>
-<span class="r-in"><span>  fake <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span>  fake <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
+<span class="r-in"><span>  manifest_extra <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".qs2"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">write_blocks</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>estimates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>est <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span><span class="op">)</span>, <span class="va">path</span>, <span class="va">stamp</span><span class="op">)</span></span></span>

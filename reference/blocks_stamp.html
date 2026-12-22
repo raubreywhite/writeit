@@ -13,7 +13,7 @@ a text export from a server, and then give the stamp to write_blocks()."></head>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,12 @@ a text export from a server, and then give the stamp to <code><a href="write_blo
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">blocks_stamp</span><span class="op">(</span><span class="va">results_file</span>, <span class="va">blocks_file</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">blocks_stamp</span><span class="op">(</span></span>
+<span>  <span class="va">results_file</span>,</span>
+<span>  <span class="va">blocks_file</span>,</span>
+<span>  path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">dirname</a></span><span class="op">(</span><span class="va">results_file</span><span class="op">)</span>, <span class="st">"blocks.qs2"</span><span class="op">)</span>,</span>
+<span>  run_all <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -79,55 +84,99 @@ as <code><a href="write_results.html">write_results()</a></code> writes.</p></dd
 <dd><p>The path of the R file that assigns <code>blocks</code>.
 <code>blocks_stamp()</code> parses this file and does not run it.</p></dd>
 
+
+<dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
+<dd><p>The path of the blocks file that gets the stamp. Its folder MUST
+exist. The stamp gives the results file relative to this folder.</p></dd>
+
+
+<dt id="arg-run-all">run_all<a class="anchor" aria-label="anchor" href="#arg-run-all"></a></dt>
+<dd><p>As in <code><a href="make_blocks.html">make_blocks()</a></code>. Give the value with which the values were
+made.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with these 7 elements:</p><ul><li><p><code>schema</code>: <code>1L</code>, the version of this list.</p></li>
-<li><p><code>results_md5</code> and <code>code_md5</code>: 32 lower-case hex digits each.</p></li>
+    <p>A list with these 11 elements:</p><ul><li><p><code>schema</code>: <code>2L</code>, the version of this list.</p></li>
+<li><p><code>results_md5</code>: 32 lower-case hex digits. It MAY be <code>NULL</code> in a stamp that
+you make, for values whose results file has no known md5. Each reader then
+needs <code>blocks_only = TRUE</code>.</p></li>
+<li><p><code>results_file</code>: the path of the results file relative to the folder of the
+blocks file, with slashes. Each reader finds the results file with it.</p></li>
+<li><p><code>code_md5</code>: 32 lower-case hex digits.</p></li>
+<li><p><code>source_md5</code>: the element of the manifest, the md5 of each analysis file.</p></li>
+<li><p><code>run_all</code>: <code>TRUE</code> or <code>FALSE</code>, the argument of <code><a href="make_blocks.html">make_blocks()</a></code>.
+<code><a href="draw_blocks.html">draw_blocks()</a></code> runs the same analysis files with it.</p></li>
 <li><p><code>version</code>, <code>scenario</code> and <code>sim</code>: the elements of the manifest of the
-results file with these names, or <code>NULL</code>. A version <code>NA</code> gives <code>NULL</code>. <code>version</code> and <code>scenario</code> are
-one string, and <code>sim</code> is one whole number of 1 or more. The argument
-<code>manifest_extra</code> of <code><a href="write_results.html">write_results()</a></code> adds <code>scenario</code> and <code>sim</code>.</p></li>
+results file with these names, or <code>NULL</code>. A version <code>NA</code> gives <code>NULL</code>.
+<code>version</code> and <code>scenario</code> are one string, and <code>sim</code> is one whole number of 1
+or more. The argument <code>manifest_extra</code> of <code><a href="write_results.html">write_results()</a></code> adds <code>scenario</code> and <code>sim</code>.</p></li>
 <li><p><code>fake</code>: the element <code>fake</code> of the manifest, <code>TRUE</code> for fake data, or
 <code>FALSE</code> when the manifest has none.</p></li>
+<li><p><code>manifest_extra</code>: a named list of the other elements that <code>manifest_extra</code>
+of <code><a href="write_results.html">write_results()</a></code> added.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>results_md5</code> is the md5 of the bytes of the results file. A results file
+    <p>A definition of <code>blocks.R</code> is drawing code when its name starts with <code>draw_</code>, in
+any case, such as <code>draw_theme()</code> or <code>DRAW_COLOURS</code>. Each other definition is
+value code.</p>
+<p><code>results_md5</code> is the md5 of the bytes of the results file. A results file
 written again with the same bytes has the same md5.</p>
-<p><code>code_md5</code> is a digest of the code of the blocks, from the parsed
-<code>blocks_file</code>. It covers each function that the file assigns, and the
-arguments <code>fn</code> and <code>digits</code> of each block, in the order of the file. It does
-not cover the names of the blocks, <code>format</code>, <code>items</code>, <code>figure</code>, <code>table</code>, the
-comments and the line breaks. So a new figure number needs no new values.
-<code><a href="read_blocks.html">read_blocks()</a></code> compares the names of the blocks apart from the digest.</p>
+<p><code>code_md5</code> is one digest for all values, from the parsed <code>blocks_file</code>. It
+covers the value code, and the arguments <code>fn</code> and <code>digits</code> of each block, in
+the order of the file. It does not cover the drawing code, the names of the
+blocks, <code>format</code>, <code>items</code>, <code>figure</code>, <code>table</code>, the comments and the line breaks.
+So a new figure number or a new theme needs no new values. <code><a href="read_blocks.html">read_blocks()</a></code>
+compares the names of the blocks apart from the digest.</p>
     </div>
+    <div class="section level2">
+    <h2 id="value-code-and-drawing-code">Value code and drawing code<a class="anchor" aria-label="anchor" href="#value-code-and-drawing-code"></a></h2>
+
+
+<p>A definition is a function or a constant that <code>blocks_file</code> assigns. Its name
+tells what it is:</p><ul><li><p>The <code>fn</code> of a block is value code, and it MUST NOT name a <code>draw_</code> definition,
+as a symbol or anywhere in a string, such as <code>"draw_f(x)"</code>. Nor may another
+definition of value code. A longer name in a string, such as <code>"draw_f2"</code>,
+counts as <code>draw_f</code> too.
+<code><a href="make_blocks.html">make_blocks()</a></code>, each reader and the rule <code>blocks_list</code> stop or fail with the
+line. A name that the code puts together, such as <code>paste0("draw_", k)</code>, is
+not found.</p></li>
+<li><p>The <code>fn</code> of a <code><a href="figure.html">figure()</a></code> that is <code>function(...)</code> is drawing code. When it is a
+name, it MUST be that of a <code>draw_</code> definition.</p></li>
+<li><p>Drawing code MAY call value code. A change of value code makes the numbers and
+the drawings old.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="the-shape-of-the-blocks-file">The shape of the blocks file<a class="anchor" aria-label="anchor" href="#the-shape-of-the-blocks-file"></a></h2>
 
 
-<p>The digest shows each change of a block only when the file has this shape:</p><ul><li><p>The top level holds only assignments <code>&lt;name&gt; &lt;- function(...)</code> and one
-assignment <code>blocks &lt;- list(...)</code>. It assigns each name once. Comments are
-free.</p></li>
+<p>The digest shows each change of a block only when the file has this shape:</p><ul><li><p>The top level holds only assignments <code>&lt;name&gt; &lt;- function(...)</code>, assignments
+of a constant and one assignment <code>blocks &lt;- list(...)</code>. It assigns each name
+once. Comments are free.</p></li>
+<li><p>The expression of a constant holds only literals, <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>,
+<code><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">stats::setNames()</a></code>, arithmetic and names that the file assigns before it.
+An example is <code>sizes &lt;- c(small = 2, large = 2 * 3)</code>.</p></li>
 <li><p>Each element of <code>blocks</code> has a name of its own and is a call
 <code><a href="block.html">writeit::block()</a></code>.</p></li>
 <li><p><code>fn</code> is <code>function(...)</code>, or the name of a function that the file assigns
-before <code>blocks</code>.</p></li>
-<li><p><code>format</code> is one string. A block with a <code>figure</code> and no <code>table</code> MAY leave
-it out.</p></li>
+before <code>blocks</code>. A block with only an <code><a href="external.html">external()</a></code> has no <code>fn</code>.</p></li>
+<li><p><code>format</code> is one string. A block with a <code>figure</code> or an <code><a href="external.html">external()</a></code>, and
+no <code><a href="table_sheet.html">table_sheet()</a></code>, MAY leave it out.</p></li>
 <li><p><code>items</code> is one string, or <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of one or more strings. <code>digits</code> is a
 number.</p></li>
 <li><p><code>figure</code> is a call <code><a href="figure.html">writeit::figure()</a></code> and <code>table</code> is a call
-<code><a href="table_sheet.html">writeit::table_sheet()</a></code>. Their arguments are constants or <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of
-constants. The <code>fn</code> of a figure follows the rule of the <code>fn</code> of a block.</p></li>
-<li><p>No function has the name <code>list</code>, <code>c</code>, <code>function</code>, <code>::</code>, <code>&lt;-</code> or <code>=</code>.</p></li>
-</ul><p>So a call such as <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>, <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code> or <code><a href="https://rdrr.io/r/base/rm.html" class="external-link">rm()</a></code> and a constant such as
-<code>k &lt;- 3</code> are not allowed at the top level. Put a constant that a block needs
-inside its function. <code><a href="make_blocks.html">make_blocks()</a></code>, <code>blocks_stamp()</code>, each reader and the
+<code><a href="table_sheet.html">writeit::table_sheet()</a></code>. Each MAY be a call <code><a href="external.html">writeit::external()</a></code>. Their arguments are constants or <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of
+constants. The <code>fn</code> of a figure is <code>function(...)</code>, or the name of a function
+that starts with <code>draw_</code> and that the file assigns before <code>blocks</code>.</p></li>
+<li><p>No definition has the name <code>list</code>, <code>c</code>, <code>function</code>, <code>::</code>, <code>&lt;-</code>, <code>=</code>, <code>(</code> or
+that of an arithmetic operator.</p></li>
+</ul><p>So a call such as <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>, <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code> or <code><a href="https://rdrr.io/r/base/rm.html" class="external-link">rm()</a></code> is not allowed at the top
+level. <code><a href="make_blocks.html">make_blocks()</a></code>, <code>blocks_stamp()</code>, each reader and the
 rule <code>blocks_list</code> stop or fail on a file of another shape, and name the
 line.</p>
-<p><strong><code>code_md5</code> does not cover a function or a constant of another file.</strong>
-After a change of one that a block uses, run <code><a href="make_blocks.html">make_blocks()</a></code> again.</p>
+<p><strong><code>code_md5</code> does not cover a function or a constant of another file.</strong> The
+element <code>source_md5</code> covers the analysis files, see <code><a href="make_blocks.html">make_blocks()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-digest-in-each-session">The digest in each session<a class="anchor" aria-label="anchor" href="#the-digest-in-each-session"></a></h2>
@@ -135,7 +184,7 @@ After a change of one that a block uses, run <code><a href="make_blocks.html">ma
 
 <p>The digest comes from the parsed code and never from a function in memory.
 So it is the same in RStudio, Rscript and knitr, on each platform, and with
-the line ends LF and CR LF. A number of a function counts as the text of the
+the line ends LF and CR LF. A number of a definition counts as the text of the
 file, so a change from <code>16</code> to <code>0x10</code> gives another digest.</p>
     </div>
     <div class="section level2">
@@ -145,6 +194,7 @@ file, so a change from <code>16</code> to <code>0x10</code> gives another digest
 <code><a href="block.html">block()</a></code>,
 <code><a href="check_blocks.html">check_blocks()</a></code>,
 <code><a href="draw_blocks.html">draw_blocks()</a></code>,
+<code><a href="external.html">external()</a></code>,
 <code><a href="figure.html">figure()</a></code>,
 <code><a href="house_formatters.html">house_formatters()</a></code>,
 <code><a href="make_blocks.html">make_blocks()</a></code>,
@@ -179,14 +229,19 @@ file, so a change from <code>16</code> to <code>0x10</code> gives another digest
 <span class="r-in"><span>  manifest_extra <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>scenario <span class="op">=</span> <span class="st">"null"</span>, sim <span class="op">=</span> <span class="fl">1L</span>, fake <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="fu">blocks_stamp</span><span class="op">(</span><span class="va">results_file</span>, <span class="va">blocks_file</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> List of 7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ schema     : int 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ results_md5: chr "5e6dd787292175e3054fc8f92382b575"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ code_md5   : chr "7e8a14d7d15843b2fd24174f9ffe5822"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ version    : chr "v001"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ scenario   : chr "null"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ sim        : int 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ fake       : logi TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> List of 11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ schema        : int 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ results_md5   : chr "a42ea41a0a6d398700bd166e0adf3c9d"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ results_file  : chr "results.qs2"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ code_md5      : chr "7e8a14d7d15843b2fd24174f9ffe5822"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ source_md5    : Named chr "fedcba9876543210fedcba9876543210"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..- attr(*, "names")= chr "run.R"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ run_all       : logi FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ version       : chr "v001"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ scenario      : chr "null"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ sim           : int 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ fake          : logi TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ manifest_extra: list()</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">folder</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>

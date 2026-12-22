@@ -1,5 +1,121 @@
 # Changelog
 
+## writeit 2026.12.23
+
+- New
+  [`external()`](https://www.rwhite.no/writeit/reference/external.md)
+  declares a figure or a table that a person made, as `figure` or
+  `table` of a
+  [`block()`](https://www.rwhite.no/writeit/reference/block.md).
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  writes its note as `<name>_external.txt`, and copies its image. A
+  block with only an
+  [`external()`](https://www.rwhite.no/writeit/reference/external.md)
+  needs no `fn`, and then it has no value.
+- A figure MAY be a gtable or another grob. The device of a PDF is now
+  [`grDevices::cairo_pdf()`](https://rdrr.io/r/grDevices/cairo.html),
+  which embeds the fonts and draws characters such as U+2212. On a
+  computer that cannot open it,
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  stops. Before,
+  [`grDevices::pdf()`](https://rdrr.io/r/grDevices/pdf.html) replaced
+  such characters. The digest of a PDF names the device, so each earlier
+  PDF is old, and
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  draws it again.
+- [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  puts `fake_data_` before the name of each figure and workbook of fake
+  values. Each rule and
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  know these names. The parameter `name_prefix` of `display_numbering`
+  is gone.
+- The rule set `writeit_2026_12_22` has 4 new rules. `drawings_current`
+  is the part of `draft_current` on the figures and the tables, and runs
+  without a draft. It also fails a file `fig_*` or `tab_*` of the output
+  folder that no block has. `draft_current` gives SKIP without a draft,
+  and lost the parameters `versions`, `version_pattern` and `output`.
+- `image_paths` fails an image of the newest draft that is not a file at
+  the top of the draft. Before, a copy of an old figure in `resources/`
+  passed.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  records the path of `blocks_values` and whether its values are fake.
+  The new rule `real_values_used` fails a draft with fake values when
+  real values of its version exist. The new rule `draft_is_real` warns
+  on a draft with fake values. `built_reads_own_version` now reads the
+  text of the sources and no call: each piece of text that holds `.qs2`
+  MUST be the whole path of the recorded file, in a file at the top of
+  `resources/`. Its parameter `calls` is gone. `draft_current` fails a
+  draft with an older record: render it again.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  stops when Pandoc does not find an image. Before, the Word file had no
+  image, and no message told it.
+- The general rules that read code, and the rules on the figure code,
+  now read `manuscript/*.R` too. `loc_per_file` leaves out
+  `manuscript/blocks.R`, with the new parameter `except` of checkit
+  2026.12.22. `blocks_list` does not count a file of `manuscript/` as
+  other code when `others` is empty.
+- `lower_case_names` passes a Word file of `manuscript/manual/` with a
+  name that `draft_names` asks for. Before, it failed
+  `v001_m01_AB.docx`, so no name passed both rules.
+- `methods_no_results` ignores a value without a digit, a whole number
+  below 1,000 and a year from 1900 to 2100. Before, it failed the name
+  of an arm and the number of a week.
+- [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) and the
+  other readers keep `blocks.R`, `formatters.R` and the blocks file in
+  memory, each with the md5 of its bytes. A changed file is read again.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  leaves out a folder whose name ends with `.qmd`. Before, it took it
+  for a source.
+- A definition of `blocks.R` is drawing code when its name starts with
+  `draw_`, in any case. Each other definition is value code, and the
+  digest `code_md5` covers all value code. A new theme in `draw_theme()`
+  makes the figures and the tables old, and no number. Before, each
+  change made each number old.
+- [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),
+  each reader and `blocks_list` stop or fail when value code names a
+  `draw_` definition. They also do when the `fn` of a
+  [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) is a
+  name without `draw_`.
+- [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  and
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  compare the files of `source_md5` with the manifest, and stop when one
+  changed. They then run each file of functions and constants. New
+  argument `home` is the folder of the project. With `run_all = TRUE`,
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  also runs a file that assigns the value of any call. The argument
+  `envir` is gone. Before, a change of `CFG` made no number old.
+- [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  and
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  stop when [`attach()`](https://rdrr.io/r/base/attach.html) put a list,
+  a data.frame or a file on the search path.
+- The stamp has the new elements `results_file`, `source_md5`, `run_all`
+  and `manifest_extra`, and `results_md5` MAY be `NULL`. A blocks file
+  with the old stamp stops: write it again with
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md).
+  [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md)
+  takes the new arguments `path` and `run_all`.
+- [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md),
+  `check_blocks` and `methods_no_results` find the results file through
+  the stamp. Before, they took `results.qs2` beside the blocks file.
+- `results_current` with `blocks_only: true` fails when a source file of
+  the project is not that of the stamp. Before, nothing compared them.
+- `blocks.R` and `formatters.R` MAY assign a constant at the top level.
+- The digest of a figure or a table also covers `formatters.R`, the
+  constants of `blocks.R` and `source_md5`.
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  draws each figure again once after this update.
+- A figure can call the functions of `formatters.R`. An error names the
+  figure and the block also when it comes from ggplot2 during the draw.
+- A block with a figure MAY return a named list of data.frames. Each one
+  is a sheet `<figure>.<element>` of `data_behind_figures.xlsx`.
+- `blocks_list` and the readers give the right line and no path for a
+  file that R cannot parse, also when its path is long.
+
 ## writeit 2026.12.22
 
 - [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
