@@ -14,11 +14,11 @@
 # that give the same four values are checked once:
 # - only `blocks_file` assigns `blocks`, and the file has the shape of
 #   blocks_shape(), the check that make_blocks() and each reader use too.
-# - the format of each block names a formatter.
+# - each format names a function of `formatters_file` or a house formatter.
 # - no other code and no `script` uses a name that `blocks_file` assigns
 #   at its top level.
-# - `formatters_file` holds only assignments of a name to function(...),
-#   no other code assigns one of its names, and no code other than
+# - `formatters_file` has the shape of formatters_shape(), the check that
+#   read_formatters() uses too, no other code assigns one of its names, and no code other than
 #   `blocks_file` uses one of them.
 # One FAIL row for each problem, with the file as the path. A `blocks_file`
 # that is absent gives one FAIL row when handover_needs() gives a need of
@@ -187,6 +187,9 @@ parse_kept <- function(file) {
   if (!utils::file_test("-f", file)) {
     return(NULL)
   }
+  # number_tokens() needs the parse data, which an option can turn off.
+  old <- options(keep.parse.data = TRUE)
+  on.exit(options(old), add = TRUE)
   return(tryCatch(
     parse(file, keep.source = TRUE, encoding = "UTF-8"),
     error = function(e) return(NULL)
@@ -316,60 +319,69 @@ top_level_problem <- function(e, seen, file) {
   return(NULL)
 }
 
-# The names of the formatters, for the element checks of blocks_problem():
-# `file`, the basename of `ff`, `own`, the names that `ff` assigns at its
-# top level,
-# and `elsewhere`, the names that a file of `others` assigns at its top
-# level.
-formatter_names_of <- function(path, ff, others) {
-  elsewhere <- unlist(lapply(others, function(f) {
-    return(top_level_assignments(file.path(path, f))$name)
-  }))
-  return(list(
-    file = basename(ff),
-    own = blocks_file_names(file.path(path, ff)),
-    elsewhere = unique(c(character(0), elsewhere))
-  ))
+# The one check of the shape of a formatters file, for read_formatters() and the
+# rule blocks_list. It parses the file `file` and runs none of its code. The
+# top level holds only assignments with <- or = of a name to function(...),
+# each name once. The value is a list: `line` and `problem`, one for each fault,
+# and `functions`, the code of each function, named.
+formatters_shape <- function(file) {
+  exprs <- parse_kept(file)
+  if (is.null(exprs)) {
+    return(parse_fault(file))
+  }
+  out <- list(line = integer(0), problem = character(0), functions = list())
+  lines <- expr_lines(exprs)
+  for (i in seq_along(exprs)) {
+    e <- exprs[[i]]
+    problem <- NULL
+    if (!is_formatters_shape(e)) {
+      problem <- paste0(
+        "the top level of ",
+        basename(file),
+        " holds ",
+        cut_code(e),
+        ". It MUST hold only assignments of a name to function(...), ",
+        "because ",
+        source_md5_text("it")
+      )
+    } else if (as.character(e[[2]]) %in% names(out$functions)) {
+      problem <- paste0(
+        as.character(e[[2]]),
+        " is assigned more than once. Assign each name once"
+      )
+    } else {
+      out$functions[[as.character(e[[2]])]] <- e[[3]]
+    }
+    out$line <- c(out$line, rep(lines[i], length(problem)))
+    out$problem <- c(out$problem, problem)
+  }
+  return(out)
 }
 
 # The problems of the formatters file `ff` of `path`, as
 # blocks_file_problems() gives them. `others` is the other code, without
 # the blocks file, and `script` the run script or character(0). The problems are:
-# - a top-level expression other than an assignment with <- or = of a name
-#   to function(...).
+# - each fault of formatters_shape().
 # - a name that `ff` assigns and a file of `others` assigns too. The checks
 #   of the blocks file cover the blocks file.
 # - a use of a name of `ff` in a file of `others` or in `script`.
 formatters_file_problems <- function(path, ff, others, script) {
-  out <- list(where = character(0), problem = character(0))
   file <- file.path(path, ff)
   if (!file.exists(file)) {
-    return(out)
+    return(list(where = character(0), problem = character(0)))
   }
+  shape <- formatters_shape(file)
   exprs <- parse_kept(file)
-  lines <- expr_lines(exprs)
-  for (i in seq_along(exprs)) {
-    if (!is_formatters_shape(exprs[[i]])) {
-      out$where <- c(out$where, paste0(ff, ":", lines[i]))
-      out$problem <- c(
-        out$problem,
-        paste0(
-          "the top level of ",
-          basename(ff),
-          " holds ",
-          cut_code(exprs[[i]]),
-          ". It MUST hold only assignments of a name to function(...), ",
-          "because ",
-          source_md5_text("it")
-        )
-      )
-    }
-  }
-  twice <- blocks_redefinitions(path, exprs, lines, ff, others)
+  twice <- blocks_redefinitions(path, exprs, expr_lines(exprs), ff, others)
   used <- blocks_names_used(path, ff, c(script, others))
-  out$where <- c(out$where, twice$where, used$where)
-  out$problem <- c(out$problem, twice$problem, used$problem)
-  return(out)
+  return(list(
+    where = c(
+      paste0(ff, ":", shape$line, recycle0 = TRUE),
+      twice$where,
+      used$where
+    ),
+    problem = c(shape$problem, twice$problem, used$problem)
+  ))
 }
 
 # TRUE when the top-level expression `e` of the formatters file assigns
@@ -398,8 +410,11 @@ blocks_file_problems <- function(path, bf, ff, others, script) {
   }
   shape <- blocks_shape(file)
   if (length(shape$line) == 0) {
-    formatters <- formatter_names_of(path, ff, c(bf, others))
-    shape$problem <- block_formats_problem(shape$elements, formatters)
+    shape$problem <- block_formats_problem(
+      shape$elements,
+      blocks_file_names(file.path(path, ff)),
+      basename(ff)
+    )
     shape$line <- rep(blocks_line(file), length(shape$problem))
   }
   exprs <- parse_kept(file)
@@ -655,8 +670,8 @@ blocks_names_problem <- function(nm) {
 # it changes no function when it runs. `functions` as in blocks_problem().
 block_problem <- function(e, functions) {
   problem <- block_call_problem(e, functions)
-  if (is.null(problem) && is.null(e$format)) {
-    problem <- " has a format that is not one string"
+  if (is.null(problem)) {
+    problem <- block_shown_problem(e, functions)
   }
   if (is.null(problem)) {
     problem <- block_items_problem(block_items(e))
@@ -665,40 +680,83 @@ block_problem <- function(e, functions) {
   if (is.null(problem) && !is.null(digits) && !is_count(digits)) {
     problem <- " has digits that are not one whole number of 1 or more"
   }
-  drawn <- is_plain(e$args[["figure"]]) && is_plain(e$args[["table"]])
-  if (is.null(problem) && !drawn) {
-    problem <- paste0(
-      " has a figure or a table with a call other than writeit::figure(), ",
-      "writeit::table_sheet(), c() and function(...)"
-    )
-  }
   return(problem)
 }
 
-# TRUE when the code `x` of a figure or a table calls no other function than
-# those that declare one, so it changes nothing when it runs.
-is_plain <- function(x) {
-  if (!is.call(x) || identical(x[[1]], as.name("function"))) {
+# What is wrong with the format, the figure and the table of the element `e`, as
+# block_problem() gives it. no_format_problem() is the check of block() too.
+block_shown_problem <- function(e, functions) {
+  format <- e$args[["format"]]
+  if (!is.null(format) && is.null(e$format)) {
+    return(" has a format that is not one string")
+  }
+  figure <- e$args[["figure"]]
+  table <- e$args[["table"]]
+  if (
+    !is_declared(figure, quote(writeit::figure), functions) ||
+      !is_declared(table, quote(writeit::table_sheet), functions)
+  ) {
+    return(paste0(
+      " has a figure or a table that is not a call writeit::figure() or ",
+      "writeit::table_sheet() of constants, c() of constants, function(...) ",
+      "and functions that the blocks file assigns before blocks"
+    ))
+  }
+  return(no_format_problem(format, figure, table))
+}
+
+# TRUE when the code `x` of a figure or a table is NULL, or a call of
+# `declares` whose arguments the text of the blocks file shows in full. So the
+# digest of drawn_items() shows each change, and the call changes nothing when
+# it runs.
+is_declared <- function(x, declares, functions) {
+  if (is.null(x)) {
     return(TRUE)
   }
-  known <- list(
-    as.name("c"),
-    quote(writeit::figure),
-    quote(writeit::table_sheet)
-  )
-  if (!any(vapply(known, identical, logical(1), y = x[[1]]))) {
+  if (!is.call(x) || !identical(x[[1]], declares)) {
     return(FALSE)
   }
-  return(all(vapply(as.list(x)[-1], is_plain, logical(1))))
+  ok <- vapply(
+    as.list(x)[-1],
+    function(a) return(is_constant(a) || is_own_function(a, functions)),
+    logical(1)
+  )
+  return(all(ok))
+}
+
+# TRUE when the code `x` is a constant, or c() of constants.
+is_constant <- function(x) {
+  if (!is.call(x)) {
+    return(!is.symbol(x))
+  }
+  return(
+    identical(x[[1]], as.name("c")) &&
+      all(vapply(as.list(x)[-1], is_constant, logical(1)))
+  )
+}
+
+# TRUE when the code `x` is function(...), or the name of one of `functions`.
+is_own_function <- function(x, functions) {
+  if (is.symbol(x)) {
+    return(as.character(x) %in% functions)
+  }
+  return(is.call(x) && identical(x[[1]], as.name("function")))
 }
 
 # What is wrong with the first of the elements `elements` whose format names no
-# formatter, or NULL. `formatters` is the value of formatter_names_of().
-block_formats_problem <- function(elements, formatters) {
+# formatter, or NULL. `own` names the functions of the formatters file with the
+# basename `file`. A block without a format needs none.
+block_formats_problem <- function(elements, own, file) {
   for (name in names(elements)) {
-    problem <- block_format_problem(elements[[name]]$format, formatters)
-    if (!is.null(problem)) {
-      return(paste0(element_text(name), problem))
+    format <- elements[[name]]$format
+    if (!is.null(format) && !format %in% c(own, names(house_formatters()))) {
+      return(paste0(
+        element_text(name),
+        " has the format ",
+        format,
+        ", which is no house formatter and no function of ",
+        file
+      ))
     }
   }
   return(NULL)
@@ -719,37 +777,10 @@ block_call_problem <- function(e, functions) {
       "writeit::block() does not take"
     ))
   }
-  value <- e$args[["fn"]]
-  is_fn <- is.call(value) && identical(value[[1]], as.name("function"))
-  if (!is_fn && !(is.symbol(value) && as.character(value) %in% functions)) {
+  if (!is_own_function(e$args[["fn"]], functions)) {
     return(paste0(
       " has a fn that is not a function, or the name of a function that ",
       "the blocks file assigns before blocks"
-    ))
-  }
-  return(NULL)
-}
-
-# What is wrong with the format `format` of block_element(), as the end of a sentence that starts with the element, or
-# NULL. `formatters` is the value of formatter_names_of().
-block_format_problem <- function(format, formatters) {
-  if (format %in% formatters$elsewhere) {
-    return(paste0(
-      " has the format ",
-      format,
-      ", which a file other than ",
-      formatters$file,
-      " assigns. A project formatter MUST be in ",
-      formatters$file,
-      " only"
-    ))
-  }
-  if (!format %in% c(formatters$own, names(house_formatters()))) {
-    return(paste0(
-      " has the format ",
-      format,
-      ", which is no house formatter and no function of ",
-      formatters$file
     ))
   }
   return(NULL)
@@ -761,7 +792,10 @@ block_format_problem <- function(format, formatters) {
 block_items_problem <- function(items) {
   if (is.null(items)) {
     return(
-      " has items that are not a literal c(\"<id>:<item>\", ...) of strings"
+      paste0(
+        " has items that are not one literal string \"<id>:<item>\", or c() ",
+        "of one or more of them"
+      )
     )
   }
   problem <- items_problem(items)

@@ -74,6 +74,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
       "blocks_list",
       "built_layout",
       "built_outputs_current",
+      "draft_current",
       "display_numbering",
       "display_numbering",
       "methods_no_results",
@@ -84,8 +85,8 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
     found$detail[found$rule == "built_layout"],
     paste0(
       "manuscript/built/v001_m01/notes.txt: the top of ",
-      "manuscript/built/v001_m01/ holds only the .docx files, the copies of ",
-      "writeit::copy_outputs() and the folder resources/. Fix: move it to ",
+      "manuscript/built/v001_m01/ holds only the .docx files, the output ",
+      "copies of writeit::render_built() and the folder resources/. Fix: move it to ",
       "the folder resources of the draft, where writeit::render_built() ",
       "renders the .qmd files."
     )
@@ -95,8 +96,9 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
     found$detail[found$rule == "built_outputs_current"],
     paste0(
       "results/v001/output: the output folder is absent, and the draft ",
-      "manuscript/built/v001_m01 needs it. Fix: copy the output files into ",
-      "the draft again with writeit::copy_outputs()."
+      "manuscript/built/v001_m01 needs it. Fix: render the draft again ",
+      "with writeit::render_built(), which copies the output files, in a new ",
+      "folder when the draft is frozen."
     )
   )
   expect_identical(
@@ -117,7 +119,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   expect_identical(
     run$out[length(run$out)],
-    "17 PASS, 0 WARN, 9 FAIL, 7 SKIP, 0 OFF"
+    "17 PASS, 0 WARN, 10 FAIL, 7 SKIP, 0 OFF"
   )
 })
 
@@ -192,8 +194,8 @@ test_that("writeit.yml that overrides draft changes the folder that built_layout
     found$detail[found$rule == "built_layout"],
     paste0(
       "manuscript/draft/v001_m01/stray.txt: the top of ",
-      "manuscript/draft/v001_m01/ holds only the .docx files, the copies of ",
-      "writeit::copy_outputs() and the folder resources/. Fix: move it to ",
+      "manuscript/draft/v001_m01/ holds only the .docx files, the output ",
+      "copies of writeit::render_built() and the folder resources/. Fix: move it to ",
       "the folder resources of the draft, where writeit::render_built() ",
       "renders the .qmd files."
     )
@@ -242,6 +244,7 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
       check_blocks = "fail",
       built_layout = "fail",
       built_outputs_current = "fail",
+      draft_current = "fail",
       built_reads_own_version = "fail",
       draft_names = "fail",
       display_numbering = "fail",

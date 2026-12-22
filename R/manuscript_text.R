@@ -5,9 +5,12 @@
 # The pattern of the name of an output file of make_checklists().
 checklist_file_pattern <- "^checklist_.*\\.md$"
 
+# The names of the Word files of make_checklists().
+checklist_docx_pattern <- "^checklist_.*\\.docx$"
+
 # The manuscript files of make_checklists(): `manuscript`, checked, or each
 # .md file of the folder `built` of `home` without the checklist files and
-# without the copies of copy_outputs(). With `rendered = TRUE`, only each
+# without the output copies of render_built(). With `rendered = TRUE`, only each
 # file <stem>.md with a file <stem>.qmd in `built` counts. The other .md
 # files there are notes.
 checklist_manuscript_files <- function(

@@ -21,7 +21,7 @@ Blocks:
 - `draw_blocks()`: draw the figures and write the tables of the blocks.
 - `bin_counts()`: count the values of each bin.
 - `txt()`: give one formatted number of a block.
-- `house_formatters()`: give the house formatters.
+- `house_formatters()`: give the house formatters. A project adds its own in `formatters.R` beside `blocks.R`.
 
 Figures:
 
@@ -35,8 +35,7 @@ Guidelines:
 
 Drafts:
 
-- `copy_outputs()`: copy the output files into a draft folder, and delete each output copy that the output no longer holds.
-- `render_built()`: render the `.qmd` files of a draft with Quarto, and move each `.docx` file to the top of the draft.
+- `render_built()`: copy the output files into a draft folder, and render its `.qmd` files to `.docx` files with Quarto.
 - `make_checklists()`: write the filled-in checklist of each reporting guideline for a draft.
 - `freeze_built()`: write a manifest of the md5 of each file of a complete draft.
 

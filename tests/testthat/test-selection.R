@@ -73,3 +73,26 @@ test_that("* and ? in the name of the project folder are plain text", {
   expect_literal_home("a*b", "axb")
   expect_literal_home("q?", "qq")
 })
+
+test_that("relative_to() gives the path in the project folder, for a folder with and without a slash at its end, and changes no other path", {
+  file <- "manuscript/built/v001_m01"
+  for (home in c("/tmp/study[1]", "C:/Users/a b", "C:\\Users\\a", ".", "../x", "study+1")) {
+    for (end in c("", "/", "//")) {
+      path <- paste0(home, end)
+      expect_identical(relative_to(paste0(home, "/", file), path), file)
+      expect_identical(relative_to(paste0(home, end, "/", file), path), file)
+      expect_identical(
+        relative_to(paste0("in ", home, "/a.R, and ", home, "/b.R"), path),
+        "in a.R, and b.R"
+      )
+    }
+    expect_identical(relative_to(file, home), file)
+  }
+  expect_identical(relative_to("C:\\p\\a.R", "C:\\p\\"), "a.R")
+  expect_identical(relative_to("/a.R", "/"), "a.R")
+  # Another folder that ends with the same letters.
+  expect_identical(relative_to("../a.R", "."), "../a.R")
+  expect_identical(relative_to("/old/tmp/a.R", "/tmp"), "/old/tmp/a.R")
+  expect_identical(relative_to("/tmp2/a.R", "/tmp"), "/tmp2/a.R")
+  expect_identical(relative_to(character(0), "/tmp"), character(0))
+})

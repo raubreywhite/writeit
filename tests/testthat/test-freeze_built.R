@@ -12,6 +12,20 @@ copy_render <- function(file, folder) {
   return(0L)
 }
 
+# render_built_with() on the draft of checklist_project() with copy_render().
+render_mini <- function(home, manifest) {
+  return(render_built_with(
+    mini_draft,
+    "v01_functions/blocks.R",
+    "v01_results/real/blocks.qs2",
+    "output",
+    NULL,
+    home,
+    manifest,
+    copy_render
+  ))
+}
+
 # The project of resources_checklist_project() after a build with the fake
 # render and make_checklists(), before the freeze. resources/paper.qmd
 # holds the draft text, so the render writes resources/paper.md.
@@ -20,7 +34,8 @@ built_project <- function(env = parent.frame()) {
   res <- file.path(home, mini_draft, "resources")
   file.copy(file.path(res, "paper.md"), file.path(res, "paper.qmd"), overwrite = TRUE)
   unlink(file.path(res, "paper.md"))
-  render_built_with(mini_draft, home, NULL, copy_render)
+  dir.create(file.path(home, "output"))
+  render_mini(home, NULL)
   make_mini(home, layout = "resources", rendered = TRUE)
   return(home)
 }
@@ -53,7 +68,8 @@ test_that("freeze_built after a build writes a manifest that covers every file o
       "manuscript/built/v01/resources/checklist_mini.md",
       "manuscript/built/v01/resources/note.md",
       "manuscript/built/v01/resources/paper.md",
-      "manuscript/built/v01/resources/paper.qmd"
+      "manuscript/built/v01/resources/paper.qmd",
+      "manuscript/built/v01/resources/rendered.tsv"
     )
   )
   got <- withVisible(freeze_built(mini_draft, home = home))
@@ -87,16 +103,17 @@ test_that("render_built, make_checklists and freeze_built each stop on a frozen 
     list.files(file.path(home, mini_draft), recursive = TRUE)
   ))
   expect_error_full(
-    render_built(mini_draft, home = home),
+    render_built(
+      mini_draft,
+      "v01_functions/blocks.R",
+      "v01_results/real/blocks.qs2",
+      "output",
+      home = home
+    ),
     frozen
   )
   expect_error_full(
-    render_built_with(
-      mini_draft,
-      home,
-      mini_manifest,
-      copy_render
-    ),
+    render_mini(home, mini_manifest),
     frozen
   )
   expect_error_full(

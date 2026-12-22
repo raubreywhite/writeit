@@ -123,11 +123,13 @@ read_blocks <- function(
 #'   `writeit::block()`.
 #' - `fn` is `function(...)`, or the name of a function that the file assigns
 #'   before `blocks`.
-#' - `format` is one string, `items` is `c()` of strings, and `digits` is a
+#' - `format` is one string. A block with a `figure` and no `table` MAY leave
+#'   it out.
+#' - `items` is one string, or `c()` of one or more strings. `digits` is a
 #'   number.
 #' - `figure` is a call `writeit::figure()` and `table` is a call
-#'   `writeit::table_sheet()`. Their arguments are constants, names, `c()` of
-#'   these, or `function(...)`.
+#'   `writeit::table_sheet()`. Their arguments are constants or `c()` of
+#'   constants. The `fn` of a figure follows the rule of the `fn` of a block.
 #' - No function has the name `list`, `c`, `function`, `::`, `<-` or `=`.
 #'
 #' So a call such as `library()`, `source()` or `rm()` and a constant such as
@@ -141,12 +143,14 @@ read_blocks <- function(
 #'
 #' @section The digest in each session:
 #' The digest comes from the parsed code and never from a function in memory.
-#' So it is the same in RStudio, Rscript and knitr.
+#' So it is the same in RStudio, Rscript and knitr, on each platform, and with
+#' the line ends LF and CR LF. A number of a function counts as the text of the
+#' file, so a change from `16` to `0x10` gives another digest.
 #' @return A list with these 7 elements:
 #'   - `schema`: `1L`, the version of this list.
 #'   - `results_md5` and `code_md5`: 32 lower-case hex digits each.
 #'   - `version`, `scenario` and `sim`: the elements of the manifest of the
-#'     results file with these names, or `NULL`. `version` and `scenario` are
+#'     results file with these names, or `NULL`. A version `NA` gives `NULL`. `version` and `scenario` are
 #'     one string, and `sim` is one whole number of 1 or more. The argument
 #'     `manifest_extra` of [write_results()] adds `scenario` and `sim`.
 #'   - `fake`: the element `fake` of the manifest, `TRUE` for fake data, or
@@ -228,11 +232,15 @@ stamp_of <- function(read, code_md5, file) {
     )
   }
   fake <- manifest[["fake"]]
+  version <- manifest[["version"]]
+  if (is.atomic(version) && length(version) == 1 && is.na(version)) {
+    version <- NULL
+  }
   stamp <- list(
     schema = 1L,
     results_md5 = read$md5,
     code_md5 = code_md5,
-    version = manifest[["version"]],
+    version = version,
     scenario = manifest[["scenario"]],
     sim = manifest[["sim"]],
     fake = if (is.null(fake)) FALSE else fake
@@ -386,9 +394,7 @@ blocks_code <- function(file) {
       fault = paste0(file, ":", shape$line[1], ": ", shape$problem[1])
     ))
   }
-  functions <- lapply(names(shape$functions), function(n) {
-    return(c("function", n, code_tokens(shape$functions[[n]])))
-  })
+  functions <- function_tokens(shape$functions)
   blocks <- lapply(shape$elements, function(e) {
     return(c(
       "block",
@@ -403,47 +409,91 @@ blocks_code <- function(file) {
   ))
 }
 
+# The tokens of the functions `functions`, a named list of their code.
+function_tokens <- function(functions) {
+  tokens <- lapply(names(functions), function(n) {
+    return(c("function", n, code_tokens(functions[[n]])))
+  })
+  return(as.character(unlist(tokens)))
+}
+
 # The parsed code `x` as a character vector, one token for each name,
 # constant and bracket. It does not use deparse(), whose text depends on the
-# options scipen and keep.source and on the version of R. A number is in
-# hexadecimal, so it is exact.
-code_tokens <- function(x) {
+# options scipen and keep.source and on the version of R.
+#
+# The parsed value of a number depends on the platform: 1.7976931348623157e308 is
+# Inf on a Mac with an Arm processor. So a number of a function, with `numbers`
+# FALSE, gives its type only, and number_tokens() gives its text in the file. A
+# number outside a function, such as digits, has a few digits only.
+code_tokens <- function(x, numbers = TRUE) {
   if (is.symbol(x)) {
     return(byte_token("name", as.character(x)))
   }
   if (is.call(x) || (is.pairlist(x) && !is.null(x))) {
-    return(call_tokens(x))
+    return(call_tokens(x, numbers))
+  }
+  return(constant_token(x, numbers))
+}
+
+# The token of the constant `x`, for code_tokens().
+constant_token <- function(x, numbers) {
+  if (is.numeric(x) || is.complex(x)) {
+    return(paste(typeof(x), if (numbers) number_text(x)))
   }
   if (length(x) == 1 && is.na(x)) {
-    return(paste("missing", typeof(x), format(x)))
+    return(paste("missing", typeof(x)))
   }
-  # sprintf("%d") does not depend on scipen, as as.character() can.
-  text <- switch(
-    typeof(x),
-    double = sprintf("%a", x),
-    complex = sprintf("%a %a", Re(x), Im(x)),
-    integer = sprintf("%d", x),
-    as.character(x)
-  )
-  return(byte_token(typeof(x), text))
+  return(byte_token(typeof(x), as.character(x)))
+}
+
+# The numbers `x` as text that is exact and the same on each platform. The
+# format "%a" is not: Linux and macOS write 4.9e-324 with other digits. The
+# format "%d" does not depend on the option scipen, as as.character() does.
+number_text <- function(x) {
+  if (is.complex(x)) {
+    return(paste(number_text(Re(x)), number_text(Im(x))))
+  }
+  return(sprintf(if (is.integer(x)) "%d" else "%.17g", x))
+}
+
+# The text of each number of the function with the source reference `srcref`, in
+# the order of the file. R puts the parts of a call with -> or |> in another
+# order, so these signs are in the text too.
+number_tokens <- function(srcref) {
+  data <- utils::getParseData(attr(srcref, "srcfile"))
+  at <- as.integer(srcref)
+  after <- data$line1 > at[7] | (data$line1 == at[7] & data$col1 >= at[5])
+  before <- data$line2 < at[8] | (data$line2 == at[8] & data$col2 <= at[6])
+  kinds <- c("NUM_CONST", "RIGHT_ASSIGN", "PIPE", "PLACEHOLDER")
+  data <- data[after & before & data$token %in% kinds, , drop = FALSE]
+  return(paste(
+    "source",
+    data$text[order(data$line1, data$col1)],
+    recycle0 = TRUE
+  ))
 }
 
 # The tokens of the call or the formal arguments `x`, for code_tokens().
-call_tokens <- function(x) {
+call_tokens <- function(x, numbers) {
   parts <- as.list(x)
+  out <- "("
   if (is.call(x) && identical(x[[1]], as.name("function"))) {
-    # The fourth part is the source reference.
+    # The fourth part is the source reference. That of the outermost function
+    # covers the functions in it.
+    if (numbers) {
+      out <- c(number_tokens(parts[[4]]), out)
+    }
     parts <- parts[1:3]
+    numbers <- FALSE
   }
   labels <- names(parts)
-  out <- "("
   for (i in seq_along(parts)) {
     if (!is.null(labels) && nzchar(labels[i])) {
       out <- c(out, byte_token("label", labels[i]))
     }
     # An empty argument, as in x[, 1], cannot be passed to a function.
     empty <- identical(parts[[i]], quote(expr = ))
-    out <- c(out, if (empty) "empty" else code_tokens(parts[[i]]))
+    out <- c(out, if (empty) "empty" else code_tokens(parts[[i]], numbers))
   }
   return(c(out, ")"))
 }
@@ -457,9 +507,14 @@ byte_token <- function(type, text) {
 
 # The md5 of the tokens `tokens`.
 tokens_md5 <- function(tokens) {
+  return(raw_md5(charToRaw(paste(tokens, collapse = "\n"))))
+}
+
+# The md5 of the bytes `bytes`.
+raw_md5 <- function(bytes) {
   file <- tempfile()
   on.exit(unlink(file), add = TRUE)
-  writeBin(charToRaw(paste(tokens, collapse = "\n")), file)
+  writeBin(bytes, file)
   return(unname(tools::md5sum(file)))
 }
 

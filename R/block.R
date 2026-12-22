@@ -1,16 +1,17 @@
 #' Declare a block of numbers for the paper
 #'
-#' `block()` joins a function of the results object to the name of the
-#' formatter that formats its value. [make_blocks()] evaluates the function
-#' and writes its raw value to the blocks file.
+#' `block()` joins a function of the results object to the formatter, the
+#' figure or the table that shows its value. [make_blocks()] evaluates the
+#' function and writes its raw value to the blocks file.
 #'
 #' @param fn A function of one argument, the results object. It MUST return
 #'   a data.frame of numbers. A character or a factor column MAY hold labels,
 #'   but no cell of it holds a formatted number, such as `"1.2"` or `"5%"`.
 #' @param format One string that is not `NA` and not empty: the name of a
-#'   formatter.
+#'   formatter, as in [txt()]. `NULL` is for a block with a `figure` and no
+#'   `table`. Such a block has no text form, and [txt()] stops on it.
 #' @param items A character vector of `"<id>:<item>"` strings, without
-#'   names. An `<id>` holds lower-case letters, digits and `-`. An `<item>`
+#'   names. In `blocks.R`, it is one string or `c()` of one or more strings. An `<id>` holds lower-case letters, digits and `-`. An `<item>`
 #'   holds no space and no `:`. Each string comes once.
 #' @param figure A [figure()], or `NULL` for a block without a figure.
 #' @param digits The significant digits of each double column of the raw
@@ -29,7 +30,7 @@
 #' current.
 #' @return A list with the elements `fn`, `format` and `items`, of the class
 #'   `writeit_block`. `items` has no names. The list also holds `figure`,
-#'   `digits` and `table` when they are given.
+#'   `digits` and `table` when they are given. `format` MAY be `NULL`.
 #' @examples
 #' b <- block(
 #'   function(results) return(results$estimates),
@@ -41,7 +42,7 @@
 #' @export
 block <- function(
   fn,
-  format,
+  format = NULL,
   items = character(0),
   figure = NULL,
   digits = NULL,
@@ -50,11 +51,15 @@ block <- function(
   if (!is.function(fn)) {
     stop("`fn` must be a function of results.", call. = FALSE)
   }
-  if (!is_formatter_name(format)) {
+  if (!is.null(format) && !is_formatter_name(format)) {
     stop(
       "`format` must be one string, the name of a formatter.",
       call. = FALSE
     )
+  }
+  problem <- no_format_problem(format, figure, table)
+  if (!is.null(problem)) {
+    stop("The block", problem, ".", call. = FALSE)
   }
   problem <- items_problem(items)
   if (!is.null(problem)) {
@@ -83,6 +88,22 @@ block <- function(
     out$table <- table
   }
   return(structure(out, class = "writeit_block"))
+}
+
+# What is wrong with a block without the format `format`, as the end of a
+# sentence that starts with the block, or NULL. `figure` and `table` are its
+# arguments, or their code. A NULL is an absent argument.
+no_format_problem <- function(format, figure, table) {
+  if (!is.null(format)) {
+    return(NULL)
+  }
+  if (!is.null(table)) {
+    return(" has a table and no format. A formatter makes the table")
+  }
+  if (is.null(figure)) {
+    return(" has no format and no figure. Give it one of them")
+  }
+  return(NULL)
 }
 
 # TRUE when `x` is one string that is not NA and not empty.

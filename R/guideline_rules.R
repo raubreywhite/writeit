@@ -229,8 +229,8 @@ covered_tags <- function(path, label, blocks_file) {
 # The strings of the argument items of the element `e` of
 # blocks_elements_of_file(): character(0) for a block call without items,
 # and NULL when `e` is no block call, when its arguments do not match
-# block(), or when items is not a literal c() of strings. An argument
-# items = NULL is no literal c(), so it is not taken as absent.
+# block(), or when items is not literal, see literal_items(). An argument
+# items = NULL is not literal, so it is not taken as absent.
 block_items <- function(e) {
   if (!e$is_block || is.null(e$args)) {
     return(NULL)
@@ -241,23 +241,22 @@ block_items <- function(e) {
   return(literal_items(e$args[["items"]]))
 }
 
-# The strings of the code `x` of the argument items of a block call: the
-# strings of a call c() whose arguments are each one string without a name,
-# and else NULL. c() gives an empty vector.
+# The strings of the code `x` of the argument items of a block call: one
+# string, or the strings of a call c() whose arguments are each one string
+# without a name, and else NULL. c() without an argument gives NULL, because
+# block() stops on it.
 literal_items <- function(x) {
+  if (is_one_string(x)) {
+    return(x)
+  }
   if (!is.call(x) || !identical(x[[1]], as.name("c"))) {
     return(NULL)
   }
   parts <- as.list(x)[-1]
-  if (!is.null(names(parts)) && any(nzchar(names(parts)))) {
+  if (length(parts) == 0 || !is.null(names(parts))) {
     return(NULL)
   }
-  strings <- vapply(
-    parts,
-    function(p) return(is.character(p) && length(p) == 1 && !is.na(p)),
-    logical(1)
-  )
-  if (!all(strings)) {
+  if (!all(vapply(parts, is_one_string, logical(1)))) {
     return(NULL)
   }
   return(as.character(unlist(parts)))

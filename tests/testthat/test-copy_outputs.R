@@ -69,18 +69,17 @@ test_that("copy_outputs copies the output, deletes a stale output name, and leav
   expect_identical(md5_of(file.path(home, built_dir, "manuscript.qmd")), qmd_md5)
 })
 
-test_that("copy_outputs creates the draft folder, and stops without output", {
+test_that("copy_outputs creates the draft folder, and an empty output leaves no output name; check_output_folder stops without the folder", {
   home <- withr::local_tempdir()
   expect_error_full(
-    copy_outputs(out_dir, built_dir, home = home),
-    paste0("There is no file in ", file.path(home, out_dir), ".")
+    check_output_folder(out_dir, home),
+    paste0(
+      "There is no output folder ",
+      file.path(home, out_dir),
+      ". writeit::draw_blocks() writes it. For a draft without figures and ",
+      "tables, create an empty folder."
+    )
   )
-  dir.create(file.path(home, out_dir), recursive = TRUE)
-  expect_error_full(
-    copy_outputs(out_dir, built_dir, home = home),
-    paste0("There is no file in ", file.path(home, out_dir), ".")
-  )
-  expect_false(dir.exists(file.path(home, built_dir)))
   write_outputs(home)
   copy_outputs(out_dir, built_dir, home = home)
   expect_identical(
@@ -89,10 +88,15 @@ test_that("copy_outputs creates the draft folder, and stops without output", {
   )
   for (bad in list(NA_character_, "", c("a", "b"), 1)) {
     expect_error_full(
-      copy_outputs(bad, built_dir, home = home),
-      "`from` must be one string, a folder."
+      check_output_folder(bad, home),
+      "`output` must be one string, a folder."
     )
   }
+  unlink(file.path(home, out_dir), recursive = TRUE)
+  dir.create(file.path(home, out_dir), recursive = TRUE)
+  expect_silent(check_output_folder(out_dir, home))
+  expect_identical(copy_outputs(out_dir, built_dir, home = home), character(0))
+  expect_identical(list.files(file.path(home, built_dir)), character(0))
 })
 
 test_that("is_output_name gives TRUE for each output name only", {

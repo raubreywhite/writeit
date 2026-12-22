@@ -52,3 +52,19 @@ test_that("block() stops on a bad fn, format or items", {
     fixed = TRUE
   )
 })
+
+test_that("block() takes no format for a block with a figure, and stops on a block without both and on a table without a format", {
+  fn <- function(results) return(results$estimates)
+  f <- figure("fig_1_a", function(x) return(NULL))
+  expect_no_error(b <- block(fn, figure = f))
+  expect_null(b$format)
+  expect_identical(b$figure, f)
+  expect_error_full(
+    block(fn),
+    "The block has no format and no figure. Give it one of them."
+  )
+  expect_error_full(
+    block(fn, figure = f, table = table_sheet("tab_1")),
+    "The block has a table and no format. A formatter makes the table."
+  )
+})

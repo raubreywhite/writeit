@@ -40,8 +40,15 @@ txt_values <- list(
   Table = data.frame(n = 1:2)
 )
 
-# A project formatter that returns a data.frame of two columns.
-wide <- function(x) return(data.frame(a = paste0("n", x$n), b = x$n))
+# formatters.R with a formatter that returns a data.frame of two columns.
+wide <- "wide <- function(x) return(data.frame(a = paste0(\"n\", x$n), b = x$n))"
+
+# Writes the lines `lines` to formatters.R beside the blocks file of `f`.
+write_formatters <- function(f, lines) {
+  file <- file.path(dirname(f$blocks_file), "formatters.R")
+  writeLines(lines, file)
+  return(invisible(file))
+}
 
 test_that("txt() formats a cell with a house formatter, from a file of writeit::block() calls", {
   f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
@@ -71,27 +78,26 @@ test_that("txt() stops on a block that another function declares", {
   )
 })
 
-test_that("a project formatter wins over the house formatter of the same name, from a list and from an environment", {
+test_that("a project formatter wins over the house formatter of the same name, from formatters.R beside blocks.R and from formatters_file", {
   f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
-  own <- function(x) return(paste0("own ", x$est))
+  file <- write_formatters(f, "ci <- function(x) return(paste0(\"own \", x$est))")
   expect_identical(
     txt(
       "Effect",
       path = f$path,
-      blocks_file = f$blocks_file,
-      formatters = list(ci = own)
+      blocks_file = f$blocks_file
     ),
     "own 0.8"
   )
-  env <- new.env()
-  assign("ci", own, envir = env)
+  other <- file.path(dirname(file), "other.R")
+  file.rename(file, other)
   expect_identical(
-    txt("Effect", path = f$path, blocks_file = f$blocks_file, formatters = env),
+    txt("Effect", path = f$path, blocks_file = f$blocks_file, formatters_file = other),
     "own 0.8"
   )
   # The house formatter n_pct still formats the block Sample.
   expect_identical(
-    txt("Sample", path = f$path, blocks_file = f$blocks_file, formatters = env),
+    txt("Sample", path = f$path, blocks_file = f$blocks_file, formatters_file = other),
     "1,037 (68.7%)"
   )
 })
@@ -99,27 +105,22 @@ test_that("a project formatter wins over the house formatter of the same name, f
 test_that("txt() selects the row and the column of a data.frame formatter, and stops on a missing row or column", {
   f <- local_txt_files(txt_block_lines("writeit::block"), txt_values)
   get_txt <- function(...) {
-    return(txt(
-      "Table",
-      ...,
-      path = f$path,
-      blocks_file = f$blocks_file,
-      formatters = list(wide = wide)
-    ))
+    return(txt("Table", ..., path = f$path, blocks_file = f$blocks_file))
   }
+  write_formatters(f, wide)
   expect_identical(get_txt(row = 2, col = "a"), "n2")
   expect_identical(get_txt(row = 1, col = 1), "n1")
-  one <- list(wide = function(x) return(data.frame(a = paste0("m", x$n))))
+  write_formatters(f, "wide <- function(x) return(data.frame(a = paste0(\"m\", x$n)))")
   expect_identical(
     txt(
       "Table",
       row = 2,
       path = f$path,
-      blocks_file = f$blocks_file,
-      formatters = one
+      blocks_file = f$blocks_file
     ),
     "m2"
   )
+  write_formatters(f, wide)
   expect_error(
     get_txt(),
     "The formatter of the block \"Table\" returns 2 columns. Give the column as col.",
@@ -218,17 +219,17 @@ test_that("txt() stops on a blocks file with no list blocks, on an unknown forma
     txt("Table", path = f$path, blocks_file = f$blocks_file),
     paste(
       "There is no formatter wide. The house formatters are ci, p, effect,",
-      "n_pct, mean_sd. A project formatter is a function in the file of",
-      "project formatters."
+      "n_pct, mean_sd. A project formatter is a function in the file",
+      "`formatters_file`, by default formatters.R beside the blocks file."
     ),
     fixed = TRUE
   )
+  write_formatters(f, "wide <- function(x) return(\"one\")")
   expect_error(
     txt(
       "Table",
       path = f$path,
-      blocks_file = f$blocks_file,
-      formatters = list(wide = function(x) return("one"))
+      blocks_file = f$blocks_file
     ),
     paste(
       "The formatter wide of the block \"Table\" MUST return a data.frame, or",
@@ -236,6 +237,27 @@ test_that("txt() stops on a blocks file with no list blocks, on an unknown forma
       "value."
     ),
     fixed = TRUE
+  )
+})
+
+test_that("txt() stops on a block with a figure and no format", {
+  f <- local_txt_files(
+    c(
+      "  curve = writeit::block(",
+      "    function(results) return(results$curve),",
+      "    figure = writeit::figure(\"fig_1_curve\", function(x) x)",
+      "  )"
+    ),
+    list(curve = data.frame(surv = 1))
+  )
+  expect_error_full(
+    txt("curve", path = f$path, blocks_file = f$blocks_file),
+    paste0(
+      "The block \"curve\" has a figure and no format, so it has no text ",
+      "form. Give it a format in ",
+      f$blocks_file,
+      "."
+    )
   )
 })
 

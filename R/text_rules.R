@@ -16,9 +16,8 @@ text_built_md <- "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.m
 # `heading`. The blocks are the calls of writeit::block() in `blocks_file`, and
 # their raw values are in `blocks_values`, both templates with {version} of
 # the newest label. Each block is formatted as make_checklists() formats
-# it. The project formatters are the list `formatters` that the R file
-# `formatters_file` assigns, when that file exists, and they win over
-# house_formatters().
+# it, and a block without a format gives no string. The project formatters are
+# those of read_formatters() for `formatters_file`, when that file exists.
 #
 # The rule looks for the section before it looks for the block values, so a
 # manuscript without the section fails also when there are no values.
@@ -329,25 +328,7 @@ methods_block_strings <- function(
       rule,
       "SKIP",
       bf,
-      gsub(
-        file.path(path, ""),
-        "",
-        blocks_code(file.path(path, bf))$fault,
-        fixed = TRUE
-      )
-    ))
-  }
-  formatters <- file_formatters_list(path, ff)
-  if (is.null(formatters)) {
-    return(text_row(
-      rule,
-      "FAIL",
-      ff,
-      paste0(
-        ff,
-        ": R cannot run it, or it does not assign `formatters`, a named ",
-        "list of functions"
-      )
+      relative_to(blocks_code(file.path(path, bf))$fault, path)
     ))
   }
   return(tryCatch(
@@ -359,7 +340,7 @@ methods_block_strings <- function(
         file.path(path, rf),
         blocks_only
       ),
-      formatters
+      read_formatters(file_or_null(file.path(path, ff)))
     ),
     error = function(e) {
       return(text_row(
@@ -369,7 +350,7 @@ methods_block_strings <- function(
         paste0(
           bv,
           ": the rule cannot format the block values, because of the error: ",
-          gsub(file.path(path, ""), "", conditionMessage(e), fixed = TRUE)
+          relative_to(conditionMessage(e), path)
         )
       ))
     }
@@ -390,35 +371,6 @@ block_strings <- function(elements, values, formatters) {
     value <- format_block(name, e$format, values[[name]], formatters)
     s <- unique(formatted_strings(value))
     out[[name]] <- s[!is.na(s) & nzchar(trimws(s))]
-  }
-  return(out)
-}
-
-# The list `formatters` that the R file `file` of `path` assigns: an empty
-# list when the file does not exist, and NULL when R cannot run the file or
-# the file gives no named list of functions.
-file_formatters_list <- function(path, file) {
-  full <- file.path(path, file)
-  if (!file.exists(full) || dir.exists(full)) {
-    return(list())
-  }
-  env <- new.env(parent = globalenv())
-  ok <- tryCatch(
-    {
-      sys.source(full, envir = env)
-      TRUE
-    },
-    error = function(e) return(FALSE)
-  )
-  out <- get0("formatters", envir = env, inherits = FALSE)
-  good <- ok &&
-    is.list(out) &&
-    (length(out) == 0 ||
-      (!is.null(names(out)) &&
-        all(nzchar(names(out))) &&
-        all(vapply(out, is.function, logical(1)))))
-  if (!good) {
-    return(NULL)
   }
   return(out)
 }

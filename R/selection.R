@@ -13,6 +13,16 @@ glob_in <- function(path, pattern) {
   return(Sys.glob(file.path(literal, pattern)))
 }
 
+# The texts `x`, paths or messages, with each path in the project folder `path`
+# relative to `path`. The one place that does this: file.path(path, "") ends
+# with a slash on Linux and not on Windows, so it is no prefix to remove. A
+# longer path that ends with the same letters stays, such as ../ for `path` ".".
+relative_to <- function(x, path) {
+  path <- sub("[/\\\\]+$", "", path)
+  prefix <- paste0("(?<![\\w./\\\\-])\\Q", path, "\\E[/\\\\]+")
+  return(gsub(prefix, "", x, perl = TRUE))
+}
+
 # The newest label of the project in `path`: the entries that the glob
 # `versions` matches, relative to `path`, whose basename matches the regex
 # `version_pattern`, give the label of its capture group 1. The newest label
@@ -81,11 +91,12 @@ manuscript_files <- function(
   in_resources <- basename(dirname(built)) == built_resources
   keep <- !grepl(checklist_file_pattern, basename(built), ignore.case = TRUE) &
     !(!in_resources & is_output_name(basename(built)))
-  keep <- keep & if (rendered) {
-    !in_resources | has_qmd(built, entries)
-  } else {
-    !in_resources
-  }
+  keep <- keep &
+    if (rendered) {
+      !in_resources | has_qmd(built, entries)
+    } else {
+      !in_resources
+    }
   built <- built[keep]
   man_key <- sub(manual_pattern, "\\1", basename(man))
   built_key <- sub(built_md, "\\1", built)

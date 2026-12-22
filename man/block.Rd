@@ -6,7 +6,7 @@
 \usage{
 block(
   fn,
-  format,
+  format = NULL,
   items = character(0),
   figure = NULL,
   digits = NULL,
@@ -19,10 +19,11 @@ a data.frame of numbers. A character or a factor column MAY hold labels,
 but no cell of it holds a formatted number, such as \code{"1.2"} or \code{"5\%"}.}
 
 \item{format}{One string that is not \code{NA} and not empty: the name of a
-formatter.}
+formatter, as in \code{\link[=txt]{txt()}}. \code{NULL} is for a block with a \code{figure} and no
+\code{table}. Such a block has no text form, and \code{\link[=txt]{txt()}} stops on it.}
 
 \item{items}{A character vector of \code{"<id>:<item>"} strings, without
-names. An \verb{<id>} holds lower-case letters, digits and \code{-}. An \verb{<item>}
+names. In \code{blocks.R}, it is one string or \code{c()} of one or more strings. An \verb{<id>} holds lower-case letters, digits and \code{-}. An \verb{<item>}
 holds no space and no \code{:}. Each string comes once.}
 
 \item{figure}{A \code{\link[=figure]{figure()}}, or \code{NULL} for a block without a figure.}
@@ -36,12 +37,12 @@ value, a whole number of 1 or more, or \code{NULL} for no rounding. In
 \value{
 A list with the elements \code{fn}, \code{format} and \code{items}, of the class
 \code{writeit_block}. \code{items} has no names. The list also holds \code{figure},
-\code{digits} and \code{table} when they are given.
+\code{digits} and \code{table} when they are given. \code{format} MAY be \code{NULL}.
 }
 \description{
-\code{block()} joins a function of the results object to the name of the
-formatter that formats its value. \code{\link[=make_blocks]{make_blocks()}} evaluates the function
-and writes its raw value to the blocks file.
+\code{block()} joins a function of the results object to the formatter, the
+figure or the table that shows its value. \code{\link[=make_blocks]{make_blocks()}} evaluates the
+function and writes its raw value to the blocks file.
 }
 \details{
 \code{\link[=draw_blocks]{draw_blocks()}} draws \code{figure} from the raw value of the block, and writes

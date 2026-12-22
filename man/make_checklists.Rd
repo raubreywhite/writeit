@@ -14,8 +14,7 @@ make_checklists(
   keys = c("not_applicable", "reported_in"),
   layout = "resources",
   rendered = TRUE,
-  formatters = list(),
-  envir = globalenv(),
+  formatters_file = NULL,
   manifest = file.path(folder, "built.frozen.md5"),
   results_file = file.path(dirname(blocks_values), "results.qs2"),
   blocks_only = FALSE
@@ -48,12 +47,9 @@ as in \code{\link[=read_guidelines]{read_guidelines()}}.}
 counts as manuscript text only when a \code{.qmd} file of the same stem is
 next to it.}
 
-\item{formatters}{The project formatters: a named list or an environment
-of functions, as in \code{\link[=txt]{txt()}}.}
-
-\item{envir}{An environment. A formatter that \code{formatters} does not hold
-is the function of that name in \code{envir}, when there is one, and else the
-house formatter.}
+\item{formatters_file}{The R file of the project formatters, relative to
+\code{home}. \code{NULL} takes \code{formatters.R} beside \code{blocks_file} when it is
+there. \code{\link[=txt]{txt()}} gives its shape.}
 
 \item{manifest}{The manifest of \code{\link[=freeze_built]{freeze_built()}}, relative to \code{home}, or
 \code{NULL}. \code{make_checklists()} stops when this file exists. \code{NULL} skips
@@ -85,12 +81,12 @@ gives it: the raw value of \code{blocks_values}, through the formatter of the
 block. A formatter that returns a character vector gives each element. A
 formatter that returns a data.frame gives each cell of each row, row by
 row, with each cell as \code{as.character()} gives it. An \code{NA} string is never
-found.
+found. A block without a \code{format} gives no string.
 
 With \code{layout = "resources"}, the manuscript \code{.md} files are in
 \verb{<folder>/resources/}, the layout of \code{\link[=render_built]{render_built()}}. With
 \code{layout = "flat"}, they are at the top of \code{folder}. The files
-\code{checklist_*.md} and the output copies of \code{\link[=copy_outputs]{copy_outputs()}} are never
+\code{checklist_*.md} and the output copies of \code{\link[=render_built]{render_built()}} are never
 manuscript text.
 
 The text of a \code{.md} file is its lines. A heading is a line that starts
@@ -130,7 +126,8 @@ other file.
 and \verb{<folder>/checklist_<id>.docx}. Pandoc writes the \code{.docx} from the
 \code{.md}, with the styles of \verb{<folder>/resources/reference.docx} when that
 file exists. Pandoc comes from \code{\link[rmarkdown:pandoc_convert]{rmarkdown::pandoc_convert()}} when
-rmarkdown finds it, and else from \verb{quarto pandoc}.
+rmarkdown finds it, and else from \verb{quarto pandoc}. It adds both files to
+the record of \code{\link[=render_built]{render_built()}}.
 }
 
 The table has the columns Section, Item, Recommendation, Reported in and
@@ -141,6 +138,8 @@ occurs in the text. A reader still confirms that the text answers the
 item.
 \item \verb{numbers missing: <string>}: a result item, and \verb{<string>} is the first
 string that the text does not hold.
+\item \verb{no number}: a result item whose blocks give no formatted string, such
+as a block with only a figure. A reader checks the item.
 \item \verb{no block}: a result item that no block names.
 \item \code{reported}: a prose or an author item whose entry has the key
 \code{reported_in}. Its value goes in the column Reported in.
@@ -222,7 +221,6 @@ unlink(home, recursive = TRUE)
 }
 \seealso{
 Other drafts:
-\code{\link[=copy_outputs]{copy_outputs()}},
 \code{\link[=freeze_built]{freeze_built()}},
 \code{\link[=render_built]{render_built()}}
 }

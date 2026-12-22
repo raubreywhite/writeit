@@ -34,18 +34,20 @@ of one \code{\link[=block]{block()}}. Give it as the argument \code{figure} of \
 It MUST name the package of each function that it calls, for example
 \code{ggplot2::ggplot()}.
 
+Use \code{formats = "png"} for a figure in a Word file. Quarto puts a PDF into the
+\code{.docx} as a PDF, and not as an image format of Word.
+
 For a figure of the data of each person, such as a histogram, the block
 returns counts, for example from \code{\link[=bin_counts]{bin_counts()}}.
 
 The device of a PDF is \code{grDevices::pdf()}. It embeds no font and draws the
 characters of the encoding Latin-1 only. It draws a hyphen for the minus
 sign U+2212, and it gives a warning for each character that it replaces.
-Use \code{formats = "png"} for a figure with another character.
+Use \code{formats = "png"} for a figure with another character too.
 }
 \examples{
 block(
   function(results) return(results$estimates),
-  format = "ci",
   figure = figure("fig_1_estimates", function(x) {
     return(
       ggplot2::ggplot(x, ggplot2::aes(x = term, y = est)) +

@@ -21,8 +21,12 @@ handover_expect <- function(rule, status, path, detail) {
   ))
 }
 
-# Writes the object `x` to the file `rel` of `home` with qs2.
+# Writes the object `x` to the file `rel` of `home` with qs2. In a folder
+# results/vNNN/, its manifest gets the version vNNN.
 save_at <- function(home, rel, x) {
+  if (grepl("^results/v[0-9]{3}/", rel) && is.list(x[["manifest"]])) {
+    x$manifest$version <- basename(sub("^(results/v[0-9]{3})/.*$", "\\1", rel))
+  }
   dir.create(
     dirname(file.path(home, rel)),
     recursive = TRUE,
@@ -116,6 +120,38 @@ test_that("results_contract gives one FAIL row for a file with a FAIL and one fo
       )
     )
   )
+})
+
+test_that("results_contract fails a version of the manifest that is not the label of the folder, also NA", {
+  home <- local_writeit_project()
+  file <- file.path(home, "results/v001/results.qs2")
+  x <- qs2::qs_read(file)
+  expect_identical(
+    rule_results_contract(home, list()),
+    handover_none("results_contract")
+  )
+  versions <- list(
+    list("v099", "the version \"v099\""),
+    list(NA_character_, "no version"),
+    list(NULL, "no version")
+  )
+  for (v in versions) {
+    x$manifest["version"] <- list(v[[1]])
+    qs2::qs_save(x, file)
+    expect_identical(
+      rule_results_contract(home, list()),
+      handover_expect(
+        "results_contract",
+        "FAIL",
+        "results/v001/results.qs2",
+        paste0(
+          "results/v001/results.qs2: version: the manifest has ",
+          v[[2]],
+          ", and the label of the folder is v001"
+        )
+      )
+    )
+  }
 })
 
 test_that("results_contract gives no row when each rule passes, and a FAIL for a file that qs2 cannot read", {
@@ -1038,18 +1074,21 @@ test_that("for each combination of draft, blocks file, results file, blocks.R an
   good <- valid_results()
   good$manifest$source_md5 <- md5_at(home, "run.R")
   good$manifest$data_files <- NULL
-  save_at(home, "store/valid", good)
-  save_at(home, "store/bare", results_without_manifest())
   # The values come from the file `valid`, and not from the file `bare`.
   write_blocks_file(home, "effect")
-  write_blocks(
-    list(effect = data.frame(est = 1)),
-    file.path(home, "store/values"),
-    blocks_stamp(
-      file.path(home, "store/valid"),
-      file.path(home, "manuscript/blocks.R")
+  for (v in c("v013", "v014")) {
+    good$manifest$version <- v
+    save_at(home, file.path("store", v, "valid"), good)
+    save_at(home, file.path("store", v, "bare"), results_without_manifest())
+    write_blocks(
+      list(effect = data.frame(est = 1)),
+      file.path(home, "store", v, "values"),
+      blocks_stamp(
+        file.path(home, "store", v, "valid"),
+        file.path(home, "manuscript/blocks.R")
+      )
     )
-  )
+  }
   target <- c(
     values = "blocks.qs2",
     valid = "results.qs2",
@@ -1062,7 +1101,7 @@ test_that("for each combination of draft, blocks file, results file, blocks.R an
     folder <- file.path(home, "results", version)
     dir.create(folder, recursive = TRUE)
     for (f in version_states[[state]]) {
-      file.copy(file.path(home, "store", f), file.path(folder, target[[f]]))
+      file.copy(file.path(home, "store", version, f), file.path(folder, target[[f]]))
     }
     return(invisible(NULL))
   }

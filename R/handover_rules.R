@@ -44,7 +44,7 @@ newest_draft <- function(path, drafts, draft_pattern) {
   found <- found[order(basename(found), method = "radix")]
   newest <- found[length(found)]
   return(list(
-    folder = substring(newest, nchar(file.path(path, "")) + 1L),
+    folder = relative_to(newest, path),
     analysis = sub(draft_pattern, "\\1", basename(newest))
   ))
 }
@@ -127,7 +127,7 @@ needed_rows <- function(rule, file, by, status = "FAIL") {
 }
 
 # The results files to check and the findings on absent files, a list with
-# `files` and `rows`. `files` are the files of label_results() of the newest
+# `files`, `labels` and `rows`. `labels` gives the labels of each file. `files` are the files of label_results() of the newest
 # label and of each label of handover_needs(), each file once. `rows` has one
 # row for each label of handover_needs() with no results file: a FAIL, or a
 # SKIP when `blocks_only` is TRUE. With no file of the newest label and no
@@ -177,19 +177,49 @@ results_files <- function(
     }
     rows <- handover_row(rule, "SKIP", "", detail)
   }
-  return(list(files = files, rows = rows))
+  labels <- lapply(files, function(f) {
+    has <- vapply(of_label, function(x) return(f %in% x), logical(1))
+    return(names(of_label)[has])
+  })
+  names(labels) <- files
+  return(list(files = files, labels = labels, rows = rows))
+}
+
+# The row of check_results() for the version of the manifest of the results
+# object `x`, which MUST be one of `labels`, the labels of its folder. No row
+# without a manifest, because check_results() fails that.
+version_row <- function(x, labels) {
+  manifest <- manifest_of(x)
+  if (!is.list(manifest)) {
+    return(NULL)
+  }
+  version <- manifest[["version"]]
+  failure <- if (is_one_string(version) && version %in% labels) {
+    character(0)
+  } else {
+    paste0(
+      "the manifest has ",
+      if (is_one_string(version)) {
+        paste("the version", encodeString(version, quote = "\""))
+      } else {
+        "no version"
+      },
+      ", and the label of the folder is ",
+      paste(labels, collapse = " or ")
+    )
+  }
+  return(result_row("version", failure, ""))
 }
 
 # The results files of the label `label`: the matches on the disk of each
 # template of `results`, with {version} filled, relative to `path`, in
 # radix order. A folder does not count.
 label_results <- function(path, label, results) {
-  prefix <- file.path(path, "")
   found <- unlist(lapply(fill_template(results, label), function(t) {
     return(glob_in(path, t))
   }))
   found <- found[!dir.exists(found)]
-  return(sort(unique(substring(found, nchar(prefix) + 1L)), method = "radix"))
+  return(sort(unique(relative_to(found, path)), method = "radix"))
 }
 
 # The value of the results file `file` of `path`, or NULL when qs2 cannot
@@ -204,7 +234,7 @@ read_results_file <- function(path, file) {
 # The rule results_contract (D9): check_results() on each results file of
 # results_files(), the matches of the templates `results`. A file with a
 # FAIL gives one FAIL row that lists each FAIL sub-rule as
-# "<sub-rule>: <detail>", and a file with no FAIL and a SKIP gives one SKIP
+# "<sub-rule>: <detail>", also the sub-rule of version_row(), and a file with no FAIL and a SKIP gives one SKIP
 # row that lists the SKIPs. A file with only PASS gives no row. A file that
 # qs2 cannot read gives a FAIL. results_files() gives the rows when the
 # results file is absent: a FAIL when a values file or a draft needs it, and
@@ -250,7 +280,10 @@ rule_results_contract <- function(
       )
       next
     }
-    checked <- check_results(x, home = NULL)
+    checked <- rbind(
+      check_results(x, home = NULL),
+      version_row(x, found$labels[[f]])
+    )
     checked <- checked[checked$rule != "results_current", , drop = FALSE]
     for (status in c("FAIL", "SKIP")) {
       hit <- checked[checked$status == status, , drop = FALSE]
@@ -438,6 +471,6 @@ values_rows <- function(path, bf, bv, rf, blocks_only) {
   if (is.null(fault)) {
     return(handover_row("check_blocks", "FAIL", character(0), character(0)))
   }
-  fault <- gsub(file.path(path, ""), "", fault, fixed = TRUE)
+  fault <- relative_to(fault, path)
   return(handover_row("check_blocks", "FAIL", bv, paste0(bv, ": ", fault)))
 }

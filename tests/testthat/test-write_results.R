@@ -220,3 +220,18 @@ test_that("write_results stops when the rename fails, and leaves neither the fil
     character(0)
   )
 })
+
+test_that("write_results creates the folder of its path, and no folder when check_results() fails", {
+  home <- withr::local_tempdir()
+  path <- file.path(home, "results", "v001", "results.qs2")
+  md5 <- c(run.R = "ffeeddccbbaa99887766554433221100")
+  expect_error(
+    write_results(list(f = mean), path, version = "v001", source_md5 = md5),
+    "wrote no file"
+  )
+  expect_identical(list.files(home), character(0))
+  expect_no_error(
+    write_results(list(a = 1), path, version = "v001", source_md5 = md5)
+  )
+  expect_true(file.exists(path))
+})

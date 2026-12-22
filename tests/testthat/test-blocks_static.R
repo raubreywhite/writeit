@@ -395,7 +395,11 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
   good <- c(
     "writeit::block(function(results) results$table1, \"ci\", items = c(\"strobe:17\", \"agrema:6.1\"))",
     "writeit::block(fn = function(results) results$table1, format = \"p\")",
-    "writeit::block(function(results) results$table1, \"own\", items = c())"
+    "writeit::block(function(results) results$table1, \"own\", items = \"strobe:17\")",
+    paste0(
+      "writeit::block(function(results) results$table1, ",
+      "figure = writeit::figure(\"fig_1_a\", function(x) x, formats = c(\"png\")))"
+    )
   )
   for (element in good) {
     static_blocks(home, element, "own <- function(x) return(\"own\")")
@@ -404,7 +408,12 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
   head <- "v01_functions/blocks.R:1: the element \"Effect\" of blocks"
   not_call <- " is not a call writeit::block(fn, format, items)"
   bad_args <- " is a call writeit::block() without fn, or with an argument that writeit::block() does not take"
-  not_literal <- " has items that are not a literal c(\"<id>:<item>\", ...) of strings"
+  not_literal <- " has items that are not one literal string \"<id>:<item>\", or c() of one or more of them"
+  not_declared <- paste0(
+    " has a figure or a table that is not a call writeit::figure() or ",
+    "writeit::table_sheet() of constants, c() of constants, function(...) ",
+    "and functions that the blocks file assigns before blocks"
+  )
   bad <- list(
     plain = c("function(results) results$table1", not_call),
     unqualified = c("block(function(results) 1, \"ci\")", not_call),
@@ -423,7 +432,19 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
     ),
     format_null = c(
       "writeit::block(function(results) 1, NULL)",
-      " has a format that is not one string"
+      " has no format and no figure. Give it one of them"
+    ),
+    table_without_format = c(
+      "writeit::block(function(results) 1, table = writeit::table_sheet(\"tab_1\"))",
+      " has a table and no format. A formatter makes the table"
+    ),
+    figure_name_variable = c(
+      "writeit::block(function(results) 1, figure = writeit::figure(nm, function(x) x))",
+      not_declared
+    ),
+    figure_fn_elsewhere = c(
+      "writeit::block(function(results) 1, figure = writeit::figure(\"fig_1_a\", double_it))",
+      not_declared
     ),
     format_unknown = c(
       "writeit::block(function(results) 1, \"nope\")",
@@ -431,7 +452,7 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
     ),
     format_elsewhere = c(
       "writeit::block(function(results) 1, \"double_it\")",
-      " has the format double_it, which a file other than formatters.R assigns. A project formatter MUST be in formatters.R only"
+      " has the format double_it, which is no house formatter and no function of formatters.R"
     ),
     items_variable = c(
       "writeit::block(function(results) 1, \"ci\", items = my_tags)",
@@ -449,8 +470,8 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
       "writeit::block(function(results) 1, \"ci\", items = c(\"strobe:1a\", tolower(\"X:1\")))",
       not_literal
     ),
-    items_one_string = c(
-      "writeit::block(function(results) 1, \"ci\", items = \"strobe:17\")",
+    items_empty = c(
+      "writeit::block(function(results) 1, \"ci\", items = c())",
       not_literal
     ),
     items_named = c(
@@ -549,6 +570,37 @@ test_that("pbn: blocks_list fails a top-level expression of formatters.R that is
         "assigned in another file, because manifest$source_md5 leaves ",
         "formatters.R out"
       )
+    )
+  )
+})
+
+test_that("blocks_list passes a variable of an analysis script with the name of a house formatter, and fails it when formatters.R has that name", {
+  home <- static_project()
+  static_blocks(home, "writeit::block(function(results) results$table1, \"ci\")")
+  static_lines(home, "v01_functions/fit.R", "ci <- confint(model)")
+  expect_identical(static_rows(home), static_none)
+  static_lines(home, "v01_functions/formatters.R", "ci <- function(x) return(\"a\")")
+  expect_identical(static_rows(home)$path, "v01_functions/formatters.R")
+})
+
+test_that("blocks_list fails a formatters.R that does not parse, and one that assigns a name twice", {
+  home <- static_project()
+  element <- "writeit::block(function(results) results$table1, \"ci\")"
+  own <- "own <- function(x) return(x)"
+  static_blocks(home, element, c(own, own))
+  expect_identical(
+    static_rows(home)$detail,
+    paste0(
+      "v01_functions/formatters.R:2: own is assigned more than once. ",
+      "Assign each name once"
+    )
+  )
+  static_blocks(home, element, c(own, "x <- list(]"))
+  expect_identical(
+    static_rows(home)$detail,
+    paste0(
+      "v01_functions/formatters.R:2: R cannot parse this file: 2:11: ",
+      "unexpected ']'"
     )
   )
 })

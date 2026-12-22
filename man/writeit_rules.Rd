@@ -12,27 +12,29 @@ The rules of \code{"H"} come first, whatever the order of \code{stage}.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
-\code{"H"}, then 16 rules of stage \code{"M"}, each of the selected stages.
+\code{"H"}, then 17 rules of stage \code{"M"}, each of the selected stages.
 }
 \description{
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
 \code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
-The set \code{writeit_2026_12_22} holds all 20 rules.
+The set \code{writeit_2026_12_22} holds all 21 rules.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
 paper:
 \itemize{
 \item \code{results_contract}: each results file passes the checks of
-\code{\link[=check_results]{check_results()}}. A results file without a manifest fails. The rule set
-locks it.
+\code{\link[=check_results]{check_results()}}. A results file without a manifest fails. So does a
+version of the manifest that is not the label of the folder, also \code{NA}. The
+rule set locks it.
 \item \code{results_current}: the md5 values of the manifest of each results file
 match the files on the disk. \code{inert} names the files that the
 comparison leaves out.
 \item \code{blocks_list}: the file \code{blocks_file} has the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}:
 functions, and one assignment of \code{blocks}, a list of
-blocks. No other code file and no \code{script} uses a name of that file.
+blocks. The format of each block is a function of \code{formatters_file} or a
+house formatter, and \code{\link[=txt]{txt()}} gives the shape of that file. No other code file and no \code{script} uses a name of that file.
 \code{others} holds the globs of the other code files, and an empty
 \code{others} means each code file.
 \item \code{check_blocks}: the newest block values and those of the version of the
@@ -67,6 +69,13 @@ The rules of stage \code{"M"} check the manuscript:
 \item \code{built_outputs_current}: each output file of the analysis version of
 the newest draft has a copy with the same md5 in the draft folder. A
 draft whose output folder is absent fails.
+\item \code{draft_current}: the newest draft, and the figures and the tables of
+\code{\link[=draw_blocks]{draw_blocks()}}, are not older than the values and the code of the blocks.
+It compares the records of \code{\link[=render_built]{render_built()}} and \code{\link[=draw_blocks]{draw_blocks()}} with the
+files as they are now. A draft without its record fails. So does a file of
+the draft that changed after the render, and a \code{.docx} that the last build
+did not write. The rule gives SKIP
+when there is no draft and no block values.
 \item \code{built_reads_own_version}: each call of \code{calls} in the draft folder
 reads the analysis version of the draft.
 \item \code{draft_names}: each folder of \code{built} matches \code{draft_pattern}, and each

@@ -22,11 +22,9 @@
 #' @param rendered `TRUE` or `FALSE`. With `TRUE`, a `.md` file of the draft
 #'   counts as manuscript text only when a `.qmd` file of the same stem is
 #'   next to it.
-#' @param formatters The project formatters: a named list or an environment
-#'   of functions, as in [txt()].
-#' @param envir An environment. A formatter that `formatters` does not hold
-#'   is the function of that name in `envir`, when there is one, and else the
-#'   house formatter.
+#' @param formatters_file The R file of the project formatters, relative to
+#'   `home`. `NULL` takes `formatters.R` beside `blocks_file` when it is
+#'   there. [txt()] gives its shape.
 #' @param manifest The manifest of [freeze_built()], relative to `home`, or
 #'   `NULL`. `make_checklists()` stops when this file exists. `NULL` skips
 #'   this check.
@@ -42,12 +40,12 @@
 #' block. A formatter that returns a character vector gives each element. A
 #' formatter that returns a data.frame gives each cell of each row, row by
 #' row, with each cell as `as.character()` gives it. An `NA` string is never
-#' found.
+#' found. A block without a `format` gives no string.
 #'
 #' With `layout = "resources"`, the manuscript `.md` files are in
 #' `<folder>/resources/`, the layout of [render_built()]. With
 #' `layout = "flat"`, they are at the top of `folder`. The files
-#' `checklist_*.md` and the output copies of [copy_outputs()] are never
+#' `checklist_*.md` and the output copies of [render_built()] are never
 #' manuscript text.
 #'
 #' The text of a `.md` file is its lines. A heading is a line that starts
@@ -84,7 +82,8 @@
 #'   and `<folder>/checklist_<id>.docx`. Pandoc writes the `.docx` from the
 #'   `.md`, with the styles of `<folder>/resources/reference.docx` when that
 #'   file exists. Pandoc comes from [rmarkdown::pandoc_convert()] when
-#'   rmarkdown finds it, and else from `quarto pandoc`.
+#'   rmarkdown finds it, and else from `quarto pandoc`. It adds both files to
+#'   the record of [render_built()].
 #'
 #' The table has the columns Section, Item, Recommendation, Reported in and
 #' Status. The Status is one of:
@@ -93,6 +92,8 @@
 #'   item.
 #' - `numbers missing: <string>`: a result item, and `<string>` is the first
 #'   string that the text does not hold.
+#' - `no number`: a result item whose blocks give no formatted string, such
+#'   as a block with only a figure. A reader checks the item.
 #' - `no block`: a result item that no block names.
 #' - `reported`: a prose or an author item whose entry has the key
 #'   `reported_in`. Its value goes in the column Reported in.
@@ -183,8 +184,7 @@ make_checklists <- function(
   keys = c("not_applicable", "reported_in"),
   layout = "resources",
   rendered = TRUE,
-  formatters = list(),
-  envir = globalenv(),
+  formatters_file = NULL,
   manifest = file.path(folder, "built.frozen.md5"),
   results_file = file.path(dirname(blocks_values), "results.qs2"),
   blocks_only = FALSE
@@ -196,8 +196,7 @@ make_checklists <- function(
   src <- checklist_sources(
     blocks_file,
     blocks_values,
-    formatters,
-    envir,
+    formatters_file,
     results_file,
     blocks_only
   )
@@ -249,6 +248,16 @@ make_checklists <- function(
       )
     }
   }
+  if (docx) {
+    names <- paste0("checklist_", unique(items$id), recycle0 = TRUE)
+    record_checklists(
+      file.path(home, folder),
+      c(
+        paste0(names, ".docx", recycle0 = TRUE),
+        paste0(built_resources, "/", names, ".md", recycle0 = TRUE)
+      )
+    )
+  }
   return(invisible(out))
 }
 
@@ -257,8 +266,7 @@ make_checklists <- function(
 checklist_sources <- function(
   blocks_file,
   blocks_values,
-  formatters,
-  envir,
+  formatters_file,
   results_file,
   blocks_only
 ) {
@@ -271,20 +279,10 @@ checklist_sources <- function(
   if (!is_nonempty_string(results_file)) {
     stop("`results_file` must be one string, a results file.", call. = FALSE)
   }
-  if (!is.list(formatters) && !is.environment(formatters)) {
-    stop(
-      "`formatters` must be a named list or an environment of functions.",
-      call. = FALSE
-    )
-  }
-  if (!is.environment(envir)) {
-    stop("`envir` must be an environment.", call. = FALSE)
-  }
   return(list(
     blocks_file = blocks_file,
     blocks_values = blocks_values,
-    formatters = formatters,
-    envir = envir,
+    formatters_file = formatters_file,
     results_file = results_file,
     blocks_only = blocks_only
   ))
@@ -372,15 +370,23 @@ checklist_items <- function(home, guidelines, keys) {
 # `items`, the value of read_guidelines(), in `home`, with the sources `src`
 # of checklist_sources(). A named list, one element per tag "<id>:<item>"
 # that a block names, in the order of `blocks`: the strings of each block of
-# the tag joined. A result item without an element has no block.
+# the tag joined. A block without a format gives none. A result item without an
+# element has no block. Stops on a blocks file of another shape, also when no
+# item needs a block.
 tagged_strings <- function(home, items, src) {
   tags <- paste0(items$id, ":", items$item, recycle0 = TRUE)
   wanted <- unique(tags[items$kind == "result"])
   file <- file.path(home, src$blocks_file)
-  if (length(wanted) == 0 || !file.exists(file)) {
+  if (!file.exists(file)) {
     return(list())
   }
-  elements <- checked_elements(file)
+  elements <- checked_shape(file)$elements
+  formatters <- read_formatters(
+    formatters_path(src$formatters_file, src$blocks_file, home)
+  )
+  if (length(wanted) == 0) {
+    return(list())
+  }
   out <- list()
   values <- NULL
   path <- file.path(home, src$blocks_values)
@@ -400,30 +406,18 @@ tagged_strings <- function(home, items, src) {
         src$blocks_only
       )
     }
-    value <- format_block(
-      name,
-      e$format,
-      values[[name]],
-      checklist_formatters(e$format, src)
-    )
+    strings <- if (is.null(e$format)) {
+      character(0)
+    } else {
+      formatted_strings(
+        format_block(name, e$format, values[[name]], formatters)
+      )
+    }
     for (tag in tags) {
-      out[[tag]] <- c(out[[tag]], formatted_strings(value))
+      out[[tag]] <- c(out[[tag]], strings)
     }
   }
   return(out)
-}
-
-# The project formatters of the format `format`: `src$formatters`, and
-# else a list with the function `format` of `src$envir` when there is one.
-checklist_formatters <- function(format, src) {
-  if (!is.null(project_formatter(format, src$formatters))) {
-    return(src$formatters)
-  }
-  own <- get0(format, envir = src$envir, mode = "function", inherits = FALSE)
-  if (is.null(own)) {
-    return(list())
-  }
-  return(stats::setNames(list(own), format))
 }
 
 # Each string of the formatted value `value`: each element of a character
@@ -458,6 +452,10 @@ checklist_rows <- function(items, strings, text) {
     s <- strings[[paste0(items$id[i], ":", items$item[i])]]
     if (is.null(s)) {
       status[i] <- "no block"
+      next
+    }
+    if (length(s) == 0) {
+      status[i] <- "no number"
       next
     }
     found <- vapply(s, string_found, logical(1), text = text$full)

@@ -21,19 +21,21 @@
 #' It MUST name the package of each function that it calls, for example
 #' `ggplot2::ggplot()`.
 #'
+#' Use `formats = "png"` for a figure in a Word file. Quarto puts a PDF into the
+#' `.docx` as a PDF, and not as an image format of Word.
+#'
 #' For a figure of the data of each person, such as a histogram, the block
 #' returns counts, for example from [bin_counts()].
 #'
 #' The device of a PDF is `grDevices::pdf()`. It embeds no font and draws the
 #' characters of the encoding Latin-1 only. It draws a hyphen for the minus
 #' sign U+2212, and it gives a warning for each character that it replaces.
-#' Use `formats = "png"` for a figure with another character.
+#' Use `formats = "png"` for a figure with another character too.
 #' @return An object of the class `writeit_figure`: a list with `name`, `fn`,
 #'   `width`, `height` and `formats`.
 #' @examples
 #' block(
 #'   function(results) return(results$estimates),
-#'   format = "ci",
 #'   figure = figure("fig_1_estimates", function(x) {
 #'     return(
 #'       ggplot2::ggplot(x, ggplot2::aes(x = term, y = est)) +
@@ -130,7 +132,19 @@ check_figure_formats <- function(formats) {
 #'   `tab_edN`, such as `tab_1`.
 #' @details
 #' [draw_blocks()] writes the sheet. The formatter of the block MUST return a
-#' data.frame.
+#' data.frame, and each house formatter returns a character vector. So the block
+#' needs a project formatter, a function in `formatters.R` beside `blocks.R`:
+#'
+#' ```r
+#' weekly <- function(x) {
+#'   return(data.frame(
+#'     Week = as.character(x$week),
+#'     Mean = writeit::house_formatters()$ci(x)
+#'   ))
+#' }
+#' ```
+#'
+#' The block then has `format = "weekly"`. [txt()] gives the shape of the file.
 #' @return An object of the class `writeit_table`: a list with `name`.
 #' @examples
 #' table_sheet("tab_1")$name
@@ -158,8 +172,8 @@ table_sheet <- function(name) {
 #'   `draw_blocks()` runs this file, because it needs the figure functions.
 #' @param output The output folder, such as `"results/v001/output"`.
 #'   `draw_blocks()` creates it when it is missing.
-#' @param formatters The project formatters, as in [txt()]. They format the
-#'   tables.
+#' @param formatters_file The file of the project formatters, as in [txt()].
+#'   They format the tables.
 #' @param envir The environment that is the parent of the environment in
 #'   which `blocks_file` runs. A figure can call each function that `envir`
 #'   holds or finds.
@@ -174,7 +188,7 @@ table_sheet <- function(name) {
 #'   the sheet `tab_N`.
 #'
 #' It writes a workbook only when a block needs a sheet of it. It draws
-#' everything first, so a stop on a figure or a table changes no file in
+#' each new file first, so a stop on a figure or a table changes no file in
 #' `output`.
 #'
 #' When the element `fake` of the stamp is `TRUE`, each figure has the label
@@ -182,10 +196,23 @@ table_sheet <- function(name) {
 #'
 #' **How it knows its own files.** `draw_blocks()` writes a record beside the
 #' output folder, `<output>.drawn.tsv`, such as `results/v001/output.drawn.tsv`.
-#' The record names each figure file and each workbook that it wrote, with its
-#' md5. The next call writes over or removes a file only when the file still
+#' The record has one line for each figure file and for each sheet of a workbook.
+#' A line gives the file, its md5, the figure or the sheet, and a digest. The
+#' next call writes over or removes a file only when the file still
 #' has the md5 of the record. It removes each file that no block names any
 #' more, so a new number of a figure leaves no file with the old number.
+#'
+#' **When it writes a file again.** Each digest covers the value of the block.
+#' The digest of a figure also covers the code of `figure` and the functions of
+#' `blocks_file`. The digest of a table also covers the code of `table`, the name
+#' of the formatter and the functions of the project formatters.
+#' `draw_blocks()` writes a file only when a digest changed or the file is
+#' absent. So a second call without a change leaves each file as it is. The rule
+#' `draft_current` of [check_all()] fails a file with an old digest.
+#'
+#' The digest does not cover a function of another file, a house formatter or a
+#' package. After a change of one, delete the files and call `draw_blocks()`
+#' again.
 #'
 #' `draw_blocks()` stops before it changes a file, and names the file, in these
 #' cases:
@@ -199,8 +226,9 @@ table_sheet <- function(name) {
 #' needs the same workbook. A file that is open in Excel and saved there has
 #' another md5 too.
 #'
-#' Run [copy_outputs()] after `draw_blocks()` to give a draft the new files.
-#' @return The paths of the files that it wrote, in radix order, invisibly.
+#' Run [render_built()] after `draw_blocks()` to give a draft the new files.
+#' @return The paths of the files of the figures and the tables, also of those
+#'   that it did not write again, in radix order, invisibly.
 #'   `character(0)` when no block has a figure or a table.
 #' @examples
 #' folder <- tempfile()
@@ -211,7 +239,6 @@ table_sheet <- function(name) {
 #'     "blocks <- list(",
 #'     "  timing = writeit::block(",
 #'     "    function(results) return(results$timing),",
-#'     "    format = \"ci\",",
 #'     "    figure = writeit::figure(\"fig_2_timing\", function(x) {",
 #'     "      return(ggplot2::ggplot(x, ggplot2::aes(week, est)) +",
 #'     "        ggplot2::geom_point())",
@@ -238,7 +265,7 @@ draw_blocks <- function(
   path,
   blocks_file,
   output,
-  formatters = list(),
+  formatters_file = NULL,
   envir = globalenv(),
   results_file = file.path(dirname(path), "results.qs2"),
   blocks_only = FALSE
@@ -251,49 +278,51 @@ draw_blocks <- function(
   blocks <- sourced_blocks(blocks_file, envir)
   figures <- blocks_with(blocks, "figure")
   tables <- blocks_with(blocks, "table")
+  formatters_file <- formatters_path(formatters_file, blocks_file)
+  wanted <- drawn_items(values, blocks_file, formatters_file)
+  record <- read_drawn(output)
+  files <- unique(wanted$name)
+  check_own_files(union(files, record$name), record, output)
+  if (length(files) + nrow(record) == 0) {
+    return(invisible(character(0)))
+  }
+  old <- files[!are_drawn(files, wanted, record, output)]
   drawn <- tempfile("drawn")
   dir.create(drawn)
   on.exit(unlink(drawn, recursive = TRUE), add = TRUE)
-  files <- c(
-    draw_figures(
-      figures,
-      values,
-      drawn,
-      attr(values, stamp_attribute)[["fake"]]
-    ),
+  draw_figures(
+    figures,
+    values,
+    drawn,
+    attr(values, stamp_attribute)[["fake"]],
+    old
+  )
+  if (display_figure_data_file %in% old) {
+    write_book(figure_sheets(figures, values), display_figure_data_file, drawn)
+  }
+  if (display_tables_file %in% old) {
     write_book(
-      figure_sheets(figures, values),
-      display_figure_data_file,
-      drawn
-    ),
-    write_book(
-      table_sheets(tables, values, formatters),
+      table_sheets(tables, values, read_formatters(formatters_file)),
       display_tables_file,
       drawn
     )
-  )
-  files <- sort(files, method = "radix")
-  now <- data.frame(
-    name = files,
-    md5 = unname(tools::md5sum(file.path(drawn, files)))
-  )
-  record <- read_drawn(output)
-  check_own_files(union(files, record$name), record, output)
-  if (nrow(now) + nrow(record) == 0) {
-    return(invisible(character(0)))
   }
+  md5 <- record$md5[match(files, record$name)]
+  md5[match(old, files)] <- unname(tools::md5sum(file.path(drawn, old)))
+  now <- wanted
+  now$md5 <- md5[match(now$name, files)]
   dir.create(output, recursive = TRUE, showWarnings = FALSE)
   # While the files change, the record holds the old and the new md5 of each.
   # After a stop in between, the next call then knows each file.
   write_drawn(output, rbind(record, now))
-  written <- file.path(output, files)
-  copied <- file.copy(file.path(drawn, files), written, overwrite = TRUE)
+  written <- file.path(output, old)
+  copied <- file.copy(file.path(drawn, old), written, overwrite = TRUE)
   if (!all(copied)) {
     stop("R could not write ", written[!copied][1], ".", call. = FALSE)
   }
   remove_files(file.path(output, setdiff(record$name, files)))
   write_drawn(output, now)
-  return(invisible(written))
+  return(invisible(file.path(output, files)))
 }
 
 # The blocks of `blocks` with the element `what`, "figure" or "table". Stops
@@ -317,21 +346,23 @@ blocks_with <- function(blocks, what) {
   return(found)
 }
 
-# Draws each figure of the blocks `figures` from the raw values `values` into
-# the folder `dir`. `fake` TRUE puts the label "FAKE DATA" on each figure.
-# Returns the names of the files.
-draw_figures <- function(figures, values, dir, fake) {
-  files <- character(0)
+# Draws the figures of the blocks `figures` from the raw values `values` into
+# the folder `dir`: the files of `files`, and no other. `fake` TRUE puts the
+# label "FAKE DATA" on each figure.
+draw_figures <- function(figures, values, dir, fake, files) {
   for (k in names(figures)) {
     f <- figures[[k]]$figure
+    formats <- f$formats[paste0(f$name, ".", f$formats) %in% files]
+    if (length(formats) == 0) {
+      next
+    }
     q <- draw_one_figure(f, k, values[[k]])
     if (fake) {
       q <- fake_label_plot(q)
     }
-    for (ext in f$formats) {
-      out <- paste0(f$name, ".", ext)
+    for (ext in formats) {
       ggplot2::ggsave(
-        file.path(dir, out),
+        file.path(dir, paste0(f$name, ".", ext)),
         q,
         width = f$width,
         height = f$height,
@@ -339,10 +370,9 @@ draw_figures <- function(figures, values, dir, fake) {
         device = ext,
         dpi = 300
       )
-      files <- c(files, out)
     }
   }
-  return(files)
+  return(invisible(NULL))
 }
 
 # The figure `f` of the block `k` drawn from `value`. Stops when the figure
@@ -430,18 +460,14 @@ table_sheets <- function(tables, values, formatters) {
 }
 
 # Writes the workbook `book` with the sheets `sheets` into the folder `dir`.
-# Returns its name, or character(0) when there is no sheet.
 write_book <- function(sheets, book, dir) {
-  if (length(sheets) == 0) {
-    return(character(0))
-  }
   wb <- openxlsx::createWorkbook()
   for (sheet in names(sheets)) {
     openxlsx::addWorksheet(wb, sheet)
     openxlsx::writeData(wb, sheet, sheets[[sheet]])
   }
   openxlsx::saveWorkbook(wb, file.path(dir, book))
-  return(book)
+  return(invisible(NULL))
 }
 
 # Stops unless each file of `files` that is in `output` has a md5 that the
@@ -482,26 +508,31 @@ remove_files <- function(files) {
 }
 
 # The path of the record of draw_blocks() for the folder `output`. It is
-# beside the folder, because copy_outputs() copies each file in it.
+# beside the folder, because render_built() copies each file in it.
 drawn_file <- function(output) {
   return(paste0(output, ".drawn.tsv"))
 }
 
-# The first line of the record. Each other line is the name of a file and its
-# md5.
-drawn_header <- "name\tmd5"
+# The columns of the record, and its first line. Each other line is the name of
+# a file, its md5, a figure or a sheet that it holds, and the digest of
+# drawn_items().
+drawn_columns <- c("name", "md5", "item", "digest")
+drawn_header <- paste(drawn_columns, collapse = "\t")
 
-# Reads the record of `output`: a data.frame with `name` and `md5`, with no row
-# when there is no record. Stops on a file that is no record, so write_drawn()
+# Reads the record of `output`: a data.frame with the columns drawn_columns, with
+# no row when there is no record. Stops on a file that is no record, so write_drawn()
 # writes over a record only.
 read_drawn <- function(output) {
   file <- drawn_file(output)
-  if (!file.exists(file)) {
-    return(data.frame(name = character(0), md5 = character(0)))
+  lines <- if (file.exists(file)) {
+    readLines(file, warn = FALSE)
+  } else {
+    drawn_header
   }
-  lines <- readLines(file, warn = FALSE)
   # A name holds no folder.
-  line <- "^([a-z0-9_]+\\.[a-z]+)\t([0-9a-f]{32})$"
+  line <- paste0(
+    "^([a-z0-9_]+\\.[a-z]+)\t([0-9a-f]{32})\t([a-z0-9_]+)\t([0-9a-f]{32})$"
+  )
   if (!identical(lines[1], drawn_header) || !all(grepl(line, lines[-1]))) {
     stop(
       file,
@@ -512,10 +543,11 @@ read_drawn <- function(output) {
       call. = FALSE
     )
   }
-  return(data.frame(
-    name = sub(line, "\\1", lines[-1]),
-    md5 = sub(line, "\\2", lines[-1])
-  ))
+  parts <- lapply(seq_along(drawn_columns), function(i) {
+    return(sub(line, paste0("\\", i), lines[-1]))
+  })
+  names(parts) <- drawn_columns
+  return(as.data.frame(parts))
 }
 
 # Writes the record `record` of `output`, or removes it when it has no row.
@@ -524,7 +556,7 @@ write_drawn <- function(output, record) {
     return(remove_files(drawn_file(output)))
   }
   writeLines(
-    c(drawn_header, paste(record$name, record$md5, sep = "\t")),
+    c(drawn_header, do.call(paste, c(record[drawn_columns], sep = "\t"))),
     drawn_file(output)
   )
   return(invisible(NULL))

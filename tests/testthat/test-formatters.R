@@ -106,20 +106,66 @@ test_that("house_formatters() gives the 5 house formatters, and find_formatter()
   )
 })
 
-test_that("find_formatter() takes a project formatter from a list or an environment before the house formatter, and stops on an unknown name", {
+test_that("find_formatter() takes a project formatter before the house formatter, and stops on an unknown name", {
   own <- function(x) return("own")
   expect_identical(find_formatter("ci", list(ci = own)), own)
-  env <- new.env()
-  assign("ci", own, envir = env)
-  expect_identical(find_formatter("ci", env), own)
-  expect_identical(find_formatter("p", env), house_formatters()$p)
+  expect_identical(
+    find_formatter("p", list(ci = own)),
+    house_formatters()$p
+  )
   expect_error(
-    find_formatter("nope", env),
+    find_formatter("nope", list(ci = own)),
     paste(
       "There is no formatter nope. The house formatters are ci, p, effect,",
-      "n_pct, mean_sd. A project formatter is a function in the file of",
-      "project formatters."
+      "n_pct, mean_sd. A project formatter is a function in the file",
+      "`formatters_file`, by default formatters.R beside the blocks file."
     ),
     fixed = TRUE
+  )
+})
+
+test_that("read_formatters() gives the functions of the file, which find each other, and stops on another shape with the line", {
+  file <- withr::local_tempfile(
+    lines = c(
+      "# A comment.",
+      "one <- function(x) return(two(x))",
+      "two = function(x) return(paste0(\"n\", x$n))"
+    )
+  )
+  got <- read_formatters(file)
+  expect_identical(names(got), c("one", "two"))
+  expect_identical(got$one(data.frame(n = 1:2)), c("n1", "n2"))
+  expect_identical(read_formatters(NULL), list())
+  bad <- list(
+    list("formatters <- list(ci = function(x) return(x))", 1, "the top level of "),
+    list(c("a <- function(x) return(x)", "k <- 3"), 2, "the top level of "),
+    list(rep("a <- function(x) return(x)", 2), 2, "a is assigned more than once")
+  )
+  for (b in bad) {
+    writeLines(b[[1]], file)
+    expect_error(
+      read_formatters(file),
+      paste0(file, ":", b[[2]], ": ", b[[3]]),
+      fixed = TRUE
+    )
+  }
+})
+
+test_that("formatters_path() gives formatters.R beside the blocks file when it is there, and stops on an absent formatters_file", {
+  home <- normalizePath(withr::local_tempdir(), winslash = "/")
+  dir.create(file.path(home, "manuscript"))
+  blocks <- "manuscript/blocks.R"
+  expect_null(formatters_path(NULL, blocks, home))
+  file <- file.path(home, "manuscript/formatters.R")
+  writeLines("a <- function(x) return(x)", file)
+  expect_identical(formatters_path(NULL, blocks, home), file)
+  expect_identical(formatters_path(NULL, file.path(home, blocks)), file)
+  expect_error_full(
+    formatters_path("manuscript/other.R", blocks, home),
+    paste0("There is no formatters file ", file.path(home, "manuscript/other.R"), ".")
+  )
+  expect_error_full(
+    formatters_path(list(), blocks, home),
+    "`formatters_file` must be one string, an R file."
   )
 })

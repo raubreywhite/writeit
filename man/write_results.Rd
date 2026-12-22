@@ -71,7 +71,8 @@ element.
 gives the rule and the detail of each FAIL.
 }
 
-The function writes to a temporary file in the folder of \code{path} and then
+The function creates the folder of \code{path} when it is missing. It writes to
+a temporary file in that folder and then
 renames that file to \code{path}. When the rename fails, it removes the
 temporary file and stops.
 }

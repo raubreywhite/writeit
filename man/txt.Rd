@@ -10,7 +10,7 @@ txt(
   col = NULL,
   path,
   blocks_file,
-  formatters = list(),
+  formatters_file = NULL,
   results_file = file.path(dirname(path), "results.qs2"),
   blocks_only = FALSE
 )
@@ -29,9 +29,8 @@ a data.frame with one column.}
 \item{blocks_file}{The path of the R file that assigns \code{blocks}. \code{txt()}
 parses this file and does not run it.}
 
-\item{formatters}{The project formatters: a named list or an environment
-of functions. A project formatter wins over the house formatter of the
-same name.}
+\item{formatters_file}{The path of the R file of the project formatters.
+\code{NULL} takes \code{formatters.R} beside \code{blocks_file} when it is there.}
 
 \item{results_file, blocks_only}{As in \code{\link[=read_blocks]{read_blocks()}}.}
 }
@@ -50,8 +49,8 @@ and hold a block \code{name}. The message on another shape gives the line.
 \item It reads the values with \code{\link[=read_blocks]{read_blocks()}} from \code{path}. So it stops when
 the results file or the code of the blocks changed after
 \code{\link[=make_blocks]{make_blocks()}} wrote \code{path}.
-\item It takes the formatter \code{format} from \code{formatters}, and else from
-\code{\link[=house_formatters]{house_formatters()}}.
+\item It takes the formatter \code{format} from the file of project formatters,
+and else from \code{\link[=house_formatters]{house_formatters()}}.
 \item It calls the formatter on the raw value of \code{name}. The formatter MUST
 return a data.frame, or a character vector with one string for each
 row of the raw value.
@@ -61,7 +60,7 @@ row of the raw value.
 \code{txt()} stops when one of these steps fails. It also stops in these
 cases:
 \itemize{
-\item The values hold no element \code{name}.
+\item The block has no \code{format}, so it has no text form.
 \item The raw value holds a formatted number, as in \code{\link[=make_blocks]{make_blocks()}}.
 \item The cell is not a string.
 }
@@ -69,6 +68,15 @@ cases:
 \code{txt()} formats at each call, so a change of a formatter needs no new
 blocks file.
 }
+\section{The file of project formatters}{
+
+The top level of the file holds only assignments \verb{<name> <- function(...)},
+each name once. Each function takes the raw value of a block. A project
+formatter wins over the house formatter of the same name. \code{txt()},
+\code{\link[=draw_blocks]{draw_blocks()}}, \code{\link[=make_checklists]{make_checklists()}} and the rules of \code{\link[=check_all]{check_all()}} read
+this file, and stop or fail on another shape with the line.
+}
+
 \examples{
 folder <- tempfile()
 dir.create(folder)

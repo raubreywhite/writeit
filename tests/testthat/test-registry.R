@@ -9,6 +9,7 @@ h_rules <- c(
 m_rules <- c(
   "built_layout",
   "built_outputs_current",
+  "draft_current",
   "built_reads_own_version",
   "draft_names",
   "display_numbering",
@@ -32,7 +33,7 @@ checkit_set_entries <- function() {
   ))
 }
 
-test_that("writeit_rules gives the 4 H rules, then the 16 M rules", {
+test_that("writeit_rules gives the 4 H rules, then the 17 M rules", {
   expect_identical(names(writeit_rules()), c(h_rules, m_rules))
   expect_identical(names(writeit_rules("H")), h_rules)
   expect_identical(names(writeit_rules("M")), m_rules)
@@ -66,6 +67,7 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     check_blocks = rule_check_blocks,
     built_layout = rule_built_layout,
     built_outputs_current = rule_built_outputs_current,
+    draft_current = rule_draft_current,
     built_reads_own_version = rule_built_reads_own_version,
     draft_names = rule_draft_names,
     display_numbering = rule_display_numbering,
@@ -136,8 +138,9 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       results_current = "each md5 value of the manifest of results/{version}/results.qs2 of the newest label, the newest blocks file and the newest draft matches its file",
       blocks_list = "manuscript/blocks.R assigns blocks, a list of blocks, and no other code uses a name of that file",
       check_blocks = "each results/{version}/blocks.qs2 of the newest label that has it and of the newest draft comes from the results file and the blocks of manuscript/blocks.R as they are now",
-      built_layout = "the top of the newest draft folder manuscript/built/{version} holds only the .docx files, the copies of writeit::copy_outputs() and the folder resources",
+      built_layout = "the top of the newest draft folder manuscript/built/{version} holds only the .docx files, the output copies of writeit::render_built() and the folder resources",
       built_outputs_current = "each file of results/{analysis}/output has a copy with the same md5 in the newest draft folder manuscript/built/{version}, and no other file there has an output name",
+      draft_current = "the newest draft and the figures and tables of results/{version}/output are not older than the values and the code of the blocks",
       built_reads_own_version = "each call of writeit::txt and writeit::read_blocks in the newest draft folder manuscript/built/{version} reads the analysis version of the draft",
       draft_names = "each folder of manuscript/built and each .docx file of manuscript/manual has a name that matches its pattern",
       display_numbering = "every output name and sheet name has a number or nonum_, and the manuscript cites each series in the order 1, 2, 3",
@@ -162,7 +165,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       blocks_list = "keep the list blocks and the functions of the blocks in the blocks file only, and use none of its names in another file",
       check_blocks = "make the values of the blocks again with writeit::make_blocks()",
       built_layout = "move it to the folder resources of the draft, where writeit::render_built() renders the .qmd files",
-      built_outputs_current = "copy the output files into the draft again with writeit::copy_outputs()",
+      built_outputs_current = "render the draft again with writeit::render_built(), which copies the output files, in a new folder when the draft is frozen",
+      draft_current = "draw the figures and the tables again with writeit::draw_blocks(), and render the draft again with writeit::render_built(), in a new folder when the draft is frozen",
       built_reads_own_version = "read the version of the draft folder, or move the file to the draft folder of the version that it reads",
       draft_names = "rename it to that pattern",
       display_numbering = "rename the output file or the sheet by the scheme of ?writeit::writeit_rules, or renumber the figures and the tables of the outputs and of the manuscript in the order of their first citation",

@@ -8,7 +8,7 @@ draw_blocks(
   path,
   blocks_file,
   output,
-  formatters = list(),
+  formatters_file = NULL,
   envir = globalenv(),
   results_file = file.path(dirname(path), "results.qs2"),
   blocks_only = FALSE
@@ -23,8 +23,8 @@ draw_blocks(
 \item{output}{The output folder, such as \code{"results/v001/output"}.
 \code{draw_blocks()} creates it when it is missing.}
 
-\item{formatters}{The project formatters, as in \code{\link[=txt]{txt()}}. They format the
-tables.}
+\item{formatters_file}{The file of the project formatters, as in \code{\link[=txt]{txt()}}.
+They format the tables.}
 
 \item{envir}{The environment that is the parent of the environment in
 which \code{blocks_file} runs. A figure can call each function that \code{envir}
@@ -33,7 +33,8 @@ holds or finds.}
 \item{results_file, blocks_only}{As in \code{\link[=read_blocks]{read_blocks()}}.}
 }
 \value{
-The paths of the files that it wrote, in radix order, invisibly.
+The paths of the files of the figures and the tables, also of those
+that it did not write again, in radix order, invisibly.
 \code{character(0)} when no block has a figure or a table.
 }
 \description{
@@ -54,7 +55,7 @@ the sheet \code{tab_N}.
 }
 
 It writes a workbook only when a block needs a sheet of it. It draws
-everything first, so a stop on a figure or a table changes no file in
+each new file first, so a stop on a figure or a table changes no file in
 \code{output}.
 
 When the element \code{fake} of the stamp is \code{TRUE}, each figure has the label
@@ -62,10 +63,23 @@ When the element \code{fake} of the stamp is \code{TRUE}, each figure has the la
 
 \strong{How it knows its own files.} \code{draw_blocks()} writes a record beside the
 output folder, \verb{<output>.drawn.tsv}, such as \code{results/v001/output.drawn.tsv}.
-The record names each figure file and each workbook that it wrote, with its
-md5. The next call writes over or removes a file only when the file still
+The record has one line for each figure file and for each sheet of a workbook.
+A line gives the file, its md5, the figure or the sheet, and a digest. The
+next call writes over or removes a file only when the file still
 has the md5 of the record. It removes each file that no block names any
 more, so a new number of a figure leaves no file with the old number.
+
+\strong{When it writes a file again.} Each digest covers the value of the block.
+The digest of a figure also covers the code of \code{figure} and the functions of
+\code{blocks_file}. The digest of a table also covers the code of \code{table}, the name
+of the formatter and the functions of the project formatters.
+\code{draw_blocks()} writes a file only when a digest changed or the file is
+absent. So a second call without a change leaves each file as it is. The rule
+\code{draft_current} of \code{\link[=check_all]{check_all()}} fails a file with an old digest.
+
+The digest does not cover a function of another file, a house formatter or a
+package. After a change of one, delete the files and call \code{draw_blocks()}
+again.
 
 \code{draw_blocks()} stops before it changes a file, and names the file, in these
 cases:
@@ -81,7 +95,7 @@ Then move or delete that file. So the analysis MUST NOT write a
 needs the same workbook. A file that is open in Excel and saved there has
 another md5 too.
 
-Run \code{\link[=copy_outputs]{copy_outputs()}} after \code{draw_blocks()} to give a draft the new files.
+Run \code{\link[=render_built]{render_built()}} after \code{draw_blocks()} to give a draft the new files.
 }
 \examples{
 folder <- tempfile()
@@ -92,7 +106,6 @@ writeLines(
     "blocks <- list(",
     "  timing = writeit::block(",
     "    function(results) return(results$timing),",
-    "    format = \"ci\",",
     "    figure = writeit::figure(\"fig_2_timing\", function(x) {",
     "      return(ggplot2::ggplot(x, ggplot2::aes(week, est)) +",
     "        ggplot2::geom_point())",

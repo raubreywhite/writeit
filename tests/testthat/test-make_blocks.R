@@ -1,8 +1,9 @@
 # A blocks file in a temporary folder with the lines `lines`. It returns its
 # path.
 local_blocks_file <- function(lines, env = parent.frame()) {
+  # dirname() gives the separator "/" on Windows, and tempdir() gives "\\".
   dir <- withr::local_tempdir(.local_envir = env)
-  file <- file.path(dir, "blocks.R")
+  file <- file.path(normalizePath(dir, winslash = "/"), "blocks.R")
   writeLines(lines, file)
   return(file)
 }
@@ -263,6 +264,25 @@ test_that("blocks_stamp gives the stamp that make_blocks writes, with each field
   expect_identical(attr(qs2::qs_read(path), "writeit_blocks"), stamp)
 })
 
+test_that("a version NA in the manifest gives a stamp without a version, and make_blocks() and read_blocks() work", {
+  file <- local_blocks_file(
+    "blocks <- list(est = writeit::block(function(results) results$estimates, \"ci\"))"
+  )
+  results <- file.path(dirname(file), "results.qs2")
+  write_results(
+    list(estimates = data.frame(est = 1, lo = 0, hi = 2)),
+    results,
+    version = NA_character_,
+    source_md5 = c(run.R = "ffeeddccbbaa99887766554433221100")
+  )
+  expect_no_error(stamp <- blocks_stamp(results, file))
+  expect_identical(names(stamp), stamp_fields)
+  expect_null(stamp$version)
+  path <- file.path(dirname(file), "blocks.qs2")
+  make_blocks(results, file, path)
+  expect_identical(read_blocks(path, file)$est$est, 1)
+})
+
 test_that("make_blocks and blocks_stamp stop on an absent results file, a results file without a manifest and a bad manifest field", {
   file <- local_blocks_file(stamp_lines)
   results <- file.path(dirname(file), "results.qs2")
@@ -367,7 +387,8 @@ test_that("code_md5 tells two different constants of each type of the parser apa
     double_small = c("4.9406564584124654e-324", "9.8813129168249309e-324"),
     double_hex = c("0x10", "0x11"),
     double_hex_fraction = c("0x1.8p3", "0x1.9p3"),
-    infinite = c("Inf", "1.7976931348623157e308"),
+    # 1.7976931348623157e308 is Inf on a Mac with an Arm processor.
+    infinite = c("Inf", "1.5e308"),
     not_a_number = c("NaN", "NA"),
     integer = c("100000L", "100001L"),
     integer_hex = c("0x10L", "0x11L"),
@@ -397,12 +418,8 @@ test_that("code_md5 tells two different constants of each type of the parser apa
     raw_string = c("r\"(a\\nb)\"", "\"a\\nb\""),
     raw_string_brackets = c("r\"(a)\"", "r\"(a )\"")
   )
-  # The same value in another notation has the same digest.
+  # The same string in another notation has the same digest.
   same <- list(
-    c("0x10", "16"),
-    c("1e5", "100000"),
-    c("1e5L", "100000L"),
-    c("0x10i", "16i"),
     c("\"\\x41\"", "\"A\""),
     c("\"\\u00e5\"", "\"\\303\\245\""),
     c("r\"(a\\nb)\"", "'a\\\\nb'")
@@ -433,6 +450,107 @@ test_that("code_md5 tells two different constants of each type of the parser apa
   utf8 <- check("this locale")
   withr::local_locale(LC_CTYPE = "C")
   expect_identical(check("C"), utf8)
+})
+
+test_that("code_md5 takes a number of a function from the text of the file, so it is the same on each platform", {
+  md5 <- function(body) {
+    return(code_md5(paste0(
+      "blocks <- list(a = writeit::block(function(r) {", body, "}, \"ci\"))"
+    )))
+  }
+  differ <- list(
+    # R on a Mac with an Arm processor gives Inf for both.
+    overflow = c("1.7976931348623157e308", "1.7976931348623159e308"),
+    # The parser gives one value, and the last digit differs in the file.
+    one_value = c("0.1", "0.10000000000000000001"),
+    right_assign = c("3 -> x[2]", "x[3] <- 2"),
+    pipe = c("2 |> f(1, y = _)", "f(2, y = 1)"),
+    pipe_order = c("1 |> f(2, y = _)", "f(1, y = 2)")
+  )
+  for (case in names(differ)) {
+    expect_false(
+      identical(md5(differ[[case]][1]), md5(differ[[case]][2])),
+      info = case
+    )
+  }
+  expect_identical(md5("1 -> x"), md5("  1   ->\n x # 2\n"))
+  # A number after a letter of two bytes, and of a second function in one line.
+  other <- function(a, b, digits = "") {
+    return(code_md5(paste0(
+      "blocks <- list(a = writeit::block(function(r) g(\"\u00e5\", ", a,
+      "), \"ci\"", digits, "), b = writeit::block(function(r) ", b, ", \"ci\"))"
+    )))
+  }
+  all <- c(other(1, 1), other(2, 1), other(1, 2), other(1, 1, ", digits = 3"))
+  expect_identical(anyDuplicated(all), 0L)
+  withr::local_options(keep.parse.data = FALSE)
+  expect_identical(other(1, 1), all[1])
+})
+
+test_that("number_text() gives a pinned text for each number, the same on each platform", {
+  expect_identical(
+    number_text(c(0.1, 1e5, -0, 2^-1074, 2^1023, Inf, -Inf, NaN, NA)),
+    c(
+      "0.10000000000000001", "100000", "-0", "4.9406564584124654e-324",
+      "8.9884656743115795e+307", "Inf", "-Inf", "NaN", "NA"
+    )
+  )
+  expect_identical(number_text(c(100000L, NA)), c("100000", "NA"))
+  expect_identical(number_text(complex(real = 1, imaginary = -2)), "1 -2")
+})
+
+test_that("code_md5 and the digests of the formatters and the figures have a pinned value, with the line ends LF and CR LF", {
+  blocks <- c(
+    "# A comment.",
+    "half <- function(x) {",
+    "  note <- \"two",
+    "lines\"",
+    "  return(0.5 * x)",
+    "}",
+    "blocks <- list(",
+    "  a = writeit::block(",
+    "    function(r) return(data.frame(n = half(r$n))),",
+    "    format = \"own\",",
+    "    figure = writeit::figure(\"fig_1_a\", function(x) x, width = 4.5)",
+    "  )",
+    ")"
+  )
+  formatters <- c("own <- function(x) {", "  paste(\"a", "b\", 1e3)", "}")
+  got <- lapply(c("\n", "\r\n"), function(end) {
+    home <- withr::local_tempdir()
+    write <- function(name, lines) {
+      file <- file.path(home, name)
+      writeBin(charToRaw(paste0(lines, end, collapse = "")), file)
+      return(file)
+    }
+    b <- write("blocks.R", blocks)
+    f <- write("formatters.R", formatters)
+    values <- structure(
+      list(a = data.frame(n = c(0.1, 1e-300), k = c(1L, NA), s = c("a", NA))),
+      writeit_blocks = fake_stamp()
+    )
+    writeBin(as.raw(1:3), file.path(home, "blocks.qs2"))
+    results <- write_test_results(file.path(home, "r.qs2"), list(n = data.frame(n = 1)))
+    expect_no_error(make_blocks(results, b, file.path(home, "made.qs2")))
+    return(c(
+      code = blocks_code(b)$md5,
+      figure = drawn_items(values, b, f)$digest[1],
+      formatters = tokens_md5(function_tokens(formatters_code(f))),
+      rendered = rendered_record(home, "blocks.R", "blocks.qs2", NULL)[["code"]]
+    ))
+  })
+  expect_identical(got[[2]], got[[1]])
+  # A platform or a version of R that gives another value breaks the check of a
+  # draft that another computer built.
+  expect_identical(
+    got[[1]],
+    c(
+      code = "a8e627ded62c8374e9922df4d6c70359",
+      figure = "3a5ea67be972954c9c53b9d8e5f4e34c",
+      formatters = "a87a5a983adb7bab1591367cbd535daa",
+      rendered = "bdfdfeb4de4c478980cf804aed43ec75"
+    )
+  )
 })
 
 test_that("a change of the imaginary part of a constant changes the value, and the readers stop", {
@@ -572,7 +690,7 @@ forbidden_shapes <- list(
   "a figure that runs other code" = list(
     c(shape_own, sub("\"ci\"", "\"ci\", figure = {f <- elsewhere; NULL}", shape_blocks, fixed = TRUE)),
     2,
-    "the element \"est\" of blocks has a figure or a table with a call other than"
+    "the element \"est\" of blocks has a figure or a table that is not a call writeit::figure()"
   ),
   "digits that are a name" = list(
     c(shape_own, sub("\"ci\"", "\"ci\", digits = three", shape_blocks, fixed = TRUE)),
@@ -587,7 +705,7 @@ forbidden_shapes <- list(
   "items that are a call" = list(
     c(shape_own, sub("\"ci\"", "\"ci\", items = character(0)", shape_blocks, fixed = TRUE)),
     2,
-    "the element \"est\" of blocks has items that are not a literal"
+    "the element \"est\" of blocks has items that are not one literal string"
   ),
   "a block that is no call writeit::block()" = list(
     c(shape_own, sub("writeit::block", "block", shape_blocks, fixed = TRUE)),

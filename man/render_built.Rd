@@ -6,6 +6,10 @@
 \usage{
 render_built(
   folder,
+  blocks_file,
+  blocks_values,
+  output,
+  formatters_file = NULL,
   home = ".",
   manifest = file.path(folder, "built.frozen.md5")
 )
@@ -13,6 +17,14 @@ render_built(
 \arguments{
 \item{folder}{The draft folder, relative to \code{home}, such as
 \code{"manuscript/built/v001_m01"}.}
+
+\item{blocks_file, blocks_values, formatters_file}{The R file that assigns
+\code{blocks}, the blocks file that \code{\link[=make_blocks]{make_blocks()}} wrote and the file of the
+project formatters, as in \code{\link[=make_checklists]{make_checklists()}}. \code{render_built()} records
+what the draft shows of them.}
+
+\item{output}{The output folder, relative to \code{home}, such as
+\code{"results/v001/output"}, where \code{\link[=draw_blocks]{draw_blocks()}} writes.}
 
 \item{home}{The top folder of the project. The default \code{"."} is the
 working directory.}
@@ -26,20 +38,63 @@ The paths of the moved \code{.docx} files, as
 \verb{file.path(home, folder, <name>)}, invisibly.
 }
 \description{
-\code{render_built()} renders each \code{.qmd} file of \verb{<folder>/resources/} with
-Quarto. It then moves each \code{.docx} file that the render wrote to the top
-of \code{folder}. So the top of the draft holds only what a reader opens.
+\code{render_built()} copies the output files into the draft, and renders each
+\code{.qmd} file of \verb{<folder>/resources/} with Quarto. It then moves each \code{.docx}
+file that the render wrote to the top of \code{folder}.
 }
 \details{
-\code{render_built()} runs \verb{quarto render <file>} for each \code{.qmd} file, in
-radix order of the names, with \verb{resources/} as the working directory. A
+\code{render_built()} copies each file at the top of \code{output} into \code{folder},
+over a file of the same name. So the Word file holds the figures as they are
+in \code{output} now. After a new draw without a new render, the copies differ, and
+the rule \code{built_outputs_current} of \code{\link[=check_all]{check_all()}} fails.
+
+It also deletes each file at the top of \code{folder} with an output name that
+\code{output} does not hold. So do not put a file with such a name there by hand. An
+output name is one of these names:
+\itemize{
+\item \verb{fig_N_<name>}, \verb{fig_sN_<name>} and \verb{fig_edN_<name>}: a figure.
+\item \code{tables.xlsx} and \code{data_behind_figures.xlsx}.
+\item \verb{<key>_<name>_external.txt}, where \verb{<key>} is \code{fig_N}, \code{tab_N}, or the
+same with \code{s} or \code{ed} before \code{N}: an external item.
+\item \verb{nonum_<name>}: an item with no number.
+}
+
+\code{N} is a whole number of 1 or more.
+
+Then \code{render_built()} runs \verb{quarto render <file> --no-cache} for each \code{.qmd}
+file, in radix order of the names, with \verb{resources/} as the working directory. A
 new R process runs Quarto, so the working directory of this R session
 does not change. Quarto names the output after the input. So after the
 render of \verb{<stem>.qmd}, \code{render_built()} moves \verb{resources/<stem>.docx} to
-the top when it exists, over a file of the same name. A \code{.docx} file
-without a \code{.qmd} file of the same stem never moves, such as the Word lock
-files \verb{~$*}. \code{reference.docx} never moves. The rendered \code{.md} files and
-the other outputs stay in \verb{resources/}.
+the top. No other \code{.docx} file moves, such as the Word lock files \verb{~$*}. The
+rendered \code{.md} files and the other outputs stay in \verb{resources/}. The option
+\code{--no-cache} turns the cache of knitr off, which can give old numbers.
+
+Each render MUST give both \verb{<stem>.docx} and \verb{<stem>.md}. So the YAML header of
+the \code{.qmd} file has the line \verb{format: \{docx: default, gfm: default\}}. Put a
+\code{.qmd} file that another one includes in a folder of \verb{resources/}.
+
+On a draft that is not frozen, \code{render_built()} first deletes the old render.
+That is the record, the \code{.docx} and \code{.md} of each \code{.qmd} file, and the files of
+\code{\link[=make_checklists]{make_checklists()}}. So a stop, for any reason, leaves no old Word file with a record.
+
+After the last render, it writes the record \code{resources/rendered.tsv}. The
+record has the digest of each rendered \code{.md} and \code{.docx} file and of each output
+copy. It also has that of each file that was in \verb{resources/} before the render,
+at any depth. It leaves out only the folders \verb{.quarto/}, \verb{_freeze/}, \verb{*_files/}
+and \verb{*_cache/}, and the lock files \verb{~$*} of Word.
+
+The record does not cover another file outside \verb{resources/} that a \code{.qmd} reads,
+such as an R script. So put each such file in \verb{resources/}.
+\code{\link[=make_checklists]{make_checklists()}} adds its files. The rule \code{draft_current} of \code{\link[=check_all]{check_all()}}
+fails when one of them changes later. It also fails when the top of the draft
+has another \code{.docx}.
+
+The record also has the md5 of \code{blocks_values} and a digest of the code that
+the draft shows. The digest covers the project formatters, the \code{format} of each
+block and each figure without its name and its \code{formats}. \code{draft_current} fails
+the draft when one of the two differs later. So a new number of a figure alone
+does not fail it. \code{\link[=draw_blocks]{draw_blocks()}} tells what no digest covers.
 
 The order of a build is \code{render_built()}, then \code{\link[=make_checklists]{make_checklists()}}, then
 \code{\link[=freeze_built]{freeze_built()}}.
@@ -47,10 +102,17 @@ The order of a build is \code{render_built()}, then \code{\link[=make_checklists
 \code{render_built()} stops in each of these cases:
 \itemize{
 \item \code{manifest} exists.
+\item \code{blocks_values} is missing, or \code{blocks_file} or \code{formatters_file} has
+another shape than \code{\link[=blocks_stamp]{blocks_stamp()}} and \code{\link[=txt]{txt()}} tell.
+\item \code{output} is missing. An empty folder is a draft without figures and tables.
 \item \verb{resources/} is missing or holds no \code{.qmd} file.
 \item \code{quarto} is not on the \code{PATH}.
-\item A render ends with a status other than 0. The \code{.docx} file of that
-render does not move, and the files after it do not render.
+\item \verb{resources/} holds a \code{reference.qmd}, which would write over
+\code{reference.docx}.
+\item A render ends with a status other than 0, or gives no \code{.docx} or no \code{.md}.
+The files after it do not render.
+\item A file that the record names changed or went away during the renders. An extra
+format in the header, such as \code{html}, does this in the second build.
 }
 }
 \examples{
@@ -59,17 +121,33 @@ home <- tempfile()
 res <- file.path(home, "draft", "resources")
 dir.create(res, recursive = TRUE)
 writeLines(
-  c("---", "format: docx", "---", "", "A paper."),
+  c("---", "format: {docx: default, gfm: default}", "---", "", "A paper."),
   file.path(res, "paper.qmd")
 )
-render_built("draft", home = home)
-list.files(file.path(home, "draft"))
+writeLines(
+  "blocks <- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))",
+  file.path(home, "blocks.R")
+)
+write_results(
+  list(n = data.frame(n = 12, total = 48)),
+  file.path(home, "results.qs2"),
+  version = "v001",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+)
+make_blocks(
+  file.path(home, "results.qs2"),
+  file.path(home, "blocks.R"),
+  file.path(home, "blocks.qs2")
+)
+dir.create(file.path(home, "output"))
+writeLines("A note.", file.path(home, "output", "nonum_note.txt"))
+render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
+list.files(file.path(home, "draft"), recursive = TRUE)
 unlink(home, recursive = TRUE)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
 Other drafts:
-\code{\link[=copy_outputs]{copy_outputs()}},
 \code{\link[=freeze_built]{freeze_built()}},
 \code{\link[=make_checklists]{make_checklists()}}
 }

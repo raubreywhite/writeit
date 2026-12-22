@@ -3,19 +3,21 @@
 #' `writeit_rules()` gives the rules of writeit as a registry of checkit: a
 #' named list of [checkit::rule()] entries. [check_all()] and
 #' [check_manuscript()] run it with the rule set that `writeit.yml` names.
-#' The set `writeit_2026_12_22` holds all 20 rules.
+#' The set `writeit_2026_12_22` holds all 21 rules.
 #'
 #' The rules of stage `"H"` check the handover from the analysis to the
 #' paper:
 #' - `results_contract`: each results file passes the checks of
-#'   [check_results()]. A results file without a manifest fails. The rule set
-#'   locks it.
+#'   [check_results()]. A results file without a manifest fails. So does a
+#'   version of the manifest that is not the label of the folder, also `NA`. The
+#'   rule set locks it.
 #' - `results_current`: the md5 values of the manifest of each results file
 #'   match the files on the disk. `inert` names the files that the
 #'   comparison leaves out.
 #' - `blocks_list`: the file `blocks_file` has the shape of [blocks_stamp()]:
 #'   functions, and one assignment of `blocks`, a list of
-#'   blocks. No other code file and no `script` uses a name of that file.
+#'   blocks. The format of each block is a function of `formatters_file` or a
+#'   house formatter, and [txt()] gives the shape of that file. No other code file and no `script` uses a name of that file.
 #'   `others` holds the globs of the other code files, and an empty
 #'   `others` means each code file.
 #' - `check_blocks`: the newest block values and those of the version of the
@@ -46,6 +48,13 @@
 #' - `built_outputs_current`: each output file of the analysis version of
 #'   the newest draft has a copy with the same md5 in the draft folder. A
 #'   draft whose output folder is absent fails.
+#' - `draft_current`: the newest draft, and the figures and the tables of
+#'   [draw_blocks()], are not older than the values and the code of the blocks.
+#'   It compares the records of [render_built()] and [draw_blocks()] with the
+#'   files as they are now. A draft without its record fails. So does a file of
+#'   the draft that changed after the render, and a `.docx` that the last build
+#'   did not write. The rule gives SKIP
+#'   when there is no draft and no block values.
 #' - `built_reads_own_version`: each call of `calls` in the draft folder
 #'   reads the analysis version of the draft.
 #' - `draft_names`: each folder of `built` matches `draft_pattern`, and each
@@ -115,7 +124,7 @@
 #' @param stage The stages of the rules: one or more of `"H"` and `"M"`.
 #'   The rules of `"H"` come first, whatever the order of `stage`.
 #' @return A named list of [checkit::rule()] entries: 4 rules of stage
-#'   `"H"`, then 16 rules of stage `"M"`, each of the selected stages.
+#'   `"H"`, then 17 rules of stage `"M"`, each of the selected stages.
 #' @examples
 #' names(writeit_rules())
 #' names(writeit_rules("H"))
@@ -244,8 +253,8 @@ pass_built_layout <- function(entry) {
   return(paste0(
     "the top of the newest draft folder ",
     entry$draft,
-    " holds only the .docx files, the copies of ",
-    "writeit::copy_outputs()",
+    " holds only the .docx files, the output copies of ",
+    "writeit::render_built()",
     " and the folder ",
     entry$resources
   ))
@@ -289,8 +298,23 @@ draft_registry <- function() {
       rule_built_outputs_current,
       pass_built_outputs_current,
       paste0(
-        "copy the output files into the draft again with ",
-        "writeit::copy_outputs()"
+        "render the draft again with writeit::render_built(), which copies ",
+        "the output files, in a new folder when the draft is frozen"
+      )
+    ),
+    draft_current = checkit::rule(
+      rule_draft_current,
+      function(entry) {
+        return(paste0(
+          "the newest draft and the figures and tables of ",
+          entry$output,
+          " are not older than the values and the code of the blocks"
+        ))
+      },
+      paste0(
+        "draw the figures and the tables again with writeit::draw_blocks(), ",
+        "and render the draft again with writeit::render_built(), in a new ",
+        "folder when the draft is frozen"
       )
     ),
     built_reads_own_version = checkit::rule(

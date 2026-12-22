@@ -224,7 +224,7 @@ test_that("a second run with one number absent still gives numbers missing: the 
 test_that("a result item that no block names gives no block", {
   home <- checklist_project()
   writeLines(
-    sub("c(\"mini:2\")", "c()", mini_blocks, fixed = TRUE),
+    gsub(",\n    items = c(\"mini:2\")", "", paste(mini_blocks, collapse = "\n"), fixed = TRUE),
     file.path(home, "v01_functions/blocks.R")
   )
   out <- make_mini(home)
@@ -498,9 +498,43 @@ test_that("make_checklists() stops on a missing values file, a missing block, an
     make_mini(home),
     paste0(
       file.path(home, "v01_functions/blocks.R"),
-      ":1: the element \"Effect\" of blocks has items that are not a literal ",
-      "c(\"<id>:<item>\", ...) of strings."
+      ":1: the element \"Effect\" of blocks has items that are not one ",
+      "literal string \"<id>:<item>\", or c() of one or more of them."
     )
+  )
+})
+
+test_that("make_checklists() stops on a blocks.R of another shape, also when no item asks for a result", {
+  home <- checklist_project()
+  write_lines(
+    home,
+    "guidelines/mini.yml",
+    sub("kind: result", "kind: prose", readLines(file.path(home, "guidelines/mini.yml")))
+  )
+  expect_identical(unique(make_mini(home)$Status), "to fill")
+  file <- file.path(home, "v01_functions/blocks.R")
+  writeLines(c("k <- 3", mini_blocks), file)
+  expect_error(
+    make_mini(home),
+    paste0(file, ":1: the top level of blocks.R holds `k <- 3`"),
+    fixed = TRUE
+  )
+})
+
+test_that("make_checklists() gives no number for a result item whose only block has a figure and no format, and reads one string in items", {
+  home <- checklist_project()
+  lines <- paste(mini_blocks, collapse = "\n")
+  lines <- sub("c(\"mini:1\")", "\"mini:1\"", lines, fixed = TRUE)
+  lines <- sub(
+    "format = \"effect\"",
+    "figure = writeit::figure(\"fig_1_a\", function(x) x)",
+    lines,
+    fixed = TRUE
+  )
+  writeLines(lines, file.path(home, "v01_functions/blocks.R"))
+  expect_identical(
+    statuses(make_mini(home)),
+    c("1" = "no number", "2" = "numbers found", "3" = "to fill")
   )
 })
 
@@ -517,8 +551,7 @@ test_that("tagged_strings() stops on a blocks file that does not parse or that h
   src <- checklist_sources(
     "v01_functions/blocks.R",
     "v01_results/real/blocks.qs2",
-    list(),
-    globalenv(),
+    NULL,
     "v01_results/real/results.qs2",
     FALSE
   )

@@ -23,9 +23,7 @@ text_blocks <- c(
   ")"
 )
 text_formatters <- c(
-  "formatters <- list(",
-  "  pct = function(x) return(paste0(round(100 * x$p), \" percent\"))",
-  ")"
+  "pct <- function(x) return(paste0(round(100 * x$p), \" percent\"))"
 )
 effect_text <- "0.80 (95% CI 0.46 to 1.16)"
 
@@ -326,6 +324,32 @@ test_that("methods_no_results fails a value that only the project formatter give
       info = format
     )
   }
+})
+
+test_that("methods_no_results skips a block with a figure and no format, and still fails a value of another block", {
+  home <- text_project(values = FALSE)
+  write_lines(
+    home,
+    "manuscript/blocks.R",
+    sub(
+      "format = \"pct\"",
+      "figure = writeit::figure(\"fig_1_a\", function(x) x)",
+      text_blocks,
+      fixed = TRUE
+    )
+  )
+  write_stamped(
+    list(
+      effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16),
+      share = data.frame(surv = 0.25)
+    ),
+    file.path(home, "results", "v001", "blocks.qs2"),
+    file.path(home, "manuscript/blocks.R")
+  )
+  write_manuscript(home, "md", list(list(1, "Methods"), "We counted."))
+  expect_identical(nrow(text_rows(rule_methods_no_results, home)), 0L)
+  write_manuscript(home, "md", list(list(1, "Methods"), effect_text))
+  expect_identical(text_rows(rule_methods_no_results, home)$status, "FAIL")
 })
 
 test_that("methods_no_results gives SKIP without the values file", {

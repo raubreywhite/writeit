@@ -19,7 +19,7 @@ A list with these 7 elements:
 \item \code{schema}: \code{1L}, the version of this list.
 \item \code{results_md5} and \code{code_md5}: 32 lower-case hex digits each.
 \item \code{version}, \code{scenario} and \code{sim}: the elements of the manifest of the
-results file with these names, or \code{NULL}. \code{version} and \code{scenario} are
+results file with these names, or \code{NULL}. A version \code{NA} gives \code{NULL}. \code{version} and \code{scenario} are
 one string, and \code{sim} is one whole number of 1 or more. The argument
 \code{manifest_extra} of \code{\link[=write_results]{write_results()}} adds \code{scenario} and \code{sim}.
 \item \code{fake}: the element \code{fake} of the manifest, \code{TRUE} for fake data, or
@@ -54,11 +54,13 @@ free.
 \code{writeit::block()}.
 \item \code{fn} is \verb{function(...)}, or the name of a function that the file assigns
 before \code{blocks}.
-\item \code{format} is one string, \code{items} is \code{c()} of strings, and \code{digits} is a
+\item \code{format} is one string. A block with a \code{figure} and no \code{table} MAY leave
+it out.
+\item \code{items} is one string, or \code{c()} of one or more strings. \code{digits} is a
 number.
 \item \code{figure} is a call \code{writeit::figure()} and \code{table} is a call
-\code{writeit::table_sheet()}. Their arguments are constants, names, \code{c()} of
-these, or \verb{function(...)}.
+\code{writeit::table_sheet()}. Their arguments are constants or \code{c()} of
+constants. The \code{fn} of a figure follows the rule of the \code{fn} of a block.
 \item No function has the name \code{list}, \code{c}, \code{function}, \code{::}, \verb{<-} or \code{=}.
 }
 
@@ -75,7 +77,9 @@ After a change of one that a block uses, run \code{\link[=make_blocks]{make_bloc
 \section{The digest in each session}{
 
 The digest comes from the parsed code and never from a function in memory.
-So it is the same in RStudio, Rscript and knitr.
+So it is the same in RStudio, Rscript and knitr, on each platform, and with
+the line ends LF and CR LF. A number of a function counts as the text of the
+file, so a change from \code{16} to \code{0x10} gives another digest.
 }
 
 \examples{

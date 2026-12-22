@@ -41,9 +41,61 @@ house_formatters <- function() {
   ))
 }
 
-# The formatter `name`: the function `name` of `formatters`, a named list
-# or an environment of project formatters, when it has one, and else the
-# house formatter. Stops on a name with no formatter.
+# The name of the file of project formatters beside a blocks file.
+formatters_name <- "formatters.R"
+
+# The path of the file of project formatters for the argument
+# `formatters_file` of a function of writeit: `formatters_file`, which MUST
+# exist, or formatters.R beside `blocks_file` when it is NULL. NULL when
+# there is no formatters.R there. The paths are relative to `home`.
+formatters_path <- function(formatters_file, blocks_file, home = NULL) {
+  at <- function(file) {
+    return(if (is.null(home)) file else file.path(home, file))
+  }
+  if (is.null(formatters_file)) {
+    return(file_or_null(at(file.path(dirname(blocks_file), formatters_name))))
+  }
+  if (!is_nonempty_string(formatters_file)) {
+    stop("`formatters_file` must be one string, an R file.", call. = FALSE)
+  }
+  file <- at(formatters_file)
+  if (!utils::file_test("-f", file)) {
+    stop("There is no formatters file ", file, ".", call. = FALSE)
+  }
+  return(file)
+}
+
+# The path `file`, or NULL when there is no such file.
+file_or_null <- function(file) {
+  return(if (utils::file_test("-f", file)) file)
+}
+
+# The code of the functions of the formatters file `file`, a named list. NULL
+# is no file, and gives an empty list. Stops with the line on a file with
+# another shape than formatters_shape() allows.
+formatters_code <- function(file) {
+  if (is.null(file)) {
+    return(list())
+  }
+  shape <- formatters_shape(file)
+  if (length(shape$line) > 0) {
+    stop(file, ":", shape$line[1], ": ", shape$problem[1], ".", call. = FALSE)
+  }
+  return(shape$functions)
+}
+
+# The project formatters of the file `file`, a named list of functions. The
+# one reader of that file. Each function finds the others.
+read_formatters <- function(file) {
+  env <- new.env(parent = globalenv())
+  functions <- lapply(formatters_code(file), eval, envir = env)
+  list2env(functions, envir = env)
+  return(functions)
+}
+
+# The formatter `name`: the function `name` of `formatters`, the value of
+# read_formatters(), when it has one, and else the house formatter. Stops on a
+# name with no formatter.
 find_formatter <- function(
   name,
   formatters = list()
@@ -51,9 +103,8 @@ find_formatter <- function(
   if (!is_formatter_name(name)) {
     stop("A formatter is named by one string.", call. = FALSE)
   }
-  own <- project_formatter(name, formatters)
-  if (!is.null(own)) {
-    return(own)
+  if (name %in% names(formatters)) {
+    return(formatters[[name]])
   }
   house <- house_formatters()
   if (name %in% names(house)) {
@@ -64,23 +115,10 @@ find_formatter <- function(
     name,
     ". The house formatters are ",
     paste(names(house), collapse = ", "),
-    ". A project formatter is a function in ",
-    "the file of project formatters",
-    ".",
+    ". A project formatter is a function in the file `formatters_file`, by ",
+    "default formatters.R beside the blocks file.",
     call. = FALSE
   )
-}
-
-# The function `name` of the project formatters `formatters`, a named list
-# or an environment, or NULL when it holds no function of that name.
-project_formatter <- function(name, formatters) {
-  if (is.environment(formatters)) {
-    return(get0(name, envir = formatters, mode = "function", inherits = FALSE))
-  }
-  if (is.list(formatters) && is.function(formatters[[name]])) {
-    return(formatters[[name]])
-  }
-  return(NULL)
 }
 
 # The formatted value of the block `name` with the format `format`, for its

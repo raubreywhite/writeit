@@ -11,9 +11,8 @@
 #' @param path The path of the blocks file that [make_blocks()] wrote.
 #' @param blocks_file The path of the R file that assigns `blocks`. `txt()`
 #'   parses this file and does not run it.
-#' @param formatters The project formatters: a named list or an environment
-#'   of functions. A project formatter wins over the house formatter of the
-#'   same name.
+#' @param formatters_file The path of the R file of the project formatters.
+#'   `NULL` takes `formatters.R` beside `blocks_file` when it is there.
 #' @param results_file,blocks_only As in [read_blocks()].
 #' @details
 #' `txt()` does these steps, in this order:
@@ -22,8 +21,8 @@
 #' 2. It reads the values with [read_blocks()] from `path`. So it stops when
 #'    the results file or the code of the blocks changed after
 #'    [make_blocks()] wrote `path`.
-#' 3. It takes the formatter `format` from `formatters`, and else from
-#'    [house_formatters()].
+#' 3. It takes the formatter `format` from the file of project formatters,
+#'    and else from [house_formatters()].
 #' 4. It calls the formatter on the raw value of `name`. The formatter MUST
 #'    return a data.frame, or a character vector with one string for each
 #'    row of the raw value.
@@ -31,12 +30,19 @@
 #'
 #' `txt()` stops when one of these steps fails. It also stops in these
 #' cases:
-#' - The values hold no element `name`.
+#' - The block has no `format`, so it has no text form.
 #' - The raw value holds a formatted number, as in [make_blocks()].
 #' - The cell is not a string.
 #'
 #' `txt()` formats at each call, so a change of a formatter needs no new
 #' blocks file.
+#'
+#' @section The file of project formatters:
+#' The top level of the file holds only assignments `<name> <- function(...)`,
+#' each name once. Each function takes the raw value of a block. A project
+#' formatter wins over the house formatter of the same name. `txt()`,
+#' [draw_blocks()], [make_checklists()] and the rules of [check_all()] read
+#' this file, and stop or fail on another shape with the line.
 #' @return One string.
 #' @examples
 #' folder <- tempfile()
@@ -72,7 +78,7 @@ txt <- function(
   col = NULL,
   path,
   blocks_file,
-  formatters = list(),
+  formatters_file = NULL,
   results_file = file.path(dirname(path), "results.qs2"),
   blocks_only = FALSE
 ) {
@@ -82,13 +88,8 @@ txt <- function(
   if (!is_count(row)) {
     stop("`row` must be one whole number of 1 or more.", call. = FALSE)
   }
-  if (!is.list(formatters) && !is.environment(formatters)) {
-    stop(
-      "`formatters` must be a named list or an environment of functions.",
-      call. = FALSE
-    )
-  }
   format <- txt_format(name, blocks_file)
+  formatters <- read_formatters(formatters_path(formatters_file, blocks_file))
   # read_blocks() stops unless the values have the names of `blocks`.
   values <- read_blocks(path, blocks_file, results_file, blocks_only)
   value <- format_block(name, format, values[[name]], formatters)
@@ -96,25 +97,37 @@ txt <- function(
 }
 
 # The format of the block `name` of the file `file`, read without running
-# the file. Stops as checked_elements() does, and when the file has no block
-# `name`.
+# the file. Stops as checked_shape() does, when the file has no block `name`,
+# and when that block has no format.
 txt_format <- function(name, file) {
-  elements <- checked_elements(file)
+  elements <- checked_shape(file)$elements
   if (!name %in% names(elements)) {
     stop("There is no block \"", name, "\" in ", file, ".", call. = FALSE)
   }
-  return(elements[[name]]$format)
+  format <- elements[[name]]$format
+  if (is.null(format)) {
+    stop(
+      "The block \"",
+      name,
+      "\" has a figure and no format, so it has no text form. Give it a ",
+      "format in ",
+      file,
+      ".",
+      call. = FALSE
+    )
+  }
+  return(format)
 }
 
-# The value of blocks_elements_of_file() for a reader. Stops with the file and
-# the line when the file has not the shape of blocks_shape(). So each element
-# is a call writeit::block() with a string format and literal items.
-checked_elements <- function(file) {
+# The value of blocks_shape() for a reader. Stops with the file and the line
+# when the file has another shape. So each element is a call writeit::block()
+# with literal items, and with a string format or a figure.
+checked_shape <- function(file) {
   fault <- blocks_code(file)$fault
   if (!is.null(fault)) {
     stop(fault, ".", call. = FALSE)
   }
-  return(blocks_elements_of_file(file))
+  return(blocks_shape(file))
 }
 
 # The elements of the list `blocks` that the file `file` assigns once at its

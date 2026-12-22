@@ -12,13 +12,39 @@ local_built_home <- function(env = parent.frame()) {
   home <- tempfile("writeitbuilt")
   dir.create(file.path(home, "manuscript", "built", "v01", "resources"), recursive = TRUE)
   withr::defer(unlink(home, recursive = TRUE), envir = env)
-  return(normalizePath(home, winslash = "/"))
+  home <- normalizePath(home, winslash = "/")
+  dir.create(file.path(home, "output"))
+  writeLines(
+    "blocks <- list(a = writeit::block(function(results) results$a, \"ci\"))",
+    file.path(home, "blocks.R")
+  )
+  write_stamped(
+    list(a = data.frame(est = 1, lo = 0, hi = 2)),
+    file.path(home, "blocks.qs2"),
+    file.path(home, "blocks.R")
+  )
+  return(home)
+}
+
+# render_built_with() on the draft `folder` of `home` with the blocks of
+# local_built_home() and no manifest.
+render_test <- function(folder, home, render) {
+  return(render_built_with(
+    folder,
+    "blocks.R",
+    "blocks.qs2",
+    "output",
+    NULL,
+    home,
+    NULL,
+    render
+  ))
 }
 
 # A fake render as Quarto does it: it writes <stem>.docx and <stem>.md of
 # the .qmd file `file` in `folder`, and returns `status`. It also writes
-# stray.docx, and changes the lock file and reference.docx, which have no
-# .qmd file and never move. `seen` records each call.
+# stray.docx, and changes the lock file, which have no .qmd file and never
+# move. `seen` records each call.
 fake_render <- function(seen, status = 0L) {
   return(function(file, folder) {
     seen$calls <- c(seen$calls, paste(file, folder))
@@ -27,7 +53,6 @@ fake_render <- function(seen, status = 0L) {
     writeLines(stem, file.path(folder, paste0(stem, ".md")))
     writeLines("stray", file.path(folder, "stray.docx"))
     writeLines("lock 2", file.path(folder, "~$a.docx"))
-    writeLines("styles 2", file.path(folder, "reference.docx"))
     return(status[min(length(seen$calls), length(status))])
   })
 }
@@ -44,7 +69,7 @@ test_that("render_built moves <stem>.docx of each rendered <stem>.qmd to the top
   writeLines("old top", file.path(built, "a.docx"))
   seen <- new.env()
   seen$calls <- character(0)
-  moved <- withVisible(render_built_with(draft, home, NULL, fake_render(seen)))
+  moved <- withVisible(render_test(draft, home, fake_render(seen)))
   expect_false(moved$visible)
   expect_identical(moved$value, file.path(built, c("a.docx", "b.docx")))
   expect_identical(seen$calls, paste(c("a.qmd", "b.qmd"), res))
@@ -63,6 +88,7 @@ test_that("render_built moves <stem>.docx of each rendered <stem>.qmd to the top
       "b.qmd",
       "older.docx",
       "reference.docx",
+      "rendered.tsv",
       "stray.docx",
       "~$a.docx"
     )
@@ -79,30 +105,100 @@ test_that("render_built moves a .docx that the render rewrote with the same byte
   Sys.setFileTime(file.path(res, "a.docx"), when)
   render <- function(file, folder) {
     writeLines("new a", file.path(folder, "a.docx"))
+    writeLines("a", file.path(folder, "a.md"))
     Sys.setFileTime(file.path(folder, "a.docx"), when)
     return(0L)
   }
   expect_identical(
-    render_built_with(draft, home, NULL, render),
+    render_test(draft, home, render),
     file.path(built, "a.docx")
   )
   expect_identical(readLines(file.path(built, "a.docx")), "new a")
   expect_false(file.exists(file.path(res, "a.docx")))
 })
 
-test_that("render_built never moves reference.docx, also after the render of a reference.qmd", {
+test_that("render_built stops on a reference.qmd, which would write over reference.docx", {
   home <- local_built_home()
-  built <- file.path(home, "manuscript", "built", "v01")
-  res <- file.path(built, "resources")
-  writeLines("r", file.path(res, "reference.qmd"))
+  res <- file.path(home, "manuscript", "built", "v01", "resources")
+  writeLines("styles", file.path(res, "reference.docx"))
+  writeLines("r", file.path(res, "Reference.qmd"))
   seen <- new.env()
-  seen$calls <- character(0)
-  expect_identical(
-    render_built_with(draft, home, NULL, fake_render(seen)),
-    character(0)
+  expect_error_full(
+    render_test(draft, home, fake_render(seen)),
+    paste0(
+      "reference.qmd in ",
+      res,
+      " would write over reference.docx. Give it another name."
+    )
   )
-  expect_identical(readLines(file.path(res, "reference.docx")), "styles 2")
-  expect_identical(list.files(built), "resources")
+  expect_identical(readLines(file.path(res, "reference.docx")), "styles")
+  expect_null(seen$calls)
+})
+
+# A render function that writes the files <stem><ends> only, and returns 0.
+render_only <- function(ends) {
+  return(function(file, folder) {
+    stem <- sub("\\.qmd$", "", file)
+    for (end in ends) {
+      writeLines("new", file.path(folder, paste0(stem, end)))
+    }
+    return(0L)
+  })
+}
+
+test_that("render_built stops when a render gives no .docx or no .md, and leaves no record and no old file", {
+  cases <- list(
+    list(".md", "a.docx"),
+    list(".docx", "a.md"),
+    list(character(0), "a.docx and no a.md")
+  )
+  for (case in cases) {
+    home <- local_built_home()
+    built <- file.path(home, "manuscript", "built", "v01")
+    res <- file.path(built, "resources")
+    writeLines("a", file.path(res, "a.qmd"))
+    render_test(draft, home, render_only(c(".docx", ".md")))
+    expect_true(file.exists(file.path(built, "a.docx")))
+    writeLines("x", file.path(built, "checklist_x.docx"))
+    writeLines("x", file.path(res, "checklist_x.md"))
+    expect_error_full(
+      render_test(draft, home, render_only(case[[1]])),
+      paste0(
+        "The render of a.qmd gave no ",
+        case[[2]],
+        " in ",
+        res,
+        ". Put this line in the YAML header of a.qmd: ",
+        "format: {docx: default, gfm: default}."
+      )
+    )
+    expect_identical(list.files(built), "resources")
+    expect_false(file.exists(file.path(res, rendered_file)))
+    expect_false(file.exists(file.path(res, "checklist_x.md")))
+  }
+})
+
+test_that("render_built stops when a source gives no .md or no .docx of its own, also when an earlier source wrote a file of that name", {
+  for (end in c(".md", ".docx")) {
+    home <- local_built_home()
+    built <- file.path(home, "manuscript", "built", "v01")
+    res <- file.path(built, "resources")
+    writeLines("a", file.path(res, "a.qmd"))
+    writeLines("b", file.path(res, "b.qmd"))
+    render <- function(file, folder) {
+      if (file == "a.qmd") {
+        writeLines("from a", file.path(folder, paste0("b", end)))
+        return(render_only(c(".docx", ".md"))(file, folder))
+      }
+      return(render_only(setdiff(c(".docx", ".md"), end))(file, folder))
+    }
+    expect_error(
+      render_test(draft, home, render),
+      paste0("The render of b.qmd gave no b", end, " in "),
+      fixed = TRUE
+    )
+    expect_false(file.exists(file.path(res, rendered_file)))
+  }
 })
 
 test_that("render_built stops on a failed render, and does not move its .docx", {
@@ -115,7 +211,7 @@ test_that("render_built stops on a failed render, and does not move its .docx", 
   seen <- new.env()
   seen$calls <- character(0)
   expect_error_full(
-    render_built_with(draft, home, NULL, fake_render(seen, status = c(0L, 1L))),
+    render_test(draft, home, fake_render(seen, status = c(0L, 1L))),
     paste0(
       "quarto render b.qmd failed in ",
       res,
@@ -134,11 +230,11 @@ test_that("render_built stops without resources/, without a .qmd file, on a bad 
   home <- local_built_home()
   res <- file.path(home, "manuscript", "built", "v01", "resources")
   expect_error_full(
-    render_built(draft, home = home),
+    render_built(draft, "blocks.R", "blocks.qs2", "output", home = home),
     paste0("There is no .qmd file in ", res, ".")
   )
   expect_error_full(
-    render_built("manuscript/built/v02", home = home),
+    render_built("manuscript/built/v02", "blocks.R", "blocks.qs2", "output", home = home),
     paste0(
       "There is no folder ",
       file.path(home, "manuscript", "built", "v02", "resources"),
@@ -146,13 +242,13 @@ test_that("render_built stops without resources/, without a .qmd file, on a bad 
     )
   )
   expect_error_full(
-    render_built(NA_character_, home = home),
+    render_built(NA_character_, "blocks.R", "blocks.qs2", "output", home = home),
     "`folder` must be one string, the draft folder relative to `home`."
   )
   writeLines("a", file.path(res, "a.qmd"))
   withr::local_envvar(PATH = tempfile("nopath"))
   expect_error_full(
-    render_built(draft, home = home),
+    render_built(draft, "blocks.R", "blocks.qs2", "output", home = home),
     paste(
       "writeit::render_built() needs Quarto, and quarto is not on the PATH.",
       "Install Quarto from https://quarto.org."
@@ -167,11 +263,11 @@ test_that("render_built renders a .qmd with Quarto, and moves its .docx to the t
   built <- file.path(home, "manuscript", "built", "v01")
   res <- file.path(built, "resources")
   writeLines(
-    c("---", "format: docx", "---", "", "A paper on the cohort."),
+    c("---", "format: {docx: default, gfm: default}", "---", "", "A paper on the cohort."),
     file.path(res, "paper.qmd")
   )
   out <- utils::capture.output(
-    moved <- render_built(draft, home = home),
+    moved <- render_built(draft, "blocks.R", "blocks.qs2", "output", home = home),
     type = "message"
   )
   expect_identical(moved, file.path(built, "paper.docx"))

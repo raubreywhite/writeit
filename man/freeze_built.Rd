@@ -52,7 +52,6 @@ unlink(home, recursive = TRUE)
 }
 \seealso{
 Other drafts:
-\code{\link[=copy_outputs]{copy_outputs()}},
 \code{\link[=make_checklists]{make_checklists()}},
 \code{\link[=render_built]{render_built()}}
 }

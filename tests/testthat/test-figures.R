@@ -38,11 +38,11 @@ draw_lines <- function(figure = "fig_1_est", table = "tab_1", extra = "") {
   ))
 }
 
-# A formatter that returns a data.frame.
-draw_formatters <- list(
-  wide = function(x) {
-    return(data.frame(term = x$term, estimate = sprintf("%.2f", x$est)))
-  }
+# formatters.R with a formatter that returns a data.frame.
+draw_formatters <- c(
+  "wide <- function(x) {",
+  "  return(data.frame(term = x$term, estimate = sprintf(\"%.2f\", x$est)))",
+  "}"
 )
 
 draw_models <- data.frame(term = c("a", "b"), est = c(0.126, 0.5))
@@ -59,14 +59,15 @@ local_draw_project <- function(lines = draw_lines(), ..., env = parent.frame()) 
     record = file.path(home, "output.drawn.tsv")
   )
   writeLines(lines, p$blocks_file)
+  writeLines(draw_formatters, file.path(home, "formatters.R"))
   write_test_results(p$results, list(models = draw_models), ...)
   make_blocks(p$results, p$blocks_file, p$path)
   return(p)
 }
 
 # draw_blocks() on the project `p`, and the names of the files that it wrote.
-draw_on <- function(p, formatters = draw_formatters) {
-  return(basename(draw_blocks(p$path, p$blocks_file, p$output, formatters)))
+draw_on <- function(p) {
+  return(basename(draw_blocks(p$path, p$blocks_file, p$output)))
 }
 
 # The names of the files in the output folder of `p`, hidden files too.
@@ -79,6 +80,12 @@ read_book <- function(file) {
   sheets <- openxlsx::getSheetNames(file)
   out <- lapply(sheets, function(s) return(openxlsx::read.xlsx(file, s)))
   return(stats::setNames(out, sheets))
+}
+
+# The md5 of each file in the output folder of `p` and of the record.
+state_of <- function(p) {
+  files <- c(list.files(p$output, full.names = TRUE, all.files = TRUE, no.. = TRUE), p$record)
+  return(tools::md5sum(files[file.exists(files)]))
 }
 
 figure_book <- "data_behind_figures.xlsx"
@@ -176,7 +183,7 @@ test_that("block() takes a figure, digits and a table, and stops on another obje
 
 test_that("draw_blocks() draws each figure, writes its raw value as a sheet, and writes the formatted value of each table as a sheet", {
   p <- local_draw_project()
-  expect_invisible(draw_blocks(p$path, p$blocks_file, p$output, draw_formatters))
+  expect_invisible(draw_blocks(p$path, p$blocks_file, p$output))
   expect_identical(output_of(p), c(figure_book, "fig_1_est.pdf", "tables.xlsx"))
   # The raw numbers, not rounded.
   expect_equal(
@@ -193,6 +200,80 @@ test_that("draw_blocks() draws each figure, writes its raw value as a sheet, and
   )
   # The names pass the rule of the output names.
   expect_true(all(is_output_name(output_of(p))))
+})
+
+# The names of the output files of `p` that draw_on() writes. The time of each
+# file is set to 2020 before, because a workbook written twice in one second
+# has the same md5.
+drawn_again <- function(p) {
+  Sys.setFileTime(
+    list.files(p$output, full.names = TRUE),
+    as.POSIXct("2020-01-01", tz = "UTC")
+  )
+  draw_on(p)
+  files <- list.files(p$output, full.names = TRUE)
+  return(basename(files[format(file.mtime(files), "%Y", tz = "UTC") != "2020"]))
+}
+
+test_that("a second draw_blocks() without a change leaves each file and the record as they are", {
+  p <- local_draw_project()
+  draw_on(p)
+  before <- state_of(p)
+  expect_identical(drawn_again(p), character(0))
+  expect_identical(state_of(p), before)
+  expect_identical(draw_on(p), c(figure_book, "fig_1_est.pdf", "tables.xlsx"))
+})
+
+test_that("draw_blocks() writes again the files whose digest changed and an absent file, and no other", {
+  p <- local_draw_project()
+  draw_on(p)
+  # Another formatter changes the table only.
+  writeLines(
+    sub("%.2f", "%.1f", draw_formatters, fixed = TRUE),
+    file.path(dirname(p$blocks_file), "formatters.R")
+  )
+  expect_identical(drawn_again(p), "tables.xlsx")
+  expect_identical(
+    read_book(file.path(p$output, "tables.xlsx"))$tab_1$estimate,
+    c("0.1", "0.5")
+  )
+  # Another figure function changes the figure and its workbook only.
+  writeLines(
+    sub("aes(term, est)", "aes(term, -est)", draw_lines(), fixed = TRUE),
+    p$blocks_file
+  )
+  expect_identical(drawn_again(p), c(figure_book, "fig_1_est.pdf"))
+  # An absent file comes back, and the others stay.
+  unlink(file.path(p$output, "fig_1_est.pdf"))
+  expect_identical(drawn_again(p), "fig_1_est.pdf")
+})
+
+test_that("value_tokens() tells values, types, names and attributes apart, and gives one result for a data.frame that qs2 read back", {
+  x <- data.frame(a = c("x", NA), b = c(0.1, 2))
+  different <- list(
+    x,
+    data.frame(a = c("x", "NA"), b = c(0.1, 2)),
+    data.frame(a = c("x", NA), b = c(0.1 + 1e-16, 2) + 1e-15),
+    data.frame(a = c("x", NA), c = c(0.1, 2)),
+    data.frame(a = factor(c("x", NA)), b = c(0.1, 2)),
+    data.frame(a = factor(c("x", NA), levels = c("y", "x")), b = c(0.1, 2)),
+    data.frame(a = 1:2),
+    data.frame(a = c(1, 2)),
+    data.frame(a = c(TRUE, FALSE)),
+    data.frame(a = as.Date(c(1, 2)))
+  )
+  md5 <- vapply(
+    different,
+    function(v) return(tokens_md5(value_tokens(v))),
+    character(1)
+  )
+  expect_identical(anyDuplicated(md5), 0L)
+  path <- withr::local_tempfile()
+  skip_if_not_installed("data.table")
+  for (v in c(different, list(data.table::data.table(a = 1:2)))) {
+    qs2::qs_save(v, path)
+    expect_identical(value_tokens(qs2::qs_read(path)), value_tokens(v))
+  }
 })
 
 test_that("formats writes a PNG beside the PDF, and a format that is gone leaves no file", {
@@ -217,12 +298,6 @@ analysis_book <- function(file, sheet) {
   openxlsx::writeData(wb, sheet, data.frame(mine = 1:2))
   openxlsx::saveWorkbook(wb, file, overwrite = TRUE)
   return(invisible(file))
-}
-
-# The md5 of each file in the output folder of `p` and of the record.
-state_of <- function(p) {
-  files <- c(list.files(p$output, full.names = TRUE, all.files = TRUE, no.. = TRUE), p$record)
-  return(tools::md5sum(files[file.exists(files)]))
 }
 
 test_that("a redraw removes the files and the sheets with an old number, and no file of the analysis", {
@@ -266,19 +341,32 @@ test_that("the record beside the output folder names each file with its md5, and
   expect_identical(
     readLines(p$record),
     c(
-      "name\tmd5",
-      paste0(files, "\t", unname(tools::md5sum(file.path(p$output, files))))
+      "name\tmd5\titem\tdigest",
+      paste(
+        files,
+        unname(tools::md5sum(file.path(p$output, files))),
+        c("fig_1_est", "fig_1_est", "tab_1"),
+        drawn_items(
+          read_blocks(p$path, p$blocks_file),
+          p$blocks_file,
+          file.path(dirname(p$blocks_file), "formatters.R")
+        )$digest,
+        sep = "\t"
+      )
     )
   )
   # A folder with a slash at its end has the same record.
-  draw_blocks(p$path, p$blocks_file, paste0(p$output, "/"), draw_formatters)
+  draw_blocks(p$path, p$blocks_file, paste0(p$output, "/"))
   expect_identical(output_of(p), files)
   outside <- file.path(dirname(p$output), "mine.txt")
   writeLines("mine", outside)
+  md5 <- unname(tools::md5sum(outside))
   bad <- list(
     "other",
-    c("name\tmd5", "fig_1_est.pdf\tabc"),
-    c("name\tmd5", paste0("../mine.txt\t", unname(tools::md5sum(outside))))
+    # The record of an older writeit.
+    c("name\tmd5", paste0("fig_1_est.pdf\t", md5)),
+    c(drawn_header, paste0("fig_1_est.pdf\tabc\tfig_1_est\t", md5)),
+    c(drawn_header, paste("../mine.txt", md5, "fig_1_est", md5, sep = "\t"))
   )
   for (lines in bad) {
     writeLines(lines, p$record)
@@ -417,7 +505,13 @@ test_that("draw_blocks() stops on a figure that stops or returns no ggplot, name
 test_that("draw_blocks() stops on a table whose formatter returns a vector", {
   p <- local_draw_project()
   expect_error_full(
-    draw_on(p, list(wide = function(x) return(format(x$est)))),
+    {
+      writeLines(
+        "wide <- function(x) return(format(x$est))",
+        file.path(dirname(p$blocks_file), "formatters.R")
+      )
+      draw_on(p)
+    },
     paste(
       "The table tab_1 of the block \"tab\" needs a formatter that returns a",
       "data.frame."
@@ -464,7 +558,7 @@ test_that("draw_blocks() stops on an output that is no folder name, and on a fol
   p <- local_draw_project()
   for (bad in list(NA_character_, "", c("a", "b"), 1)) {
     expect_error_full(
-      draw_blocks(p$path, p$blocks_file, bad, draw_formatters),
+      draw_blocks(p$path, p$blocks_file, bad),
       "`output` must be one string, a folder."
     )
   }

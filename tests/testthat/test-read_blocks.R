@@ -1,7 +1,9 @@
 # A project folder with blocks.R, results.qs2 and blocks.qs2: the paths of the
 # three. `...` are manifest fields of the results.
 local_read_project <- function(..., env = parent.frame()) {
-  dir <- withr::local_tempdir(.local_envir = env)
+  # The default results_file has the separator "/" of dirname(), also on
+  # Windows, where tempdir() gives "\\".
+  dir <- normalizePath(withr::local_tempdir(.local_envir = env), winslash = "/")
   p <- list(
     blocks_file = file.path(dir, "blocks.R"),
     results = file.path(dir, "results.qs2"),

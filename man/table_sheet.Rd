@@ -19,7 +19,18 @@ table of the manuscript. Give it as the argument \code{table} of \code{\link[=bl
 }
 \details{
 \code{\link[=draw_blocks]{draw_blocks()}} writes the sheet. The formatter of the block MUST return a
-data.frame.
+data.frame, and each house formatter returns a character vector. So the block
+needs a project formatter, a function in \code{formatters.R} beside \code{blocks.R}:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{weekly <- function(x) \{
+  return(data.frame(
+    Week = as.character(x$week),
+    Mean = writeit::house_formatters()$ci(x)
+  ))
+\}
+}\if{html}{\out{</div>}}
+
+The block then has \code{format = "weekly"}. \code{\link[=txt]{txt()}} gives the shape of the file.
 }
 \examples{
 table_sheet("tab_1")$name

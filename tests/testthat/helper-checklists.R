@@ -119,15 +119,8 @@ paper_md <- c(
 # The draft folder of checklist_project(), relative to its home.
 mini_draft <- "manuscript/built/v01"
 
-# The functions of v01_functions/formatters.R of `home`, as a named list.
-file_formatters <- function(home) {
-  env <- new.env(parent = globalenv())
-  sys.source(file.path(home, "v01_functions", "formatters.R"), envir = env)
-  return(as.list(env))
-}
-
 # make_checklists() on the project `home` of checklist_project(), with its
-# paths and formatters. `layout` and `rendered` default to the flat draft;
+# paths. `layout` and `rendered` default to the flat draft;
 # the other arguments go to make_checklists().
 make_mini <- function(
   home,
@@ -143,7 +136,6 @@ make_mini <- function(
     home = home,
     layout = layout,
     rendered = rendered,
-    formatters = file_formatters(home),
     ...
   ))
 }

@@ -80,7 +80,7 @@ pass_outputs_v01 <- paste0(
 )
 pass_layout_v01 <- paste0(
   "the top of the newest draft folder manuscript/built/v01 holds only the ",
-  ".docx files, the copies of writeit::copy_outputs() and the folder resources"
+  ".docx files, the output copies of writeit::render_built() and the folder resources"
 )
 
 # The one SKIP row of the rule `rule` with the defaults of writeit, when no
@@ -986,7 +986,7 @@ test_that("built_layout fails each file at the top of the newest built folder th
       paste0(
         bad,
         ": the top of manuscript/built/v01/ holds only the .docx files, the ",
-        "copies of writeit::copy_outputs() and the folder resources/"
+        "output copies of writeit::render_built() and the folder resources/"
       )
     )
   )
@@ -1035,7 +1035,7 @@ test_that("built_layout passes the frozen manifest of freeze_built() in manuscri
       "built_layout",
       paste0(
         "the top of the newest draft folder manuscript/built/v001_m01 holds ",
-        "only the .docx files, the copies of writeit::copy_outputs() and the ",
+        "only the .docx files, the output copies of writeit::render_built() and the ",
         "folder resources"
       )
     )
@@ -1054,7 +1054,7 @@ test_that("built_layout passes the frozen manifest of freeze_built() in manuscri
       paste0(
         f,
         ": the top of manuscript/built/v001_m01/ holds only the .docx files, ",
-        "the copies of writeit::copy_outputs() and the folder resources/"
+        "the output copies of writeit::render_built() and the folder resources/"
       )
     )
   )
@@ -1156,7 +1156,7 @@ test_that("with a draft and no finding, built_layout, built_outputs_current and 
       "built_layout",
       paste0(
         "the top of the newest draft folder manuscript/built/v001_m01 holds ",
-        "only the .docx files, the copies of writeit::copy_outputs() and the ",
+        "only the .docx files, the output copies of writeit::render_built() and the ",
         "folder resources"
       )
     ),

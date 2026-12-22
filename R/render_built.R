@@ -1,5 +1,5 @@
-# render_built(): the render of the sources in <draft>/resources/ and the
-# move of the .docx files to the top of the draft folder. freeze_built():
+# render_built(): the copy of the output files, the render of the sources in
+# <draft>/resources/ and the move of the .docx files to the top of the draft folder. freeze_built():
 # the manifest of a complete draft.
 
 # The folder of the sources in a draft folder.
@@ -7,37 +7,91 @@ built_resources <- "resources"
 
 #' Render a draft
 #'
-#' `render_built()` renders each `.qmd` file of `<folder>/resources/` with
-#' Quarto. It then moves each `.docx` file that the render wrote to the top
-#' of `folder`. So the top of the draft holds only what a reader opens.
+#' `render_built()` copies the output files into the draft, and renders each
+#' `.qmd` file of `<folder>/resources/` with Quarto. It then moves each `.docx`
+#' file that the render wrote to the top of `folder`.
 #'
 #' @param folder The draft folder, relative to `home`, such as
 #'   `"manuscript/built/v001_m01"`.
+#' @param blocks_file,blocks_values,formatters_file The R file that assigns
+#'   `blocks`, the blocks file that [make_blocks()] wrote and the file of the
+#'   project formatters, as in [make_checklists()]. `render_built()` records
+#'   what the draft shows of them.
+#' @param output The output folder, relative to `home`, such as
+#'   `"results/v001/output"`, where [draw_blocks()] writes.
 #' @param home The top folder of the project. The default `"."` is the
 #'   working directory.
 #' @param manifest The manifest of [freeze_built()], relative to `home`, or
 #'   `NULL`. `render_built()` stops when this file exists, because the draft
 #'   is then frozen. `NULL` skips this check.
 #' @details
-#' `render_built()` runs `quarto render <file>` for each `.qmd` file, in
-#' radix order of the names, with `resources/` as the working directory. A
+#' `render_built()` copies each file at the top of `output` into `folder`,
+#' over a file of the same name. So the Word file holds the figures as they are
+#' in `output` now. After a new draw without a new render, the copies differ, and
+#' the rule `built_outputs_current` of [check_all()] fails.
+#'
+#' It also deletes each file at the top of `folder` with an output name that
+#' `output` does not hold. So do not put a file with such a name there by hand. An
+#' output name is one of these names:
+#' - `fig_N_<name>`, `fig_sN_<name>` and `fig_edN_<name>`: a figure.
+#' - `tables.xlsx` and `data_behind_figures.xlsx`.
+#' - `<key>_<name>_external.txt`, where `<key>` is `fig_N`, `tab_N`, or the
+#'   same with `s` or `ed` before `N`: an external item.
+#' - `nonum_<name>`: an item with no number.
+#'
+#' `N` is a whole number of 1 or more.
+#'
+#' Then `render_built()` runs `quarto render <file> --no-cache` for each `.qmd`
+#' file, in radix order of the names, with `resources/` as the working directory. A
 #' new R process runs Quarto, so the working directory of this R session
 #' does not change. Quarto names the output after the input. So after the
 #' render of `<stem>.qmd`, `render_built()` moves `resources/<stem>.docx` to
-#' the top when it exists, over a file of the same name. A `.docx` file
-#' without a `.qmd` file of the same stem never moves, such as the Word lock
-#' files `~$*`. `reference.docx` never moves. The rendered `.md` files and
-#' the other outputs stay in `resources/`.
+#' the top. No other `.docx` file moves, such as the Word lock files `~$*`. The
+#' rendered `.md` files and the other outputs stay in `resources/`. The option
+#' `--no-cache` turns the cache of knitr off, which can give old numbers.
+#'
+#' Each render MUST give both `<stem>.docx` and `<stem>.md`. So the YAML header of
+#' the `.qmd` file has the line `format: {docx: default, gfm: default}`. Put a
+#' `.qmd` file that another one includes in a folder of `resources/`.
+#'
+#' On a draft that is not frozen, `render_built()` first deletes the old render.
+#' That is the record, the `.docx` and `.md` of each `.qmd` file, and the files of
+#' [make_checklists()]. So a stop, for any reason, leaves no old Word file with a record.
+#'
+#' After the last render, it writes the record `resources/rendered.tsv`. The
+#' record has the digest of each rendered `.md` and `.docx` file and of each output
+#' copy. It also has that of each file that was in `resources/` before the render,
+#' at any depth. It leaves out only the folders `.quarto/`, `_freeze/`, `*_files/`
+#' and `*_cache/`, and the lock files `~$*` of Word.
+#'
+#' The record does not cover another file outside `resources/` that a `.qmd` reads,
+#' such as an R script. So put each such file in `resources/`.
+#' [make_checklists()] adds its files. The rule `draft_current` of [check_all()]
+#' fails when one of them changes later. It also fails when the top of the draft
+#' has another `.docx`.
+#'
+#' The record also has the md5 of `blocks_values` and a digest of the code that
+#' the draft shows. The digest covers the project formatters, the `format` of each
+#' block and each figure without its name and its `formats`. `draft_current` fails
+#' the draft when one of the two differs later. So a new number of a figure alone
+#' does not fail it. [draw_blocks()] tells what no digest covers.
 #'
 #' The order of a build is `render_built()`, then [make_checklists()], then
 #' [freeze_built()].
 #'
 #' `render_built()` stops in each of these cases:
 #' - `manifest` exists.
+#' - `blocks_values` is missing, or `blocks_file` or `formatters_file` has
+#'   another shape than [blocks_stamp()] and [txt()] tell.
+#' - `output` is missing. An empty folder is a draft without figures and tables.
 #' - `resources/` is missing or holds no `.qmd` file.
 #' - `quarto` is not on the `PATH`.
-#' - A render ends with a status other than 0. The `.docx` file of that
-#'   render does not move, and the files after it do not render.
+#' - `resources/` holds a `reference.qmd`, which would write over
+#'   `reference.docx`.
+#' - A render ends with a status other than 0, or gives no `.docx` or no `.md`.
+#'   The files after it do not render.
+#' - A file that the record names changed or went away during the renders. An extra
+#'   format in the header, such as `html`, does this in the second build.
 #' @returns The paths of the moved `.docx` files, as
 #'   `file.path(home, folder, <name>)`, invisibly.
 #' @examplesIf nzchar(Sys.which("quarto"))
@@ -45,35 +99,82 @@ built_resources <- "resources"
 #' res <- file.path(home, "draft", "resources")
 #' dir.create(res, recursive = TRUE)
 #' writeLines(
-#'   c("---", "format: docx", "---", "", "A paper."),
+#'   c("---", "format: {docx: default, gfm: default}", "---", "", "A paper."),
 #'   file.path(res, "paper.qmd")
 #' )
-#' render_built("draft", home = home)
-#' list.files(file.path(home, "draft"))
+#' writeLines(
+#'   "blocks <- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))",
+#'   file.path(home, "blocks.R")
+#' )
+#' write_results(
+#'   list(n = data.frame(n = 12, total = 48)),
+#'   file.path(home, "results.qs2"),
+#'   version = "v001",
+#'   source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+#' )
+#' make_blocks(
+#'   file.path(home, "results.qs2"),
+#'   file.path(home, "blocks.R"),
+#'   file.path(home, "blocks.qs2")
+#' )
+#' dir.create(file.path(home, "output"))
+#' writeLines("A note.", file.path(home, "output", "nonum_note.txt"))
+#' render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
+#' list.files(file.path(home, "draft"), recursive = TRUE)
 #' unlink(home, recursive = TRUE)
 #' @family drafts
 #' @export
 render_built <- function(
   folder,
+  blocks_file,
+  blocks_values,
+  output,
+  formatters_file = NULL,
   home = ".",
   manifest = file.path(folder, "built.frozen.md5")
 ) {
   render <- function(file, where) {
     return(quarto_render(file, where))
   }
-  return(render_built_with(folder, home, manifest, render))
+  return(render_built_with(
+    folder,
+    blocks_file,
+    blocks_values,
+    output,
+    formatters_file,
+    home,
+    manifest,
+    render
+  ))
 }
 
 # render_built() with the function `render`, which renders one file. It
 # gets the name of a .qmd file and the folder resources/, which it MUST use
-# as its working directory, and returns the exit status of the render. The
-# tests give a function that writes a .docx without Quarto. A failed render
-# stops, and its .docx does not move. No other .docx of resources/ moves.
-render_built_with <- function(folder, home, manifest, render) {
+# as its working directory, and returns the exit status of the render. It MUST
+# write <stem>.docx and <stem>.md. The tests give a function that does this
+# without Quarto. No other .docx of resources/ moves.
+render_built_with <- function(
+  folder,
+  blocks_file,
+  blocks_values,
+  output,
+  formatters_file,
+  home,
+  manifest,
+  render
+) {
   check_draft_folder(folder)
   stop_if_frozen(folder, home, manifest)
   built <- file.path(home, folder)
   resources <- file.path(built, built_resources)
+  qmd <- sort(
+    list.files(resources, pattern = "\\.qmd$", ignore.case = TRUE),
+    method = "radix"
+  )
+  stems <- sub("\\.qmd$", "", qmd, ignore.case = TRUE)
+  # This comes before each check that can stop, so no stop leaves an old Word
+  # file with a record.
+  remove_old_render(built, stems)
   if (!dir.exists(resources)) {
     stop(
       "There is no folder ",
@@ -82,31 +183,145 @@ render_built_with <- function(folder, home, manifest, render) {
       call. = FALSE
     )
   }
-  qmd <- sort(
-    list.files(resources, pattern = "\\.qmd$", ignore.case = TRUE),
-    method = "radix"
-  )
   if (length(qmd) == 0) {
     stop("There is no .qmd file in ", resources, ".", call. = FALSE)
   }
-  moved <- character(0)
-  for (f in qmd) {
-    status <- render(f, resources)
-    if (!identical(as.integer(status), 0L)) {
-      stop(
-        "quarto render ",
-        f,
-        " failed in ",
-        resources,
-        ", with status ",
-        status,
-        ". Its .docx did not move.",
-        call. = FALSE
-      )
-    }
-    moved <- c(moved, move_rendered_docx(f, resources, built))
+  if ("reference" %in% tolower(stems)) {
+    stop(
+      "reference.qmd in ",
+      resources,
+      " would write over reference.docx. Give it another name.",
+      call. = FALSE
+    )
   }
-  return(invisible(moved))
+  check_output_folder(output, home)
+  # The record comes before the render, and goes on the disk after it. So a
+  # file that changes in between gives a record that the rule fails, and a
+  # failed render leaves none.
+  record <- rendered_record(home, blocks_file, blocks_values, formatters_file)
+  copies <- basename(copy_outputs(output, folder, home))
+  files <- draft_digests(built, c(copies, render_sources(built)))
+  for (i in seq_along(qmd)) {
+    render_one(qmd[i], stems[i], built, render)
+    written <- c(
+      paste0(stems[i], ".docx"),
+      paste0(built_resources, "/", stems[i], ".md")
+    )
+    files <- c(files, draft_digests(built, written))
+  }
+  check_unchanged(built, files)
+  record <- c(record, files)
+  writeLines(
+    c("name\tmd5", paste(names(record), record, sep = "\t")),
+    file.path(resources, rendered_file)
+  )
+  return(invisible(file.path(built, paste0(stems, ".docx"))))
+}
+
+# Stops unless each file of `digests`, the value of draft_digests() for the draft
+# folder `built`, is there and still has its digest. It runs directly before the
+# record goes on the disk. So the record names no file that is absent, and no
+# file that is both a source and an output.
+check_unchanged <- function(built, digests) {
+  bad <- changed_files(built, names(digests), digests)
+  if (length(bad) == 0) {
+    return(invisible(NULL))
+  }
+  stop(
+    file.path(built, bad[1]),
+    " changed or went away during the render, so writeit::render_built() ",
+    "wrote no record. The YAML header of a .qmd file MUST hold only ",
+    "format: {docx: default, gfm: default}. Delete the file if an extra ",
+    "format wrote it.",
+    call. = FALSE
+  )
+}
+
+# Removes from the draft folder `built` what an earlier build wrote: the record,
+# the .docx and the .md of each stem of `stems`, and the files of
+# make_checklists(), which read that .md. Stops when one of them stays. A
+# reference.docx is no output, so the stem reference counts for nothing.
+remove_old_render <- function(built, stems) {
+  stems <- stems[tolower(stems) != "reference"]
+  resources <- file.path(built, built_resources)
+  checklists <- c(
+    list.files(built, checklist_docx_pattern, full.names = TRUE),
+    list.files(resources, checklist_file_pattern, full.names = TRUE)
+  )
+  return(remove_files(c(
+    file.path(resources, rendered_file),
+    file.path(built, paste0(stems, ".docx", recycle0 = TRUE)),
+    file.path(resources, paste0(stems, ".docx", recycle0 = TRUE)),
+    file.path(resources, paste0(stems, ".md", recycle0 = TRUE)),
+    checklists
+  )))
+}
+
+# The files in resources/ of the draft folder `built` that a render can read,
+# at any depth and hidden files too, relative to `built`. It leaves out the
+# folders of Quarto and the lock files ~$* of Word, and nothing else.
+# remove_old_render() ran before, so the record and the files that the render
+# writes are not there. Quarto runs the code of a file that it renders by itself,
+# so _freeze/ gives no old number.
+render_sources <- function(built) {
+  files <- list.files(
+    file.path(built, built_resources),
+    recursive = TRUE,
+    all.files = TRUE,
+    no.. = TRUE
+  )
+  written <- grepl("(^|/)(\\.quarto|_freeze|[^/]*_files|[^/]*_cache)/", files) |
+    startsWith(basename(files), "~$")
+  files <- sort(files[!written], method = "radix")
+  return(paste0(built_resources, "/", files, recycle0 = TRUE))
+}
+
+# Renders the file `file` with the stem `stem` of resources/ in the draft folder
+# `built`, and moves its .docx to the top. It removes the .docx and the .md of
+# `stem` directly before the render, because an earlier source can write a file of
+# that name. So a file that is there after the render comes from it. Stops when
+# the render fails or gives not both.
+render_one <- function(file, stem, built, render) {
+  resources <- file.path(built, built_resources)
+  wanted <- paste0(stem, c(".docx", ".md"))
+  remove_files(c(
+    file.path(built, wanted[1]),
+    file.path(resources, wanted)
+  ))
+  status <- render(file, resources)
+  if (!identical(as.integer(status), 0L)) {
+    stop(
+      "quarto render ",
+      file,
+      " failed in ",
+      resources,
+      ", with status ",
+      status,
+      ". Its .docx did not move.",
+      call. = FALSE
+    )
+  }
+  absent <- wanted[!file.exists(file.path(resources, wanted))]
+  if (length(absent) > 0) {
+    stop(
+      "The render of ",
+      file,
+      " gave no ",
+      paste(absent, collapse = " and no "),
+      " in ",
+      resources,
+      ". Put this line in the YAML header of ",
+      file,
+      ": format: {docx: default, gfm: default}.",
+      call. = FALSE
+    )
+  }
+  from <- file.path(resources, wanted[1])
+  to <- file.path(built, wanted[1])
+  if (!file.copy(from, to, overwrite = TRUE)) {
+    stop("R could not copy ", to, ".", call. = FALSE)
+  }
+  return(remove_files(from))
 }
 
 # Stops unless `folder` is one string, the path of a draft folder.
@@ -146,25 +361,10 @@ stop_if_frozen <- function(folder, home, manifest) {
   return(invisible(NULL))
 }
 
-# Moves <stem>.docx of the rendered file `file` from `resources` to `built`,
-# over a file of the same name. Returns the path of the moved file, or
-# character(0) when there is no such file, or when it is reference.docx.
-move_rendered_docx <- function(file, resources, built) {
-  docx <- paste0(sub("\\.qmd$", "", file, ignore.case = TRUE), ".docx")
-  if (docx == "reference.docx" || !file.exists(file.path(resources, docx))) {
-    return(character(0))
-  }
-  to <- file.path(built, docx)
-  if (!file.copy(file.path(resources, docx), to, overwrite = TRUE)) {
-    stop("R could not copy ", to, ".", call. = FALSE)
-  }
-  unlink(file.path(resources, docx), expand = FALSE)
-  return(to)
-}
-
 # Renders the file `file` of the folder `folder` with `quarto render`, with
-# `folder` as the working directory, and returns its exit status. Stops when
-# quarto is not on the PATH.
+# `folder` as the working directory, and returns its exit status. With a cache, a
+# chunk with a table of a block can give the old numbers, so --no-cache turns it
+# off. Stops when quarto is not on the PATH.
 quarto_render <- function(file, folder) {
   quarto <- Sys.which("quarto")
   if (!nzchar(quarto)) {
@@ -179,7 +379,7 @@ quarto_render <- function(file, folder) {
   # the working directory of this R session does not change.
   status <- callr::r(
     function(quarto, file) {
-      return(system2(quarto, c("render", shQuote(file))))
+      return(system2(quarto, c("render", shQuote(file), "--no-cache")))
     },
     args = list(unname(quarto), file),
     wd = folder,
