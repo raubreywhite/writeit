@@ -243,8 +243,8 @@ be old. That is its value, a source file of the analysis,
 [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) of one
 block draws only that figure again. The rule `drawings_current` fails a
 file that is older than one of these, also in a project without a draft.
-It also fails a file `fig_*` or `tab_*` of the output folder that no
-block has.
+It also fails a file `fig_*` or `tab_*`, a `tables.xlsx` or a
+`data_behind_figures.xlsx` of the output folder that no block has.
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 stops when a file that it needs to write or remove is not as it wrote
 it. So the analysis MUST NOT write a workbook of the same name into that
@@ -654,20 +654,23 @@ such as `manuscript/built/v001_m02/`. A fix after
 goes into the next draft.
 
 The rule `draft_current` compares the record `resources/rendered.tsv`
-with the project. It fails when a value, a format,
+with the project. It fails when a value, an analysis file, a format,
 `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed
-after the render. It also fails when a rendered file, a copied output or
-a file that was in `resources/` at the render changed. Then run
+after the render. A new run of the analysis with the same values and the
+same code leaves the draft current. It also fails when a rendered file,
+a copied output or a file that was in `resources/` at the render
+changed. Then run
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 and build the next draft. A new number of a figure alone does not fail
 this rule. The rule does not see a change of an R script outside
 `resources/` that a `.qmd` reads. So put each such script in
 `resources/`.
 
-After a new run of
-[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
-render the draft again. Until then, the copies in the draft differ from
-the output folder, and the rule `built_outputs_current` fails.
+When
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+wrote a new file, render the draft again. Until then, the copies in the
+draft differ from the output folder, and the rule
+`built_outputs_current` fails.
 
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
 [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
@@ -732,10 +735,12 @@ three checks. Compare the md5 of the copy before and after, to show that
 the copy changed. Then the script MUST fail on the copy and pass on the
 real `.md`.
 
-The rule `methods_no_results` fails a result in the Methods. It ignores
-a value of a block without a digit, a whole number below 1,000 and a
-year from 1900 to 2100. So the Methods MAY name an arm or give a number
-of weeks.
+The rule `methods_no_results` fails a result in the Methods. A result is
+a value of a block that is an interval with a decimal, a p-value, a
+number with three or more significant digits, or a number with a number
+in brackets. A whole number below 1,000 and a whole number from 1900 to
+2100 without a separator do not count. So the Methods MAY name an arm, a
+number of weeks, an age band such as 18-64 or a threshold such as 5%.
 
 The rules `no_em_dash`, `no_list_lines` and `no_internal_names` of step
 1 MUST pass. They fail on an em dash, on a list line in the main text

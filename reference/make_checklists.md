@@ -158,8 +158,13 @@ It keeps the minus sign U+2212 and the case of each letter. So the
 Markdown `p \< 0.001` matches the string `p < 0.001`.
 
 A string is found when it occurs in the text of all files, joined line
-by line. The column Reported in names each heading whose section holds
-one of the strings of the item, joined by `; `.
+by line. A number at its start or its end MUST be the whole number of
+the text: `5%` is not in `95%`, and `1.23` is not in `11.234` or in a
+negative number. A space before a group of three digits is a thousands
+separator, so `123.4` is not in `1 123.4`. A dash directly after a
+digit, `%` or a closing bracket is a range, so `-12.5%` is not in
+`5%-12.5%`, and `12.5%` is. The column Reported in names each heading
+whose section holds one of the strings of the item, joined by `; `.
 
 For each checklist, `make_checklists()` writes the table
 `checklist_<id>.md`:

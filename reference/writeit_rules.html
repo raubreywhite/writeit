@@ -13,7 +13,7 @@ The set writeit_2026_12_22 holds all 25 rules."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,9 @@ version that has one, also when a newer results folder is empty.
 newest label, of that blocks file and of the newest draft folder. No rule
 of stage <code>"H"</code> gives PASS when its file is absent:</p><ul><li><p><code>results_contract</code> and <code>results_current</code> fail when the results file is
 absent and needed. With the parameter <code>blocks_only: true</code>, they give
-a SKIP that names the file. <code>results_current</code> still fails when a source file
+a SKIP that names the file. When the version has its blocks file, the SKIP
+says that the results file is on another computer. It also says that the stamp
+of the blocks file is what was checked. <code>results_current</code> still fails when a source file
 is not that of the stamp. The default is <code>false</code>.</p></li>
 <li><p><code>check_blocks</code> and <code>methods_no_results</code> fail block values whose results
 file is absent. With <code>blocks_only: true</code>, they do not compare the absent
@@ -129,8 +131,9 @@ field that is <code>NA</code> in <code><a href="read_rendered.html">read_rendere
 changed after the render, and a <code>.docx</code> that the last build did not write.</p></li>
 <li><p><code>drawings_current</code>: each figure and each table of <code><a href="draw_blocks.html">draw_blocks()</a></code> is not older
 than the values, the code and the external image of its block. A file of the
-output folder whose name starts with <code>fig_</code> or <code>tab_</code> fails when no block has it,
-also after the prefix <code>fake_data_</code>. The rule needs no draft. It gives SKIP when
+output folder whose name starts with <code>fig_</code> or <code>tab_</code> fails when no block has it.
+So does <code>tables.xlsx</code> or <code>data_behind_figures.xlsx</code>, and each of these names after
+the prefix <code>fake_data_</code>. The rule needs no draft. It gives SKIP when
 there are no block values and no such file.</p></li>
 <li><p><code>image_paths</code>: each image of the newest draft has the path <code>../&lt;name&gt;</code> of a file
 at the top of the draft. The <code>.docx</code> holds the bytes of that file. The rule
@@ -155,7 +158,10 @@ there is no such folder and no such file.</p></li>
 <li><p><code>display_numbering</code>: each output name and sheet name has a number, such
 as <code>fig_1</code>, <code>fig_s1</code>, <code>fig_ed1</code>, <code>tab_1</code>, <code>tab_s1</code> or <code>tab_ed1</code>, or
 starts with <code>nonum_</code>. The manuscript cites each series in the order 1,
-2, 3, and matches the outputs of its own version. An absent output folder fails when a blocks file, a draft or a
+2, 3, and matches the outputs of its own version. A citation is <code>Figure</code>, <code>Fig.</code> or
+<code>Table</code> and its number. Small letters count after a capital qualifier, such as
+<code>Supplementary table 2</code>, or inside a bracket. A number before <code>(limit</code>, and a plural
+in small letters with one number, such as <code>tables 4</code>, are counts. An absent output folder fails when a blocks file, a draft or a
 manuscript file needs it. The rule gives SKIP when there is no output
 file and no manuscript file.</p></li>
 <li><p><code>guidelines_valid</code>: each checklist file follows the schema of
@@ -165,11 +171,13 @@ and each item of a block is in a checklist file. It gives SKIP when
 there is no checklist file, or when <code>blocks_file</code> is absent and no
 result item needs a block. The rule set gives it the level <code>warn</code>.</p></li>
 <li><p><code>methods_no_results</code>: the Methods section of the manuscript holds no
-formatted value of a block. The rule ignores a value without a digit, a whole
-number below 1,000, and a year from 1900 to 2100 (<code>Control</code>, <code>8</code>, <code>2019</code>). Each
-other value fails, such as one with a decimal, a
-percent sign, a confidence interval or a thousands comma. An absent <code>blocks_file</code> fails when a blocks
-file or a draft needs it.</p></li>
+interval with a decimal, no p-value, no number with three or more significant
+digits, and no number with another in brackets (<code>1,037 (68.7%)</code>) from a block. A
+whole number below 1,000 and a whole number from 1900 to 2100 without a
+separator do not count. An interval MAY have the label <code>CI</code> or <code>CrI</code> in front, with
+or without a percentage, such as <code>90% CrI</code>. So the rule misses <code>5%</code>, <code>0.04</code>, <code>12</code>,
+and an interval of whole numbers, such as <code>12 (95% CI 8 to 16)</code>.</p>
+<p>An absent <code>blocks_file</code> fails when a blocks file or a draft needs it.</p></li>
 <li><p><code>limitations_heading</code>: the Discussion section of each manuscript file
 has a heading that holds the word "limitation".</p>
 <p><code>display_numbering</code>, <code>methods_no_results</code> and <code>limitations_heading</code> fail

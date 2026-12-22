@@ -9,7 +9,7 @@ the folder of a draft. It tells which blocks file the draft shows."></head><body
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,9 @@ the folder of a draft. It tells which blocks file the draft shows.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>NULL</code> for a draft without a record. Otherwise a list with these 5 elements:</p><ul><li><p><code>blocks</code>: the md5 of the blocks file, 32 lower-case hex digits.</p></li>
+    <p><code>NULL</code> for a draft without a record. Otherwise a list with these 5 elements:</p><ul><li><p><code>numbers</code>: the digest of the block values, of the value code and of
+<code>source_md5</code>, 32 lower-case hex digits. A new run of the analysis with the same
+values and the same code does not change it.</p></li>
 <li><p><code>code</code>: the digest of the code of the blocks and of the formatters, 32
 lower-case hex digits.</p></li>
 <li><p><code>values</code>: the argument <code>blocks_values</code> of <code><a href="render_built.html">render_built()</a></code>, the path of the

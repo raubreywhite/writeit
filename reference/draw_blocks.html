@@ -13,7 +13,7 @@ after make_blocks() wrote them. It also stops when an analysis file changed."></
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,7 +126,10 @@ each data.frame.</p></li>
 <li><p><code>tables.xlsx</code>, with the formatted value of each block with a table, as
 the sheet <code>tab_N</code>.</p></li>
 <li><p><code>&lt;name&gt;_external.txt</code> for each <code><a href="external.html">external()</a></code>, and its image when it has one.</p></li>
-</ul><p>It writes a workbook only when a block needs a sheet of it. It draws
+</ul><p>Each PNG and PDF has a white background, also with <code><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">ggplot2::theme_void()</a></code>.</p>
+<p>In both workbooks, <code>NA</code> and <code>NaN</code> give an empty cell, and <code>Inf</code> and <code>-Inf</code> give the
+text <code>Inf</code> and <code>-Inf</code>. The blocks file keeps the raw value.</p>
+<p>It writes a workbook only when a block needs a sheet of it. It draws
 each new file first, so a stop on a figure or a table changes no file in
 <code>output</code>.</p>
 <p>When the element <code>fake</code> of the stamp is <code>TRUE</code>, each figure has the label
@@ -147,10 +150,14 @@ more, so a new number of a figure leaves no file with the old number.</p>
 <li><p>each function and constant of <code>blocks_file</code> and of the project formatters.</p></li>
 <li><p><code>source_md5</code>, <code>run_all</code> and <code>fake</code> of the stamp.</p></li>
 <li><p>for a PDF, the name of its device.</p></li>
+<li><p>for a PNG and a PDF, the background, and for a workbook, the rule on undefined
+values.</p></li>
 </ul><p>The digest of an <code><a href="external.html">external()</a></code> covers its name, its note, its path and the bytes of
 its image, and nothing else.</p>
 <p><code>draw_blocks()</code> writes a file only when a digest changed or the file is
-absent. So a second call without a change leaves each file as it is. The rule
+absent. So a second call without a change leaves each file as it is. That also holds
+after a new run of the analysis with the same values: the date and the md5 of the
+results file are not in a digest. The rule
 <code>drawings_current</code> of <code><a href="check_all.html">check_all()</a></code> fails a file with an old digest.</p>
 <p>The digest does not cover a house formatter or a package. After a change of one, delete the files and call <code>draw_blocks()</code>
 again.</p>
@@ -159,9 +166,9 @@ cases:</p><ul><li><p>A file of the record has another md5, because something els
 replaced it.</p></li>
 <li><p>A file with a name that it needs is there, and the record does not name
 it.</p></li>
-</ul><p>Then move or delete that file. So the analysis MUST NOT write a
-<code>tables.xlsx</code> or a <code>data_behind_figures.xlsx</code> into <code>output</code> when a block
-needs the same workbook. A file that is open in Excel and saved there has
+</ul><p>Then move or delete that file. The analysis MUST NOT write a
+<code>tables.xlsx</code> or a <code>data_behind_figures.xlsx</code> into <code>output</code>. The rule
+<code>drawings_current</code> fails such a workbook when no block needs it. A file that is open in Excel and saved there has
 another md5 too.</p>
 <p>Run <code><a href="render_built.html">render_built()</a></code> after <code>draw_blocks()</code> to give a draft the new files.</p>
     </div>

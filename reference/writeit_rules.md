@@ -74,8 +74,11 @@ rule of stage `"H"` gives PASS when its file is absent:
 
 - `results_contract` and `results_current` fail when the results file is
   absent and needed. With the parameter `blocks_only: true`, they give a
-  SKIP that names the file. `results_current` still fails when a source
-  file is not that of the stamp. The default is `false`.
+  SKIP that names the file. When the version has its blocks file, the
+  SKIP says that the results file is on another computer. It also says
+  that the stamp of the blocks file is what was checked.
+  `results_current` still fails when a source file is not that of the
+  stamp. The default is `false`.
 
 - `check_blocks` and `methods_no_results` fail block values whose
   results file is absent. With `blocks_only: true`, they do not compare
@@ -107,9 +110,10 @@ The rules of stage `"M"` check the manuscript:
   [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
   is not older than the values, the code and the external image of its
   block. A file of the output folder whose name starts with `fig_` or
-  `tab_` fails when no block has it, also after the prefix `fake_data_`.
-  The rule needs no draft. It gives SKIP when there are no block values
-  and no such file.
+  `tab_` fails when no block has it. So does `tables.xlsx` or
+  `data_behind_figures.xlsx`, and each of these names after the prefix
+  `fake_data_`. The rule needs no draft. It gives SKIP when there are no
+  block values and no such file.
 
 - `image_paths`: each image of the newest draft has the path `../<name>`
   of a file at the top of the draft. The `.docx` holds the bytes of that
@@ -147,10 +151,13 @@ The rules of stage `"M"` check the manuscript:
 - `display_numbering`: each output name and sheet name has a number,
   such as `fig_1`, `fig_s1`, `fig_ed1`, `tab_1`, `tab_s1` or `tab_ed1`,
   or starts with `nonum_`. The manuscript cites each series in the order
-  1, 2, 3, and matches the outputs of its own version. An absent output
-  folder fails when a blocks file, a draft or a manuscript file needs
-  it. The rule gives SKIP when there is no output file and no manuscript
-  file.
+  1, 2, 3, and matches the outputs of its own version. A citation is
+  `Figure`, `Fig.` or `Table` and its number. Small letters count after
+  a capital qualifier, such as `Supplementary table 2`, or inside a
+  bracket. A number before `(limit`, and a plural in small letters with
+  one number, such as `tables 4`, are counts. An absent output folder
+  fails when a blocks file, a draft or a manuscript file needs it. The
+  rule gives SKIP when there is no output file and no manuscript file.
 
 - `guidelines_valid`: each checklist file follows the schema of
   [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md).
@@ -162,11 +169,15 @@ The rules of stage `"M"` check the manuscript:
   no result item needs a block. The rule set gives it the level `warn`.
 
 - `methods_no_results`: the Methods section of the manuscript holds no
-  formatted value of a block. The rule ignores a value without a digit,
-  a whole number below 1,000, and a year from 1900 to 2100 (`Control`,
-  `8`, `2019`). Each other value fails, such as one with a decimal, a
-  percent sign, a confidence interval or a thousands comma. An absent
-  `blocks_file` fails when a blocks file or a draft needs it.
+  interval with a decimal, no p-value, no number with three or more
+  significant digits, and no number with another in brackets
+  (`1,037 (68.7%)`) from a block. A whole number below 1,000 and a whole
+  number from 1900 to 2100 without a separator do not count. An interval
+  MAY have the label `CI` or `CrI` in front, with or without a
+  percentage, such as `90% CrI`. So the rule misses `5%`, `0.04`, `12`,
+  and an interval of whole numbers, such as `12 (95% CI 8 to 16)`.
+
+  An absent `blocks_file` fails when a blocks file or a draft needs it.
 
 - `limitations_heading`: the Discussion section of each manuscript file
   has a heading that holds the word "limitation".

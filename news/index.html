@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,22 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.26" id="writeit-20261226">writeit 2026.12.26<a class="anchor" aria-label="anchor" href="#writeit-20261226"></a></h2>
+<ul><li>
+<code>display_numbering</code> no longer reads the counts of a title page, such as “Tables 2 (limit 3); figures 4 (limit 4)”, as citations. A citation in small letters, such as “figure 1”, now counts only inside a bracket or after a capital qualifier, as in “Supplementary table 2”.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.25" id="writeit-20261225">writeit 2026.12.25<a class="anchor" aria-label="anchor" href="#writeit-20261225"></a></h2>
+<ul><li><p><code>methods_no_results</code> fails only an interval with a decimal, a p-value, a number with three or more significant digits, or a number with a number in brackets. Before, it also failed labels and thresholds, such as <code>10th percentile</code>, <code>18-64</code>, <code>5%</code> and <code>0.04</code>. It now misses an interval of whole numbers.</p></li>
+<li><p>With <code>blocks_only: true</code>, the SKIP of <code>results_contract</code> and <code>results_current</code> says that the results file is on another computer. It also says that the stamp of the blocks file is what was checked.</p></li>
+<li><p>A new run of the analysis with the same values and the same code leaves a draft current. The record of <code><a href="../reference/render_built.html">render_built()</a></code> now holds a digest of the block values, their code and <code>source_md5</code>, and no md5 of <code>blocks.qs2</code>. So the element <code>blocks</code> of <code><a href="../reference/read_rendered.html">read_rendered()</a></code> is now <code>numbers</code>. A draft with the old record fails: build it again with <code><a href="../reference/render_built.html">render_built()</a></code>.</p></li>
+<li><p><code>methods_no_results</code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> find a number only as a whole number of the text. Before, they found <code>5%</code> in <code>95%</code>, <code>1.23</code> in <code>11.234</code> and <code>123.4</code> in <code>1 123.4</code>.</p></li>
+<li><p><code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> gives each PNG and PDF a white background, also with <code><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">ggplot2::theme_void()</a></code>. Before, such a PNG was transparent. It draws each earlier figure again.</p></li>
+<li><p><code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> writes <code>NaN</code> as an empty cell, and <code>Inf</code> and <code>-Inf</code> as text. Before, Excel showed <code>#NUM!</code>. It writes each earlier workbook again.</p></li>
+<li><p><code>drawings_current</code> fails a <code>tables.xlsx</code> or a <code>data_behind_figures.xlsx</code> of the output folder that no block has, also with the prefix <code>fake_data_</code>. Before, an old workbook passed when the record of <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> was lost.</p></li>
+<li><p>A label such as <code>CCL5 (RANTES)</code> in a raw value is no formatted number, because its digit follows a letter without a space. Before, <code><a href="../reference/make_blocks.html">make_blocks()</a></code> stopped on it.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.24" id="writeit-20261224">writeit 2026.12.24<a class="anchor" aria-label="anchor" href="#writeit-20261224"></a></h2>
 <ul><li>New <code><a href="../reference/read_rendered.html">read_rendered()</a></code> gives the record that <code><a href="../reference/render_built.html">render_built()</a></code> writes into a draft, with the path of its blocks file. pbn finds the scenario of a draft with it. A field that is absent, cut off, empty or of another form is <code>NA</code>.</li>

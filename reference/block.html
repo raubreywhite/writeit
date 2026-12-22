@@ -11,7 +11,7 @@ function and writes its raw value to the blocks file."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,7 +78,9 @@ function and writes its raw value to the blocks file.</p>
 <dd><p>A function of one argument, the results object. It MUST return
 a data.frame of numbers, or a named list of them for a <code>figure</code> of more than
 one table. A character or a factor column MAY hold labels,
-but no cell of it holds a formatted number, such as <code>"1.2"</code> or <code>"5%"</code>. <code>NULL</code>
+but no cell of it holds a formatted number, such as <code>"1.2"</code> or <code>"5%"</code>. A digit
+that follows a letter without a space starts no number, so <code>"IL6 (interleukin 6)"</code>
+is a label. <code>NULL</code>
 is for a block with only an <code><a href="external.html">external()</a></code>, which has no value.</p></dd>
 
 

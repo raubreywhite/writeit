@@ -25,8 +25,9 @@ block(
   A function of one argument, the results object. It MUST return a
   data.frame of numbers, or a named list of them for a `figure` of more
   than one table. A character or a factor column MAY hold labels, but no
-  cell of it holds a formatted number, such as `"1.2"` or `"5%"`. `NULL`
-  is for a block with only an
+  cell of it holds a formatted number, such as `"1.2"` or `"5%"`. A
+  digit that follows a letter without a space starts no number, so
+  `"IL6 (interleukin 6)"` is a label. `NULL` is for a block with only an
   [`external()`](https://www.rwhite.no/writeit/reference/external.md),
   which has no value.
 

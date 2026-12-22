@@ -1,5 +1,61 @@
 # Changelog
 
+## writeit 2026.12.26
+
+- `display_numbering` no longer reads the counts of a title page, such
+  as “Tables 2 (limit 3); figures 4 (limit 4)”, as citations. A citation
+  in small letters, such as “figure 1”, now counts only inside a bracket
+  or after a capital qualifier, as in “Supplementary table 2”.
+
+## writeit 2026.12.25
+
+- `methods_no_results` fails only an interval with a decimal, a p-value,
+  a number with three or more significant digits, or a number with a
+  number in brackets. Before, it also failed labels and thresholds, such
+  as `10th percentile`, `18-64`, `5%` and `0.04`. It now misses an
+  interval of whole numbers.
+
+- With `blocks_only: true`, the SKIP of `results_contract` and
+  `results_current` says that the results file is on another computer.
+  It also says that the stamp of the blocks file is what was checked.
+
+- A new run of the analysis with the same values and the same code
+  leaves a draft current. The record of
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  now holds a digest of the block values, their code and `source_md5`,
+  and no md5 of `blocks.qs2`. So the element `blocks` of
+  [`read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.md)
+  is now `numbers`. A draft with the old record fails: build it again
+  with
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md).
+
+- `methods_no_results` and
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  find a number only as a whole number of the text. Before, they found
+  `5%` in `95%`, `1.23` in `11.234` and `123.4` in `1 123.4`.
+
+- [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  gives each PNG and PDF a white background, also with
+  [`ggplot2::theme_void()`](https://ggplot2.tidyverse.org/reference/ggtheme.html).
+  Before, such a PNG was transparent. It draws each earlier figure
+  again.
+
+- [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  writes `NaN` as an empty cell, and `Inf` and `-Inf` as text. Before,
+  Excel showed `#NUM!`. It writes each earlier workbook again.
+
+- `drawings_current` fails a `tables.xlsx` or a
+  `data_behind_figures.xlsx` of the output folder that no block has,
+  also with the prefix `fake_data_`. Before, an old workbook passed when
+  the record of
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  was lost.
+
+- A label such as `CCL5 (RANTES)` in a raw value is no formatted number,
+  because its digit follows a letter without a space. Before,
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  stopped on it.
+
 ## writeit 2026.12.24
 
 - New
