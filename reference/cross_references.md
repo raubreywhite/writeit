@@ -34,7 +34,9 @@ A reader checks that each item holds what its sentence says.
 
 `cross_references()` reads two label styles. The old style has the
 captions `Table S3. Title.` and `Figure 2. Title.` and the headings
-`# Supplementary Methods 2: Title`. The Nature style has the captions
+`# Supplementary Methods 2: Title`. An old-style caption MAY be bold or
+have "Supplementary" or "Supplemental" in front, such as
+`**Supplementary Table S1.** Title.`. The Nature style has the captions
 `**Fig. 4 | Title.**` and `**Extended Data Table 3 | Title.**` and the
 headings `## Supplementary Table 6. Title`,
 `## Supplementary Fig. 2. Title` and `## Supplementary Note 2: Title`.
@@ -50,18 +52,32 @@ The rules for a pointer are:
 
 - A list with "and" or commas expands.
 
+- A list after "Supplementary" in which one number has an S and another
+  has none, such as "Supplementary Figures 1 and S2", has no target. Nor
+  has a range such as "Figures 1-S2". It gives one row with `found`
+  `FALSE`. Write each supplementary number with its S.
+
 - A panel letter, such as "Fig. 3c", points to its figure.
 
 - A no-break space is a space.
 
 - An old-style caption line is not searched for pointers. A Nature-style
-  caption or heading line is searched after its own label.
+  caption or heading line, and an old-style caption that is bold or has
+  "Supplementary" in front, is searched after its own label.
+
+- An old-style caption is the first line of its paragraph and has a
+  title.
+
+- "Supplementary Figure 2" in full points to "Supplementary Fig. 2".
+
+- A Word comment and a tracked deletion are no text.
 
 Where a label has two captions, such as a list of contents and the
 caption itself, the title is the one that comes last. The files come in
 the order of `files`. In each file, the old-style captions come first,
-then the Supplementary Methods headings, then the Nature-style captions,
-then the Nature-style headings.
+then those that are bold or have "Supplementary" in front, then the
+Supplementary Methods headings, then the Nature-style captions, then the
+Nature-style headings.
 
 ## See also
 
@@ -82,8 +98,8 @@ writeLines(
 )
 cross_references(f)
 #>                                  file line                target
-#> 1 /tmp/Rtmpv8a9Lk/file19a22c2f24b3.md    1                Fig. 1
-#> 2 /tmp/Rtmpv8a9Lk/file19a22c2f24b3.md    1 Supplementary Table 2
+#> 1 /tmp/Rtmp0e04a1/file197466d74ac2.md    1                Fig. 1
+#> 2 /tmp/Rtmp0e04a1/file197466d74ac2.md    1 Supplementary Table 2
 #>              title                                         sentence found
 #> 1   Counts by week Fig. 1 and Supplementary Table 2 give the counts  TRUE
 #> 2 Counts by region      1 and Supplementary Table 2 give the counts  TRUE

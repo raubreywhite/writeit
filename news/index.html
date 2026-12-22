@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.27</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,21 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.27" id="writeit-20261227">writeit 2026.12.27<a class="anchor" aria-label="anchor" href="#writeit-20261227"></a></h2>
+<ul><li>
+<code>display_numbering</code>, <code>cross_references_found</code> and <code><a href="../reference/cross_references.html">cross_references()</a></code> find a caption that is bold or has “Supplementary” or “Supplemental” in front, such as <code>**Supplementary Table S1.** Title.</code>.</li>
+<li>For <code>cross_references_found</code> and <code><a href="../reference/cross_references.html">cross_references()</a></code>, an old-style caption is the first line of its paragraph and has a title. “Supplementary Figure 2” in full points to the supplementary figure. Before, it counted as Figure 2, which needs no caption.</li>
+<li>
+<code>cross_references_found</code> fails a list after “Supplementary” in which one number has an S and another has none, such as “Supplementary Figures 1 and S2”, and a range such as “Figures 1-S2”.</li>
+<li>
+<code>display_numbering</code> reads “Figures 1 and S2” as Figure 1 and Figure S2. Before, it read S2 as Figure 2.</li>
+<li>Each rule on the text of a manuscript, <code><a href="../reference/cross_references.html">cross_references()</a></code>, <code><a href="../reference/text_notes.html">text_notes()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> leave out Word comments and tracked deletions. Pandoc writes them into the <code>.md</code> as spans. Before, a table that only a comment named counted as cited.</li>
+<li>
+<code>methods_no_results</code> and <code>limitations_heading</code> find a section whose heading has a number, such as “2. Methods” and “4 Discussion”.</li>
+<li>
+<code>methods_no_results</code> passes a software version with a hyphen, such as <code>1.1-35.5</code> and <code>2.1-0</code>. An interval with a dash needs a decimal in both numbers. With a hyphen without spaces, it also needs a sign, a percent sign, a bracket or a label.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.26" id="writeit-20261226">writeit 2026.12.26<a class="anchor" aria-label="anchor" href="#writeit-20261226"></a></h2>
 <ul><li>

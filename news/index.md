@@ -1,5 +1,36 @@
 # Changelog
 
+## writeit 2026.12.27
+
+- `display_numbering`, `cross_references_found` and
+  [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+  find a caption that is bold or has “Supplementary” or “Supplemental”
+  in front, such as `**Supplementary Table S1.** Title.`.
+- For `cross_references_found` and
+  [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md),
+  an old-style caption is the first line of its paragraph and has a
+  title. “Supplementary Figure 2” in full points to the supplementary
+  figure. Before, it counted as Figure 2, which needs no caption.
+- `cross_references_found` fails a list after “Supplementary” in which
+  one number has an S and another has none, such as “Supplementary
+  Figures 1 and S2”, and a range such as “Figures 1-S2”.
+- `display_numbering` reads “Figures 1 and S2” as Figure 1 and Figure
+  S2. Before, it read S2 as Figure 2.
+- Each rule on the text of a manuscript,
+  [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md),
+  [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+  and
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  leave out Word comments and tracked deletions. Pandoc writes them into
+  the `.md` as spans. Before, a table that only a comment named counted
+  as cited.
+- `methods_no_results` and `limitations_heading` find a section whose
+  heading has a number, such as “2. Methods” and “4 Discussion”.
+- `methods_no_results` passes a software version with a hyphen, such as
+  `1.1-35.5` and `2.1-0`. An interval with a dash needs a decimal in
+  both numbers. With a hyphen without spaces, it also needs a sign, a
+  percent sign, a bracket or a label.
+
 ## writeit 2026.12.26
 
 - `display_numbering` no longer reads the counts of a title page, such

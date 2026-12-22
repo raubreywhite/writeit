@@ -11,7 +11,7 @@ item, a Supplementary Note or a Supplementary Methods section."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.27</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,7 +88,9 @@ row that repeats an earlier row is removed.</p>
     <p>A reader checks that each item holds what its sentence says.</p>
 <p><code>cross_references()</code> reads two label styles. The old style has the
 captions <code>Table S3. Title.</code> and <code>Figure 2. Title.</code> and the headings
-<code># Supplementary Methods 2: Title</code>. The Nature style has the captions
+<code># Supplementary Methods 2: Title</code>. An old-style caption MAY be bold or have
+"Supplementary" or "Supplemental" in front, such as
+<code>**Supplementary Table S1.** Title.</code>. The Nature style has the captions
 <code>**Fig. 4 | Title.**</code> and <code>**Extended Data Table 3 | Title.**</code> and the
 headings <code>## Supplementary Table 6. Title</code>,
 <code>## Supplementary Fig. 2. Title</code> and <code>## Supplementary Note 2: Title</code>.
@@ -98,13 +100,22 @@ does not point to "Table 6".</p></li>
 <li><p>A Nature-style range such as "Figs. 4-7" or "Figs. 4 to 7" expands. An
 old-style range expands only with " to ", such as "Figures S1 to S6".</p></li>
 <li><p>A list with "and" or commas expands.</p></li>
+<li><p>A list after "Supplementary" in which one number has an S and another has none, such as
+"Supplementary Figures 1 and S2", has no target. Nor has a range such as
+"Figures 1-S2". It gives one row with <code>found</code> <code>FALSE</code>. Write each supplementary number
+with its S.</p></li>
 <li><p>A panel letter, such as "Fig. 3c", points to its figure.</p></li>
 <li><p>A no-break space is a space.</p></li>
 <li><p>An old-style caption line is not searched for pointers. A Nature-style
-caption or heading line is searched after its own label.</p></li>
+caption or heading line, and an old-style caption that is bold or has
+"Supplementary" in front, is searched after its own label.</p></li>
+<li><p>An old-style caption is the first line of its paragraph and has a title.</p></li>
+<li><p>"Supplementary Figure 2" in full points to "Supplementary Fig. 2".</p></li>
+<li><p>A Word comment and a tracked deletion are no text.</p></li>
 </ul><p>Where a label has two captions, such as a list of contents and the
 caption itself, the title is the one that comes last. The files come in
-the order of <code>files</code>. In each file, the old-style captions come first,
+the order of <code>files</code>. In each file, the old-style captions come first, then those
+that are bold or have "Supplementary" in front,
 then the Supplementary Methods headings, then the Nature-style captions,
 then the Nature-style headings.</p>
     </div>
@@ -126,8 +137,8 @@ then the Nature-style headings.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">cross_references</span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                  file line                target</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/Rtmpv8a9Lk/file19a22c2f24b3.md    1                Fig. 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 /tmp/Rtmpv8a9Lk/file19a22c2f24b3.md    1 Supplementary Table 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/Rtmp0e04a1/file197466d74ac2.md    1                Fig. 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 /tmp/Rtmp0e04a1/file197466d74ac2.md    1 Supplementary Table 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              title                                         sentence found</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1   Counts by week Fig. 1 and Supplementary Table 2 give the counts  TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 Counts by region      1 and Supplementary Table 2 give the counts  TRUE</span>

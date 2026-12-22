@@ -11,7 +11,7 @@ A note is a candidate for a human read: it is not a rule finding."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.26</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.27</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,8 @@ come by file, then by kind in the order above, then by line.</p>
     <p><code>text_notes()</code> reads each file as the rules <code>no_em_dash</code>,
 <code>no_list_lines</code> and <code>no_internal_names</code> of <code><a href="writeit_rules.html">writeit_rules()</a></code> read it. An
 image line, an HTML comment and a display math block become blank lines,
-and each HTML tag and inline math span is removed. A line keeps its
+and each HTML tag and inline math span is removed. A Word comment and a tracked
+deletion are no text. A line keeps its
 number. The kinds of note are:</p><ul><li><p><code>"unfinished marker"</code>: the line holds <code>TODO</code>, <code>[VERIFY</code> or <code>NOTE: </code>.</p></li>
 <li><p><code>"mannered prose"</code>: the line holds a word such as "notably",
 "robust" or "highlight", in any case.</p></li>
@@ -104,9 +105,9 @@ number. The kinds of note are:</p><ul><li><p><code>"unfinished marker"</code>: t
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">text_notes</span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                  file line                kind       match</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/Rtmpv8a9Lk/file19a23db9113d.md    1   unfinished marker        &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 /tmp/Rtmpv8a9Lk/file19a23db9113d.md    1      mannered prose     Notably</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 /tmp/Rtmpv8a9Lk/file19a23db9113d.md    2 corrective contrast rather than</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/Rtmp0e04a1/file1974266312ad.md    1   unfinished marker        &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 /tmp/Rtmp0e04a1/file1974266312ad.md    1      mannered prose     Notably</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 /tmp/Rtmp0e04a1/file1974266312ad.md    2 corrective contrast rather than</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
