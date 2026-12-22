@@ -7,18 +7,22 @@
 #' @param fn A function of one argument, the results object. It MUST return
 #'   a data.frame of numbers, or a named list of them for a `figure` of more than
 #'   one table. A character or a factor column MAY hold labels,
-#'   but no cell of it holds a formatted number, such as `"1.2"` or `"5%"`.
+#'   but no cell of it holds a formatted number, such as `"1.2"` or `"5%"`. `NULL`
+#'   is for a block with only an [external()], which has no value.
 #' @param format One string that is not `NA` and not empty: the name of a
-#'   formatter, as in [txt()]. `NULL` is for a block with a `figure` and no
-#'   `table`. Such a block has no text form, and [txt()] stops on it.
+#'   formatter, as in [txt()]. `NULL` is for a block with a `figure` or an
+#'   [external()], and no [table_sheet()]. Such a block has no text form, and
+#'   [txt()] stops on it.
 #' @param items A character vector of `"<id>:<item>"` strings, without
 #'   names. In `blocks.R`, it is one string or `c()` of one or more strings. An `<id>` holds lower-case letters, digits and `-`. An `<item>`
 #'   holds no space and no `:`. Each string comes once.
-#' @param figure A [figure()], or `NULL` for a block without a figure.
+#' @param figure A [figure()], an [external()], or `NULL` for a block without a
+#'   figure.
 #' @param digits The significant digits of each double column of the raw
 #'   value, a whole number of 1 or more, or `NULL` for no rounding. In
 #'   `blocks.R`, it MUST be a number in the call.
-#' @param table A [table_sheet()], or `NULL` for a block without a table.
+#' @param table A [table_sheet()], an [external()], or `NULL` for a block without a
+#'   table.
 #' @details
 #' [draw_blocks()] draws `figure` from the raw value of the block, and writes
 #' the formatted value of the block as the sheet `table`.
@@ -42,14 +46,14 @@
 #' @family blocks
 #' @export
 block <- function(
-  fn,
+  fn = NULL,
   format = NULL,
   items = character(0),
   figure = NULL,
   digits = NULL,
   table = NULL
 ) {
-  if (!is.function(fn)) {
+  if (!is.null(fn) && !is.function(fn)) {
     stop("`fn` must be a function of results.", call. = FALSE)
   }
   if (!is.null(format) && !is_formatter_name(format)) {
@@ -58,7 +62,9 @@ block <- function(
       call. = FALSE
     )
   }
-  problem <- no_format_problem(format, figure, table)
+  figure <- check_shown(figure, "figure")
+  table <- check_shown(table, "table")
+  problem <- block_parts_problem(fn, format, digits, figure, table)
   if (!is.null(problem)) {
     stop("The block", problem, ".", call. = FALSE)
   }
@@ -67,12 +73,7 @@ block <- function(
     stop("`items` ", problem, ".", call. = FALSE)
   }
   out <- list(fn = fn, format = format, items = unname(items))
-  if (!is.null(figure)) {
-    if (!inherits(figure, "writeit_figure")) {
-      stop("`figure` must be a writeit::figure() or NULL.", call. = FALSE)
-    }
-    out$figure <- figure
-  }
+  out$figure <- figure
   if (!is.null(digits)) {
     if (!is_count(digits)) {
       stop(
@@ -82,27 +83,44 @@ block <- function(
     }
     out$digits <- as.integer(digits)
   }
-  if (!is.null(table)) {
-    if (!inherits(table, "writeit_table")) {
-      stop("`table` must be a writeit::table_sheet() or NULL.", call. = FALSE)
-    }
-    out$table <- table
-  }
+  out$table <- table
   return(structure(out, class = "writeit_block"))
 }
 
-# What is wrong with a block without the format `format`, as the end of a
-# sentence that starts with the block, or NULL. `figure` and `table` are its
-# arguments, or their code. A NULL is an absent argument.
-no_format_problem <- function(format, figure, table) {
+# What is wrong with the arguments of a block together, as the end of a sentence
+# that starts with the block, or NULL. Each is an argument of block(), or its code. A
+# NULL is an absent argument.
+block_parts_problem <- function(fn, format, digits, figure, table) {
+  if (is.null(fn)) {
+    return(no_fn_problem(format, digits, figure, table))
+  }
   if (!is.null(format)) {
     return(NULL)
   }
-  if (!is.null(table)) {
+  if (!is.null(table) && !is_external(table)) {
     return(" has a table and no format. A formatter makes the table")
   }
-  if (is.null(figure)) {
+  if (is.null(figure) && is.null(table)) {
     return(" has no format and no figure. Give it one of them")
+  }
+  return(NULL)
+}
+
+# block_parts_problem() for a block without fn. It has no value, so nothing else of
+# it can need one.
+no_fn_problem <- function(format, digits, figure, table) {
+  shown <- Filter(Negate(is.null), list(figure, table))
+  if (
+    length(shown) == 0 ||
+      !all(vapply(shown, is_external, logical(1))) ||
+      !is.null(format) ||
+      !is.null(digits)
+  ) {
+    return(paste0(
+      " has no fn, so it has no value. Only a block with a writeit::external(), ",
+      "and with no format, no digits, no writeit::figure() and no ",
+      "writeit::table_sheet(), MAY have no fn"
+    ))
   }
   return(NULL)
 }

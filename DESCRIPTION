@@ -23,9 +23,10 @@ Config/Needs/website: raubreywhite/rwtemplate
 Depends: R (>= 4.1.0)
 Imports:
     callr,
-    checkit (>= 2026.12.5),
+    checkit (>= 2026.12.22),
     ggplot2,
     ggtext,
+    grDevices,
     grid,
     knitr,
     openxlsx,

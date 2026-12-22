@@ -34,8 +34,8 @@ with the files on the disk. It stops in each of these cases:
 \itemize{
 \item \code{path} is absent, or its values have no stamp or a stamp that is not
 valid.
-\item The names of the values are not the names of \code{blocks} in \code{blocks_file},
-in order.
+\item The names of the values are not the names of the blocks with a \code{fn} in
+\code{blocks_file}, in order. A block with only an \code{\link[=external]{external()}} has no value.
 \item The digest of the value code in \code{blocks_file} is not \code{code_md5}.
 \item The md5 of \code{results_file} is not \code{results_md5}.
 \item \code{results_file} is absent, and \code{blocks_only} is \code{FALSE}.
@@ -89,6 +89,7 @@ Other blocks:
 \code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
 \code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=external]{external()}},
 \code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},

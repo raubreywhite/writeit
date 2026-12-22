@@ -317,3 +317,23 @@ test_that("render_built() does not copy a lock file of the output folder, and do
   record <- readLines(file.path(built, "resources", "rendered.tsv"))
   expect_false(any(grepl("~$", record, fixed = TRUE)))
 })
+
+test_that("render_built() takes no folder with the name of a .qmd file for a source", {
+  home <- withr::local_tempdir()
+  write_path_sources(home)
+  write_path_results(home)
+  make_path_blocks(home)
+  draw_path_blocks(home)
+  write_lines(home, file.path(path_draft, "resources/a.qmd/part.txt"), "x")
+  rendered <- character(0)
+  render_path_draft(home, function(file, folder) {
+    rendered <<- c(rendered, file)
+    if (dir.exists(file.path(folder, file))) {
+      writeLines("x", file.path(folder, sub("qmd$", "md", file)))
+      writeLines("x", file.path(folder, sub("qmd$", "docx", file)))
+      return(0L)
+    }
+    return(knitr_render(file, folder))
+  })
+  expect_identical(rendered, "paper.qmd")
+})

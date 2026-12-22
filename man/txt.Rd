@@ -60,13 +60,15 @@ row of the raw value.
 \code{txt()} stops when one of these steps fails. It also stops in these
 cases:
 \itemize{
-\item The block has no \code{format}, so it has no text form.
+\item The block has no \code{format} or no \code{fn}, so it has no text form.
 \item The raw value holds a formatted number, as in \code{\link[=make_blocks]{make_blocks()}}.
 \item The cell is not a string.
 }
 
 \code{txt()} formats at each call, so a change of a formatter needs no new
-blocks file.
+blocks file. The R session keeps \code{blocks_file}, \code{formatters_file} and the values
+in memory, each with the md5 of its bytes. Each call compares the md5, so a changed
+file is read again.
 }
 \section{The file of project formatters}{
 
@@ -114,6 +116,7 @@ Other blocks:
 \code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
 \code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=external]{external()}},
 \code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},

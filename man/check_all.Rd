@@ -28,6 +28,14 @@ of \code{\link[checkit:check_folder]{checkit::check_folder()}}.
 The rules run in the order of the registry: the rules of stage \code{"H"},
 then those of stage \code{"M"}, then the general rules. Each rule runs once.
 
+The general rules that read code read each \code{.R} file under \verb{R/}, and each \code{.R} file
+in the folder \code{manuscript}, such as \code{manuscript/blocks.R}. The rule set sets
+\verb{except: [manuscript/blocks.R]} for \code{loc_per_file}, so that file can have any
+number of lines. \code{lower_case_names} passes a Word file of \verb{manuscript/manual/}
+with a name that \code{draft_names} asks for, such as \code{v001_m01_AB.docx}. Its
+parameters \code{manual} and \code{manual_pattern} are those of \code{draft_names}: when you
+change them, change them for both rules.
+
 The config file \code{config} names the rule set with the key \code{extends}, such
 as \code{extends: writeit_2026_12_22}. The rule sets are the files of the
 folder \code{rules} of writeit. The config file MAY change the level and the

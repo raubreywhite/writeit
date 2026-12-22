@@ -5,7 +5,7 @@
 \title{Declare a block of numbers for the paper}
 \usage{
 block(
-  fn,
+  fn = NULL,
   format = NULL,
   items = character(0),
   figure = NULL,
@@ -17,23 +17,27 @@ block(
 \item{fn}{A function of one argument, the results object. It MUST return
 a data.frame of numbers, or a named list of them for a \code{figure} of more than
 one table. A character or a factor column MAY hold labels,
-but no cell of it holds a formatted number, such as \code{"1.2"} or \code{"5\%"}.}
+but no cell of it holds a formatted number, such as \code{"1.2"} or \code{"5\%"}. \code{NULL}
+is for a block with only an \code{\link[=external]{external()}}, which has no value.}
 
 \item{format}{One string that is not \code{NA} and not empty: the name of a
-formatter, as in \code{\link[=txt]{txt()}}. \code{NULL} is for a block with a \code{figure} and no
-\code{table}. Such a block has no text form, and \code{\link[=txt]{txt()}} stops on it.}
+formatter, as in \code{\link[=txt]{txt()}}. \code{NULL} is for a block with a \code{figure} or an
+\code{\link[=external]{external()}}, and no \code{\link[=table_sheet]{table_sheet()}}. Such a block has no text form, and
+\code{\link[=txt]{txt()}} stops on it.}
 
 \item{items}{A character vector of \code{"<id>:<item>"} strings, without
 names. In \code{blocks.R}, it is one string or \code{c()} of one or more strings. An \verb{<id>} holds lower-case letters, digits and \code{-}. An \verb{<item>}
 holds no space and no \code{:}. Each string comes once.}
 
-\item{figure}{A \code{\link[=figure]{figure()}}, or \code{NULL} for a block without a figure.}
+\item{figure}{A \code{\link[=figure]{figure()}}, an \code{\link[=external]{external()}}, or \code{NULL} for a block without a
+figure.}
 
 \item{digits}{The significant digits of each double column of the raw
 value, a whole number of 1 or more, or \code{NULL} for no rounding. In
 \code{blocks.R}, it MUST be a number in the call.}
 
-\item{table}{A \code{\link[=table_sheet]{table_sheet()}}, or \code{NULL} for a block without a table.}
+\item{table}{A \code{\link[=table_sheet]{table_sheet()}}, an \code{\link[=external]{external()}}, or \code{NULL} for a block without a
+table.}
 }
 \value{
 A list with the elements \code{fn}, \code{format} and \code{items}, of the class
@@ -70,6 +74,7 @@ Other blocks:
 \code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
 \code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=external]{external()}},
 \code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},

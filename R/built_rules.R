@@ -4,8 +4,8 @@
 # rule, status, path and detail, one row for each finding. Zero rows means
 # PASS, except for the first three rules below: with a draft and no
 # finding, each gives one PASS row, see built_pass(). The rules read `files$entries`, the files and folders of the checkit
-# scope, except built_outputs_current, which reads the disk, because git
-# ignores the results folder.
+# scope, except built_outputs_current and built_reads_own_version, which read the
+# disk, because git can ignore the results folder and a source of a draft.
 #
 # The first three rules read the draft folder of the newest label of
 # newest_label() only. Without a label, or without the draft folder of the
@@ -252,247 +252,125 @@ rule_built_outputs_current <- function(
   ))
 }
 
-# The rule built_reads_own_version: each call of `calls` in a .R, .r, .qmd
-# or .Rmd file under the draft folder of the newest label reads the
-# analysis version of that label. `calls` names each function in full,
-# "pkg::fn", and gives the name of the argument that holds the version.
-# A call of pkg::fn, pkg:::fn or the bare fn counts. A call passes when its
-# argument is one string that equals the analysis version, or that holds it
-# as a whole part of a path split on "/". A variable, another string and a
-# call without the argument fail. An output copy at the top of the draft
-# folder is not read. One FAIL per file with a failed call, and one per
-# file that R cannot parse.
+# The rule built_reads_own_version: the sources of the newest draft name one values
+# file, the `blocks_values` that render_built() recorded. So the record tells whether
+# the values of the draft are fake. The rule reads text and no code, so it does not
+# matter which function reads a file.
+#
+# In each .qmd, .Rmd and .R file at the top of resources/, each text of values_texts()
+# MUST be one string, character for character: the path from resources/, where Quarto
+# runs the code, to that file. Another spelling of the path fails. In
+# a file of a folder below, each such text fails, whatever it names. So the rule need
+# not know from which folder such a file runs. A comment counts too. One FAIL row for
+# each text that fails, with its line. One FAIL row when the recorded file is not one of
+# the analysis version of the draft. One SKIP row without a record of the values,
+# because draft_current fails that draft.
 rule_built_reads_own_version <- function(
   path,
   files,
   versions = "manuscript/built/*",
   version_pattern = "^(v[0-9]{3}_m[0-9]{2})$",
   analysis_pattern = "^(v[0-9]{3})_m[0-9]{2}$",
-  draft = "manuscript/built/{version}",
-  calls = c("writeit::txt" = "path", "writeit::read_blocks" = "path")
+  draft = "manuscript/built/{version}"
 ) {
   rule <- "built_reads_own_version"
-  check_calls(calls)
-  entries <- scope_entries(files)
   s <- built_selection(path, versions, version_pattern, analysis_pattern, draft)
   if (is.na(s$label)) {
     return(built_skip(rule, versions, version_pattern))
   }
-  inside <- startsWith(entries, paste0(s$draft, "/"))
-  copy <- dirname(entries) == s$draft & is_output_name(basename(entries))
-  code <- entries[
-    inside &
-      grepl("\\.(R|r|qmd|Rmd)$", entries) &
-      !copy &
-      !dir.exists(file.path(path, entries))
-  ]
-  out <- list()
-  for (f in code) {
-    exprs <- manuscript_code(file.path(path, f))
-    if (is.null(exprs)) {
-      out[[f]] <- built_row(rule, f, paste0(f, ": R cannot parse it"))
-      next
-    }
-    bad <- calls_not_reading(exprs, calls, s$analysis)
-    if (length(bad) > 0) {
-      out[[f]] <- built_row(
-        rule,
-        f,
-        paste0(
-          f,
-          ": a manuscript in ",
-          s$draft,
-          "/ reads only the version \"",
-          s$analysis,
-          "\", and these calls do not: ",
-          paste(unique(bad), collapse = "; ")
-        )
-      )
-    }
+  built <- file.path(path, s$draft)
+  none <- built_row(rule, character(0), character(0))
+  if (!dir.exists(built)) {
+    return(built_pass(rule, none, "", path, s$draft))
   }
-  if (length(out) == 0) {
-    return(built_pass(
-      rule,
-      built_row(rule, character(0), character(0)),
-      pass_built_reads_own_version(list(calls = calls, draft = s$draft)),
-      path,
-      s$draft
-    ))
-  }
-  return(do.call(rbind, unname(out)))
-}
-
-# Stops unless `calls` is a named character vector of argument names, each
-# name "pkg::fn" or "fn".
-check_calls <- function(calls) {
-  ok <- is.character(calls) &&
-    !anyNA(calls) &&
-    all(nzchar(calls)) &&
-    !is.null(names(calls)) &&
-    all(grepl(
-      "^([A-Za-z.][A-Za-z0-9._]*::)?[A-Za-z.][A-Za-z0-9._]*$",
-      names(calls)
-    ))
-  if (!ok) {
-    stop(
-      "`calls` must be a named character vector, such as ",
-      "c(\"writeit::txt\" = \"path\"): each name a function, as pkg::fn, ",
-      "and each value the name of its argument that holds the version.",
-      call. = FALSE
+  recorded <- read_rendered(built)$values
+  if (is.null(recorded) || is.na(recorded)) {
+    detail <- paste0(
+      s$draft,
+      " has no record of writeit::render_built() that names its values"
     )
+    return(handover_row(rule, "SKIP", "", detail))
   }
-  return(invisible(calls))
-}
-
-# The deparsed calls of the expressions `exprs` that do not read the
-# analysis version `analysis`, for the functions and arguments of `calls`.
-# The calls come in the order of `calls`, and in the order of the code for
-# each function.
-calls_not_reading <- function(exprs, calls, analysis) {
-  bad <- character(0)
-  for (full in names(calls)) {
-    parts <- strsplit(full, "::", fixed = TRUE)[[1]]
-    pkg <- if (length(parts) == 2) parts[1] else NA_character_
-    fn <- parts[length(parts)]
-    target <- call_target(pkg, fn)
-    found <- find_calls(exprs, function(cl) return(is_call_of(cl, pkg, fn)))
-    for (cl in found) {
-      value <- call_argument(cl, target, calls[[full]])
-      if (!reads_version(value, analysis)) {
-        bad <- c(bad, paste(deparse(cl), collapse = " "))
-      }
-    }
-  }
-  return(bad)
-}
-
-# The function `fn` of the package `pkg`, or NULL when `pkg` is NA, is not
-# installed, or has no function `fn`.
-call_target <- function(pkg, fn) {
-  if (is.na(pkg) || !requireNamespace(pkg, quietly = TRUE)) {
-    return(NULL)
-  }
-  return(get0(
-    fn,
-    envir = asNamespace(pkg),
-    mode = "function",
-    inherits = FALSE
+  # The one spelling of the path from resources/ to the recorded file.
+  up <- strrep("../", length(strsplit(s$draft, "/")[[1]]) + 1)
+  right <- paste0(up, recorded)
+  # The files on the disk, because git can ignore one that the draft reads.
+  sources <- render_sources(built)
+  sources <- sources[grepl("\\.(qmd|Rmd|R)$", sources, ignore.case = TRUE)]
+  rows <- lapply(sources, function(f) {
+    texts <- values_texts(file.path(built, f))
+    below <- grepl("/.*/", f)
+    texts <- texts[below | texts$text != right, , drop = FALSE]
+    file <- paste0(s$draft, "/", f)
+    return(built_row(
+      rule,
+      rep(file, nrow(texts)),
+      paste0(
+        file,
+        ":",
+        texts$line,
+        ": ",
+        encodeString(texts$text, quote = "\""),
+        if (below) {
+          paste0(
+            " is in a folder below ",
+            built_resources,
+            "/, and only a file at the top of it MAY name the values file"
+          )
+        } else {
+          paste0(
+            " is not ",
+            encodeString(right, quote = "\""),
+            ", the path of the values that writeit::render_built() recorded"
+          )
+        },
+        recycle0 = TRUE
+      )
+    ))
+  })
+  of_version <- s$analysis %in% strsplit(recorded, "/")[[1]]
+  found <- rbind(
+    built_row(
+      rule,
+      s$draft[!of_version],
+      paste0(
+        s$draft[!of_version],
+        ": writeit::render_built() recorded the values of ",
+        recorded,
+        ", which is no file of the version ",
+        s$analysis,
+        recycle0 = TRUE
+      )
+    ),
+    do.call(rbind, c(list(none), rows))
+  )
+  return(built_pass(
+    rule,
+    found,
+    pass_built_reads_own_version(list(draft = s$draft)),
+    path,
+    s$draft
   ))
 }
 
-# TRUE when `cl` is a call of fn(), pkg::fn() or pkg:::fn().
-is_call_of <- function(cl, pkg, fn) {
-  f <- cl[[1]]
-  if (identical(f, as.name(fn))) {
-    return(TRUE)
-  }
-  if (is.na(pkg) || !is.call(f) || length(f) != 3) {
-    return(FALSE)
-  }
-  return(
-    as.character(f[[1]]) %in%
-      c("::", ":::") &&
-      identical(f[[2]], as.name(pkg)) &&
-      identical(f[[3]], as.name(fn))
+# Each piece of text of the file `file` that holds .qs2, as a data.frame with `line` and
+# `text`. A piece is a whole run of characters without a space or a quote, such as
+# blocks.qs2.bak.
+values_texts <- function(file) {
+  lines <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  found <- regmatches(
+    lines,
+    gregexpr(
+      "[^\\s\"'`]*\\.qs2[^\\s\"'`]*",
+      lines,
+      perl = TRUE,
+      ignore.case = TRUE
+    )
   )
-}
-
-# The argument `arg` of the call `cl`: by name or by position after
-# match.call() against the function `target`, or by name only when
-# `target` is NULL. NULL when the call has no such argument, or when R
-# cannot match the call to `target`.
-call_argument <- function(cl, target, arg) {
-  if (is.null(target)) {
-    args <- as.list(cl)[-1]
-    if (is.null(names(args)) || !arg %in% names(args)) {
-      return(NULL)
-    }
-    return(args[[arg]])
-  }
-  matched <- tryCatch(match.call(target, cl), error = function(e) return(NULL))
-  return(matched[[arg]])
-}
-
-# TRUE when `value` is one string that equals `analysis`, or that holds it
-# as a whole part of a path split on "/".
-reads_version <- function(value, analysis) {
-  if (!is.character(value) || length(value) != 1 || is.na(value)) {
-    return(FALSE)
-  }
-  return(analysis %in% strsplit(value, "/", fixed = TRUE)[[1]])
-}
-
-# Every call in `x` for which `test` is TRUE, in the order of the code. Only
-# calls are walked, because a missing argument (as in x[, 1]) cannot be
-# bound to a variable.
-find_calls <- function(x, test) {
-  out <- list()
-  if (is.call(x) && test(x)) {
-    out <- list(x)
-  }
-  if (is.call(x) || is.expression(x)) {
-    parts <- as.list(x)
-    for (i in seq_along(parts)) {
-      if (is.call(parts[[i]])) {
-        out <- c(out, find_calls(parts[[i]], test))
-      }
-    }
-  }
-  return(out)
-}
-
-# The R code of one manuscript file as an expression, or NULL when R cannot
-# parse it. For .qmd and .Rmd, it is the code of the R chunks that
-# knitr::purl() extracts, and the inline R code.
-manuscript_code <- function(file) {
-  if (grepl("\\.[rR]$", file)) {
-    return(parse_or_null(file))
-  }
-  out <- tempfile(fileext = ".R")
-  on.exit(unlink(out), add = TRUE)
-  ok <- tryCatch(
-    {
-      knitr::purl(
-        file,
-        output = out,
-        quiet = TRUE,
-        documentation = 0,
-        envir = new.env()
-      )
-      TRUE
-    },
-    error = function(e) return(FALSE)
-  )
-  if (!ok) {
-    return(NULL)
-  }
-  chunks <- parse_or_null(out)
-  inline <- tryCatch(
-    parse(text = inline_code(file), keep.source = FALSE),
-    error = function(e) return(NULL)
-  )
-  if (is.null(chunks) || is.null(inline)) {
-    return(NULL)
-  }
-  return(c(chunks, inline))
-}
-
-# The inline R code of a markdown file: `r code` and `{r} code`. The first
-# pattern is the one that knitr uses.
-inline_code <- function(file) {
-  text <- paste(readLines(file, warn = FALSE), collapse = "\n")
-  # Each pattern with the number of the group that holds the code. The
-  # second pattern MUST NOT match the fence of a chunk, ```{r}.
-  patterns <- list(
-    list(knitr::all_patterns$md$inline.code, "\\3"),
-    list("(?<!`)`\\{r\\}[ \\t]+([^`]+)`", "\\1")
-  )
-  code <- character(0)
-  for (p in patterns) {
-    hits <- regmatches(text, gregexpr(p[[1]], text, perl = TRUE))[[1]]
-    code <- c(code, sub(p[[1]], p[[2]], hits, perl = TRUE))
-  }
-  return(code)
+  return(data.frame(
+    line = rep(seq_along(lines), lengths(found)),
+    text = as.character(unlist(found))
+  ))
 }
 
 # The words of the default patterns of draft_names. A pattern of the rule

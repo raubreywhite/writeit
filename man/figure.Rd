@@ -14,7 +14,8 @@ file of the figure is \verb{<name>.pdf}, and its sheet of
 \code{data_behind_figures.xlsx} is \verb{<name>}.}
 
 \item{fn}{A function of the raw value of the block, a data.frame or a named
-list of data.frames. It returns a ggplot or a patchwork.}
+list of data.frames. It returns a ggplot, a patchwork, or a grob of grid such
+as a gtable.}
 
 \item{width, height}{The size of the figure in inches.}
 
@@ -47,10 +48,11 @@ Use \code{formats = "png"} for a figure in a Word file. Quarto puts a PDF into t
 For a figure of the data of each person, such as a histogram, the block
 returns counts, for example from \code{\link[=bin_counts]{bin_counts()}}.
 
-The device of a PDF is \code{grDevices::pdf()}. It embeds no font and draws the
-characters of the encoding Latin-1 only. It draws a hyphen for the minus
-sign U+2212, and it gives a warning for each character that it replaces.
-Use \code{formats = "png"} for a figure with another character too.
+The device of a PDF is \code{grDevices::cairo_pdf()}. It embeds the fonts, and it draws
+characters outside Latin-1, such as the minus sign U+2212. On a computer whose R
+has no cairo, \code{\link[=draw_blocks]{draw_blocks()}} stops on a figure with a PDF, and uses no other
+device. \code{capabilities("cairo")} tells whether R was built with cairo. On macOS,
+cairo can also need XQuartz.
 }
 \examples{
 block(
@@ -70,6 +72,7 @@ Other blocks:
 \code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
 \code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=external]{external()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},

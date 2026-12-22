@@ -10,6 +10,10 @@ m_rules <- c(
   "built_layout",
   "built_outputs_current",
   "draft_current",
+  "drawings_current",
+  "image_paths",
+  "real_values_used",
+  "draft_is_real",
   "built_reads_own_version",
   "draft_names",
   "display_numbering",
@@ -33,7 +37,7 @@ checkit_set_entries <- function() {
   ))
 }
 
-test_that("writeit_rules gives the 4 H rules, then the 17 M rules", {
+test_that("writeit_rules gives the 4 H rules, then the 21 M rules", {
   expect_identical(names(writeit_rules()), c(h_rules, m_rules))
   expect_identical(names(writeit_rules("H")), h_rules)
   expect_identical(names(writeit_rules("M")), m_rules)
@@ -68,6 +72,10 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     built_layout = rule_built_layout,
     built_outputs_current = rule_built_outputs_current,
     draft_current = rule_draft_current,
+    drawings_current = rule_drawings_current,
+    image_paths = rule_image_paths,
+    real_values_used = rule_real_values_used,
+    draft_is_real = rule_draft_is_real,
     built_reads_own_version = rule_built_reads_own_version,
     draft_names = rule_draft_names,
     display_numbering = rule_display_numbering,
@@ -90,7 +98,7 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     "results_contract",
     "results_current",
     "check_blocks",
-    "built_reads_own_version",
+    "real_values_used",
     "display_numbering",
     "guidelines_valid",
     "guidelines_covered",
@@ -140,8 +148,12 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       check_blocks = "each results/{version}/blocks.qs2 of the newest label that has it and of the newest draft comes from the results file and the blocks of manuscript/blocks.R as they are now",
       built_layout = "the top of the newest draft folder manuscript/built/{version} holds only the .docx files, the output copies of writeit::render_built() and the folder resources",
       built_outputs_current = "each file of results/{analysis}/output has a copy with the same md5 in the newest draft folder manuscript/built/{version}, and no other file there has an output name",
-      draft_current = "the newest draft and the figures and tables of results/{version}/output are not older than the values and the code of the blocks",
-      built_reads_own_version = "each call of writeit::txt and writeit::read_blocks in the newest draft folder manuscript/built/{version} reads the analysis version of the draft",
+      draft_current = "the newest draft is not older than the values and the code of the blocks",
+      drawings_current = "each figure and table of results/{version}/output is one of a block, and is not older than its values and its code",
+      image_paths = "each image of the newest draft is a file at the top of the draft",
+      real_values_used = "the newest draft has no fake values while real values of its version exist",
+      draft_is_real = "the newest draft has no fake values",
+      built_reads_own_version = "each .qs2 file that the sources of the newest draft folder manuscript/built/{version} name is the blocks file of its record",
       draft_names = "each folder of manuscript/built and each .docx file of manuscript/manual has a name that matches its pattern",
       display_numbering = "every output name and sheet name has a number or nonum_, and the manuscript cites each series in the order 1, 2, 3",
       guidelines_valid = "each guidelines/*.yml follows the checklist schema",
@@ -166,8 +178,12 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       check_blocks = "make the values of the blocks again with writeit::make_blocks()",
       built_layout = "move it to the folder resources of the draft, where writeit::render_built() renders the .qmd files",
       built_outputs_current = "render the draft again with writeit::render_built(), which copies the output files, in a new folder when the draft is frozen",
-      draft_current = "draw the figures and the tables again with writeit::draw_blocks(), and render the draft again with writeit::render_built(), in a new folder when the draft is frozen",
-      built_reads_own_version = "read the version of the draft folder, or move the file to the draft folder of the version that it reads",
+      draft_current = "render the draft again with writeit::render_built(), in a new folder when the draft is frozen",
+      drawings_current = "draw the figures and the tables again with writeit::draw_blocks(), or move a file that no block has out of the output folder",
+      image_paths = "declare the image as a writeit::figure() or a writeit::external() of a block, give it the path ../<name> in the .qmd file, and render the draft again with writeit::render_built()",
+      real_values_used = "read the real values in the .qmd files, draw with writeit::draw_blocks(), and render the draft again with writeit::render_built()",
+      draft_is_real = "make the real values, and render the draft again with them",
+      built_reads_own_version = "write the whole path of that blocks file, relative to resources/, in a file at the top of resources/, or render the draft again with the blocks file that it reads as blocks_values of writeit::render_built()",
       draft_names = "rename it to that pattern",
       display_numbering = "rename the output file or the sheet by the scheme of ?writeit::writeit_rules, or renumber the figures and the tables of the outputs and of the manuscript in the order of their first citation",
       guidelines_valid = "correct the file to the checklist schema of ?writeit::read_guidelines",
@@ -187,28 +203,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
 
 test_that("a rule from YAML takes a map as a named vector and an empty sequence as character(0)", {
   home <- withr::local_tempdir()
-  dir.create(
-    file.path(home, "manuscript", "built", "v001_m01"),
-    recursive = TRUE
-  )
-  writeLines(
-    "x <- writeit::txt(\"a\", path = \"results/v002/blocks.qs2\")",
-    file.path(home, "manuscript", "built", "v001_m01", "numbers.R")
-  )
   scope <- checkit::default_scope(home)
   rules <- writeit_rules("M")
-  expect_identical(
-    rules$built_reads_own_version$fn(
-      home,
-      scope,
-      calls = list("writeit::txt" = "path")
-    ),
-    rule_built_reads_own_version(
-      home,
-      scope,
-      calls = c("writeit::txt" = "path")
-    )
-  )
   expect_identical(
     rules$guidelines_valid$fn(home, scope, keys = list()),
     rule_guidelines_valid(home, scope, keys = character(0))
@@ -233,6 +229,11 @@ test_that("with a draft and no finding, the PASS row of each draft rule is its p
   dir.create(
     file.path(home, "manuscript", "built", "v001_m01"),
     recursive = TRUE
+  )
+  write_lines(
+    home,
+    "manuscript/built/v001_m01/resources/rendered.tsv",
+    c("name\tmd5", "blocks\tx", "code\tx", "values\tresults/v001/blocks.qs2", "fake\tFALSE")
   )
   scope <- checkit::default_scope(home)
   rules <- writeit_rules("M")

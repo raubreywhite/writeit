@@ -87,7 +87,6 @@ display_caption_pattern <- paste0(
 #   order, as templates. The first that exists wins. An element that ends
 #   in * is a glob on the folders of the output files, and gives the first
 #   such folder in radix order. With none, the first element wins.
-# - `name_prefix` is removed from the start of each output name.
 # - `manual`, `manual_pattern`, `si_pattern`, `built_md` and `rendered`
 #   select the manuscript, see manuscript_files().
 # - `drafts` and `draft_pattern` select the newest draft folder, and
@@ -109,7 +108,6 @@ rule_display_numbering <- function(
   version_pattern = "^(v[0-9]{3})$",
   outputs = "results/{version}/output",
   match_order = "results/{version}/output",
-  name_prefix = "",
   manual = "manuscript/manual",
   manual_pattern = "^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\\.docx$",
   si_pattern = "_si\\.docx$",
@@ -159,7 +157,7 @@ rule_display_numbering <- function(
   outs <- do.call(
     rbind,
     lapply(unique(c(version, needs$label, own)), function(l) {
-      return(display_output_files(entries, l, outputs, name_prefix))
+      return(display_output_files(entries, l, outputs))
     })
   )
   outs <- outs[!duplicated(outs$file), , drop = FALSE]
@@ -279,9 +277,9 @@ display_bind <- function(rows) {
 
 # The files of `files` in the output folders `outputs` of the label
 # `version`, as a data.frame: `file`, its path; `folder`, its output folder
-# with a / at the end; and `name`, its name without the prefix
-# `name_prefix`. No file when `version` is NA.
-display_output_files <- function(files, version, outputs, name_prefix) {
+# with a / at the end; and `name`, its name without fake_prefix. No file when
+# `version` is NA.
+display_output_files <- function(files, version, outputs) {
   pattern <- paste0(
     "^(",
     paste(glob_regex(fill_template(outputs, version)), collapse = "|"),
@@ -289,10 +287,19 @@ display_output_files <- function(files, version, outputs, name_prefix) {
   )
   out <- if (is.na(version)) character(0) else files[grepl(pattern, files)]
   folder <- regmatches(out, regexpr(pattern, out))
-  name <- basename(out)
-  cut <- nzchar(name_prefix) & startsWith(name, name_prefix)
-  name[cut] <- substring(name[cut], nchar(name_prefix) + 1)
+  name <- without_fake(basename(out))
   return(data.frame(file = out, folder = folder, name = name))
+}
+
+# TRUE for each file of `outputs` that has a note <stem>_external.txt beside it: the
+# image of an external().
+is_external_image <- function(outputs) {
+  note <- paste0(
+    outputs$folder,
+    tools::file_path_sans_ext(outputs$name),
+    "_external.txt"
+  )
+  return(note %in% paste0(outputs$folder, outputs$name))
 }
 
 # The regex of each glob `x` of a path: * is any part of one name, ? one
@@ -340,7 +347,9 @@ display_key <- function(x) {
 
 display_name_rows <- function(outputs) {
   kind <- display_kind(outputs$name)
-  table_file <- outputs$file[kind == "table_file"]
+  is_table <- kind == "table_file" |
+    (kind == "table_image" & !is_external_image(outputs))
+  table_file <- outputs$file[is_table]
   unknown <- outputs$file[kind == "unknown"]
   return(rbind(
     display_row(
@@ -471,7 +480,7 @@ display_workbook_rows <- function(path, outputs) {
   ))
 }
 
-# Each numbered figure file other than an external item has a sheet of its
+# Each numbered figure file other than an external item and its image has a sheet of its
 # number in data_behind_figures.xlsx of its folder. Each sheet fig_N_ has a
 # figure file of its number in that folder.
 display_figure_data_rows <- function(path, outputs) {
@@ -480,7 +489,11 @@ display_figure_data_rows <- function(path, outputs) {
   s <- s[s$kind == "figure_data" & !is.na(s$sheet), , drop = FALSE]
   s <- s[grepl(display_figure_sheet_pattern, s$sheet), , drop = FALSE]
   sheet_key <- paste(s$folder, display_key(s$sheet))
-  figures <- outputs[kind == "figure", , drop = FALSE]
+  figures <- outputs[
+    kind == "figure" & !is_external_image(outputs),
+    ,
+    drop = FALSE
+  ]
   key <- paste(figures$folder, display_key(figures$name))
   first <- !duplicated(key) & !key %in% sheet_key
   missing <- figures[first, , drop = FALSE]

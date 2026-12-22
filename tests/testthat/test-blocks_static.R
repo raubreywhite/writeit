@@ -408,18 +408,24 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
   }
   head <- "v01_functions/blocks.R:1: the element \"Effect\" of blocks"
   not_call <- " is not a call writeit::block(fn, format, items)"
-  bad_args <- " is a call writeit::block() without fn, or with an argument that writeit::block() does not take"
+  bad_args <- " is a call writeit::block() with an argument that writeit::block() does not take"
+  no_fn <- paste0(
+    " has no fn, so it has no value. Only a block with a writeit::external(), ",
+    "and with no format, no digits, no writeit::figure() and no ",
+    "writeit::table_sheet(), MAY have no fn"
+  )
   not_literal <- " has items that are not one literal string \"<id>:<item>\", or c() of one or more of them"
   not_declared <- paste0(
-    " has a figure or a table that is not a call writeit::figure() or ",
-    "writeit::table_sheet() of constants, c() of constants, function(...) ",
+    " has a figure or a table that is not a call writeit::figure(), ",
+    "writeit::table_sheet() or writeit::external() of constants, c() of ",
+    "constants, function(...) ",
     "and functions whose name starts with draw_, which the blocks file ",
     "assigns before blocks"
   )
   bad <- list(
     plain = c("function(results) results$table1", not_call),
     unqualified = c("block(function(results) 1, \"ci\")", not_call),
-    no_fn = c("writeit::block(format = \"ci\")", bad_args),
+    no_fn = c("writeit::block(format = \"ci\")", no_fn),
     extra_argument = c(
       "writeit::block(function(results) 1, \"ci\", scenario = \"null\")",
       bad_args

@@ -17,8 +17,8 @@
 #' with the files on the disk. It stops in each of these cases:
 #' - `path` is absent, or its values have no stamp or a stamp that is not
 #'   valid.
-#' - The names of the values are not the names of `blocks` in `blocks_file`,
-#'   in order.
+#' - The names of the values are not the names of the blocks with a `fn` in
+#'   `blocks_file`, in order. A block with only an [external()] has no value.
 #' - The digest of the value code in `blocks_file` is not `code_md5`.
 #' - The md5 of `results_file` is not `results_md5`.
 #' - `results_file` is absent, and `blocks_only` is `FALSE`.
@@ -87,7 +87,13 @@ read_blocks <- function(
       call. = FALSE
     )
   }
-  values <- qs2::qs_read(path)
+  # The session keeps the values, except when a change in place could reach them.
+  values <- cached_read(
+    "values",
+    path,
+    function() return(qs2::qs_read(path)),
+    keep = is_copied_value
+  )
   fault <- values_fault(
     values,
     blocks_file,
@@ -160,13 +166,13 @@ read_blocks <- function(
 #' - Each element of `blocks` has a name of its own and is a call
 #'   `writeit::block()`.
 #' - `fn` is `function(...)`, or the name of a function that the file assigns
-#'   before `blocks`.
-#' - `format` is one string. A block with a `figure` and no `table` MAY leave
-#'   it out.
+#'   before `blocks`. A block with only an [external()] has no `fn`.
+#' - `format` is one string. A block with a `figure` or an [external()], and
+#'   no [table_sheet()], MAY leave it out.
 #' - `items` is one string, or `c()` of one or more strings. `digits` is a
 #'   number.
 #' - `figure` is a call `writeit::figure()` and `table` is a call
-#'   `writeit::table_sheet()`. Their arguments are constants or `c()` of
+#'   `writeit::table_sheet()`. Each MAY be a call `writeit::external()`. Their arguments are constants or `c()` of
 #'   constants. The `fn` of a figure is `function(...)`, or the name of a function
 #'   that starts with `draw_` and that the file assigns before `blocks`.
 #' - No definition has the name `list`, `c`, `function`, `::`, `<-`, `=`, `(` or
@@ -516,13 +522,20 @@ results_fault <- function(stamp, results_file, blocks_only, folder) {
 }
 
 # The code of the blocks of the file `file`, read without running it, as
-# list(names, md5, shape, fault): the names of the blocks in order, code_md5 of
+# list(names, md5, shape, fault): the names of the blocks with a fn in order, code_md5 of
 # blocks_stamp(), and the value of blocks_shape(). `fault` is NULL, or the first fault of blocks_shape() with its
-# line, and then there is no digest.
+# line, and then there is no digest. A block without a fn has no value, so nothing of
+# it is in the names or in the digest. The session keeps the value, as
+# blocks_shape() does.
 blocks_code <- function(file) {
   if (!is_one_string(file) || !utils::file_test("-f", file)) {
     return(list(fault = paste0("there is no blocks file ", format(file))))
   }
+  return(cached_read("code", file, function() return(code_of_shape(file))))
+}
+
+# The value of blocks_code() for the file `file`, which exists.
+code_of_shape <- function(file) {
   shape <- blocks_shape(file)
   if (length(shape$line) > 0) {
     return(list(
@@ -530,7 +543,11 @@ blocks_code <- function(file) {
     ))
   }
   values <- shape$tokens[value_definitions(shape)]
-  blocks <- lapply(shape$elements, function(e) {
+  with_fn <- Filter(
+    function(e) return(!is.null(e$args[["fn"]])),
+    shape$elements
+  )
+  blocks <- lapply(with_fn, function(e) {
     return(c(
       "block",
       code_tokens(e$args[["fn"]]),
@@ -538,7 +555,7 @@ blocks_code <- function(file) {
     ))
   })
   return(list(
-    names = names(shape$elements),
+    names = as.character(names(with_fn)),
     md5 = tokens_md5(all_tokens(c(values, blocks))),
     shape = shape,
     fault = NULL

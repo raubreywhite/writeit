@@ -1,6 +1,7 @@
 # What a draft and its figures and tables show: the digests of drawn_items() in
 # the record of draw_blocks(), the record of render_built(), and the rule
-# draft_current, which compares both with the files as they are now.
+# draft_current, which compares the second with the files as they are now. The rule
+# drawings_current compares the first.
 
 # The digests of the figures and the tables of the blocks file `blocks_file`,
 # for the values `values` with their stamp. A data.frame with one row for each
@@ -11,8 +12,11 @@
 #
 # A digest covers the value, the declaration, each function and constant of
 # `blocks_file` and `formatters_file`, and source_md5, run_all and fake of the
-# stamp. It covers the value code too, because a drawing function MAY call it.
-drawn_items <- function(values, blocks_file, formatters_file) {
+# stamp. It covers the value code too, because a drawing function MAY call it. The
+# digest of an external() is external_digest(), with the image in the project `home`.
+# The name of a file of fake values has fake_prefix. The digest of a PDF covers
+# pdf_device_name too, so a PDF of another device is old.
+drawn_items <- function(values, blocks_file, formatters_file, home = ".") {
   shape <- checked_shape(blocks_file)
   stamp <- attr(values, stamp_attribute)
   shared <- c(
@@ -23,28 +27,48 @@ drawn_items <- function(values, blocks_file, formatters_file) {
     "formatters",
     all_tokens(formatters_code(formatters_file)$tokens)
   )
-  # is_declared() passed each call, so it runs only figure() or table_sheet().
+  # is_declared() passed each call, so it runs only figure(), table_sheet() or
+  # external().
   env <- list2env(lapply(shape$functions, eval, envir = baseenv()))
+  file_of <- function(name) return(value_file(name, stamp[["fake"]]))
   rows <- list()
   for (k in names(shape$elements)) {
     e <- shape$elements[[k]]
     value <- value_tokens(values[[k]])
-    code <- e$args[["figure"]]
-    if (!is.null(code)) {
-      f <- eval(code, env)
-      rows[[length(rows) + 1]] <- data.frame(
-        name = c(paste0(f$name, ".", f$formats), display_figure_data_file),
-        item = f$name,
-        digest = tokens_md5(c(shared, code_tokens(code), value))
-      )
-    }
-    code <- e$args[["table"]]
-    if (!is.null(code)) {
-      rows[[length(rows) + 1]] <- data.frame(
-        name = display_tables_file,
-        item = eval(code, env)$name,
-        digest = tokens_md5(c(shared, e$format, code_tokens(code), value))
-      )
+    for (what in c("figure", "table")) {
+      code <- e$args[[what]]
+      if (is.null(code)) {
+        next
+      }
+      x <- check_shown(eval(code, env), what)
+      rows[[length(rows) + 1]] <- if (is_external(x)) {
+        data.frame(
+          name = external_files(x),
+          item = x$name,
+          digest = external_digest(x, home)
+        )
+      } else if (what == "figure") {
+        tokens <- c(shared, code_tokens(code), value)
+        digest <- rep(tokens_md5(tokens), length(x$formats) + 1)
+        digest[which(x$formats == "pdf")] <- tokens_md5(c(
+          tokens,
+          pdf_device_name
+        ))
+        data.frame(
+          name = file_of(c(
+            paste0(x$name, ".", x$formats),
+            display_figure_data_file
+          )),
+          item = x$name,
+          digest = digest
+        )
+      } else {
+        data.frame(
+          name = file_of(display_tables_file),
+          item = x$name,
+          digest = tokens_md5(c(shared, e$format, code_tokens(code), value))
+        )
+      }
     }
   }
   none <- data.frame(
@@ -127,10 +151,11 @@ are_drawn <- function(files, wanted, record, output) {
 rendered_file <- "rendered.tsv"
 
 # What a draft of the project `home` shows now: `blocks`, the md5 of
-# `blocks_values`, and `code`, the digest of the functions and the constants of
+# `blocks_values`; `code`, the digest of the functions and the constants of
 # `blocks_file` and of the project formatters, of the format of each block and of
-# its figure. Neither changes with the number of a figure or a table. The paths are
-# relative to `home`.
+# its figure; `values`, the path `blocks_values`; and `fake`, "TRUE" or "FALSE", that
+# element of the stamp of `blocks_values`. `blocks` and `code` do not change with the
+# number of a figure or a table. The paths are relative to `home`.
 rendered_record <- function(
   home,
   blocks_file,
@@ -154,6 +179,18 @@ rendered_record <- function(
       call. = FALSE
     )
   }
+  md5 <- unname(tools::md5sum(values))
+  stamp <- attr(qs2::qs_read(values), stamp_attribute, exact = TRUE)
+  fault <- stamp_fault(stamp)
+  if (!is.null(fault)) {
+    stop(
+      values,
+      ": ",
+      fault,
+      ". Write it again with writeit::make_blocks().",
+      call. = FALSE
+    )
+  }
   shape <- checked_shape(file.path(home, blocks_file))
   elements <- shape$elements
   formatters <- formatters_path(formatters_file, blocks_file, home)
@@ -172,77 +209,86 @@ rendered_record <- function(
     all_tokens(shown)
   )
   return(c(
-    blocks = unname(tools::md5sum(values)),
-    code = tokens_md5(code)
+    blocks = md5,
+    code = tokens_md5(code),
+    values = blocks_values,
+    fake = as.character(stamp[["fake"]])
   ))
 }
 
-# The code `x` of a figure without its name and its formats, or NULL.
+# The record of render_built() of the draft folder `built`, as list(values, fake,
+# files): the elements of rendered_record() with these names, and the lines of the
+# files. NULL without a record. `values` and `fake` are NA in a record of an older
+# writeit, which does not hold them.
+read_rendered <- function(built) {
+  record <- file.path(built, built_resources, rendered_file)
+  if (!utils::file_test("-f", record)) {
+    return(NULL)
+  }
+  lines <- readLines(record, warn = FALSE, encoding = "UTF-8")
+  # The elements are the first lines. A file of the output folder can have the same
+  # name.
+  first <- lines[seq_len(min(length(lines), 1 + length(rendered_names)))][-1]
+  name <- sub("\t.*$", "", first)
+  value <- sub("^[^\t]*\t", "", first)
+  own <- match(rendered_names, name)
+  return(list(
+    values = value[own[3]],
+    fake = value[own[4]],
+    lines = first,
+    files = lines[-seq_len(1 + sum(!is.na(own)))]
+  ))
+}
+
+# The names of the elements of rendered_record(), in order.
+rendered_names <- c("blocks", "code", "values", "fake")
+
+# The code `x` of a figure without its name and its formats, or NULL. An external()
+# gives NULL: the draft has a copy of its files, and built_outputs_current compares
+# them.
 unnumbered_figure <- function(x) {
-  if (is.null(x)) {
+  if (is.null(x) || is_external(x)) {
     return(NULL)
   }
   x <- match.call(figure, x)
   return(x[!names(x) %in% c("name", "formats")])
 }
 
-# The rule draft_current: nothing that the paper shows is older than the numbers
-# and the code of the blocks.
-# - The record rendered.tsv of the newest draft holds the values of
-#   rendered_record() as they are now. A draft without the record fails.
+# The rule draft_current: the newest draft is not older than the numbers and the code
+# of the blocks.
+# - Its record rendered.tsv holds the values of rendered_record() as they are now. A
+#   draft without the record fails.
 # - Each file of that record is as the render left it, and the render wrote each
 #   .docx at the top of the draft, see changed_draft_rows().
-# - The files of `output` are those of drawn_items() with the digests as they
-#   are now, for newest_blocks_label() and for the version of the draft.
 #
-# One FAIL row for each draft fault and for each file. One SKIP row when there
-# is no draft and no `blocks_values`.
+# One FAIL row for each fault. One SKIP row when there is no draft.
 rule_draft_current <- function(
   path,
   files,
-  versions = "results/*",
-  version_pattern = "^(v[0-9]{3})$",
   blocks_file = "manuscript/blocks.R",
   blocks_values = "results/{version}/blocks.qs2",
   formatters_file = "manuscript/formatters.R",
-  output = "results/{version}/output",
   drafts = "manuscript/built/*",
   draft_pattern = "^(v[0-9]{3})_m[0-9]{2}$"
 ) {
-  label <- newest_blocks_label(path, versions, version_pattern, blocks_values)
   draft <- newest_draft(path, drafts, draft_pattern)
-  labels <- unique(c(label[!is.na(label)], draft$analysis))
-  if (length(labels) == 0) {
-    return(current_row(
-      "",
-      paste0("there is no draft and no file ", blocks_values),
-      "SKIP"
-    ))
+  if (is.null(draft)) {
+    return(current_row("", "there is no draft", "SKIP"))
   }
-  rows <- lapply(labels, function(l) {
-    at <- list(
-      blocks = fill_template(blocks_file, l),
-      values = fill_template(blocks_values, l),
-      formatters = fill_template(formatters_file, l),
-      output = fill_template(output, l)
-    )
-    if (is.null(file_or_null(file.path(path, at$formatters)))) {
-      at$formatters <- NULL
-    }
-    return(rbind(
-      if (identical(l, draft$analysis)) {
-        rows_or_error(
-          path,
-          draft$folder,
-          old_draft_rows(path, draft$folder, at)
-        )
-      },
-      if (utils::file_test("-f", file.path(path, at$values))) {
-        rows_or_error(path, at$values, old_drawn_rows(path, at))
-      }
-    ))
-  })
-  return(do.call(rbind, rows))
+  at <- list(
+    blocks = fill_template(blocks_file, draft$analysis),
+    values = fill_template(blocks_values, draft$analysis),
+    formatters = fill_template(formatters_file, draft$analysis)
+  )
+  if (is.null(file_or_null(file.path(path, at$formatters)))) {
+    at$formatters <- NULL
+  }
+  return(rows_or_error(
+    "draft_current",
+    path,
+    draft$folder,
+    old_draft_rows(path, draft$folder, at)
+  ))
 }
 
 # The rows of draft_current with the status `status`.
@@ -250,12 +296,13 @@ current_row <- function(path, detail, status = "FAIL") {
   return(handover_row("draft_current", status, path, detail))
 }
 
-# The rows `rows` of draft_current, or one FAIL row on `file` with the error
+# The rows `rows` of the rule `rule`, or one FAIL row on `file` with the error
 # that R gives when it makes them, with each path relative to `path`.
-rows_or_error <- function(path, file, rows) {
+rows_or_error <- function(rule, path, file, rows) {
   return(tryCatch(rows, error = function(e) {
     text <- relative_to(conditionMessage(e), path)
-    return(current_row(file, paste0(file, ": ", sub("\\.$", "", text))))
+    detail <- paste0(file, ": ", sub("\\.$", "", text))
+    return(handover_row(rule, "FAIL", file, detail))
   }))
 }
 
@@ -263,7 +310,8 @@ rows_or_error <- function(path, file, rows) {
 # of the blocks file, the values and the formatters.
 old_draft_rows <- function(path, draft, at) {
   record <- file.path(draft, built_resources, rendered_file)
-  if (!utils::file_test("-f", file.path(path, record))) {
+  had <- read_rendered(file.path(path, draft))
+  if (is.null(had)) {
     return(current_row(
       draft,
       paste0(
@@ -275,32 +323,42 @@ old_draft_rows <- function(path, draft, at) {
       )
     ))
   }
+  if (is.na(had$values) || !had$fake %in% c("TRUE", "FALSE")) {
+    return(current_row(
+      draft,
+      paste0(
+        draft,
+        ": the record ",
+        record,
+        " does not name the values of the draft and whether they are fake, so ",
+        "an older writeit::render_built() wrote it"
+      )
+    ))
+  }
   now <- rendered_record(path, at$blocks, at$values, at$formatters)
-  had <- readLines(file.path(path, record), warn = FALSE)
-  old <- names(now)[!paste(names(now), now, sep = "\t") %in% had]
   than <- c(
     blocks = paste0("the values of ", at$values),
     code = "the code of blocks.R or formatters.R"
   )
+  now <- now[names(than)]
+  old <- names(now)[!paste(names(now), now, sep = "\t") %in% had$lines]
   return(rbind(
     current_row(
       rep(draft, length(old)),
       paste0(draft, ": the draft is older than ", than[old], recycle0 = TRUE)
     ),
-    changed_draft_rows(path, draft, had[-1])
+    changed_draft_rows(path, draft, had$files)
   ))
 }
 
 # The rows of draft_current on the files of the draft folder `draft`. `had` holds
-# the lines of the record. Each file of the record MUST be as the render left it,
+# the lines of the record on the files. Each file of the record MUST be as the render left it,
 # and each .docx at the top MUST be in the record. record_checklists() adds the
 # checklists.
 changed_draft_rows <- function(path, draft, had) {
   names <- sub("\t.*$", "", had)
-  keep <- !names %in% c("blocks", "code")
-  names <- names[keep]
   built <- file.path(path, draft)
-  changed <- changed_files(built, names, sub("^.*\t", "", had[keep]))
+  changed <- changed_files(built, names, sub("^.*\t", "", had))
   top <- top_files(built)
   docx <- top[grepl("\\.docx$", top, ignore.case = TRUE)]
   other <- setdiff(docx, names)
@@ -361,29 +419,4 @@ file_digest <- function(file) {
   bytes <- readBin(file, "raw", file.size(file))
   before_lf <- c(bytes[-1] == as.raw(10), FALSE)[seq_along(bytes)]
   return(raw_md5(bytes[!(bytes == as.raw(13) & before_lf)]))
-}
-
-# The rows of draft_current on the files of draw_blocks() in the folder
-# `at$output`.
-old_drawn_rows <- function(path, at) {
-  output <- file.path(path, at$output)
-  wanted <- drawn_items(
-    qs2::qs_read(file.path(path, at$values)),
-    file.path(path, at$blocks),
-    formatters_path(at$formatters, at$blocks, path)
-  )
-  record <- read_drawn(output)
-  files <- sort(union(wanted$name, record$name), method = "radix")
-  there <- file.exists(file.path(output, files))
-  md5 <- unname(tools::md5sum(file.path(output, files)))
-  problem <- rep(NA_character_, length(files))
-  problem[!are_drawn(files, wanted, record, output)] <-
-    "it is older than the values or the code of its blocks"
-  problem[!paste(files, md5) %in% paste(record$name, record$md5)] <-
-    "writeit::draw_blocks() did not write the file that is there"
-  problem[!there] <- "there is no such file, and a block has it"
-  problem[!files %in% wanted$name] <- "no block has it any more"
-  bad <- !is.na(problem)
-  file <- file.path(at$output, files[bad])
-  return(current_row(file, paste0(file, ": ", problem[bad], recycle0 = TRUE)))
 }

@@ -400,8 +400,8 @@ tagged_strings <- function(home, items, src) {
       next
     }
     # The values are read once, at the first block that names a wanted
-    # item.
-    if (is.null(values)) {
+    # item. A block without a fn has no value.
+    if (is.null(values) && !is.null(e$args[["fn"]])) {
       values <- read_blocks(
         path,
         file,
@@ -409,18 +409,19 @@ tagged_strings <- function(home, items, src) {
         src$blocks_only
       )
     }
-    strings <- if (is.null(e$format)) {
-      character(0)
-    } else {
-      formatted_strings(
-        format_block(name, e$format, values[[name]], formatters)
-      )
-    }
-    for (tag in tags) {
-      out[[tag]] <- c(out[[tag]], strings)
-    }
+    strings <- strings_of_block(name, e$format, values[[name]], formatters)
+    out[tags] <- lapply(out[tags], c, strings)
   }
   return(out)
+}
+
+# The formatted strings of the block `name` with the format `format` and the raw value
+# `value`. A block without a format has none.
+strings_of_block <- function(name, format, value, formatters) {
+  if (is.null(format)) {
+    return(character(0))
+  }
+  return(formatted_strings(format_block(name, format, value, formatters)))
 }
 
 # Each string of the formatted value `value`: each element of a character

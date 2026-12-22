@@ -23,7 +23,7 @@ text_built_md <- "^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\\.m
 # manuscript without the section fails also when there are no values.
 #
 # One FAIL row for each file, block and formatted string that the Methods
-# section holds. One FAIL row when the newest draft has no manuscript file,
+# section holds, except the strings of is_no_result(). One FAIL row when the newest draft has no manuscript file,
 # when no manuscript file has the section, or when `blocks_file` is absent
 # and handover_needs() gives a need of it. Else one SKIP row when there is no
 # label, no `blocks_file`, no `blocks_values` or no manuscript file.
@@ -359,8 +359,8 @@ methods_block_strings <- function(
 
 # The formatted strings of each block of `elements` of
 # blocks_elements_of_file(), from the values `values` of read_blocks(): a
-# named list, one character vector of unique strings for each block, NA and
-# blank strings left out.
+# named list, one character vector of unique strings for each block, NA and the
+# strings of is_no_result() left out.
 block_strings <- function(elements, values, formatters) {
   out <- list()
   for (name in names(elements)) {
@@ -370,9 +370,20 @@ block_strings <- function(elements, values, formatters) {
     }
     value <- format_block(name, e$format, values[[name]], formatters)
     s <- unique(formatted_strings(value))
-    out[[name]] <- s[!is.na(s) & nzchar(trimws(s))]
+    out[[name]] <- s[!is.na(s) & !is_no_result(s)]
   }
   return(out)
+}
+
+# TRUE for each formatted string of `x` that a Methods section MAY hold: one without a
+# digit, such as the name of an arm, and one that is only a whole number below 1,000 or
+# a year from 1900 to 2100, such as a week number. "1,950" has a comma, so it is a count
+# and no year.
+is_no_result <- function(x) {
+  return(
+    !grepl("[0-9]", x) |
+      grepl("^\\s*([0-9]{1,3}|19[0-9]{2}|20[0-9]{2}|2100)\\s*$", x)
+  )
 }
 
 # The rule limitations_heading (D8): in each manuscript file with a

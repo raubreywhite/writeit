@@ -352,6 +352,37 @@ test_that("methods_no_results skips a block with a figure and no format, and sti
   expect_identical(text_rows(rule_methods_no_results, home)$status, "FAIL")
 })
 
+test_that("methods_no_results ignores a value without a digit, a whole number below 1,000 and a year, and fails each other value", {
+  pass <- c("Control", "Yes", "8", "0", "999", "1900", "2019", "2100")
+  fail <- c(
+    c("1000", "1,037", "1,950", "1899", "2101", "0.8", "12%", "8.0"),
+    c("1 to 3", "\u22125", "Week 8", "p < 0.001", "12 (3)")
+  )
+  for (kind in c("table", "vector")) {
+    home <- text_project(values = FALSE)
+    all <- c(pass, fail)
+    # The formatter gives the strings of the raw numbers, as a column or a vector.
+    shown <- paste(deparse(all), collapse = "")
+    write_lines(home, "manuscript/formatters.R", paste0(
+      "own <- function(x) return(",
+      if (kind == "table") paste0("data.frame(a = ", shown, ")") else shown,
+      ")"
+    ))
+    write_lines(home, "manuscript/blocks.R", "blocks <- list(arms = writeit::block(function(r) return(r$arms), \"own\"))")
+    write_stamped(
+      list(arms = data.frame(i = seq_along(all))),
+      file.path(home, "results", "v001", "blocks.qs2"),
+      file.path(home, "manuscript/blocks.R")
+    )
+    f <- write_manuscript(home, "md", list(
+      list(1, "Methods"),
+      paste0(paste(all, collapse = "; "), ".")
+    ))
+    found <- text_rows(rule_methods_no_results, home)
+    expect_identical(found, methods_fail(f, fail, "arms"), info = kind)
+  }
+})
+
 test_that("methods_no_results gives SKIP without the values file", {
   for (format in formats) {
     home <- text_project(values = FALSE)

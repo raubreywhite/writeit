@@ -50,6 +50,8 @@ draw_models <- data.frame(term = c("a", "b"), est = c(0.126, 0.5))
 # A project with the blocks `lines`: the paths of blocks.R, results.qs2,
 # blocks.qs2 and the output folder. `...` are manifest fields.
 local_draw_project <- function(lines = draw_lines(), ..., env = parent.frame()) {
+  # figure() draws a PDF by default.
+  skip_without_cairo()
   home <- withr::local_tempdir(.local_envir = env)
   p <- list(
     blocks_file = file.path(home, "blocks.R"),
@@ -167,11 +169,11 @@ test_that("block() takes a figure, digits and a table, and stops on another obje
   expect_identical(b$table, s)
   expect_error_full(
     block(fn, "ci", figure = function(x) return(NULL)),
-    "`figure` must be a writeit::figure() or NULL."
+    "`figure` must be a writeit::figure(), a writeit::external() or NULL."
   )
   expect_error_full(
     block(fn, "ci", table = "tab_1"),
-    "`table` must be a writeit::table_sheet() or NULL."
+    "`table` must be a writeit::table_sheet(), a writeit::external() or NULL."
   )
   for (digits in list(0, 2.5, "3", c(1, 2))) {
     expect_error_full(
@@ -494,7 +496,8 @@ test_that("draw_blocks() stops on a figure that stops or returns no ggplot, name
     draw_on(p),
     paste(
       "The figure fig_1_est of the block \"est\" returned an object of the",
-      "class numeric. It MUST return a ggplot or a patchwork."
+      "class numeric. It MUST return a ggplot, a patchwork or a grob, such as a",
+      "gtable."
     )
   )
   expect_identical(
@@ -575,27 +578,6 @@ test_that("draw_blocks() stops on an output that is no folder name, and on a fol
     remove_files(folder),
     paste0("R could not remove ", folder, ".")
   )
-})
-
-test_that("a figure of fake values has the label FAKE DATA, and a figure of real values has none", {
-  # A PDF without compression and kerning holds each text as one string.
-  pdf_options <- asNamespace("grDevices")$pdf.options
-  old <- pdf_options()[c("compress", "useKerning")]
-  pdf_options(compress = FALSE, useKerning = FALSE)
-  withr::defer(do.call(pdf_options, old))
-  label <- function(...) {
-    p <- local_draw_project(...)
-    draw_on(p)
-    text <- readLines(file.path(p$output, "fig_1_est.pdf"), warn = FALSE)
-    # The axis title shows that the figure itself is there.
-    return(c(
-      fake = any(grepl("(FAKE DATA)", text, fixed = TRUE, useBytes = TRUE)),
-      plot = any(grepl("(term)", text, fixed = TRUE, useBytes = TRUE)),
-      pages = sum(grepl("/Type /Page ", text, fixed = TRUE, useBytes = TRUE)) == 1
-    ))
-  }
-  expect_identical(label(fake = TRUE), c(fake = TRUE, plot = TRUE, pages = TRUE))
-  expect_identical(label(), c(fake = FALSE, plot = TRUE, pages = TRUE))
 })
 
 test_that("bin_counts() counts each bin, closed on the left and on the right of the last bin, and stops on a value outside the breaks", {

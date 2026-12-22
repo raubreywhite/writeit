@@ -1,7 +1,7 @@
 # The rule set writeit_2026_12_22 of writeit::check_all() and
 # writeit::check_manuscript(). It holds the 12 general rules of
 # checkit::general_rules(), with the levels and the parameters of the set
-# checkit_2026_12_03, and the 21 rules of writeit::writeit_rules().
+# checkit_2026_12_22, and the 25 rules of writeit::writeit_rules().
 #
 # writeit never changes this file after its release. A change to the rules
 # is a new file beside it, with the date of the change in its name. A
@@ -20,13 +20,17 @@
 # each rule.
 
 # The packages that this set needs, each with its minimum version.
-packages: {checkit: 2026.12.5, writeit: 2026.12.22}
+packages: {checkit: 2026.12.22, writeit: 2026.12.23}
 
 # Each package of packages is installed at its minimum version or newer.
 rule_set_pinned: fail
 
-# No capital letter in the name of a file or a folder.
-lower_case_names: fail
+# No capital letter in the name of a file or a folder, except in the name of a Word
+# file that draft_names asks for. manual and manual_pattern are those of draft_names.
+lower_case_names:
+  level: fail
+  manual: manuscript/manual
+  manual_pattern: ^v[0-9]{3}_m[0-9]{2}_[A-Z]{2,4}[0-9]?(_si)?\.docx$
 
 # Each manifest of checkit::freeze() matches the files that it covers.
 frozen_versions_unchanged: fail
@@ -40,10 +44,12 @@ gitexclude_not_tracked:
   level: fail
   locked: true
 
-# No .R file has more than `limit` code lines.
+# No .R file under R/ or in manuscript/ has more than `limit` code lines, except
+# manuscript/blocks.R, which holds all code of the figures and tables of a paper.
 loc_per_file:
   level: fail
   limit: 1000
+  except: [manuscript/blocks.R]
 
 # No function scores above `limit` in cyclocomp::cyclocomp().
 cyclomatic_complexity:
@@ -110,7 +116,8 @@ results_current:
 
 # blocks_file assigns the list blocks, formatters_file holds only functions and
 # constants, and no other code uses their names.
-# others: the globs of the other code files; [] means all code files.
+# others: the globs of the other code files; [] means all code files outside
+# manuscript/.
 blocks_list:
   level: fail
   versions: results/*
@@ -155,9 +162,18 @@ built_outputs_current:
   draft: manuscript/built/{version}
   outputs: results/{analysis}/output
 
-# The newest draft, and the figures and tables of draw_blocks() in output, are
-# not older than the values and the code of the blocks.
+# The newest draft is not older than the values and the code of the blocks.
 draft_current:
+  level: fail
+  blocks_file: manuscript/blocks.R
+  blocks_values: results/{version}/blocks.qs2
+  formatters_file: manuscript/formatters.R
+  drafts: manuscript/built/*
+  draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
+
+# Each figure and table in output is one of a block, and is not older than its values,
+# its code and its external image. This rule needs no draft.
+drawings_current:
   level: fail
   versions: results/*
   version_pattern: ^(v[0-9]{3})$
@@ -168,14 +184,35 @@ draft_current:
   drafts: manuscript/built/*
   draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
 
-# Each call of calls in the newest draft reads the analysis version.
+# Each image of the newest draft is a file at the top of the draft.
+image_paths:
+  level: fail
+  drafts: manuscript/built/*
+  draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
+
+# The newest draft has no fake values when a file of real_values has real values of
+# its version.
+real_values_used:
+  level: fail
+  real_values: ["results/{version}/blocks.qs2", "results/{version}/*/blocks.qs2"]
+  drafts: manuscript/built/*
+  draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
+
+# The newest draft has no fake values. A project that waits for its real values gets a
+# warning.
+draft_is_real:
+  level: warn
+  drafts: manuscript/built/*
+  draft_pattern: ^(v[0-9]{3})_m[0-9]{2}$
+
+# The sources of the newest draft name one .qs2 file, the values that render_built()
+# recorded, and only a source at the top of resources/ names it.
 built_reads_own_version:
   level: fail
   versions: manuscript/built/*
   version_pattern: ^(v[0-9]{3}_m[0-9]{2})$
   analysis_pattern: ^(v[0-9]{3})_m[0-9]{2}$
   draft: manuscript/built/{version}
-  calls: {"writeit::txt": path, "writeit::read_blocks": path}
 
 # The names of the draft folders and of the Word files match their patterns.
 draft_names:
@@ -192,7 +229,6 @@ display_numbering:
   version_pattern: ^(v[0-9]{3})$
   outputs: ["results/{version}/output"]
   match_order: ["results/{version}/output"]
-  name_prefix: ""
   manual: manuscript/manual
   manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
   si_pattern: _si\.docx$
@@ -218,7 +254,8 @@ guidelines_covered:
   version_pattern: ^(v[0-9]{3})$
   blocks_file: manuscript/blocks.R
 
-# The Methods section of the manuscript holds no formatted block value.
+# The Methods section of the manuscript holds no formatted block value, other than
+# one without a digit, a whole number below 1,000 or a year from 1900 to 2100.
 methods_no_results:
   level: fail
   manual: manuscript/manual

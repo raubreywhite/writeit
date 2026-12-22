@@ -7,6 +7,14 @@
 #' The rules run in the order of the registry: the rules of stage `"H"`,
 #' then those of stage `"M"`, then the general rules. Each rule runs once.
 #'
+#' The general rules that read code read each `.R` file under `R/`, and each `.R` file
+#' in the folder `manuscript`, such as `manuscript/blocks.R`. The rule set sets
+#' `except: [manuscript/blocks.R]` for `loc_per_file`, so that file can have any
+#' number of lines. `lower_case_names` passes a Word file of `manuscript/manual/`
+#' with a name that `draft_names` asks for, such as `v001_m01_AB.docx`. Its
+#' parameters `manual` and `manual_pattern` are those of `draft_names`: when you
+#' change them, change them for both rules.
+#'
 #' The config file `config` names the rule set with the key `extends`, such
 #' as `extends: writeit_2026_12_22`. The rule sets are the files of the
 #' folder `rules` of writeit. The config file MAY change the level and the
@@ -64,9 +72,10 @@ check_stages <- function(stage, home, config, texts) {
     config,
     rules = checkit::compose_rules(
       writeit_rules(stage),
-      checkit::general_rules(texts)
+      project_rules(texts)
     ),
     sets = system.file("rules", package = "writeit"),
+    scope = writeit_scope,
     set_pattern = writeit_set_pattern,
     messages = check_messages()
   )

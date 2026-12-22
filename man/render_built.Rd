@@ -56,15 +56,17 @@ output name is one of these names:
 \item \verb{fig_N_<name>}, \verb{fig_sN_<name>} and \verb{fig_edN_<name>}: a figure.
 \item \code{tables.xlsx} and \code{data_behind_figures.xlsx}.
 \item \verb{<key>_<name>_external.txt}, where \verb{<key>} is \code{fig_N}, \code{tab_N}, or the
-same with \code{s} or \code{ed} before \code{N}: an external item.
+same with \code{s} or \code{ed} before \code{N}: an external item, see \code{\link[=external]{external()}}.
+\item \verb{tab_N_<name>.<extension>} with the extension of an image: the image of an
+external table.
 \item \verb{nonum_<name>}: an item with no number.
+\item Each of these names after \code{fake_data_}: a file of fake values.
 }
 
 \code{N} is a whole number of 1 or more.
 
-Then \code{render_built()} runs \verb{quarto render <file> --no-cache} for each \code{.qmd}
-file, in radix order of the names, with \verb{resources/} as the working directory. A
-new R process runs Quarto, so the working directory of this R session
+Then \code{render_built()} runs \verb{quarto render <file> --no-cache --log-level info --verbose} for each \code{.qmd} file, in radix order of the names. The working directory is
+\verb{resources/}. A new R process runs Quarto, so the working directory of this R session
 does not change. Quarto names the output after the input. So after the
 render of \verb{<stem>.qmd}, \code{render_built()} moves \verb{resources/<stem>.docx} to
 the top. No other \code{.docx} file moves, such as the Word lock files \verb{~$*}. The
@@ -92,11 +94,12 @@ such as an R script. So put each such file in \verb{resources/}.
 fails when one of them changes later. It also fails when the top of the draft
 has another \code{.docx}.
 
-The record also has the md5 of \code{blocks_values} and a digest of the code that
+The record also has the path and the md5 of \code{blocks_values}, whether these values
+are fake, and a digest of the code that
 the draft shows. The digest covers each function and constant of \code{blocks_file}
 and of the project formatters. It also covers the \code{format} of each block, and
 each figure without its name and its \code{formats}. \code{draft_current} fails the draft
-when one of the two differs later. So a new number of a figure alone
+when that md5 or that digest differs later. So a new number of a figure alone
 does not fail it. \code{\link[=draw_blocks]{draw_blocks()}} tells what no digest covers.
 
 The order of a build is \code{render_built()}, then \code{\link[=make_checklists]{make_checklists()}}, then
@@ -112,6 +115,8 @@ another shape than \code{\link[=blocks_stamp]{blocks_stamp()}} and \code{\link[=
 \item \code{quarto} is not on the \code{PATH}.
 \item \verb{resources/} holds a \code{reference.qmd}, which would write over
 \code{reference.docx}.
+\item Pandoc does not find an image. It would leave the image out of the Word file, also
+in a part of the text that only one format shows. The message names the image.
 \item A render ends with a status other than 0, or gives no \code{.docx} or no \code{.md}.
 The files after it do not render.
 \item A file that the record names changed or went away during the renders. An extra

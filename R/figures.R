@@ -1,5 +1,5 @@
 # Block figures and block tables: figure(), table_sheet(), draw_blocks() and
-# bin_counts().
+# bin_counts(). external() is in external.R.
 
 #' Declare the figure of a block
 #'
@@ -12,7 +12,8 @@
 #'   file of the figure is `<name>.pdf`, and its sheet of
 #'   `data_behind_figures.xlsx` is `<name>`.
 #' @param fn A function of the raw value of the block, a data.frame or a named
-#'   list of data.frames. It returns a ggplot or a patchwork.
+#'   list of data.frames. It returns a ggplot, a patchwork, or a grob of grid such
+#'   as a gtable.
 #' @param width,height The size of the figure in inches.
 #' @param formats The files of the figure: `"pdf"`, `"png"` or both. A PNG
 #'   has 300 dots per inch.
@@ -34,10 +35,11 @@
 #' For a figure of the data of each person, such as a histogram, the block
 #' returns counts, for example from [bin_counts()].
 #'
-#' The device of a PDF is `grDevices::pdf()`. It embeds no font and draws the
-#' characters of the encoding Latin-1 only. It draws a hyphen for the minus
-#' sign U+2212, and it gives a warning for each character that it replaces.
-#' Use `formats = "png"` for a figure with another character too.
+#' The device of a PDF is `grDevices::cairo_pdf()`. It embeds the fonts, and it draws
+#' characters outside Latin-1, such as the minus sign U+2212. On a computer whose R
+#' has no cairo, [draw_blocks()] stops on a figure with a PDF, and uses no other
+#' device. `capabilities("cairo")` tells whether R was built with cairo. On macOS,
+#' cairo can also need XQuartz.
 #' @return An object of the class `writeit_figure`: a list with `name`, `fn`,
 #'   `width`, `height` and `formats`.
 #' @examples
@@ -182,7 +184,8 @@ table_sheet <- function(name) {
 #' @param formatters_file The file of the project formatters, as in [txt()].
 #'   They format the tables, and a figure can call them.
 #' @param home As in [make_blocks()]. The stamp gives `source_md5`, so
-#'   `draw_blocks()` needs no results file for them.
+#'   `draw_blocks()` needs no results file for them. The path `file` of an
+#'   [external()] is relative to it too.
 #' @param results_file,blocks_only As in [read_blocks()].
 #' @details
 #' A definition of `blocks.R` is drawing code when its name starts with `draw_`, in
@@ -197,13 +200,17 @@ table_sheet <- function(name) {
 #'   each data.frame.
 #' - `tables.xlsx`, with the formatted value of each block with a table, as
 #'   the sheet `tab_N`.
+#' - `<name>_external.txt` for each [external()], and its image when it has one.
 #'
 #' It writes a workbook only when a block needs a sheet of it. It draws
 #' each new file first, so a stop on a figure or a table changes no file in
 #' `output`.
 #'
 #' When the element `fake` of the stamp is `TRUE`, each figure has the label
-#' "FAKE DATA". A sheet has no label.
+#' "FAKE DATA". The name of each figure and workbook then starts with `fake_data_`,
+#' such as `fake_data_fig_2_timing.pdf` and `fake_data_tables.xlsx`. When real values
+#' replace the fake ones, the next call removes the files with that prefix. A sheet
+#' has no label and no prefix.
 #'
 #' **How it knows its own files.** `draw_blocks()` writes a record beside the
 #' output folder, `<output>.drawn.tsv`, such as `results/v001/output.drawn.tsv`.
@@ -219,10 +226,14 @@ table_sheet <- function(name) {
 #' - the code of `figure`, or the code of `table` and the name of the formatter.
 #' - each function and constant of `blocks_file` and of the project formatters.
 #' - `source_md5`, `run_all` and `fake` of the stamp.
+#' - for a PDF, the name of its device.
+#'
+#' The digest of an [external()] covers its name, its note, its path and the bytes of
+#' its image, and nothing else.
 #'
 #' `draw_blocks()` writes a file only when a digest changed or the file is
 #' absent. So a second call without a change leaves each file as it is. The rule
-#' `draft_current` of [check_all()] fails a file with an old digest.
+#' `drawings_current` of [check_all()] fails a file with an old digest.
 #'
 #' The digest does not cover a house formatter or a package. After a change of one, delete the files and call `draw_blocks()`
 #' again.
@@ -255,7 +266,7 @@ table_sheet <- function(name) {
 #'     "    figure = writeit::figure(\"fig_2_timing\", function(x) {",
 #'     "      return(ggplot2::ggplot(x, ggplot2::aes(week, est)) +",
 #'     "        ggplot2::geom_point())",
-#'     "    })",
+#'     "    }, formats = \"png\")",
 #'     "  )",
 #'     ")"
 #'   ),
@@ -299,7 +310,16 @@ draw_blocks <- function(
   blocks <- sourced_blocks(blocks_file, shared)
   figures <- blocks_with(blocks, "figure")
   tables <- blocks_with(blocks, "table")
-  wanted <- drawn_items(values, blocks_file, formatters_file)
+  externals <- Filter(
+    is_external,
+    c(
+      lapply(figures, function(b) return(b[["figure"]])),
+      lapply(tables, function(b) return(b[["table"]]))
+    )
+  )
+  figures <- drawn_only(figures, "figure")
+  tables <- drawn_only(tables, "table")
+  wanted <- drawn_items(values, blocks_file, formatters_file, home)
   record <- read_drawn(output)
   files <- unique(wanted$name)
   check_own_files(union(files, record$name), record, output)
@@ -310,16 +330,22 @@ draw_blocks <- function(
   drawn <- tempfile("drawn")
   dir.create(drawn)
   on.exit(unlink(drawn, recursive = TRUE), add = TRUE)
-  draw_figures(figures, values, drawn, stamp[["fake"]], old, analysis$skipped)
-  if (display_figure_data_file %in% old) {
-    write_book(figure_sheets(figures, values), display_figure_data_file, drawn)
+  fake <- stamp[["fake"]]
+  draw_figures(figures, values, drawn, fake, old, analysis$skipped)
+  book <- value_file(display_figure_data_file, fake)
+  if (book %in% old) {
+    write_book(figure_sheets(figures, values), book, drawn)
   }
-  if (display_tables_file %in% old) {
+  book <- value_file(display_tables_file, fake)
+  if (book %in% old) {
     write_book(
       table_sheets(tables, values, read_formatters(formatters_file)),
-      display_tables_file,
+      book,
       drawn
     )
+  }
+  for (x in externals) {
+    write_external(x, drawn, old, home)
   }
   md5 <- record$md5[match(files, record$name)]
   md5[match(old, files)] <- unname(tools::md5sum(file.path(drawn, old)))
@@ -360,6 +386,17 @@ blocks_with <- function(blocks, what) {
   return(found)
 }
 
+# The blocks of `blocks` whose element `what` is no external().
+drawn_only <- function(blocks, what) {
+  return(Filter(function(b) return(!is_external(b[[what]])), blocks))
+}
+
+# The name `name` of a file that shows the values of a block, with fake_prefix for
+# fake values.
+value_file <- function(name, fake) {
+  return(if (fake) paste0(fake_prefix, name) else name)
+}
+
 # Draws the figures of the blocks `figures` from the raw values `values` into
 # the folder `dir`: the files of `files`, and no other. `fake` TRUE puts the
 # label "FAKE DATA" on each figure. An error names the figure and the block, also
@@ -367,11 +404,12 @@ blocks_with <- function(blocks, what) {
 draw_figures <- function(figures, values, dir, fake, files, skipped) {
   for (k in names(figures)) {
     f <- figures[[k]]$figure
-    formats <- f$formats[paste0(f$name, ".", f$formats) %in% files]
+    name <- value_file(f$name, fake)
+    formats <- f$formats[paste0(name, ".", f$formats) %in% files]
     if (length(formats) == 0) {
       next
     }
-    q <- or_figure_error(f$fn(values[[k]]), f, k, skipped)
+    q <- or_figure_error(drawn_object(f, values[[k]]), f, k, skipped)
     check_drawn_object(q, f, k)
     if (fake) {
       q <- fake_label_plot(q)
@@ -379,12 +417,12 @@ draw_figures <- function(figures, values, dir, fake, files, skipped) {
     for (ext in formats) {
       or_figure_error(
         ggplot2::ggsave(
-          file.path(dir, paste0(f$name, ".", ext)),
+          file.path(dir, paste0(name, ".", ext)),
           q,
           width = f$width,
           height = f$height,
           units = "in",
-          device = ext,
+          device = if (ext == "pdf") pdf_device else ext,
           dpi = 300
         ),
         f,
@@ -394,6 +432,63 @@ draw_figures <- function(figures, values, dir, fake, files, skipped) {
     }
   }
   return(invisible(NULL))
+}
+
+# The device of each PDF. drawn_items() puts it in the digest of the file.
+pdf_device_name <- "grDevices::cairo_pdf"
+
+# The device of a PDF: grDevices::cairo_pdf(), which embeds the fonts and draws each
+# character of them. grDevices::pdf() replaces characters such as U+2212, so nothing
+# takes its place. cairo_pdf() can give only a warning and open no device, so the
+# check is whether a device opened.
+pdf_device <- function(filename, width, height, ...) {
+  open <- length(grDevices::dev.list())
+  if (has_cairo()) {
+    suppressWarnings(
+      grDevices::cairo_pdf(filename, width = width, height = height, ...)
+    )
+  }
+  if (length(grDevices::dev.list()) == open) {
+    stop(
+      "R on this computer cannot open grDevices::cairo_pdf(), which draws each ",
+      "PDF. Install R with cairo, and XQuartz on macOS, or give the figure ",
+      "formats = \"png\"",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# TRUE when R was built with cairo.
+has_cairo <- function() {
+  return(isTRUE(unname(capabilities("cairo"))))
+}
+
+# What the function of the figure `f` returns for the raw value `value`. A function such
+# as ggplot2::ggplotGrob() measures text, and then R opens a device when there is none:
+# the file Rplots.pdf in the working folder. So a device with a temporary file is open
+# while the function runs. The devices are the same after it.
+drawn_object <- function(f, value) {
+  before <- grDevices::dev.cur()
+  file <- tempfile(fileext = ".png")
+  grDevices::png(
+    file,
+    width = f$width,
+    height = f$height,
+    units = "in",
+    res = 300
+  )
+  own <- grDevices::dev.cur()
+  on.exit({
+    if (own %in% grDevices::dev.list()) {
+      grDevices::dev.off(own)
+    }
+    if (before %in% grDevices::dev.list()) {
+      grDevices::dev.set(before)
+    }
+    unlink(file)
+  })
+  return(f$fn(value))
 }
 
 # The value of `code`, which draws the figure `f` of the block `k`. An error of it
@@ -413,9 +508,9 @@ or_figure_error <- function(code, f, k, skipped) {
 }
 
 # Stops when the figure function of the figure `f` of the block `k` returned `q`,
-# and it is no ggplot.
+# and it is no ggplot and no grob.
 check_drawn_object <- function(q, f, k) {
-  if (!inherits(q, "ggplot")) {
+  if (!inherits(q, "ggplot") && !grid::is.grob(q)) {
     stop(
       "The figure ",
       f$name,
@@ -423,14 +518,14 @@ check_drawn_object <- function(q, f, k) {
       k,
       "\" returned an object of the class ",
       class(q)[1],
-      ". It MUST return a ggplot or a patchwork.",
+      ". It MUST return a ggplot, a patchwork or a grob, such as a gtable.",
       call. = FALSE
     )
   }
   return(invisible(NULL))
 }
 
-# The ggplot or patchwork `q` with the label "FAKE DATA" over the whole
+# The ggplot, patchwork or grob `q` with the label "FAKE DATA" over the whole
 # figure, as a grid object. A label added with + to a ggplot is on each panel,
 # and each panel clips it. So the object draws the figure, and then the label
 # on the whole page.
@@ -440,7 +535,11 @@ fake_label_plot <- function(q) {
 
 #' @exportS3Method grid::drawDetails
 drawDetails.writeit_fake_figure <- function(x, recording) {
-  print(x$plot, newpage = FALSE)
+  if (grid::is.grob(x$plot)) {
+    grid::grid.draw(x$plot)
+  } else {
+    print(x$plot, newpage = FALSE)
+  }
   grid::grid.text(
     "FAKE DATA",
     rot = 30,

@@ -56,7 +56,7 @@ list of data.frames. No character or factor cell holds a formatted number,
 such as \code{"1.2"}, \code{"5\%"} or \code{"p < 0.05"}. The message gives the number and
 the name of the block.
 \item It calls \code{\link[=write_blocks]{write_blocks()}} with a list of the raw values, named as
-\code{blocks} and in its order.
+\code{blocks} and in its order. A block with only an \code{\link[=external]{external()}} has no value.
 }
 
 A stop in steps 1 to 5 comes before the write, so \code{make_blocks()} then
@@ -149,6 +149,7 @@ Other blocks:
 \code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
 \code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=external]{external()}},
 \code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=read_blocks]{read_blocks()}},

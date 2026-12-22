@@ -3,279 +3,6 @@
 # format, a table with its own formatter, and a checklist. Then one change for
 # each thing that makes the paper older than its numbers or its code.
 
-path_blocks <- c(
-  "blocks <- list(",
-  "  slope = writeit::block(",
-  "    function(results) return(results$slope),",
-  "    format = \"ci\",",
-  "    items = \"guide:1a\"",
-  "  ),",
-  "  curve = writeit::block(",
-  "    function(results) return(results$curve),",
-  "    figure = writeit::figure(\"fig_1_curve\", function(x) {",
-  "      return(",
-  "        ggplot2::ggplot(x, ggplot2::aes(x = week, y = surv)) +",
-  "          ggplot2::geom_step()",
-  "      )",
-  "    }, formats = \"png\")",
-  "  ),",
-  "  weekly = writeit::block(",
-  "    function(results) return(results$weekly),",
-  "    format = \"weekly\",",
-  "    table = writeit::table_sheet(\"tab_1\")",
-  "  )",
-  ")"
-)
-
-path_formatters <- c(
-  "weekly <- function(x) {",
-  "  return(data.frame(",
-  "    Week = as.character(x$week),",
-  "    Mean = writeit::house_formatters()$ci(x)",
-  "  ))",
-  "}"
-)
-
-path_qmd <- c(
-  "---",
-  "title: A made-up paper",
-  "engine: knitr",
-  "format: {docx: default, gfm: default}",
-  "---",
-  "",
-  "# Methods",
-  "",
-  "We fitted a linear model.",
-  "",
-  "# Results",
-  "",
-  paste0(
-    "The slope was `r writeit::txt(\"slope\", ",
-    "path = \"../../../../results/v001/blocks.qs2\", ",
-    "blocks_file = \"../../../blocks.R\")` per week. ",
-    "Figure 1 shows the curve. Table 1 gives the weeks."
-  ),
-  "",
-  "![Figure 1. The curve.](../fig_1_curve.png)",
-  "",
-  "```{r}",
-  "#| echo: false",
-  "source(\"../../../formatters.R\")",
-  "values <- writeit::read_blocks(path = \"../../../../results/v001/blocks.qs2\", blocks_file = \"../../../blocks.R\")",
-  "knitr::kable(weekly(values$weekly), caption = \"Table 1. The mean of each week.\")",
-  "```",
-  "",
-  "# Discussion",
-  "",
-  "The score rose.",
-  "",
-  "## Limitations",
-  "",
-  "The data are made up."
-)
-
-# The files of the project that its author writes.
-write_path_sources <- function(home) {
-  write_lines(home, "writeit.yml", "extends: writeit_2026_12_22")
-  # The analysis has a variable with the name of a house formatter.
-  write_lines(home, "R/run.R", "ci <- c(0.4, 0.5)")
-  write_lines(home, "manuscript/blocks.R", path_blocks)
-  write_lines(home, "manuscript/formatters.R", path_formatters)
-  write_lines(
-    home,
-    "guidelines/guide.yml",
-    c(
-      "id: guide",
-      "title: A guide",
-      "items:",
-      "  - item: \"1a\"",
-      "    section: Results",
-      "    topic: Main results",
-      "    kind: result",
-      "    text: Give the estimate"
-    )
-  )
-  write_lines(
-    home,
-    "manuscript/built/v001_m01/resources/paper.qmd",
-    path_qmd
-  )
-  return(invisible(home))
-}
-
-# The results of the project, with the slope `est`.
-write_path_results <- function(home, est = 0.44, version = "v001") {
-  weeks <- data.frame(week = 1:3, est = c(1, 2, 3), lo = 0.5, hi = 3.5)
-  return(write_results(
-    list(
-      slope = data.frame(est = est, lo = 0.37, hi = 0.51),
-      curve = data.frame(week = 0:3, surv = c(1, 0.9, 0.7, 0.6)),
-      weekly = weeks
-    ),
-    file.path(home, "results/v001/results.qs2"),
-    version = version,
-    source_md5 = stats::setNames(
-      unname(tools::md5sum(file.path(home, "R/run.R"))),
-      "R/run.R"
-    )
-  ))
-}
-
-make_path_blocks <- function(home) {
-  return(make_blocks(
-    file.path(home, "results/v001/results.qs2"),
-    file.path(home, "manuscript/blocks.R"),
-    file.path(home, "results/v001/blocks.qs2"),
-    home = home
-  ))
-}
-
-draw_path_blocks <- function(home) {
-  return(draw_blocks(
-    file.path(home, "results/v001/blocks.qs2"),
-    file.path(home, "manuscript/blocks.R"),
-    file.path(home, "results/v001/output"),
-    home = home
-  ))
-}
-
-# Renders as Quarto does it, without Quarto: knitr writes the .md, and a .docx
-# with its text goes beside it.
-knitr_render <- function(file, folder) {
-  withr::local_dir(folder)
-  md <- sub("\\.qmd$", ".md", file)
-  knitr::knit(file, md, quiet = TRUE, envir = new.env(parent = globalenv()))
-  lines <- readLines(md)
-  # Quarto removes the YAML header.
-  writeLines(lines[-seq_len(which(lines == "---")[2])], md)
-  write_docx_body(".", sub("\\.md$", ".docx", md), w_par("A paper."))
-  return(0L)
-}
-
-# The render of the draft: Quarto when it is there. Quarto starts a new R
-# session, which finds only an installed writeit, so a writeit of
-# pkgload::load_all() renders with knitr_render().
-path_render <- function() {
-  loaded <- exists(".__DEVTOOLS__", asNamespace("writeit"), inherits = FALSE)
-  if (nzchar(Sys.which("quarto")) && !loaded) {
-    return(quarto_render)
-  }
-  return(knitr_render)
-}
-
-path_draft <- "manuscript/built/v001_m01"
-
-# The draft `folder` with the outputs, the render and the checklist.
-build_path_draft <- function(
-  home,
-  folder = path_draft,
-  render = path_render()
-) {
-  utils::capture.output(
-    render_built_with(
-      folder,
-      "manuscript/blocks.R",
-      "results/v001/blocks.qs2",
-      "results/v001/output",
-      NULL,
-      home,
-      file.path(folder, "built.frozen.md5"),
-      render
-    ),
-    type = "message"
-  )
-  return(make_checklists(
-    folder,
-    blocks_file = "manuscript/blocks.R",
-    blocks_values = "results/v001/blocks.qs2",
-    home = home
-  ))
-}
-
-# A whole project after freeze_built(), and the table of its checklist. With
-# `freeze` FALSE, the draft can be rendered again.
-whole_project <- function(freeze = TRUE, env = parent.frame()) {
-  home <- withr::local_tempdir(.local_envir = env)
-  write_path_sources(home)
-  write_path_results(home)
-  make_path_blocks(home)
-  draw_path_blocks(home)
-  checklist <- build_path_draft(home)
-  if (freeze) {
-    freeze_built(path_draft, home = home)
-  }
-  return(list(home = home, checklist = checklist))
-}
-
-# The findings of check_all() on `home`.
-path_findings <- function(home) {
-  testthat::local_mocked_bindings(
-    quit_r = function(status) return(invisible(NULL)),
-    .package = "checkit"
-  )
-  found <- NULL
-  utils::capture.output(found <- check_all(home))
-  return(found)
-}
-
-# The FAIL rows of `found`, each as "<rule> <path>".
-path_fails <- function(found) {
-  found <- found[found$status == "FAIL", ]
-  return(paste(found$rule, found$path, recycle0 = TRUE))
-}
-
-# "draft_current" on the file `file` of the output folder.
-old_output <- function(file) {
-  return(paste0("draft_current results/v001/output/", file))
-}
-old_draft <- paste("draft_current", path_draft)
-
-# Replaces `from` with `to` in the file `rel` of `home`.
-change_file <- function(home, rel, from, to) {
-  lines <- readLines(file.path(home, rel))
-  changed <- sub(from, to, lines, fixed = TRUE)
-  stopifnot(!identical(lines, changed))
-  return(writeLines(changed, file.path(home, rel)))
-}
-
-# render_built_with() on the draft of `home` with the function `render`.
-render_path_draft <- function(home, render) {
-  return(render_built_with(
-    path_draft,
-    "manuscript/blocks.R",
-    "results/v001/blocks.qs2",
-    "results/v001/output",
-    NULL,
-    home,
-    NULL,
-    render
-  ))
-}
-
-# A library with this writeit for a new R session. pkgload::load_all() installs
-# no package, so its writeit goes into a temporary library.
-local_writeit_library <- function(env = parent.frame()) {
-  if (!exists(".__DEVTOOLS__", asNamespace("writeit"), inherits = FALSE)) {
-    return(invisible(NULL))
-  }
-  lib <- withr::local_tempdir(.local_envir = env)
-  done <- callr::rcmd(
-    "INSTALL",
-    c(
-      "--no-docs",
-      "--no-test-load",
-      "-l",
-      lib,
-      normalizePath(test_path("../.."))
-    )
-  )
-  expect_identical(done$status, 0L)
-  # callr gives its own process the library, and R_LIBS gives it to Quarto.
-  libs <- paste(c(lib, .libPaths()), collapse = .Platform$path.sep)
-  withr::local_envvar(R_LIBS = libs, .local_envir = env)
-  return(invisible(NULL))
-}
-
 test_that("a project that follows the article passes check_all() with 0 FAIL, with one shape of formatters.R for all rules", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   p <- whole_project()
@@ -988,8 +715,9 @@ test_that("a new figure number alone does not fail the draft in draft_current, a
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- whole_project()$home
   change_file(home, "manuscript/blocks.R", "fig_1_curve", "fig_2_curve")
+  expect_identical(nrow(rule_draft_current(home, list())), 0L)
   expect_identical(
-    path_fails(rule_draft_current(home, list())),
+    path_fails(rule_drawings_current(home, list())),
     old_output(c(
       "data_behind_figures.xlsx",
       "fig_1_curve.png",
@@ -997,15 +725,15 @@ test_that("a new figure number alone does not fail the draft in draft_current, a
     ))
   )
   draw_path_blocks(home)
-  expect_identical(nrow(rule_draft_current(home, list())), 0L)
+  expect_identical(nrow(rule_drawings_current(home, list())), 0L)
 })
 
-test_that("draft_current fails a figure that something else wrote, and names an error in place of a stop", {
+test_that("drawings_current fails a figure that something else wrote, and names an error in place of a stop", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- whole_project()$home
   figure <- file.path(home, "results/v001/output/fig_1_curve.png")
   writeLines("mine", figure)
-  found <- rule_draft_current(home, list())
+  found <- rule_drawings_current(home, list())
   expect_identical(path_fails(found), old_output("fig_1_curve.png"))
   expect_match(
     found$detail,
@@ -1013,10 +741,13 @@ test_that("draft_current fails a figure that something else wrote, and names an 
     fixed = TRUE
   )
   write_lines(home, "manuscript/formatters.R", "k <- Sys.time()")
-  found <- rule_draft_current(home, list())
+  found <- rbind(
+    rule_draft_current(home, list()),
+    rule_drawings_current(home, list())
+  )
   expect_identical(
     path_fails(found),
-    c(old_draft, "draft_current results/v001/blocks.qs2")
+    c(old_draft, "drawings_current results/v001/blocks.qs2")
   )
   expect_match(
     found$detail,
@@ -1025,12 +756,16 @@ test_that("draft_current fails a figure that something else wrote, and names an 
   )
 })
 
-test_that("draft_current gives a SKIP without a draft and without values", {
-  found <- rule_draft_current(withr::local_tempdir(), list())
+test_that("draft_current gives a SKIP without a draft, and drawings_current without values and drawings", {
+  home <- withr::local_tempdir()
+  found <- rule_draft_current(home, list())
+  expect_identical(found$status, "SKIP")
+  expect_identical(found$detail, "there is no draft")
+  found <- rule_drawings_current(home, list())
   expect_identical(found$status, "SKIP")
   expect_identical(
     found$detail,
-    "there is no draft and no file results/{version}/blocks.qs2"
+    "there are no block values, and no figure or table in an output folder"
   )
 })
 

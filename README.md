@@ -14,6 +14,7 @@ Blocks:
 - `block()`: declare a block of numbers for the paper.
 - `check_blocks()`: check a list of blocks.
 - `figure()` and `table_sheet()`: declare the figure or the table of a block.
+- `external()`: declare a figure or a table that a person made.
 - `make_blocks()`: make the values of the blocks and write the blocks file.
 - `blocks_stamp()`: make the stamp that binds the values to the results and the code.
 - `write_blocks()`: write the blocks file with its stamp.

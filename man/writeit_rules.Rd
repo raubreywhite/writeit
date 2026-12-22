@@ -12,13 +12,13 @@ The rules of \code{"H"} come first, whatever the order of \code{stage}.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
-\code{"H"}, then 17 rules of stage \code{"M"}, each of the selected stages.
+\code{"H"}, then 21 rules of stage \code{"M"}, each of the selected stages.
 }
 \description{
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
 \code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
-The set \code{writeit_2026_12_22} holds all 21 rules.
+The set \code{writeit_2026_12_22} holds all 25 rules.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
@@ -37,7 +37,7 @@ functions, constants and one assignment of \code{blocks}, a list of
 blocks. The format of each block is a function of \code{formatters_file} or a
 house formatter, and \code{\link[=txt]{txt()}} gives the shape of that file. No other code file and no \code{script} uses a name of that file.
 \code{others} holds the globs of the other code files, and an empty
-\code{others} means each code file.
+\code{others} means each code file outside the folder \code{manuscript}.
 \item \code{check_blocks}: the newest block values and those of the version of the
 newest draft pass the check of \code{\link[=read_blocks]{read_blocks()}}. So a change of the
 results file or of the value code after \code{\link[=make_blocks]{make_blocks()}} fails.
@@ -71,15 +71,31 @@ The rules of stage \code{"M"} check the manuscript:
 \item \code{built_outputs_current}: each output file of the analysis version of
 the newest draft has a copy with the same md5 in the draft folder. A
 draft whose output folder is absent fails.
-\item \code{draft_current}: the newest draft, and the figures and the tables of
-\code{\link[=draw_blocks]{draw_blocks()}}, are not older than the values and the code of the blocks.
-It compares the records of \code{\link[=render_built]{render_built()}} and \code{\link[=draw_blocks]{draw_blocks()}} with the
-files as they are now. A draft without its record fails. So does a file of
-the draft that changed after the render, and a \code{.docx} that the last build
-did not write. The rule gives SKIP
-when there is no draft and no block values.
-\item \code{built_reads_own_version}: each call of \code{calls} in the draft folder
-reads the analysis version of the draft.
+\item \code{draft_current}: the newest draft is not older than the values and the code of
+the blocks. It compares the record of \code{\link[=render_built]{render_built()}} with the files as they
+are now. A draft without its record fails. So does a file of the draft that
+changed after the render, and a \code{.docx} that the last build did not write.
+\item \code{drawings_current}: each figure and each table of \code{\link[=draw_blocks]{draw_blocks()}} is not older
+than the values, the code and the external image of its block. A file of the
+output folder whose name starts with \code{fig_} or \code{tab_} fails when no block has it,
+also after the prefix \code{fake_data_}. The rule needs no draft. It gives SKIP when
+there are no block values and no such file.
+\item \code{image_paths}: each image of the newest draft has the path \verb{../<name>} of a file
+at the top of the draft. The \code{.docx} holds the bytes of that file. The rule
+reads the rendered \code{.docx} and \code{.md} of each \code{.qmd} file.
+\item \code{real_values_used}: the newest draft has no fake values when a file of
+\code{real_values} has real values of its version. The record of \code{\link[=render_built]{render_built()}}
+tells whether the values of the draft are fake.
+\item \code{draft_is_real}: the newest draft has no fake values. The rule set gives it the
+level \code{warn}, for a project that waits for its real values.
+\item \code{built_reads_own_version}: the sources of the newest draft name one values
+file, the \code{blocks_values} that \code{\link[=render_built]{render_built()}} recorded. The rule reads the text of
+the \code{.qmd} and \code{.R} files of \verb{resources/} and no code, so a comment counts too. A
+piece of text is a run of characters without a space or a quote. Each piece that
+holds \code{.qs2} MUST be the whole path from \verb{resources/} to that file, such as
+\code{../../../../results/v001/blocks.qs2}. Another spelling of the path fails, and so
+does \code{"blocks.qs2"} in a \code{file.path()}. In a file of a folder below \verb{resources/},
+each such piece fails.
 \item \code{draft_names}: each folder of \code{built} matches \code{draft_pattern}, and each
 \code{.docx} file of \code{manual} matches \code{manual_pattern}. It gives SKIP when
 there is no such folder and no such file.
@@ -96,7 +112,10 @@ and each item of a block is in a checklist file. It gives SKIP when
 there is no checklist file, or when \code{blocks_file} is absent and no
 result item needs a block. The rule set gives it the level \code{warn}.
 \item \code{methods_no_results}: the Methods section of the manuscript holds no
-formatted value of a block. An absent \code{blocks_file} fails when a blocks
+formatted value of a block. The rule ignores a value without a digit, a whole
+number below 1,000, and a year from 1900 to 2100 (\code{Control}, \code{8}, \code{2019}). Each
+other value fails, such as one with a decimal, a
+percent sign, a confidence interval or a thousands comma. An absent \code{blocks_file} fails when a blocks
 file or a draft needs it.
 \item \code{limitations_heading}: the Discussion section of each manuscript file
 has a heading that holds the word "limitation".
@@ -133,6 +152,12 @@ The four rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names}
 The three text rules do not read the text of an image line, an HTML
 comment, an HTML tag or a math span. A line number is the line of the file. \code{\link[=text_notes]{text_notes()}}
 gives the notes for the read of the same files.
+
+A project with Word files in \verb{manuscript/manual/} and no draft folder gets SKIP
+from the rules on the draft folder: \code{built_layout}, \code{built_outputs_current},
+\code{built_reads_own_version}, \code{draft_current}, \code{image_paths}, \code{real_values_used} and
+\code{draft_is_real}. The rules that read a manuscript, such as \code{display_numbering},
+read the Word files.
 
 With a draft and no finding, \code{built_layout}, \code{built_outputs_current} and
 \code{built_reads_own_version} each give one PASS row. Its detail names the

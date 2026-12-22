@@ -104,9 +104,8 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   expect_identical(
     found$detail[found$rule == "built_reads_own_version"],
     paste0(
-      "each call of writeit::txt and writeit::read_blocks in the newest ",
-      "draft folder manuscript/built/v001_m01 reads the analysis version of ",
-      "the draft"
+      "manuscript/built/v001_m01 has no record of writeit::render_built() that ",
+      "names its values"
     )
   )
   expect_identical(
@@ -119,7 +118,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   expect_identical(
     run$out[length(run$out)],
-    "17 PASS, 0 WARN, 10 FAIL, 7 SKIP, 0 OFF"
+    "16 PASS, 0 WARN, 10 FAIL, 12 SKIP, 0 OFF"
   )
 })
 
@@ -245,6 +244,10 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
       built_layout = "fail",
       built_outputs_current = "fail",
       draft_current = "fail",
+      drawings_current = "fail",
+      image_paths = "fail",
+      real_values_used = "fail",
+      draft_is_real = "warn",
       built_reads_own_version = "fail",
       draft_names = "fail",
       display_numbering = "fail",
@@ -269,12 +272,17 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
   expect_identical(locked, c("gitexclude_not_tracked", "results_contract"))
 })
 
-test_that("the rule set holds the 12 checkit rules as checkit_2026_12_03 has them", {
+test_that("the rule set holds the 12 checkit rules as checkit_2026_12_22 has them, with an except and the Word files of draft_names", {
   ours <- yaml::read_yaml(
     system.file("rules", "writeit_2026_12_22.yml", package = "writeit")
   )
   theirs <- yaml::read_yaml(
-    system.file("rules", "checkit_2026_12_03.yml", package = "checkit")
+    system.file("rules", "checkit_2026_12_22.yml", package = "checkit")
+  )
+  theirs$loc_per_file$except <- "manuscript/blocks.R"
+  theirs$lower_case_names <- c(
+    list(level = "fail"),
+    ours$draft_names[c("manual", "manual_pattern")]
   )
   expect_identical(ours[general_names], theirs[general_names])
 })
@@ -316,17 +324,19 @@ test_that("the rule set holds each parameter of each rule of writeit, with the d
   )
 })
 
-test_that("the rule set needs the version of writeit that released it", {
+test_that("the rule set needs the version of writeit that last changed it, and the version of checkit that DESCRIPTION needs", {
   set <- "writeit_2026_12_22"
   pin <- yaml::read_yaml(
     system.file("rules", paste0(set, ".yml"), package = "writeit")
-  )$packages$writeit
-  # The release is the oldest section of NEWS.md that names the set.
+  )$packages
+  needs <- utils::packageDescription("writeit")$Imports
+  expect_match(needs, paste0("checkit (>= ", pin$checkit, ")"), fixed = TRUE)
+  # Each section of NEWS.md that names the set changes it. The newest is first.
   news <- readLines(system.file("NEWS.md", package = "writeit"))
   heading <- grep("^# writeit ", news)
-  first <- max(grep(set, news, fixed = TRUE))
+  first <- min(grep(set, news, fixed = TRUE))
   release <- sub("^# writeit ", "", news[max(heading[heading < first])])
-  expect_identical(pin, release)
+  expect_identical(pin$writeit, release)
   # DESCRIPTION has the version of the newest section.
   expect_identical(
     as.character(utils::packageVersion("writeit")),

@@ -37,14 +37,17 @@ built_resources <- "resources"
 #' - `fig_N_<name>`, `fig_sN_<name>` and `fig_edN_<name>`: a figure.
 #' - `tables.xlsx` and `data_behind_figures.xlsx`.
 #' - `<key>_<name>_external.txt`, where `<key>` is `fig_N`, `tab_N`, or the
-#'   same with `s` or `ed` before `N`: an external item.
+#'   same with `s` or `ed` before `N`: an external item, see [external()].
+#' - `tab_N_<name>.<extension>` with the extension of an image: the image of an
+#'   external table.
 #' - `nonum_<name>`: an item with no number.
+#' - Each of these names after `fake_data_`: a file of fake values.
 #'
 #' `N` is a whole number of 1 or more.
 #'
-#' Then `render_built()` runs `quarto render <file> --no-cache` for each `.qmd`
-#' file, in radix order of the names, with `resources/` as the working directory. A
-#' new R process runs Quarto, so the working directory of this R session
+#' Then `render_built()` runs `quarto render <file> --no-cache --log-level info
+#' --verbose` for each `.qmd` file, in radix order of the names. The working directory is
+#' `resources/`. A new R process runs Quarto, so the working directory of this R session
 #' does not change. Quarto names the output after the input. So after the
 #' render of `<stem>.qmd`, `render_built()` moves `resources/<stem>.docx` to
 #' the top. No other `.docx` file moves, such as the Word lock files `~$*`. The
@@ -72,11 +75,12 @@ built_resources <- "resources"
 #' fails when one of them changes later. It also fails when the top of the draft
 #' has another `.docx`.
 #'
-#' The record also has the md5 of `blocks_values` and a digest of the code that
+#' The record also has the path and the md5 of `blocks_values`, whether these values
+#' are fake, and a digest of the code that
 #' the draft shows. The digest covers each function and constant of `blocks_file`
 #' and of the project formatters. It also covers the `format` of each block, and
 #' each figure without its name and its `formats`. `draft_current` fails the draft
-#' when one of the two differs later. So a new number of a figure alone
+#' when that md5 or that digest differs later. So a new number of a figure alone
 #' does not fail it. [draw_blocks()] tells what no digest covers.
 #'
 #' The order of a build is `render_built()`, then [make_checklists()], then
@@ -91,6 +95,8 @@ built_resources <- "resources"
 #' - `quarto` is not on the `PATH`.
 #' - `resources/` holds a `reference.qmd`, which would write over
 #'   `reference.docx`.
+#' - Pandoc does not find an image. It would leave the image out of the Word file, also
+#'   in a part of the text that only one format shows. The message names the image.
 #' - A render ends with a status other than 0, or gives no `.docx` or no `.md`.
 #'   The files after it do not render.
 #' - A file that the record names changed or went away during the renders. An extra
@@ -173,10 +179,7 @@ render_built_with <- function(
   stop_if_frozen(folder, home, manifest)
   built <- file.path(home, folder)
   resources <- file.path(built, built_resources)
-  qmd <- sort(
-    list.files(resources, pattern = "\\.qmd$", ignore.case = TRUE),
-    method = "radix"
-  )
+  qmd <- qmd_files(resources)
   stems <- sub("\\.qmd$", "", qmd, ignore.case = TRUE)
   # This comes before each check that can stop, so no stop leaves an old Word
   # file with a record.
@@ -222,6 +225,13 @@ render_built_with <- function(
     file.path(resources, rendered_file)
   )
   return(invisible(file.path(built, paste0(stems, ".docx"))))
+}
+
+# The names of the .qmd files at the top of the folder `resources`, in radix order. A
+# folder with such a name is no source.
+qmd_files <- function(resources) {
+  names <- top_files(resources)
+  return(names[grepl("\\.qmd$", names, ignore.case = TRUE)])
 }
 
 # Stops unless each file of `digests`, the value of draft_digests() for the draft
@@ -370,7 +380,8 @@ stop_if_frozen <- function(folder, home, manifest) {
 # Renders the file `file` of the folder `folder` with `quarto render`, with
 # `folder` as the working directory, and returns its exit status. With a cache, a
 # chunk with a table of a block can give the old numbers, so --no-cache turns it
-# off. Stops when quarto is not on the PATH.
+# off. Stops when quarto is not on the PATH, and when a message of Pandoc says that an
+# image is absent.
 quarto_render <- function(file, folder) {
   quarto <- Sys.which("quarto")
   if (!nzchar(quarto)) {
@@ -383,15 +394,45 @@ quarto_render <- function(file, folder) {
   }
   # A new R process with `folder` as its working directory runs quarto, so
   # the working directory of this R session does not change.
+  # The header of the .qmd file and an environment variable can hide the messages, so
+  # the last two arguments ask for each of them.
+  args <- c("render", shQuote(file), "--no-cache", "--log-level info --verbose")
+  log <- tempfile("writeit_render")
+  on.exit(unlink(log), add = TRUE)
   status <- callr::r(
-    function(quarto, file) {
-      return(system2(quarto, c("render", shQuote(file), "--no-cache")))
-    },
-    args = list(unname(quarto), file),
+    function(quarto, args) return(system2(quarto, args)),
+    args = list(unname(quarto), args),
     wd = folder,
-    show = TRUE
+    show = TRUE,
+    stdout = log,
+    stderr = "2>&1"
   )
+  absent <- absent_resources(readLines(log, warn = FALSE, encoding = "UTF-8"))
+  if (length(absent) > 0) {
+    stop(
+      "The render of ",
+      file,
+      " found no image ",
+      paste(absent, collapse = " and no "),
+      ". Pandoc would leave it out of the Word file. Correct the path in the ",
+      ".qmd file.",
+      call. = FALSE
+    )
+  }
   return(as.integer(status))
+}
+
+# The images that Pandoc did not find, from the messages `lines` of a render. The
+# message is one for each format: "Could not fetch resource <path>: replacing image
+# with description". A break of the line in it does not matter.
+absent_resources <- function(lines) {
+  text <- gsub("\\s+", " ", paste(lines, collapse = " "), useBytes = TRUE)
+  start <- "Could not fetch resource "
+  hits <- regmatches(
+    text,
+    gregexpr(paste0(start, ".*?(?=: |$)"), text, perl = TRUE, useBytes = TRUE)
+  )[[1]]
+  return(unique(substring(hits, nchar(start) + 1)))
 }
 
 #' Freeze a complete draft

@@ -30,12 +30,14 @@
 #'
 #' `txt()` stops when one of these steps fails. It also stops in these
 #' cases:
-#' - The block has no `format`, so it has no text form.
+#' - The block has no `format` or no `fn`, so it has no text form.
 #' - The raw value holds a formatted number, as in [make_blocks()].
 #' - The cell is not a string.
 #'
 #' `txt()` formats at each call, so a change of a formatter needs no new
-#' blocks file.
+#' blocks file. The R session keeps `blocks_file`, `formatters_file` and the values
+#' in memory, each with the md5 of its bytes. Each call compares the md5, so a changed
+#' file is read again.
 #'
 #' @section The file of project formatters:
 #' The top level of the file holds only assignments of a function or a constant,
@@ -108,6 +110,16 @@ txt_format <- function(name, file) {
     stop("There is no block \"", name, "\" in ", file, ".", call. = FALSE)
   }
   format <- elements[[name]]$format
+  if (is.null(elements[[name]]$args[["fn"]])) {
+    stop(
+      "The block \"",
+      name,
+      "\" has no fn in ",
+      file,
+      ", so it has no value and no text form.",
+      call. = FALSE
+    )
+  }
   if (is.null(format)) {
     stop(
       "The block \"",

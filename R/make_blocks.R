@@ -39,7 +39,7 @@
 #'    such as `"1.2"`, `"5%"` or `"p < 0.05"`. The message gives the number and
 #'    the name of the block.
 #' 6. It calls [write_blocks()] with a list of the raw values, named as
-#'    `blocks` and in its order.
+#'    `blocks` and in its order. A block with only an [external()] has no value.
 #'
 #' A stop in steps 1 to 5 comes before the write, so `make_blocks()` then
 #' writes no file. No formatter runs: the blocks file holds raw values.
@@ -113,9 +113,11 @@ make_blocks <- function(
   stamp <- stamp_of(read, code$md5, results_file, path, run_all)
   analysis <- analysis_env(stamp$source_md5, home, run_all)
   blocks <- sourced_blocks(blocks_file, analysis$env)
-  values <- vector("list", length(blocks))
-  names(values) <- names(blocks)
+  values <- list()
   for (k in seq_along(blocks)) {
+    if (is.null(blocks[[k]][["fn"]])) {
+      next
+    }
     got <- block_value(blocks[[k]], read$results, analysis$skipped)
     if (!is.null(got$error)) {
       stop(
@@ -130,7 +132,7 @@ make_blocks <- function(
         call. = FALSE
       )
     }
-    values[k] <- list(got$value)
+    values[names(blocks)[k]] <- list(got$value)
   }
   return(write_blocks(values, path, stamp))
 }
@@ -205,7 +207,7 @@ block_value <- function(b, results, skipped) {
   }
   problem <- raw_value_problem(value)
   if (is.null(problem) && is_value_list(value)) {
-    problem <- if (is.null(b[["figure"]])) {
+    problem <- if (!inherits(b[["figure"]], "writeit_figure")) {
       paste(
         "returned a list, and only a block with a figure MAY return a named",
         "list of data.frames"

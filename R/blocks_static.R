@@ -28,7 +28,8 @@
 # never among the other code, so each use in it gives one finding.
 # `others` holds glob templates with {version}; a file of files$code that
 # one matches is other code. An empty `others` makes all of files$code
-# other code. Without a label, the rule checks only that a draft has its
+# other code, without the files of manuscript_code_pattern: the run of the analysis
+# does not read them, so they MAY use the names of the blocks file. Without a label, the rule checks only that a draft has its
 # `blocks_file`, and else gives one SKIP row "no version matches
 # <versions>", as in the other handover rules.
 rule_blocks_list_static <- function(
@@ -99,9 +100,11 @@ rule_blocks_list_static <- function(
 # The FAIL rows of blocks_static_problems() for the filled templates `x` of
 # one label: a list with `blocks`, `formatters`, `script` and `others`.
 static_rows_of <- function(path, code, x) {
-  if (length(x$others) > 0) {
+  code <- if (length(x$others) > 0) {
     keep <- paste0("^(", paste(glob_regex(x$others), collapse = "|"), ")$")
-    code <- code[grepl(keep, code)]
+    code[grepl(keep, code)]
+  } else {
+    code[!grepl(manuscript_code_pattern, code)]
   }
   found <- blocks_static_problems(
     path,
@@ -239,7 +242,17 @@ blocks_builders <- c(
 # the file; `lines`, the line of each name; and `elements`, the block_element() of
 # each block, named. A file without another fault gets that of
 # drawing_name_fault(). `block_lines` gives the line of each element.
+#
+# The session keeps the value while the bytes of the file are the same, see
+# cached_read().
 blocks_shape <- function(file) {
+  return(cached_read("blocks", file, function() {
+    return(parse_blocks_shape(file))
+  }))
+}
+
+# The value of blocks_shape(), from the file `file` as it is now.
+parse_blocks_shape <- function(file) {
   exprs <- parse_kept(file)
   if (is.null(exprs)) {
     return(parse_fault(file))
@@ -367,6 +380,13 @@ top_level_problem <- function(e, seen, file) {
 # constant, each name once. The value has the elements of blocks_shape() without
 # `elements`.
 formatters_shape <- function(file) {
+  return(cached_read("formatters", file, function() {
+    return(parse_formatters_shape(file))
+  }))
+}
+
+# The value of formatters_shape(), from the file `file` as it is now.
+parse_formatters_shape <- function(file) {
   exprs <- parse_kept(file)
   if (is.null(exprs)) {
     return(parse_fault(file))
@@ -767,7 +787,7 @@ block_problem <- function(e, functions) {
 }
 
 # What is wrong with the format, the figure and the table of the element `e`, as
-# block_problem() gives it. no_format_problem() is the check of block() too.
+# block_problem() gives it. block_parts_problem() is the check of block() too.
 block_shown_problem <- function(e, functions) {
   format <- e$args[["format"]]
   if (!is.null(format) && is.null(e$format)) {
@@ -780,22 +800,33 @@ block_shown_problem <- function(e, functions) {
       !is_declared(table, quote(writeit::table_sheet), functions)
   ) {
     return(paste0(
-      " has a figure or a table that is not a call writeit::figure() or ",
-      "writeit::table_sheet() of constants, c() of constants, function(...) ",
+      " has a figure or a table that is not a call writeit::figure(), ",
+      "writeit::table_sheet() or writeit::external() of constants, c() of ",
+      "constants, function(...) ",
       "and functions whose name starts with draw_, which the blocks file ",
       "assigns before blocks"
     ))
   }
-  return(no_format_problem(format, figure, table))
+  return(block_parts_problem(
+    e$args[["fn"]],
+    format,
+    e$args[["digits"]],
+    figure,
+    table
+  ))
 }
 
 # TRUE when the code `x` of a figure or a table is NULL, or a call of
 # `declares` whose arguments the text of the blocks file shows in full. So the
 # digest of drawn_items() shows each change, and the call changes nothing when
-# it runs. A function that it names MUST be drawing code.
+# it runs. A function that it names MUST be drawing code. A call of external()
+# declares a figure or a table too, and it takes constants only.
 is_declared <- function(x, declares, functions) {
   if (is.null(x)) {
     return(TRUE)
+  }
+  if (is_external(x)) {
+    return(all(vapply(as.list(x)[-1], is_constant, logical(1))))
   }
   if (!is.call(x) || !identical(x[[1]], declares)) {
     return(FALSE)
@@ -851,16 +882,19 @@ block_formats_problem <- function(elements, own, file) {
 # end of a sentence that starts with the element, or NULL. `functions` are
 # the functions that the blocks file assigns before blocks. A function of
 # another file or after blocks does not count, because code_md5 would not show
-# its change.
+# its change. block_parts_problem() tells which block needs no fn.
 block_call_problem <- function(e, functions) {
   if (!e$is_block) {
     return(" is not a call writeit::block(fn, format, items)")
   }
-  if (is.null(e$args) || !"fn" %in% names(e$args)) {
+  if (is.null(e$args)) {
     return(paste0(
-      " is a call writeit::block() without fn, or with an argument that ",
-      "writeit::block() does not take"
+      " is a call writeit::block() with an argument that writeit::block() ",
+      "does not take"
     ))
+  }
+  if (is.null(e$args[["fn"]])) {
+    return(NULL)
   }
   if (!is_own_function(e$args[["fn"]], functions)) {
     return(paste0(

@@ -74,6 +74,8 @@ digest_make <- function(home, ...) {
 }
 
 digest_draw <- function(home, ...) {
+  # figure() draws a PDF by default.
+  skip_without_cairo()
   return(draw_blocks(
     file.path(home, "results/v001/blocks.qs2"),
     file.path(home, "manuscript/blocks.R"),
@@ -146,7 +148,7 @@ old_items <- function(home, ...) {
       ...
     )
   )
-  drawn <- rule_draft_current(home, list())
+  drawn <- rule_drawings_current(home, list())
   return(c(
     if ("FAIL" %in% numbers$status) "numbers",
     if (any(grepl("fig_1_est", drawn$path))) "figure",

@@ -100,13 +100,13 @@ An example is \code{sizes <- c(small = 2, large = 2 * 3)}.
 \item Each element of \code{blocks} has a name of its own and is a call
 \code{writeit::block()}.
 \item \code{fn} is \verb{function(...)}, or the name of a function that the file assigns
-before \code{blocks}.
-\item \code{format} is one string. A block with a \code{figure} and no \code{table} MAY leave
-it out.
+before \code{blocks}. A block with only an \code{\link[=external]{external()}} has no \code{fn}.
+\item \code{format} is one string. A block with a \code{figure} or an \code{\link[=external]{external()}}, and
+no \code{\link[=table_sheet]{table_sheet()}}, MAY leave it out.
 \item \code{items} is one string, or \code{c()} of one or more strings. \code{digits} is a
 number.
 \item \code{figure} is a call \code{writeit::figure()} and \code{table} is a call
-\code{writeit::table_sheet()}. Their arguments are constants or \code{c()} of
+\code{writeit::table_sheet()}. Each MAY be a call \code{writeit::external()}. Their arguments are constants or \code{c()} of
 constants. The \code{fn} of a figure is \verb{function(...)}, or the name of a function
 that starts with \code{draw_} and that the file assigns before \code{blocks}.
 \item No definition has the name \code{list}, \code{c}, \code{function}, \code{::}, \verb{<-}, \code{=}, \code{(} or
@@ -162,6 +162,7 @@ Other blocks:
 \code{\link[=block]{block()}},
 \code{\link[=check_blocks]{check_blocks()}},
 \code{\link[=draw_blocks]{draw_blocks()}},
+\code{\link[=external]{external()}},
 \code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},

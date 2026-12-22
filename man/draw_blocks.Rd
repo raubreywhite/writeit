@@ -29,7 +29,8 @@ They format the tables, and a figure can call them.}
 \item{results_file, blocks_only}{As in \code{\link[=read_blocks]{read_blocks()}}.}
 
 \item{home}{As in \code{\link[=make_blocks]{make_blocks()}}. The stamp gives \code{source_md5}, so
-\code{draw_blocks()} needs no results file for them.}
+\code{draw_blocks()} needs no results file for them. The path \code{file} of an
+\code{\link[=external]{external()}} is relative to it too.}
 }
 \value{
 The paths of the files of the figures and the tables, also of those
@@ -56,6 +57,7 @@ figure, as the sheet \verb{<name>}. A list gives one sheet \verb{<name>.<element
 each data.frame.
 \item \code{tables.xlsx}, with the formatted value of each block with a table, as
 the sheet \code{tab_N}.
+\item \verb{<name>_external.txt} for each \code{\link[=external]{external()}}, and its image when it has one.
 }
 
 It writes a workbook only when a block needs a sheet of it. It draws
@@ -63,7 +65,10 @@ each new file first, so a stop on a figure or a table changes no file in
 \code{output}.
 
 When the element \code{fake} of the stamp is \code{TRUE}, each figure has the label
-"FAKE DATA". A sheet has no label.
+"FAKE DATA". The name of each figure and workbook then starts with \code{fake_data_},
+such as \code{fake_data_fig_2_timing.pdf} and \code{fake_data_tables.xlsx}. When real values
+replace the fake ones, the next call removes the files with that prefix. A sheet
+has no label and no prefix.
 
 \strong{How it knows its own files.} \code{draw_blocks()} writes a record beside the
 output folder, \verb{<output>.drawn.tsv}, such as \code{results/v001/output.drawn.tsv}.
@@ -80,11 +85,15 @@ more, so a new number of a figure leaves no file with the old number.
 \item the code of \code{figure}, or the code of \code{table} and the name of the formatter.
 \item each function and constant of \code{blocks_file} and of the project formatters.
 \item \code{source_md5}, \code{run_all} and \code{fake} of the stamp.
+\item for a PDF, the name of its device.
 }
+
+The digest of an \code{\link[=external]{external()}} covers its name, its note, its path and the bytes of
+its image, and nothing else.
 
 \code{draw_blocks()} writes a file only when a digest changed or the file is
 absent. So a second call without a change leaves each file as it is. The rule
-\code{draft_current} of \code{\link[=check_all]{check_all()}} fails a file with an old digest.
+\code{drawings_current} of \code{\link[=check_all]{check_all()}} fails a file with an old digest.
 
 The digest does not cover a house formatter or a package. After a change of one, delete the files and call \code{draw_blocks()}
 again.
@@ -117,7 +126,7 @@ writeLines(
     "    figure = writeit::figure(\"fig_2_timing\", function(x) {",
     "      return(ggplot2::ggplot(x, ggplot2::aes(week, est)) +",
     "        ggplot2::geom_point())",
-    "    })",
+    "    }, formats = \"png\")",
     "  )",
     ")"
   ),
@@ -144,6 +153,7 @@ Other blocks:
 \code{\link[=block]{block()}},
 \code{\link[=blocks_stamp]{blocks_stamp()}},
 \code{\link[=check_blocks]{check_blocks()}},
+\code{\link[=external]{external()}},
 \code{\link[=figure]{figure()}},
 \code{\link[=house_formatters]{house_formatters()}},
 \code{\link[=make_blocks]{make_blocks()}},

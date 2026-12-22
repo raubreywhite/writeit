@@ -30,11 +30,6 @@ pbn_selection <- list(
   analysis_pattern = "^(v[0-9]{2})$"
 )
 pbn_outputs <- "{analysis}_results/real/output"
-pbn_reads <- c(
-  "pbn::read_results" = "version",
-  "pbn::txt" = "version",
-  "pbn::read_blocks" = "version"
-)
 
 # The findings of the rule function `fn` in `home` with the arguments `...`,
 # with the scope of checkit and the row names 1, 2, ...
@@ -66,13 +61,7 @@ pass_rows <- function(rule, detail) {
   return(data.frame(rule = rule, status = "PASS", path = "", detail = detail))
 }
 
-# The PASS details of the three draft rules on the projects below, each in
-# full.
-pass_reads_v01 <- paste0(
-  "each call of pbn::read_results and pbn::txt and pbn::read_blocks in the ",
-  "newest draft folder manuscript/built/v01 reads the analysis version of ",
-  "the draft"
-)
+# The PASS details of the draft rules on the projects below, each in full.
 pass_outputs_v01 <- paste0(
   "each file of v01_results/real/output has a copy with the same md5 in the ",
   "newest draft folder manuscript/built/v01, and no other file there has an ",
@@ -131,243 +120,6 @@ with_args <- function(fn, ...) {
   })
 }
 
-# Functions with the arguments of the read functions of pbn, so that
-# built_reads_own_version matches pbn calls by position whether or not pbn
-# is installed.
-pbn_like <- function(pkg, fn) {
-  if (!identical(pkg, "pbn")) {
-    return(NULL)
-  }
-  fake <- list(
-    read_results = function(
-      version,
-      scenario = "real",
-      sim = NULL,
-      home = "."
-    ) {
-      return(NULL)
-    },
-    txt = function(name, row = 1, col = NULL, version = NULL, home = NULL) {
-      return(NULL)
-    },
-    read_blocks = function(version, home = ".") return(NULL)
-  )
-  return(fake[[fn]])
-}
-
-reads_detail <- function(f, own, calls) {
-  return(paste0(
-    f,
-    ": a manuscript in manuscript/built/",
-    own,
-    "/ reads only the version \"",
-    own,
-    "\", and these calls do not: ",
-    calls
-  ))
-}
-
-# built_reads_own_version: the cases of pbn ------------------------------
-
-test_that("built_reads_own_version fails each read_results() call in manuscript/built/vNN/ that does not name vNN", {
-  local_mocked_bindings(call_target = pbn_like)
-  home <- local_pbn_project()
-  write_lines(
-    home,
-    "manuscript/built/v01/numbers.R",
-    c(
-      "a <- read_results(\"v01\")",
-      "b <- pbn::read_results(\"v02\")",
-      "v <- \"v01\"",
-      "c <- pbn::read_results(version = v)",
-      "d <- read_results(scenario = \"real\")"
-    )
-  )
-  write_lines(
-    home,
-    "manuscript/built/v01/text.qmd",
-    c(
-      "```{r}",
-      "r <- pbn::read_results(\"v01\")",
-      "```",
-      "",
-      "The count is `r nrow(pbn::read_results(\"v03\")$table1)`."
-    )
-  )
-  args <- c(pbn_selection, list(calls = pbn_reads))
-  expect_identical(
-    do.call(rule_rows, c(list(rule_built_reads_own_version, home), args)),
-    fail_rows(
-      "built_reads_own_version",
-      c("manuscript/built/v01/numbers.R", "manuscript/built/v01/text.qmd"),
-      c(
-        reads_detail(
-          "manuscript/built/v01/numbers.R",
-          "v01",
-          paste0(
-            "pbn::read_results(\"v02\"); pbn::read_results(version = v); ",
-            "read_results(scenario = \"real\")"
-          )
-        ),
-        reads_detail(
-          "manuscript/built/v01/text.qmd",
-          "v01",
-          "pbn::read_results(\"v03\")"
-        )
-      )
-    )
-  )
-  checkit::expect_rule_red(
-    "built_reads_own_version",
-    checkit_findings(
-      home,
-      "built_reads_own_version",
-      do.call(with_args, c(list(rule_built_reads_own_version), args))
-    )
-  )
-})
-
-test_that("built_reads_own_version passes the calls of the own version, a file without a call, and a file outside a folder vNN/", {
-  local_mocked_bindings(call_target = pbn_like)
-  home <- local_pbn_project()
-  write_lines(
-    home,
-    "manuscript/built/v01/numbers.R",
-    c(
-      "a <- read_results(\"v01\")",
-      "b <- pbn::read_results(\"v01\", scenario = \"real\")",
-      "c <- pbn::read_results(version = \"v01\")"
-    )
-  )
-  write_lines(
-    home,
-    "manuscript/built/v01/text.Rmd",
-    c("```{r}", "x <- 1", "```", "", "`r pbn::read_results(\"v01\")$n`")
-  )
-  write_lines(home, "manuscript/built/notes.R", "r <- read_results(\"v02\")")
-  write_lines(home, "manuscript/built/draft/a.R", "r <- read_results(\"v02\")")
-  args <- c(pbn_selection, list(calls = pbn_reads))
-  expect_identical(
-    do.call(rule_rows, c(list(rule_built_reads_own_version, home), args)),
-    pass_rows("built_reads_own_version", pass_reads_v01)
-  )
-  checkit::expect_rule_green(
-    "built_reads_own_version",
-    checkit_findings(
-      home,
-      "built_reads_own_version",
-      do.call(with_args, c(list(rule_built_reads_own_version), args))
-    )
-  )
-})
-
-test_that("a pbn::txt() call in manuscript/built/v02/ with another version fails built_reads_own_version only with pbn::txt in calls, and only when v02 is the newest label", {
-  local_mocked_bindings(call_target = pbn_like)
-  home <- local_pbn_project()
-  write_lines(
-    home,
-    "manuscript/built/v02/text.qmd",
-    c(
-      "```{r}",
-      "a <- pbn::txt(\"Effect\", version = \"v02\")",
-      "```",
-      "",
-      "The effect is `r pbn::txt(\"x\", version = \"v01\")`, `r txt(\"y\", 2, NULL, \"v02\")`."
-    )
-  )
-  # The input of pbn: the newest label is v01 of v01_run.R, so the rule
-  # does not read manuscript/built/v02/ (D4).
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads[1])
-      )
-    ),
-    pass_rows(
-      "built_reads_own_version",
-      paste0(
-        "each call of pbn::read_results in the newest draft folder ",
-        "manuscript/built/v01 reads the analysis version of the draft"
-      )
-    )
-  )
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads)
-      )
-    ),
-    pass_rows("built_reads_own_version", pass_reads_v01)
-  )
-  write_lines(home, "v02_run.R", "x <- 1")
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads[1])
-      )
-    ),
-    pass_rows(
-      "built_reads_own_version",
-      paste0(
-        "each call of pbn::read_results in the newest draft folder ",
-        "manuscript/built/v02 reads the analysis version of the draft"
-      )
-    )
-  )
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads)
-      )
-    ),
-    fail_rows(
-      "built_reads_own_version",
-      "manuscript/built/v02/text.qmd",
-      reads_detail(
-        "manuscript/built/v02/text.qmd",
-        "v02",
-        "pbn::txt(\"x\", version = \"v01\")"
-      )
-    )
-  )
-})
-
-test_that("built_reads_own_version reads the draft folder of the newest label only: manuscript/built/v09/ of a project with v03_run.R gives a SKIP", {
-  local_mocked_bindings(call_target = pbn_like)
-  home <- local_pbn_project()
-  write_lines(home, "v03_run.R", "x <- 1")
-  write_lines(home, "manuscript/manual/v02_AB.docx", "")
-  write_lines(home, "manuscript/manual/v07_AB.docx", "")
-  write_lines(
-    home,
-    "manuscript/built/v09/numbers.R",
-    "r <- read_results(\"v01\")"
-  )
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads)
-      )
-    ),
-    no_folder_rows("built_reads_own_version", "manuscript/built/v03")
-  )
-})
-
 # The project of resources_project() of pbn, for the rules that read it:
 # the real output and its copies, manuscript.docx at the top, and the
 # sources in resources/.
@@ -410,20 +162,8 @@ local_resources_project <- function(env = parent.frame()) {
   return(home)
 }
 
-test_that("a project with its sources in resources/ passes built_reads_own_version, built_outputs_current and built_layout", {
-  local_mocked_bindings(call_target = pbn_like)
+test_that("a project with its sources in resources/ passes built_outputs_current and built_layout", {
   home <- local_resources_project()
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads)
-      )
-    ),
-    pass_rows("built_reads_own_version", pass_reads_v01)
-  )
   expect_identical(
     do.call(
       rule_rows,
@@ -447,37 +187,6 @@ test_that("a project with its sources in resources/ passes built_reads_own_versi
   )
 })
 
-test_that("in resources/, a read_results() of another version fails built_reads_own_version", {
-  local_mocked_bindings(call_target = pbn_like)
-  home <- local_resources_project()
-  setup <- "manuscript/built/v01/resources/_setup.R"
-  write_lines(
-    home,
-    setup,
-    c("res <- pbn::read_results(\"v00\")", "x <- \"/home/a/x.csv\"")
-  )
-  write_lines(
-    home,
-    "manuscript/built/v01/resources/manuscript.md",
-    c("# A paper", "", "Figure 1, Figure 2 and Table 1.")
-  )
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads)
-      )
-    ),
-    fail_rows(
-      "built_reads_own_version",
-      setup,
-      reads_detail(setup, "v01", "pbn::read_results(\"v00\")")
-    )
-  )
-})
-
 # built_reads_own_version: the defaults of writeit -------------------------
 
 # A project of the layout of writeit: results/v001/ and the draft folder
@@ -496,115 +205,147 @@ reads_rows <- function(home) {
   return(rule_rows(rule_built_reads_own_version, home))
 }
 
-test_that("built_reads_own_version passes writeit::txt() and writeit::read_blocks() calls whose path holds v001 as a path part, and fails the others", {
-  home <- local_writeit_project()
-  f <- "manuscript/built/v001_m01/manuscript.qmd"
-  write_lines(
+# The record of render_built() of the draft v001_m01 with the values `values`.
+write_values_record <- function(home, values = "results/v001/blocks.qs2") {
+  return(write_lines(
     home,
-    f,
+    "manuscript/built/v001_m01/resources/rendered.tsv",
     c(
-      "```{r}",
-      "b <- writeit::read_blocks(\"results/v001/blocks.qs2\")",
-      "n <- writeit::txt(\"n\", 1, NULL, \"results/v001/blocks.qs2\", \"blocks.R\")",
-      "v <- read_blocks(path = \"v001\")",
-      "```"
+      "name\tmd5",
+      "blocks\t00112233445566778899aabbccddeeff",
+      "code\t00112233445566778899aabbccddeeff",
+      paste0("values\t", values),
+      "fake\tFALSE"
     )
-  )
-  expect_identical(
-    reads_rows(home),
-    pass_rows(
-      "built_reads_own_version",
-      paste0(
-        "each call of writeit::txt and writeit::read_blocks in the newest ",
-        "draft folder manuscript/built/v001_m01 reads the analysis version of ",
-        "the draft"
-      )
-    )
-  )
-  checkit::expect_rule_green(
+  ))
+}
+
+# A project with the draft v001_m01, its record and the sources `files`, a list of
+# lines named by their path in resources/.
+reads_project <- function(files, env = parent.frame()) {
+  home <- local_writeit_project(env)
+  unlink(file.path(home, "manuscript/built/v001_m01"), recursive = TRUE)
+  write_values_record(home)
+  for (f in names(files)) {
+    write_lines(home, paste0(reads_folder, f), files[[f]])
+  }
+  return(home)
+}
+reads_folder <- "manuscript/built/v001_m01/resources/"
+reads_own <- "../../../../results/v001/blocks.qs2"
+
+# The FAIL rows at the places `at`, each "<file>:<line>", for the texts `text`.
+reads_fails <- function(at, text, why) {
+  return(fail_rows(
     "built_reads_own_version",
-    checkit_findings(
+    paste0(reads_folder, sub(":.*$", "", at)),
+    paste0(reads_folder, at, ": \"", text, "\" ", why)
+  ))
+}
+reads_other <- paste0(
+  "is not \"",
+  reads_own,
+  "\", the path of the values that writeit::render_built() recorded"
+)
+reads_below <- paste(
+  "is in a folder below resources/, and only a file at the top of it MAY name",
+  "the values file"
+)
+
+test_that("built_reads_own_version passes the whole path of the recorded file at the top of resources/, also in a comment, and fails each other text with .qs2, with its line", {
+  home <- reads_project(list(
+    paper.qmd = c(
+      paste0("`r writeit::txt(\"a\", path = \"", reads_own, "\")`"),
+      paste0("x <- '", reads_own, "' # `", reads_own, "`")
+    ),
+    # The rendered text is no source.
+    paper.md = "d.qs2"
+  ))
+  pass <- pass_rows(
+    "built_reads_own_version",
+    paste0(
+      "each .qs2 file that the sources of the newest draft folder ",
+      "manuscript/built/v001_m01 name is the blocks file of its record"
+    )
+  )
+  expect_identical(reads_rows(home), pass)
+  through_checkit <- function() {
+    return(checkit_findings(
       home,
       "built_reads_own_version",
       rule_built_reads_own_version
-    )
-  )
-  write_lines(
-    home,
-    f,
-    c(
-      "```{r}",
-      "b <- writeit::read_blocks(\"results/v000/blocks.qs2\")",
-      "p <- \"results/v001/blocks.qs2\"",
-      "n <- writeit::txt(\"n\", path = p, blocks_file = \"blocks.R\")",
-      "```",
-      "",
-      "The count is `r writeit::txt(\"n\", blocks_file = \"blocks.R\")`."
-    )
-  )
+    ))
+  }
+  checkit::expect_rule_green("built_reads_own_version", through_checkit())
+  write_lines(home, paste0(reads_folder, "a.R"), c("", "# (old.QS2)", "f('b.qs2')"))
   expect_identical(
     reads_rows(home),
-    fail_rows(
-      "built_reads_own_version",
-      f,
-      paste0(
-        f,
-        ": a manuscript in manuscript/built/v001_m01/ reads only the version ",
-        "\"v001\", and these calls do not: ",
-        "writeit::txt(\"n\", path = p, blocks_file = \"blocks.R\"); ",
-        "writeit::txt(\"n\", blocks_file = \"blocks.R\"); ",
-        "writeit::read_blocks(\"results/v000/blocks.qs2\")"
-      )
-    )
+    reads_fails(c("a.R:2", "a.R:3"), c("(old.QS2)", "b.qs2"), reads_other)
   )
-  checkit::expect_rule_red(
-    "built_reads_own_version",
-    checkit_findings(
-      home,
-      "built_reads_own_version",
-      rule_built_reads_own_version
-    )
+  checkit::expect_rule_red("built_reads_own_version", through_checkit())
+})
+
+test_that("built_reads_own_version compares the whole piece of text that holds .qs2, and shows it", {
+  text <- c(paste0(reads_own, ".bak"), "c.qs2.bak", paste0(reads_own, "/x"))
+  home <- reads_project(list(a.R = paste0("f(\"", text, "\")")))
+  expect_identical(reads_rows(home), reads_fails(paste0("a.R:", 1:3), text, reads_other))
+})
+
+test_that("built_reads_own_version passes one spelling of the path, character for character, and shows it for each other spelling", {
+  other <- c(
+    paste0(reads_own, "/"),
+    paste0(reads_own, "/."),
+    paste0("./", reads_own),
+    "../../../../results//v001/blocks.qs2",
+    "../../../../results/./v001/blocks.qs2",
+    "../../../../results/x/../v001/blocks.qs2",
+    "../../../../results/v001/blocks.QS2"
+  )
+  home <- reads_project(list(a.R = paste0("f(\"", c(reads_own, other), "\")")))
+  expect_identical(
+    reads_rows(home),
+    reads_fails(paste0("a.R:", 1 + seq_along(other)), other, reads_other)
   )
 })
 
-test_that("built_reads_own_version needs v001 as a whole path part: a path with v0012 fails", {
-  home <- local_writeit_project()
-  f <- "manuscript/built/v001_m01/numbers.R"
-  write_lines(
-    home,
-    f,
-    "b <- writeit::read_blocks(\"results/v0012/blocks.qs2\")"
+test_that("built_reads_own_version fails each text with .qs2 in a file of a folder below resources/, also the path of the recorded file and in a file that git ignores", {
+  # With source(chdir = TRUE), the first path names another file.
+  text <- c(reads_own, paste0("../", reads_own))
+  home <- reads_project(list(
+    "parts/a.R" = paste0("f(\"", text, "\")"),
+    "parts/deep/_b.qmd" = paste("#", reads_own)
+  ))
+  want <- reads_fails(
+    c("parts/a.R:1", "parts/a.R:2", "parts/deep/_b.qmd:1"),
+    c(text, reads_own),
+    reads_below
   )
-  expect_identical(
-    reads_rows(home),
-    fail_rows(
-      "built_reads_own_version",
-      f,
-      paste0(
-        f,
-        ": a manuscript in manuscript/built/v001_m01/ reads only the version ",
-        "\"v001\", and these calls do not: ",
-        "writeit::read_blocks(\"results/v0012/blocks.qs2\")"
-      )
-    )
-  )
+  expect_identical(reads_rows(home), want)
+  skip_if_not(nzchar(Sys.which("git")), "git is not installed")
+  system2("git", c("-C", shQuote(home), "init", "-q"))
+  write_lines(home, ".gitignore", "parts/")
+  expect_identical(reads_rows(home), want)
 })
 
-test_that("built_reads_own_version fails a file that R cannot parse, skips an output copy, and gives SKIP without a label", {
+test_that("built_reads_own_version fails a record of the values of another version, and gives SKIP without a record", {
   home <- local_writeit_project()
-  f <- "manuscript/built/v001_m01/numbers.R"
-  write_lines(home, f, "x <- (")
-  write_lines(
-    home,
-    "manuscript/built/v001_m01/nonum_code.R",
-    "writeit::read_blocks(\"results/v000/blocks.qs2\")"
-  )
+  draft <- "manuscript/built/v001_m01"
+  skip <- reads_rows(home)
+  expect_identical(skip$status, "SKIP")
+  expect_match(skip$detail, "has no record of writeit::render_built()", fixed = TRUE)
+  write_values_record(home, "results/v002/blocks.qs2")
   expect_identical(
     reads_rows(home),
-    fail_rows("built_reads_own_version", f, paste0(f, ": R cannot parse it"))
+    fail_rows("built_reads_own_version", draft, paste0(
+      draft,
+      ": writeit::render_built() recorded the values of ",
+      "results/v002/blocks.qs2, which is no file of the version v001"
+    ))
   )
-  unlink(file.path(home, "manuscript", "built"), recursive = TRUE)
-  expect_identical(reads_rows(home), skip_rows("built_reads_own_version"))
+  expect_error_full(
+    rule_rows(rule_built_reads_own_version, home, analysis_pattern = "^(x)$"),
+    "The label \"v001_m01\" does not match `analysis_pattern` ^(x)$."
+  )
 })
 
 test_that("built_layout, built_outputs_current and built_reads_own_version give one SKIP row without manuscript/built/ and when manuscript/built/ holds only a folder that version_pattern does not match", {
@@ -634,48 +375,6 @@ test_that("built_layout, built_outputs_current and built_reads_own_version give 
   expect_identical(
     rule_rows(rule_built_reads_own_version, home),
     skip_rows("built_reads_own_version")
-  )
-})
-
-test_that("built_reads_own_version matches a call by name only when its package is not installed, and stops on a bad calls or a label that analysis_pattern does not match", {
-  home <- local_writeit_project()
-  f <- "manuscript/built/v001_m01/numbers.R"
-  write_lines(
-    home,
-    f,
-    c("a <- nopkgxyz::get(\"v001\")", "b <- nopkgxyz::get(where = \"v001\")")
-  )
-  expect_identical(
-    rule_rows(
-      rule_built_reads_own_version,
-      home,
-      calls = c("nopkgxyz::get" = "where")
-    ),
-    fail_rows(
-      "built_reads_own_version",
-      f,
-      paste0(
-        f,
-        ": a manuscript in manuscript/built/v001_m01/ reads only the version ",
-        "\"v001\", and these calls do not: nopkgxyz::get(\"v001\")"
-      )
-    )
-  )
-  expect_error_full(
-    rule_rows(rule_built_reads_own_version, home, calls = "path"),
-    paste0(
-      "`calls` must be a named character vector, such as ",
-      "c(\"writeit::txt\" = \"path\"): each name a function, as pkg::fn, ",
-      "and each value the name of its argument that holds the version."
-    )
-  )
-  expect_error_full(
-    rule_rows(rule_built_reads_own_version, home, analysis_pattern = "^(x)$"),
-    "The label \"v001_m01\" does not match `analysis_pattern` ^(x)$."
-  )
-  expect_error_full(
-    rule_built_reads_own_version(home, list()),
-    "`files` must be the checkit scope, a list with the element `entries`."
   )
 })
 
@@ -853,8 +552,7 @@ test_that("built_outputs_current reads no run script: a run script without copy_
   }
 })
 
-test_that("the copies of copy_outputs() make built_outputs_current pass, and built_reads_own_version skips an output name", {
-  local_mocked_bindings(call_target = pbn_like)
+test_that("the copies of copy_outputs() make built_outputs_current pass", {
   home <- local_pbn_project()
   write_outputs_1201(home)
   write_lines(home, file.path(out_1201, "nonum_notes.md"), "Figure 3 shows it.")
@@ -894,17 +592,6 @@ test_that("the copies of copy_outputs() make built_outputs_current pass, and bui
   expect_identical(
     outputs_rows_1201(home),
     pass_rows("built_outputs_current", pass_outputs_v01)
-  )
-  expect_identical(
-    do.call(
-      rule_rows,
-      c(
-        list(rule_built_reads_own_version, home),
-        pbn_selection,
-        list(calls = pbn_reads)
-      )
-    ),
-    pass_rows("built_reads_own_version", pass_reads_v01)
   )
 })
 
@@ -1151,6 +838,7 @@ test_that("with a draft and no finding, built_layout, built_outputs_current and 
   home <- local_writeit_project()
   write_lines(home, "results/v001/output/fig_1_flow.png", "flow")
   copy_outputs("results/v001/output", "manuscript/built/v001_m01", home = home)
+  write_values_record(home)
   want <- list(
     built_layout = pass_rows(
       "built_layout",
@@ -1171,9 +859,8 @@ test_that("with a draft and no finding, built_layout, built_outputs_current and 
     built_reads_own_version = pass_rows(
       "built_reads_own_version",
       paste0(
-        "each call of writeit::txt and writeit::read_blocks in the newest ",
-        "draft folder manuscript/built/v001_m01 reads the analysis version of ",
-        "the draft"
+        "each .qs2 file that the sources of the newest draft folder ",
+        "manuscript/built/v001_m01 name is the blocks file of its record"
       )
     )
   )

@@ -29,7 +29,6 @@ pbn_display <- list(
     "{version}_results/real/output",
     "{version}_results/*/output_fake_data*"
   ),
-  name_prefix = "fake_data_",
   manual = "manuscript/manual",
   manual_pattern = "^v([0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\\.docx$",
   si_pattern = "_si\\.docx$",
@@ -746,8 +745,7 @@ test_that("the file fig_ed4_x.pdf matches its data sheet fig_ed4_x by the key fi
   outputs <- display_output_files(
     checkit::default_scope(home)$entries,
     "v01",
-    pbn_display$outputs,
-    pbn_display$name_prefix
+    pbn_display$outputs
   )
   expect_identical(
     display_figure_data_rows(home, outputs),

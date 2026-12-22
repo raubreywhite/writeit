@@ -42,6 +42,7 @@ reference:
       - block
       - figure
       - table_sheet
+      - external
       - bin_counts
       - check_blocks
       - make_blocks

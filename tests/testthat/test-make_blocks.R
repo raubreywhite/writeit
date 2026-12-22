@@ -557,12 +557,13 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
       list(a = data.frame(n = c(0.1, 2^-1000), k = c(1L, NA), s = c("a", NA))),
       writeit_blocks = fake_stamp()
     )
-    writeBin(as.raw(1:3), file.path(home, "blocks.qs2"))
+    qs2::qs_save(values, file.path(home, "blocks.qs2"))
     results <- write_test_results(file.path(home, "r.qs2"), list(n = data.frame(n = 1)))
     expect_no_error(make_blocks(results, b, file.path(home, "made.qs2"), home = home))
     return(c(
       code = blocks_code(b)$md5,
       figure = drawn_items(values, b, f)$digest[1],
+      pdf = drawn_items(values, b, f)$digest[2],
       formatters = tokens_md5(all_tokens(formatters_code(f)$tokens)),
       rendered = rendered_record(home, "blocks.R", "blocks.qs2", NULL)[["code"]]
     ))
@@ -575,6 +576,7 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
     c(
       code = "a8e627ded62c8374e9922df4d6c70359",
       figure = "f459e0232495673fbbb8a241a5e52804",
+      pdf = "0dd95a184276ea892753eda1693be129",
       formatters = "a87a5a983adb7bab1591367cbd535daa",
       rendered = "5c13a3f2c9481d823bf8ef5b8aba6d2c"
     )

@@ -354,6 +354,7 @@ test_that("a factor of 100 in a function of blocks.R, without a new make_blocks(
 })
 
 test_that("two swapped figure numbers need a redraw and no make_blocks(), also with only the blocks, and the old files go", {
+  skip_without_cairo()
   p <- local_contract_project()
   draw <- function(...) {
     return(basename(draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$results), ...)))
@@ -388,6 +389,7 @@ test_that("two swapped figure numbers need a redraw and no make_blocks(), also w
 })
 
 test_that("swapped figure numbers and a changed function at once stop txt(), draw_blocks() and check_blocks", {
+  skip_without_cairo()
   p <- local_contract_project()
   draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$results))
   before <- tools::md5sum(list.files(p$output, full.names = TRUE))
@@ -443,6 +445,7 @@ test_that("a render with resources/ as the working directory reads the values th
 })
 
 test_that("with a different blocks.R in two folders, each reader checks against the path that it got", {
+  skip_without_cairo()
   p <- local_contract_project()
   other <- file.path(p$home, "other", "blocks.R")
   dir.create(dirname(other))

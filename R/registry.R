@@ -3,7 +3,7 @@
 #' `writeit_rules()` gives the rules of writeit as a registry of checkit: a
 #' named list of [checkit::rule()] entries. [check_all()] and
 #' [check_manuscript()] run it with the rule set that `writeit.yml` names.
-#' The set `writeit_2026_12_22` holds all 21 rules.
+#' The set `writeit_2026_12_22` holds all 25 rules.
 #'
 #' The rules of stage `"H"` check the handover from the analysis to the
 #' paper:
@@ -20,7 +20,7 @@
 #'   blocks. The format of each block is a function of `formatters_file` or a
 #'   house formatter, and [txt()] gives the shape of that file. No other code file and no `script` uses a name of that file.
 #'   `others` holds the globs of the other code files, and an empty
-#'   `others` means each code file.
+#'   `others` means each code file outside the folder `manuscript`.
 #' - `check_blocks`: the newest block values and those of the version of the
 #'   newest draft pass the check of [read_blocks()]. So a change of the
 #'   results file or of the value code after [make_blocks()] fails.
@@ -50,15 +50,31 @@
 #' - `built_outputs_current`: each output file of the analysis version of
 #'   the newest draft has a copy with the same md5 in the draft folder. A
 #'   draft whose output folder is absent fails.
-#' - `draft_current`: the newest draft, and the figures and the tables of
-#'   [draw_blocks()], are not older than the values and the code of the blocks.
-#'   It compares the records of [render_built()] and [draw_blocks()] with the
-#'   files as they are now. A draft without its record fails. So does a file of
-#'   the draft that changed after the render, and a `.docx` that the last build
-#'   did not write. The rule gives SKIP
-#'   when there is no draft and no block values.
-#' - `built_reads_own_version`: each call of `calls` in the draft folder
-#'   reads the analysis version of the draft.
+#' - `draft_current`: the newest draft is not older than the values and the code of
+#'   the blocks. It compares the record of [render_built()] with the files as they
+#'   are now. A draft without its record fails. So does a file of the draft that
+#'   changed after the render, and a `.docx` that the last build did not write.
+#' - `drawings_current`: each figure and each table of [draw_blocks()] is not older
+#'   than the values, the code and the external image of its block. A file of the
+#'   output folder whose name starts with `fig_` or `tab_` fails when no block has it,
+#'   also after the prefix `fake_data_`. The rule needs no draft. It gives SKIP when
+#'   there are no block values and no such file.
+#' - `image_paths`: each image of the newest draft has the path `../<name>` of a file
+#'   at the top of the draft. The `.docx` holds the bytes of that file. The rule
+#'   reads the rendered `.docx` and `.md` of each `.qmd` file.
+#' - `real_values_used`: the newest draft has no fake values when a file of
+#'   `real_values` has real values of its version. The record of [render_built()]
+#'   tells whether the values of the draft are fake.
+#' - `draft_is_real`: the newest draft has no fake values. The rule set gives it the
+#'   level `warn`, for a project that waits for its real values.
+#' - `built_reads_own_version`: the sources of the newest draft name one values
+#'   file, the `blocks_values` that [render_built()] recorded. The rule reads the text of
+#'   the `.qmd` and `.R` files of `resources/` and no code, so a comment counts too. A
+#'   piece of text is a run of characters without a space or a quote. Each piece that
+#'   holds `.qs2` MUST be the whole path from `resources/` to that file, such as
+#'   `../../../../results/v001/blocks.qs2`. Another spelling of the path fails, and so
+#'   does `"blocks.qs2"` in a `file.path()`. In a file of a folder below `resources/`,
+#'   each such piece fails.
 #' - `draft_names`: each folder of `built` matches `draft_pattern`, and each
 #'   `.docx` file of `manual` matches `manual_pattern`. It gives SKIP when
 #'   there is no such folder and no such file.
@@ -75,7 +91,10 @@
 #'   there is no checklist file, or when `blocks_file` is absent and no
 #'   result item needs a block. The rule set gives it the level `warn`.
 #' - `methods_no_results`: the Methods section of the manuscript holds no
-#'   formatted value of a block. An absent `blocks_file` fails when a blocks
+#'   formatted value of a block. The rule ignores a value without a digit, a whole
+#'   number below 1,000, and a year from 1900 to 2100 (`Control`, `8`, `2019`). Each
+#'   other value fails, such as one with a decimal, a
+#'   percent sign, a confidence interval or a thousands comma. An absent `blocks_file` fails when a blocks
 #'   file or a draft needs it.
 #' - `limitations_heading`: the Discussion section of each manuscript file
 #'   has a heading that holds the word "limitation".
@@ -112,6 +131,12 @@
 #' comment, an HTML tag or a math span. A line number is the line of the file. [text_notes()]
 #' gives the notes for the read of the same files.
 #'
+#' A project with Word files in `manuscript/manual/` and no draft folder gets SKIP
+#' from the rules on the draft folder: `built_layout`, `built_outputs_current`,
+#' `built_reads_own_version`, `draft_current`, `image_paths`, `real_values_used` and
+#' `draft_is_real`. The rules that read a manuscript, such as `display_numbering`,
+#' read the Word files.
+#'
 #' With a draft and no finding, `built_layout`, `built_outputs_current` and
 #' `built_reads_own_version` each give one PASS row. Its detail names the
 #' newest draft folder, such as `manuscript/built/v001_m01`. The detail of
@@ -126,7 +151,7 @@
 #' @param stage The stages of the rules: one or more of `"H"` and `"M"`.
 #'   The rules of `"H"` come first, whatever the order of `stage`.
 #' @return A named list of [checkit::rule()] entries: 4 rules of stage
-#'   `"H"`, then 17 rules of stage `"M"`, each of the selected stages.
+#'   `"H"`, then 21 rules of stage `"M"`, each of the selected stages.
 #' @examples
 #' names(writeit_rules())
 #' names(writeit_rules("H"))
@@ -274,11 +299,9 @@ pass_built_outputs_current <- function(entry) {
 
 pass_built_reads_own_version <- function(entry) {
   return(paste0(
-    "each call of ",
-    join_paths(names(entry$calls)),
-    " in the newest draft folder ",
+    "each .qs2 file that the sources of the newest draft folder ",
     entry$draft,
-    " reads the analysis version of the draft"
+    " name is the blocks file of its record"
   ))
 }
 
@@ -306,25 +329,65 @@ draft_registry <- function() {
     ),
     draft_current = checkit::rule(
       rule_draft_current,
+      paste(
+        "the newest draft is not older than the values and the code of the",
+        "blocks"
+      ),
+      paste0(
+        "render the draft again with writeit::render_built(), in a new folder ",
+        "when the draft is frozen"
+      )
+    ),
+    drawings_current = checkit::rule(
+      rule_drawings_current,
       function(entry) {
         return(paste0(
-          "the newest draft and the figures and tables of ",
+          "each figure and table of ",
           entry$output,
-          " are not older than the values and the code of the blocks"
+          " is one of a block, and is not older than its values and its code"
         ))
       },
       paste0(
         "draw the figures and the tables again with writeit::draw_blocks(), ",
-        "and render the draft again with writeit::render_built(), in a new ",
-        "folder when the draft is frozen"
+        "or move a file that no block has out of the output folder"
       )
     ),
+    image_paths = checkit::rule(
+      rule_image_paths,
+      paste(
+        "each image of the newest draft is a file at the top of the draft"
+      ),
+      paste0(
+        "declare the image as a writeit::figure() or a writeit::external() of ",
+        "a block, give it the path ../<name> in the .qmd file, and render the ",
+        "draft again with writeit::render_built()"
+      )
+    ),
+    real_values_used = checkit::rule(
+      rule_from_yaml(rule_real_values_used),
+      paste(
+        "the newest draft has no fake values while real values of its version",
+        "exist"
+      ),
+      paste0(
+        "read the real values in the .qmd files, draw with ",
+        "writeit::draw_blocks(), and render the draft again with ",
+        "writeit::render_built()"
+      )
+    ),
+    draft_is_real = checkit::rule(
+      rule_draft_is_real,
+      "the newest draft has no fake values",
+      "make the real values, and render the draft again with them"
+    ),
     built_reads_own_version = checkit::rule(
-      rule_from_yaml(rule_built_reads_own_version),
+      rule_built_reads_own_version,
       pass_built_reads_own_version,
       paste(
-        "read the version of the draft folder, or move the file to the draft",
-        "folder of the version that it reads"
+        "write the whole path of that blocks file, relative to resources/, in a",
+        "file at the top of resources/, or",
+        "render the draft again with the blocks file that it reads as",
+        "blocks_values of writeit::render_built()"
       )
     ),
     draft_names = checkit::rule(
@@ -488,9 +551,8 @@ text_check_registry <- function() {
 }
 
 # The rule function `fn` for the runner, with each argument as the rule
-# function needs it. The runner reads a YAML map, such as the `calls` of
-# built_reads_own_version, as a named list, an empty sequence, such as
-# `keys: []`, as an empty list, and `rendered: true` as the text "true".
+# function needs it. The runner reads a YAML map as a named list, an empty
+# sequence, such as `keys: []`, as an empty list, and `rendered: true` as the text "true".
 # yaml_value() gives each as a vector.
 rule_from_yaml <- function(fn) {
   force(fn)
