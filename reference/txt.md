@@ -14,9 +14,8 @@ txt(
   path,
   blocks_file,
   formatters = list(),
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
-  messages = writeit_messages()
+  results_file = file.path(dirname(path), "results.qs2"),
+  blocks_only = FALSE
 )
 ```
 
@@ -52,20 +51,10 @@ txt(
   The project formatters: a named list or an environment of functions. A
   project formatter wins over the house formatter of the same name.
 
-- block_call:
-
-  One string: the function that declares a block in `blocks_file`, such
-  as `"writeit::block"`.
-
-- fake_attribute:
+- results_file, blocks_only:
 
   As in
   [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md).
-
-- messages:
-
-  As in
-  [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md).
 
 ## Value
 
@@ -75,14 +64,17 @@ One string.
 
 `txt()` does these steps, in this order:
 
-1.  It parses `blocks_file`. The file MUST hold one top-level assignment
-    `blocks <- list(...)` with a unique name for each element. The
-    element `name` MUST be a call of `block_call` with a string
-    `format`.
+1.  It parses `blocks_file`, which MUST have the shape of
+    [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md)
+    and hold a block `name`. The message on another shape gives the
+    line.
 
 2.  It reads the values with
     [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md)
-    from `path`.
+    from `path`. So it stops when the results file or the code of the
+    blocks changed after
+    [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+    wrote `path`.
 
 3.  It takes the formatter `format` from `formatters`, and else from
     [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md).
@@ -95,8 +87,6 @@ One string.
 
 `txt()` stops when one of these steps fails. It also stops in these
 cases:
-
-- `path` is absent.
 
 - The values hold no element `name`.
 
@@ -111,17 +101,24 @@ blocks file.
 ## See also
 
 Other blocks:
+[`bin_counts()`](https://www.rwhite.no/writeit/reference/bin_counts.md),
 [`block()`](https://www.rwhite.no/writeit/reference/block.md),
+[`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md),
 [`check_blocks()`](https://www.rwhite.no/writeit/reference/check_blocks.md),
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+[`figure()`](https://www.rwhite.no/writeit/reference/figure.md),
 [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md),
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
+[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
 [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
 
 ## Examples
 
 ``` r
-blocks_file <- tempfile(fileext = ".R")
+folder <- tempfile()
+dir.create(folder)
+blocks_file <- file.path(folder, "blocks.R")
 writeLines(
   c(
     "blocks <- list(",
@@ -133,10 +130,16 @@ writeLines(
   ),
   blocks_file
 )
-results <- list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16))
-path <- tempfile(fileext = ".qs2")
-make_blocks(results, blocks_file, path)
+results_file <- file.path(folder, "results.qs2")
+write_results(
+  list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+  results_file,
+  version = "v001",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+)
+path <- file.path(folder, "blocks.qs2")
+make_blocks(results_file, blocks_file, path)
 txt("effect", path = path, blocks_file = blocks_file)
 #> [1] "0.80 (95% CI 0.46 to 1.16)"
-unlink(c(blocks_file, path))
+unlink(folder, recursive = TRUE)
 ```

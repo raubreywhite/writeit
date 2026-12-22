@@ -20,10 +20,9 @@ make_checklists(
   rendered = TRUE,
   formatters = list(),
   envir = globalenv(),
-  block_call = "writeit::block",
-  fake_attribute = "writeit_fake",
   manifest = file.path(folder, "built.frozen.md5"),
-  messages = writeit_messages()
+  results_file = file.path(dirname(blocks_values), "results.qs2"),
+  blocks_only = FALSE
 )
 ```
 
@@ -85,16 +84,6 @@ make_checklists(
   function of that name in `envir`, when there is one, and else the
   house formatter.
 
-- block_call:
-
-  One string: the function that declares a block in `blocks_file`, such
-  as `"writeit::block"`.
-
-- fake_attribute:
-
-  As in
-  [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md).
-
 - manifest:
 
   The manifest of
@@ -102,12 +91,15 @@ make_checklists(
   relative to `home`, or `NULL`. `make_checklists()` stops when this
   file exists. `NULL` skips this check.
 
-- messages:
+- results_file:
+
+  The results file that the values come from, relative to `home`. The
+  default is `results.qs2` beside `blocks_values`.
+
+- blocks_only:
 
   As in
-  [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md).
-  The elements `make_checklists`, `render_built` and `make_blocks` name
-  functions in the errors.
+  [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md).
 
 ## Value
 
@@ -120,8 +112,9 @@ the Markdown escapes of the files.
 
 The items come from
 [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md).
-A block names its items in the argument `items` of its call of
-`block_call` in `blocks_file`.
+A block names its items in the argument `items` of its call
+[`writeit::block()`](https://www.rwhite.no/writeit/reference/block.md)
+in `blocks_file`.
 
 The formatted strings of a block are its formatted value, as
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) gives it: the
@@ -217,11 +210,13 @@ Status. The Status is one of:
 - an entry has a key `not_applicable` or `reported_in` that `keys` does
   not name.
 
-- a block of `block_call` that names a result item has no string
-  `format` or no literal `items`.
+- `blocks_file` does not have the shape of
+  [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md).
+  The message gives the line.
 
-- `blocks_values` is missing, or holds no block that names a result
-  item.
+- a block names a result item, and
+  [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md)
+  stops on `blocks_values`.
 
 - there is no manuscript file. With `rendered = TRUE`, that is a
   `<stem>.md` with a `<stem>.qmd`, other than `checklist_*.md`.
@@ -266,8 +261,15 @@ writeLines(
   ),
   file.path(home, "blocks.R")
 )
-write_blocks(
+write_results(
   list(effect = data.frame(est = 0.8, lo = 0.46, hi = 1.16)),
+  file.path(home, "results.qs2"),
+  version = "v001",
+  source_md5 = c(run.R = "fedcba9876543210fedcba9876543210")
+)
+make_blocks(
+  file.path(home, "results.qs2"),
+  file.path(home, "blocks.R"),
   file.path(home, "blocks.qs2")
 )
 dir.create(file.path(home, "draft"))

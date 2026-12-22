@@ -106,8 +106,7 @@ temporary file and stops.
 ## See also
 
 Other results:
-[`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md),
-[`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
+[`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md)
 
 ## Examples
 

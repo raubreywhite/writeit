@@ -1,5 +1,100 @@
 # Changelog
 
+## writeit 2026.12.22
+
+- [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  takes the path of the results file in place of the results object. It
+  stamps the values with the md5 of that file and a digest of the code
+  of the blocks. The stamp also holds the version, scenario, sim and
+  fake mark of the manifest.
+- [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  and the rule `check_blocks` stop or fail when the results file or the
+  code of the blocks changed after
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md).
+  Before, a block changed by a factor of 100 passed.
+- [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md)
+  takes `blocks_file`, and each reader takes `results_file` and
+  `blocks_only`. A blocks file without the stamp stops: write it again
+  with
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md).
+- [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
+  takes the stamp as its third argument. New
+  [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md)
+  makes it, for a project that carries its values through another file.
+- New [`figure()`](https://www.rwhite.no/writeit/reference/figure.md)
+  and
+  [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md)
+  declare the figure and the table of a block, and
+  [`block()`](https://www.rwhite.no/writeit/reference/block.md) takes
+  `figure`, `digits` and `table`. New
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  writes their files and removes its files with an old number. It stops
+  on a file that something else wrote or changed. New
+  [`bin_counts()`](https://www.rwhite.no/writeit/reference/bin_counts.md)
+  counts the values of each bin.
+- The rule set `writeit_2026_12_22` replaces `writeit_2026_12_03` and
+  `writeit_2026_12_04`. It holds each parameter of each rule, so
+  `writeit.yml` can set `blocks_only: true`.
+- `check_blocks` also checks the values of the version of the newest
+  draft.
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),
+  each reader and `blocks_list` accept one shape of the blocks file
+  only: functions, each name once, and one `blocks <- list(...)`.
+  [`?blocks_stamp`](https://www.rwhite.no/writeit/reference/blocks_stamp.md)
+  gives it.
+- Removed: `writeit_messages()` and the arguments `messages`,
+  `block_class`, `require_block`, `block_call` and `fake_attribute`. A
+  block MUST be a call
+  [`writeit::block()`](https://www.rwhite.no/writeit/reference/block.md).
+- writeit now imports openxlsx.
+- [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
+  and the rules read a wildcard in the name of the project folder, such
+  as `study[1]`, as plain text. Before,
+  [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
+  could delete a file in a folder with a similar name.
+- `results_contract`, `results_current` and `blocks_list` now give FAIL
+  when a values file `blocks.qs2` or a draft folder needs the absent
+  results file or `blocks.R`. Before, they gave SKIP, and `blocks_list`
+  gave PASS when a results label was there. `blocks_list` gives SKIP
+  when nothing needs the absent `blocks.R`.
+- `results_contract` and `results_current` now check the results of the
+  newest label, of the newest version with a values file and of the
+  newest draft. Before, they read the newest label only. `check_blocks`
+  reads the newest values file, also when a newer results folder is
+  empty. It gives SKIP when the version of the newest draft has no
+  values file.
+- `blocks_list`, `methods_no_results` and `display_numbering` now also
+  read the files of the version of the draft. `display_numbering`
+  matches the manuscript with the outputs of its own version. Before, it
+  used the outputs of the newest label.
+- `built_outputs_current` now gives FAIL for a draft whose output folder
+  is absent. `built_layout`, `built_outputs_current` and
+  `built_reads_own_version` give SKIP in place of PASS when the newest
+  label has no draft folder.
+- `guidelines_valid` and `guidelines_covered` now give SKIP when there
+  is no checklist file, and `draft_names` when there is no draft folder
+  and no Word file. `guidelines_covered` also gives SKIP in place of
+  PASS when `blocks.R` is absent.
+- `limitations_heading`, `methods_no_results` and `display_numbering`
+  now give FAIL when the newest draft folder has no manuscript file. The
+  first two also fail a manuscript in which no file has the section
+  `heading`. Before, the three rules gave PASS, or `methods_no_results`
+  gave SKIP without block values.
+- `display_numbering` now gives FAIL when a values file, a draft or a
+  manuscript file needs an absent output folder. `methods_no_results`
+  gives FAIL when a values file or a draft needs an absent `blocks.R`.
+  The three rules give SKIP when there is nothing to check.
+- `results_contract` and `results_current` take the parameter
+  `blocks_only`, `false` by default. With `true`, an absent results file
+  gives a SKIP that names it.
+- [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md)
+  now gives FAIL in place of SKIP for a result without a manifest, in
+  `element_names`, `manifest_data`, `manifest_source` and
+  `results_current`. Write such a result again with
+  [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md).
+
 ## writeit 2026.12.7
 
 - The article “Writing a manuscript” and the README name the rule set
@@ -84,14 +179,13 @@
   and
   [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
   stop on that draft.
-- [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives 2 more texts: `make_checklists` and `render_built`.
+- `writeit_messages()` gives 2 more texts: `make_checklists` and
+  `render_built`.
 - checkit moves from Suggests to Imports, at version 2026.12.4 or later.
 - New internal rules `built_layout`, `built_outputs_current`,
   `built_reads_own_version` and `draft_names` check the newest draft
-  folder and the names of the drafts.
-  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives 1 more text: `copy_outputs`.
+  folder and the names of the drafts. `writeit_messages()` gives 1 more
+  text: `copy_outputs`.
 - New internal rules `display_numbering`, `no_plot_title`,
   `no_plot_subtitle` and `no_plot_caption` check the numbers of the
   figures and tables and the figure code. On the inputs of the tests of
@@ -103,9 +197,8 @@
 - New internal rules `results_contract`, `results_current`,
   `blocks_list` and `check_blocks` check the results files, the blocks
   file and the values of the blocks of the newest label. A missing
-  results file or values file gives SKIP.
-  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives 2 more texts: `source_md5_out` and `block_needed`.
+  results file or values file gives SKIP. `writeit_messages()` gives 2
+  more texts: `source_md5_out` and `block_needed`.
 - New
   [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
   gives the 16 rules of writeit as a checkit registry. New
@@ -115,10 +208,8 @@
   run them with the 12 general rules of checkit, in one call of
   [`checkit::check_folder()`](https://www.rwhite.no/checkit/reference/check_folder.html).
   The rule set `writeit_2026_12_03` gives each rule its level and
-  parameters.
-  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives 4 more texts: `check_all`, `check_help`, `guidelines_help` and
-  `rules_help`.
+  parameters. `writeit_messages()` gives 4 more texts: `check_all`,
+  `check_help`, `guidelines_help` and `rules_help`.
 - The rule `blocks_list` takes the parameter `others`, the globs of the
   other code files. It never counts the run script `script` among them,
   so each use there gives one finding.
@@ -129,9 +220,8 @@
 - New
   [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md)
   checks a results object on 6 rules and gives PASS, FAIL or SKIP for
-  each. New
-  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives the texts that name a function in a finding.
+  each. New `writeit_messages()` gives the texts that name a function in
+  a finding.
 - New
   [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
   adds a manifest to a results object and writes it with qs2. It writes

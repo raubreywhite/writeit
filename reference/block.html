@@ -11,7 +11,7 @@ and writes its raw value to the blocks file."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,14 @@ and writes its raw value to the blocks file.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">block</span><span class="op">(</span><span class="va">fn</span>, <span class="va">format</span>, items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">block</span><span class="op">(</span></span>
+<span>  <span class="va">fn</span>,</span>
+<span>  <span class="va">format</span>,</span>
+<span>  items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
+<span>  figure <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  digits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  table <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,19 +90,49 @@ formatter.</p></dd>
 names. An <code>&lt;id&gt;</code> holds lower-case letters, digits and <code>-</code>. An <code>&lt;item&gt;</code>
 holds no space and no <code>:</code>. Each string comes once.</p></dd>
 
+
+<dt id="arg-figure">figure<a class="anchor" aria-label="anchor" href="#arg-figure"></a></dt>
+<dd><p>A <code><a href="figure.html">figure()</a></code>, or <code>NULL</code> for a block without a figure.</p></dd>
+
+
+<dt id="arg-digits">digits<a class="anchor" aria-label="anchor" href="#arg-digits"></a></dt>
+<dd><p>The significant digits of each double column of the raw
+value, a whole number of 1 or more, or <code>NULL</code> for no rounding. In
+<code>blocks.R</code>, it MUST be a number in the call.</p></dd>
+
+
+<dt id="arg-table">table<a class="anchor" aria-label="anchor" href="#arg-table"></a></dt>
+<dd><p>A <code><a href="table_sheet.html">table_sheet()</a></code>, or <code>NULL</code> for a block without a table.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with the elements <code>fn</code>, <code>format</code> and <code>items</code>, of the class
-<code>writeit_block</code>. <code>items</code> has no names.</p>
+<code>writeit_block</code>. <code>items</code> has no names. The list also holds <code>figure</code>,
+<code>digits</code> and <code>table</code> when they are given.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code><a href="draw_blocks.html">draw_blocks()</a></code> draws <code>figure</code> from the raw value of the block, and writes
+the formatted value of the block as the sheet <code>table</code>.</p>
+<p>With <code>digits</code>, <code><a href="make_blocks.html">make_blocks()</a></code> rounds each double column with <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif()</a></code>
+before it writes the raw value. An integer column keeps its value.</p>
+<p>Give a block a name without a figure or a table number, such as <code>timing</code>.
+A new number then changes only <code>figure</code> or <code>table</code>, and the values stay
+current.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other blocks:
+<code><a href="bin_counts.html">bin_counts()</a></code>,
+<code><a href="blocks_stamp.html">blocks_stamp()</a></code>,
 <code><a href="check_blocks.html">check_blocks()</a></code>,
+<code><a href="draw_blocks.html">draw_blocks()</a></code>,
+<code><a href="figure.html">figure()</a></code>,
 <code><a href="house_formatters.html">house_formatters()</a></code>,
 <code><a href="make_blocks.html">make_blocks()</a></code>,
 <code><a href="read_blocks.html">read_blocks()</a></code>,
+<code><a href="table_sheet.html">table_sheet()</a></code>,
 <code><a href="txt.html">txt()</a></code>,
 <code><a href="write_blocks.html">write_blocks()</a></code></p></div>
     </div>

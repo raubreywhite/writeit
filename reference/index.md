@@ -6,21 +6,30 @@
   : Check a results object against the contract
 - [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
   : Write a results file with its manifest
-- [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  : The texts that name a function in a message
 
 ## Blocks
 
 - [`block()`](https://www.rwhite.no/writeit/reference/block.md) :
   Declare a block of numbers for the paper
+- [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) :
+  Declare the figure of a block
+- [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md)
+  : Declare the table of a block
+- [`bin_counts()`](https://www.rwhite.no/writeit/reference/bin_counts.md)
+  : Count the values of each bin, for a block figure of the data of each
+  person
 - [`check_blocks()`](https://www.rwhite.no/writeit/reference/check_blocks.md)
   : Check a list of blocks
 - [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
   : Make the values of the blocks and write the blocks file
+- [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md)
+  : Make the stamp of a blocks file
 - [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
   : Write the blocks file
 - [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md)
   : Read the blocks file
+- [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  : Draw the figures and write the tables of the blocks
 - [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) : Give one
   formatted number of a block
 - [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md)

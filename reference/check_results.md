@@ -7,7 +7,7 @@ it does not print or stop.
 ## Usage
 
 ``` r
-check_results(x, home = NULL, messages = writeit_messages())
+check_results(x, home = NULL)
 ```
 
 ## Arguments
@@ -22,12 +22,6 @@ check_results(x, home = NULL, messages = writeit_messages())
   The rule `results_current` compares each md5 in the manifest with the
   file at `file.path(home, <name>)`. With `NULL`, it gives SKIP.
 
-- messages:
-
-  The texts that name a function in a detail, a named list as
-  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives. The details use its element `writer`.
-
 ## Value
 
 A data.frame with 6 rows, one for each rule, and the columns `rule`,
@@ -35,11 +29,9 @@ A data.frame with 6 rows, one for each rule, and the columns `rule`,
 
 ## Details
 
-A list with no element `manifest` is a legacy result: something wrote it
-before the manifest. On a legacy result, the rules `manifest_data`,
-`manifest_source` and `results_current` give SKIP. The rule
-`element_names` gives FAIL on a fault in the names and SKIP otherwise.
-SKIP means that the rule could not compare. It is never a PASS.
+On a list with no element `manifest`, the rules `element_names`,
+`manifest_data`, `manifest_source` and `results_current` give FAIL. SKIP
+means that the rule could not compare. It is never a PASS.
 
 The 6 rules, in the order of the rows:
 
@@ -47,7 +39,7 @@ The 6 rules, in the order of the rows:
   a name. Each name is syntactic, so
   [`make.names()`](https://rdrr.io/r/base/make.names.html) does not
   change it, and no name is there twice. The element `manifest` is there
-  at most once.
+  once.
 
 - `allowed_objects`: each element at each depth is a data.frame, an
   atomic vector of any class, `NULL`, or a list of any class. The walk
@@ -105,15 +97,15 @@ The 6 rules, in the order of the rows:
 
 - `results_current`: each md5 of `source_md5`, and each md5 of
   `data_files` that is not `NA`, is the md5 of its file in `home`. The
-  rule gives FAIL and names each file that differs. It gives SKIP when
-  `home` is `NULL`, when a file is not in `home`, or when the manifest
-  records no md5. It gives PASS only when it compared each md5.
+  rule gives FAIL and names each file that differs, and FAIL when a list
+  has no element `manifest`. With a manifest, it gives SKIP when `home`
+  is `NULL`, when a file is not in `home`, or when the manifest records
+  no md5. It gives PASS only when it compared each md5.
 
 ## See also
 
 Other results:
-[`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md),
-[`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
+[`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
 
 ## Examples
 
@@ -144,20 +136,20 @@ check_results(x)
 #> 5                       the manifest has source_md5, with the md5 of each source file
 #> 6                                                 home is NULL, so no file to compare
 
-# A legacy result, written before the manifest.
+# A result with no manifest fails.
 check_results(list(estimates = data.frame(term = "x", estimate = 1.2)))
 #>                rule status
-#> 1     element_names   SKIP
+#> 1     element_names   FAIL
 #> 2   allowed_objects   PASS
 #> 3 no_row_per_person   PASS
-#> 4     manifest_data   SKIP
-#> 5   manifest_source   SKIP
-#> 6   results_current   SKIP
-#>                                                                                                                      detail
-#> 1 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule
-#> 2                                                   each element is a data.frame, an atomic vector, NULL or a list of these
-#> 3                                                                                    n_rows_data is NA, so nothing to check
-#> 4 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule
-#> 5 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule
-#> 6 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule
+#> 4     manifest_data   FAIL
+#> 5   manifest_source   FAIL
+#> 6   results_current   FAIL
+#>                                                                    detail
+#> 1         x has no manifest. Write it again with writeit::write_results()
+#> 2 each element is a data.frame, an atomic vector, NULL or a list of these
+#> 3                                  n_rows_data is NA, so nothing to check
+#> 4         x has no manifest. Write it again with writeit::write_results()
+#> 5         x has no manifest. Write it again with writeit::write_results()
+#> 6         x has no manifest. Write it again with writeit::write_results()
 ```

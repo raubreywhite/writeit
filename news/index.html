@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,6 +48,43 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.22" id="writeit-20261222">writeit 2026.12.22<a class="anchor" aria-label="anchor" href="#writeit-20261222"></a></h2>
+<ul><li>
+<code><a href="../reference/make_blocks.html">make_blocks()</a></code> takes the path of the results file in place of the results object. It stamps the values with the md5 of that file and a digest of the code of the blocks. The stamp also holds the version, scenario, sim and fake mark of the manifest.</li>
+<li>
+<code><a href="../reference/read_blocks.html">read_blocks()</a></code>, <code><a href="../reference/txt.html">txt()</a></code>, <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and the rule <code>check_blocks</code> stop or fail when the results file or the code of the blocks changed after <code><a href="../reference/make_blocks.html">make_blocks()</a></code>. Before, a block changed by a factor of 100 passed.</li>
+<li>
+<code><a href="../reference/read_blocks.html">read_blocks()</a></code> takes <code>blocks_file</code>, and each reader takes <code>results_file</code> and <code>blocks_only</code>. A blocks file without the stamp stops: write it again with <code><a href="../reference/make_blocks.html">make_blocks()</a></code>.</li>
+<li>
+<code><a href="../reference/write_blocks.html">write_blocks()</a></code> takes the stamp as its third argument. New <code><a href="../reference/blocks_stamp.html">blocks_stamp()</a></code> makes it, for a project that carries its values through another file.</li>
+<li>New <code><a href="../reference/figure.html">figure()</a></code> and <code><a href="../reference/table_sheet.html">table_sheet()</a></code> declare the figure and the table of a block, and <code><a href="../reference/block.html">block()</a></code> takes <code>figure</code>, <code>digits</code> and <code>table</code>. New <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> writes their files and removes its files with an old number. It stops on a file that something else wrote or changed. New <code><a href="../reference/bin_counts.html">bin_counts()</a></code> counts the values of each bin.</li>
+<li>The rule set <code>writeit_2026_12_22</code> replaces <code>writeit_2026_12_03</code> and <code>writeit_2026_12_04</code>. It holds each parameter of each rule, so <code>writeit.yml</code> can set <code>blocks_only: true</code>.</li>
+<li>
+<code>check_blocks</code> also checks the values of the version of the newest draft. <code><a href="../reference/make_blocks.html">make_blocks()</a></code>, each reader and <code>blocks_list</code> accept one shape of the blocks file only: functions, each name once, and one <code>blocks &lt;- list(...)</code>. <code><a href="../reference/blocks_stamp.html">?blocks_stamp</a></code> gives it.</li>
+<li>Removed: <code>writeit_messages()</code> and the arguments <code>messages</code>, <code>block_class</code>, <code>require_block</code>, <code>block_call</code> and <code>fake_attribute</code>. A block MUST be a call <code><a href="../reference/block.html">writeit::block()</a></code>.</li>
+<li>writeit now imports openxlsx.</li>
+<li>
+<code><a href="../reference/copy_outputs.html">copy_outputs()</a></code> and the rules read a wildcard in the name of the project folder, such as <code>study[1]</code>, as plain text. Before, <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code> could delete a file in a folder with a similar name.</li>
+<li>
+<code>results_contract</code>, <code>results_current</code> and <code>blocks_list</code> now give FAIL when a values file <code>blocks.qs2</code> or a draft folder needs the absent results file or <code>blocks.R</code>. Before, they gave SKIP, and <code>blocks_list</code> gave PASS when a results label was there. <code>blocks_list</code> gives SKIP when nothing needs the absent <code>blocks.R</code>.</li>
+<li>
+<code>results_contract</code> and <code>results_current</code> now check the results of the newest label, of the newest version with a values file and of the newest draft. Before, they read the newest label only. <code>check_blocks</code> reads the newest values file, also when a newer results folder is empty. It gives SKIP when the version of the newest draft has no values file.</li>
+<li>
+<code>blocks_list</code>, <code>methods_no_results</code> and <code>display_numbering</code> now also read the files of the version of the draft. <code>display_numbering</code> matches the manuscript with the outputs of its own version. Before, it used the outputs of the newest label.</li>
+<li>
+<code>built_outputs_current</code> now gives FAIL for a draft whose output folder is absent. <code>built_layout</code>, <code>built_outputs_current</code> and <code>built_reads_own_version</code> give SKIP in place of PASS when the newest label has no draft folder.</li>
+<li>
+<code>guidelines_valid</code> and <code>guidelines_covered</code> now give SKIP when there is no checklist file, and <code>draft_names</code> when there is no draft folder and no Word file. <code>guidelines_covered</code> also gives SKIP in place of PASS when <code>blocks.R</code> is absent.</li>
+<li>
+<code>limitations_heading</code>, <code>methods_no_results</code> and <code>display_numbering</code> now give FAIL when the newest draft folder has no manuscript file. The first two also fail a manuscript in which no file has the section <code>heading</code>. Before, the three rules gave PASS, or <code>methods_no_results</code> gave SKIP without block values.</li>
+<li>
+<code>display_numbering</code> now gives FAIL when a values file, a draft or a manuscript file needs an absent output folder. <code>methods_no_results</code> gives FAIL when a values file or a draft needs an absent <code>blocks.R</code>. The three rules give SKIP when there is nothing to check.</li>
+<li>
+<code>results_contract</code> and <code>results_current</code> take the parameter <code>blocks_only</code>, <code>false</code> by default. With <code>true</code>, an absent results file gives a SKIP that names it.</li>
+<li>
+<code><a href="../reference/check_results.html">check_results()</a></code> now gives FAIL in place of SKIP for a result without a manifest, in <code>element_names</code>, <code>manifest_data</code>, <code>manifest_source</code> and <code>results_current</code>. Write such a result again with <code><a href="../reference/write_results.html">write_results()</a></code>.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.7" id="writeit-2026127">writeit 2026.12.7<a class="anchor" aria-label="anchor" href="#writeit-2026127"></a></h2>
 <ul><li>The article “Writing a manuscript” and the README name the rule set <code>writeit_2026_12_04</code>. The article names the four new rules of that set where it describes the checks. It names <code><a href="../reference/text_notes.html">text_notes()</a></code>, <code><a href="../reference/cross_references.html">cross_references()</a></code> and <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> where it describes the checks, the pointer sweep and <code>reference.docx</code>.</li>
 <li>New <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> writes a Pandoc <code>reference.docx</code> with the styles, theme and fonts of a coauthor’s <code>.docx</code> file. It adds the Pandoc styles that the file lacks, 9 pt tables with full cell borders and the red character style <code>Note</code>.</li>
@@ -72,19 +109,19 @@
 <li>New <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code>, <code><a href="../reference/render_built.html">render_built()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> build a draft folder. On the inputs of the tests of pbn 2026.12.20, they write the files that pbn writes.</li>
 <li>New <code><a href="../reference/freeze_built.html">freeze_built()</a></code> writes a manifest of each file of a complete draft with <code><a href="https://www.rwhite.no/checkit/reference/freeze.html" class="external-link">checkit::freeze()</a></code>. After it, <code><a href="../reference/render_built.html">render_built()</a></code>, <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and <code><a href="../reference/freeze_built.html">freeze_built()</a></code> stop on that draft.</li>
 <li>
-<code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives 2 more texts: <code>make_checklists</code> and <code>render_built</code>.</li>
+<code>writeit_messages()</code> gives 2 more texts: <code>make_checklists</code> and <code>render_built</code>.</li>
 <li>checkit moves from Suggests to Imports, at version 2026.12.4 or later.</li>
-<li>New internal rules <code>built_layout</code>, <code>built_outputs_current</code>, <code>built_reads_own_version</code> and <code>draft_names</code> check the newest draft folder and the names of the drafts. <code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives 1 more text: <code>copy_outputs</code>.</li>
+<li>New internal rules <code>built_layout</code>, <code>built_outputs_current</code>, <code>built_reads_own_version</code> and <code>draft_names</code> check the newest draft folder and the names of the drafts. <code>writeit_messages()</code> gives 1 more text: <code>copy_outputs</code>.</li>
 <li>New internal rules <code>display_numbering</code>, <code>no_plot_title</code>, <code>no_plot_subtitle</code> and <code>no_plot_caption</code> check the numbers of the figures and tables and the figure code. On the inputs of the tests of pbn 2026.12.20, they give the findings that pbn gives.</li>
 <li>New internal rules <code>methods_no_results</code> and <code>limitations_heading</code> check the text of the newest draft. The Methods section holds no formatted block value, and the Discussion section has a heading on the limitations.</li>
-<li>New internal rules <code>results_contract</code>, <code>results_current</code>, <code>blocks_list</code> and <code>check_blocks</code> check the results files, the blocks file and the values of the blocks of the newest label. A missing results file or values file gives SKIP. <code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives 2 more texts: <code>source_md5_out</code> and <code>block_needed</code>.</li>
-<li>New <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> gives the 16 rules of writeit as a checkit registry. New <code><a href="../reference/check_all.html">check_all()</a></code> and <code><a href="../reference/check_manuscript.html">check_manuscript()</a></code> run them with the 12 general rules of checkit, in one call of <code><a href="https://www.rwhite.no/checkit/reference/check_folder.html" class="external-link">checkit::check_folder()</a></code>. The rule set <code>writeit_2026_12_03</code> gives each rule its level and parameters. <code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives 4 more texts: <code>check_all</code>, <code>check_help</code>, <code>guidelines_help</code> and <code>rules_help</code>.</li>
+<li>New internal rules <code>results_contract</code>, <code>results_current</code>, <code>blocks_list</code> and <code>check_blocks</code> check the results files, the blocks file and the values of the blocks of the newest label. A missing results file or values file gives SKIP. <code>writeit_messages()</code> gives 2 more texts: <code>source_md5_out</code> and <code>block_needed</code>.</li>
+<li>New <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> gives the 16 rules of writeit as a checkit registry. New <code><a href="../reference/check_all.html">check_all()</a></code> and <code><a href="../reference/check_manuscript.html">check_manuscript()</a></code> run them with the 12 general rules of checkit, in one call of <code><a href="https://www.rwhite.no/checkit/reference/check_folder.html" class="external-link">checkit::check_folder()</a></code>. The rule set <code>writeit_2026_12_03</code> gives each rule its level and parameters. <code>writeit_messages()</code> gives 4 more texts: <code>check_all</code>, <code>check_help</code>, <code>guidelines_help</code> and <code>rules_help</code>.</li>
 <li>The rule <code>blocks_list</code> takes the parameter <code>others</code>, the globs of the other code files. It never counts the run script <code>script</code> among them, so each use there gives one finding.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.3" id="writeit-2026123">writeit 2026.12.3<a class="anchor" aria-label="anchor" href="#writeit-2026123"></a></h2>
 <ul><li>First version: the package frame.</li>
-<li>New <code><a href="../reference/check_results.html">check_results()</a></code> checks a results object on 6 rules and gives PASS, FAIL or SKIP for each. New <code><a href="../reference/writeit_messages.html">writeit_messages()</a></code> gives the texts that name a function in a finding.</li>
+<li>New <code><a href="../reference/check_results.html">check_results()</a></code> checks a results object on 6 rules and gives PASS, FAIL or SKIP for each. New <code>writeit_messages()</code> gives the texts that name a function in a finding.</li>
 <li>New <code><a href="../reference/write_results.html">write_results()</a></code> adds a manifest to a results object and writes it with qs2. It writes no file when <code><a href="../reference/check_results.html">check_results()</a></code> gives a FAIL.</li>
 <li>New <code><a href="../reference/block.html">block()</a></code>, <code><a href="../reference/check_blocks.html">check_blocks()</a></code>, <code><a href="../reference/make_blocks.html">make_blocks()</a></code>, <code><a href="../reference/write_blocks.html">write_blocks()</a></code> and <code><a href="../reference/read_blocks.html">read_blocks()</a></code> declare and check the blocks, write their raw values to a blocks file, and read that file. <code><a href="../reference/make_blocks.html">make_blocks()</a></code> writes no file when a block fails.</li>
 <li>New <code><a href="../reference/txt.html">txt()</a></code> formats the raw value of a block with a project formatter or a house formatter, and returns one cell as a string. New <code><a href="../reference/house_formatters.html">house_formatters()</a></code> gives the 5 house formatters <code>ci</code>, <code>p</code>, <code>effect</code>, <code>n_pct</code> and <code>mean_sd</code>.</li>

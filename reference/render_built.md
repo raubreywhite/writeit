@@ -10,8 +10,7 @@ of `folder`. So the top of the draft holds only what a reader opens.
 render_built(
   folder,
   home = ".",
-  manifest = file.path(folder, "built.frozen.md5"),
-  messages = writeit_messages()
+  manifest = file.path(folder, "built.frozen.md5")
 )
 ```
 
@@ -33,13 +32,6 @@ render_built(
   [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md),
   relative to `home`, or `NULL`. `render_built()` stops when this file
   exists, because the draft is then frozen. `NULL` skips this check.
-
-- messages:
-
-  As in
-  [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md).
-  The element `render_built` names this function in the error when
-  Quarto is absent.
 
 ## Value
 

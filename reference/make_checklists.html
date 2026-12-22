@@ -13,7 +13,7 @@ that names it occurs in the manuscript text."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,10 +75,9 @@ that names it occurs in the manuscript text.</p>
 <span>  rendered <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  formatters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  block_call <span class="op">=</span> <span class="st">"writeit::block"</span>,</span>
-<span>  fake_attribute <span class="op">=</span> <span class="st">"writeit_fake"</span>,</span>
 <span>  manifest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">folder</span>, <span class="st">"built.frozen.md5"</span><span class="op">)</span>,</span>
-<span>  messages <span class="op">=</span> <span class="fu"><a href="writeit_messages.html">writeit_messages</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  results_file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">dirname</a></span><span class="op">(</span><span class="va">blocks_values</span><span class="op">)</span>, <span class="st">"results.qs2"</span><span class="op">)</span>,</span>
+<span>  blocks_only <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -141,24 +140,19 @@ is the function of that name in <code>envir</code>, when there is one, and else 
 house formatter.</p></dd>
 
 
-<dt id="arg-block-call">block_call<a class="anchor" aria-label="anchor" href="#arg-block-call"></a></dt>
-<dd><p>One string: the function that declares a block in
-<code>blocks_file</code>, such as <code>"writeit::block"</code>.</p></dd>
-
-
-<dt id="arg-fake-attribute">fake_attribute<a class="anchor" aria-label="anchor" href="#arg-fake-attribute"></a></dt>
-<dd><p>As in <code><a href="read_blocks.html">read_blocks()</a></code>.</p></dd>
-
-
 <dt id="arg-manifest">manifest<a class="anchor" aria-label="anchor" href="#arg-manifest"></a></dt>
 <dd><p>The manifest of <code><a href="freeze_built.html">freeze_built()</a></code>, relative to <code>home</code>, or
 <code>NULL</code>. <code>make_checklists()</code> stops when this file exists. <code>NULL</code> skips
 this check.</p></dd>
 
 
-<dt id="arg-messages">messages<a class="anchor" aria-label="anchor" href="#arg-messages"></a></dt>
-<dd><p>As in <code><a href="check_results.html">check_results()</a></code>. The elements <code>make_checklists</code>,
-<code>render_built</code> and <code>make_blocks</code> name functions in the errors.</p></dd>
+<dt id="arg-results-file">results_file<a class="anchor" aria-label="anchor" href="#arg-results-file"></a></dt>
+<dd><p>The results file that the values come from, relative
+to <code>home</code>. The default is <code>results.qs2</code> beside <code>blocks_values</code>.</p></dd>
+
+
+<dt id="arg-blocks-only">blocks_only<a class="anchor" aria-label="anchor" href="#arg-blocks-only"></a></dt>
+<dd><p>As in <code><a href="read_blocks.html">read_blocks()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -171,7 +165,7 @@ without the Markdown escapes of the files.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The items come from <code><a href="read_guidelines.html">read_guidelines()</a></code>. A block names its items in the
-argument <code>items</code> of its call of <code>block_call</code> in <code>blocks_file</code>.</p>
+argument <code>items</code> of its call <code><a href="block.html">writeit::block()</a></code> in <code>blocks_file</code>.</p>
 <p>The formatted strings of a block are its formatted value, as <code><a href="txt.html">txt()</a></code>
 gives it: the raw value of <code>blocks_values</code>, through the formatter of the
 block. A formatter that returns a character vector gives each element. A
@@ -228,9 +222,10 @@ string that the text does not hold.</p></li>
 <li><p>a checklist file breaks the schema of <code><a href="read_guidelines.html">read_guidelines()</a></code>.</p></li>
 <li><p>an entry has a key <code>not_applicable</code> or <code>reported_in</code> that <code>keys</code> does
 not name.</p></li>
-<li><p>a block of <code>block_call</code> that names a result item has no string
-<code>format</code> or no literal <code>items</code>.</p></li>
-<li><p><code>blocks_values</code> is missing, or holds no block that names a result item.</p></li>
+<li><p><code>blocks_file</code> does not have the shape of <code><a href="blocks_stamp.html">blocks_stamp()</a></code>. The message
+gives the line.</p></li>
+<li><p>a block names a result item, and <code><a href="read_blocks.html">read_blocks()</a></code> stops on
+<code>blocks_values</code>.</p></li>
 <li><p>there is no manuscript file. With <code>rendered = TRUE</code>, that is a
 <code>&lt;stem&gt;.md</code> with a <code>&lt;stem&gt;.qmd</code>, other than <code>checklist_*.md</code>.</p></li>
 <li><p><code>layout = "resources"</code>, and neither rmarkdown with Pandoc nor Quarto is
@@ -273,8 +268,15 @@ there to write the <code>.docx</code>.</p></li>
 <span class="r-in"><span>  <span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"blocks.R"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="write_blocks.html">write_blocks</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="write_results.html">write_results</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>effect <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>est <span class="op">=</span> <span class="fl">0.8</span>, lo <span class="op">=</span> <span class="fl">0.46</span>, hi <span class="op">=</span> <span class="fl">1.16</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"results.qs2"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  version <span class="op">=</span> <span class="st">"v001"</span>,</span></span>
+<span class="r-in"><span>  source_md5 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>run.R <span class="op">=</span> <span class="st">"fedcba9876543210fedcba9876543210"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="make_blocks.html">make_blocks</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"results.qs2"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"blocks.R"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"blocks.qs2"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"draft"</span><span class="op">)</span><span class="op">)</span></span></span>

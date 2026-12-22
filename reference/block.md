@@ -8,7 +8,14 @@ evaluates the function and writes its raw value to the blocks file.
 ## Usage
 
 ``` r
-block(fn, format, items = character(0))
+block(
+  fn,
+  format,
+  items = character(0),
+  figure = NULL,
+  digits = NULL,
+  table = NULL
+)
 ```
 
 ## Arguments
@@ -29,18 +36,57 @@ block(fn, format, items = character(0))
   `<id>` holds lower-case letters, digits and `-`. An `<item>` holds no
   space and no `:`. Each string comes once.
 
+- figure:
+
+  A [`figure()`](https://www.rwhite.no/writeit/reference/figure.md), or
+  `NULL` for a block without a figure.
+
+- digits:
+
+  The significant digits of each double column of the raw value, a whole
+  number of 1 or more, or `NULL` for no rounding. In `blocks.R`, it MUST
+  be a number in the call.
+
+- table:
+
+  A
+  [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
+  or `NULL` for a block without a table.
+
 ## Value
 
 A list with the elements `fn`, `format` and `items`, of the class
-`writeit_block`. `items` has no names.
+`writeit_block`. `items` has no names. The list also holds `figure`,
+`digits` and `table` when they are given.
+
+## Details
+
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+draws `figure` from the raw value of the block, and writes the formatted
+value of the block as the sheet `table`.
+
+With `digits`,
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+rounds each double column with
+[`signif()`](https://rdrr.io/r/base/Round.html) before it writes the raw
+value. An integer column keeps its value.
+
+Give a block a name without a figure or a table number, such as
+`timing`. A new number then changes only `figure` or `table`, and the
+values stay current.
 
 ## See also
 
 Other blocks:
+[`bin_counts()`](https://www.rwhite.no/writeit/reference/bin_counts.md),
+[`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md),
 [`check_blocks()`](https://www.rwhite.no/writeit/reference/check_blocks.md),
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+[`figure()`](https://www.rwhite.no/writeit/reference/figure.md),
 [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md),
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
+[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
 [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
 

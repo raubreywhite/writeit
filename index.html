@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@
   <main id="main" class="rw-home-main"><div class="section level1">
 <h1 id="writeit">writeit<a class="anchor" aria-label="anchor" href="#writeit"></a>
 </h1>
-<p>writeit defines the files that pass from an analysis to its paper. The analysis writes a results file with a manifest, and a check reads them. Blocks turn the results into a file of numbers, and the text of the paper reads its numbers from that file.</p>
+<p>writeit defines the files that pass from an analysis to its paper. The analysis writes a results file with a manifest, and a check reads them. Blocks turn the results into a file of numbers, and the paper reads its numbers there.</p>
 <div class="section level2">
 <h2 id="what-it-holds">What it holds<a class="anchor" aria-label="anchor" href="#what-it-holds"></a>
 </h2>
@@ -93,8 +93,6 @@
 <code><a href="reference/write_results.html">write_results()</a></code>: write a results file with its manifest.</li>
 <li>
 <code><a href="reference/check_results.html">check_results()</a></code>: check a results object against the contract.</li>
-<li>
-<code><a href="reference/writeit_messages.html">writeit_messages()</a></code>: give the texts that name a function in a message.</li>
 </ul>
 <p>Blocks:</p>
 <ul>
@@ -103,11 +101,19 @@
 <li>
 <code><a href="reference/check_blocks.html">check_blocks()</a></code>: check a list of blocks.</li>
 <li>
+<code><a href="reference/figure.html">figure()</a></code> and <code><a href="reference/table_sheet.html">table_sheet()</a></code>: declare the figure or the table of a block.</li>
+<li>
 <code><a href="reference/make_blocks.html">make_blocks()</a></code>: make the values of the blocks and write the blocks file.</li>
 <li>
-<code><a href="reference/write_blocks.html">write_blocks()</a></code>: write the blocks file.</li>
+<code><a href="reference/blocks_stamp.html">blocks_stamp()</a></code>: make the stamp that binds the values to the results and the code.</li>
 <li>
-<code><a href="reference/read_blocks.html">read_blocks()</a></code>: read the blocks file.</li>
+<code><a href="reference/write_blocks.html">write_blocks()</a></code>: write the blocks file with its stamp.</li>
+<li>
+<code><a href="reference/read_blocks.html">read_blocks()</a></code>: read the blocks file, and stop when the results or the code changed.</li>
+<li>
+<code><a href="reference/draw_blocks.html">draw_blocks()</a></code>: draw the figures and write the tables of the blocks.</li>
+<li>
+<code><a href="reference/bin_counts.html">bin_counts()</a></code>: count the values of each bin.</li>
 <li>
 <code><a href="reference/txt.html">txt()</a></code>: give one formatted number of a block.</li>
 <li>
@@ -157,13 +163,13 @@
 <code><a href="reference/make_styles_docx.html">make_styles_docx()</a></code>: write a Pandoc <code>reference.docx</code> with the styles, theme and fonts of a coauthor’s <code>.docx</code> file.</li>
 </ul>
 <p>A build runs <code><a href="reference/render_built.html">render_built()</a></code>, then <code><a href="reference/make_checklists.html">make_checklists()</a></code>, then <code><a href="reference/freeze_built.html">freeze_built()</a></code>. After the freeze, each of the three stops on that draft.</p>
-<p>writeit assumes no folder layout. A project or package passes its own names as arguments: paths, block class, parsed block call, fake attribute and message texts.</p>
+<p>writeit assumes no folder layout. A project passes its own paths as arguments.</p>
 </div>
 <div class="section level2">
 <h2 id="check-a-project">Check a project<a class="anchor" aria-label="anchor" href="#check-a-project"></a>
 </h2>
 <p>Put the file <code>writeit.yml</code> with this one line in the top folder of the project:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_04</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span></code></pre></div>
 <p>Then run the check from that folder:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="reference/check_all.html">check_all</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>

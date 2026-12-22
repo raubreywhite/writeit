@@ -8,13 +8,12 @@ entries.
 and
 [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
 run it with the rule set that `writeit.yml` names. The set
-`writeit_2026_12_03` holds 16 of the rules, and the set
-`writeit_2026_12_04` holds all 20.
+`writeit_2026_12_22` holds all 20 rules.
 
 ## Usage
 
 ``` r
-writeit_rules(stage = c("H", "M"), messages = writeit_messages())
+writeit_rules(stage = c("H", "M"))
 ```
 
 ## Arguments
@@ -23,13 +22,6 @@ writeit_rules(stage = c("H", "M"), messages = writeit_messages())
 
   The stages of the rules: one or more of `"H"` and `"M"`. The rules of
   `"H"` come first, whatever the order of `stage`.
-
-- messages:
-
-  The texts that name a function, as
-  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives them. The rules that take the argument `messages` get it as its
-  default value.
 
 ## Value
 
@@ -43,22 +35,48 @@ the selected stages.
 The rules of stage `"H"` check the handover from the analysis to the
 paper:
 
-- `results_contract`: each results file of the newest label passes the
-  checks of
+- `results_contract`: each results file passes the checks of
   [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md).
-  The rule set locks it.
+  A results file without a manifest fails. The rule set locks it.
 
 - `results_current`: the md5 values of the manifest of each results file
   match the files on the disk. `inert` names the files that the
   comparison leaves out.
 
-- `blocks_list`: the file `blocks_file` assigns `blocks`, a list of
-  blocks. No other code file and no `script` uses a name of that file.
-  `others` holds the globs of the other code files, and an empty
-  `others` means each code file.
+- `blocks_list`: the file `blocks_file` has the shape of
+  [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md):
+  functions, and one assignment of `blocks`, a list of blocks. No other
+  code file and no `script` uses a name of that file. `others` holds the
+  globs of the other code files, and an empty `others` means each code
+  file.
 
-- `check_blocks`: the names of the block values of the newest label are
-  the names of `blocks`, in order.
+- `check_blocks`: the newest block values and those of the version of
+  the newest draft pass the check of
+  [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md).
+  So a change of the results file or of a block function after
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  fails. `results_file` names the results file, and `""` means
+  `results.qs2` beside `blocks_values`. The rule gives SKIP when the
+  version of the newest draft has no block values.
+
+A blocks file `blocks_values` or a draft folder needs the results file
+and `blocks_file` of its version. The blocks file is that of the newest
+version that has one, also when a newer results folder is empty.
+`results_contract` and `results_current` check the results files of the
+newest label, of that blocks file and of the newest draft folder. No
+rule of stage `"H"` gives PASS when its file is absent:
+
+- `results_contract` and `results_current` fail when the results file is
+  absent and needed. With the parameter `blocks_only: true`, they give a
+  SKIP that names the file. The default is `false`.
+
+- `check_blocks` and `methods_no_results` fail block values whose
+  results file is absent. With `blocks_only: true`, they do not compare
+  the absent file, and they still compare the code of the blocks.
+
+- `blocks_list` fails when `blocks_file` is absent and needed.
+
+- Each of the three gives SKIP when nothing needs the absent file.
 
 The rules of stage `"M"` check the manuscript:
 
@@ -66,31 +84,44 @@ The rules of stage `"M"` check the manuscript:
   `.docx` files, the output copies and the folder `resources`.
 
 - `built_outputs_current`: each output file of the analysis version of
-  the newest draft has a copy with the same md5 in the draft folder.
+  the newest draft has a copy with the same md5 in the draft folder. A
+  draft whose output folder is absent fails.
 
 - `built_reads_own_version`: each call of `calls` in the draft folder
   reads the analysis version of the draft.
 
 - `draft_names`: each folder of `built` matches `draft_pattern`, and
-  each `.docx` file of `manual` matches `manual_pattern`.
+  each `.docx` file of `manual` matches `manual_pattern`. It gives SKIP
+  when there is no such folder and no such file.
 
 - `display_numbering`: each output name and sheet name has a number,
   such as `fig_1`, `fig_s1`, `fig_ed1`, `tab_1`, `tab_s1` or `tab_ed1`,
   or starts with `nonum_`. The manuscript cites each series in the order
-  1, 2, 3.
+  1, 2, 3, and matches the outputs of its own version. An absent output
+  folder fails when a blocks file, a draft or a manuscript file needs
+  it. The rule gives SKIP when there is no output file and no manuscript
+  file.
 
 - `guidelines_valid`: each checklist file follows the schema of
   [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md).
+  It gives SKIP when there is no checklist file.
 
 - `guidelines_covered`: each result item of a checklist file has a
-  block, and each item of a block is in a checklist file. The rule set
-  gives it the level `warn`.
+  block, and each item of a block is in a checklist file. It gives SKIP
+  when there is no checklist file, or when `blocks_file` is absent and
+  no result item needs a block. The rule set gives it the level `warn`.
 
 - `methods_no_results`: the Methods section of the manuscript holds no
-  formatted value of a block.
+  formatted value of a block. An absent `blocks_file` fails when a
+  blocks file or a draft needs it.
 
 - `limitations_heading`: the Discussion section of each manuscript file
   has a heading that holds the word "limitation".
+
+  `display_numbering`, `methods_no_results` and `limitations_heading`
+  fail a newest draft folder without a manuscript file. The two last
+  fail a manuscript in which no file has the section `heading`, and give
+  SKIP when there is no draft and no manuscript file.
 
 - `no_plot_title`, `no_plot_subtitle` and `no_plot_caption`: no `.R`
   file gives a figure a title, a subtitle or a caption. The legend of a
@@ -134,8 +165,10 @@ newest draft folder, such as `manuscript/built/v001_m01`. The detail of
 `results/v001/output`.
 
 The rule set gives each rule its paths and patterns as parameters, and
-`writeit.yml` MAY change them. A detail or a fix that names a function
-or a help topic takes the text from `messages`.
+`writeit.yml` MAY change them. A project that has its blocks and no
+results file sets `blocks_only: true` for the four rules
+`results_contract`, `results_current`, `check_blocks` and
+`methods_no_results`.
 
 ## See also
 

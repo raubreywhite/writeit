@@ -24,15 +24,16 @@ its first draft `m01`:
 
 ``` text
 results/v001/results.qs2                  the results file, from write_results()
-results/v001/output/                      the figures and tables of the analysis
+results/v001/output/                      the figures and tables of the analysis and of draw_blocks()
+results/v001/output.drawn.tsv             the record of the files that draw_blocks() wrote
 manuscript/blocks.R                       blocks <- list(...), one block() for each set of numbers
 results/v001/blocks.qs2                   the raw values of the blocks, from make_blocks()
-manuscript/DISPLAY.md                     the display plan of stage 1
+manuscript/display.md                     the display plan of stage 1
 manuscript/built/v001_m01/                a draft: the .docx files and the copies of the outputs
 manuscript/built/v001_m01/resources/      the sources of the draft: the .qmd files and reference.docx
 manuscript/manual/v001_m01_AB.docx        the edit of draft m01 by the coauthor AB
 guidelines/strobe.yml                     a reporting checklist, read by read_guidelines()
-writeit.yml                               extends: writeit_2026_12_04
+writeit.yml                               extends: writeit_2026_12_22
 CHANGELOG.md                              the changelog of the drafts
 ```
 
@@ -56,9 +57,103 @@ that the block answers. The function returns a data.frame of raw
 numbers, never a formatted string.
 
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
-runs each block on the results object and writes the raw values to
+runs each block on the results file and writes the raw values to
 `results/v001/blocks.qs2`. It writes no file when a block gives an error
 or an invalid value.
+
+``` r
+writeit::make_blocks(
+  "results/v001/results.qs2",
+  "manuscript/blocks.R",
+  "results/v001/blocks.qs2"
+)
+```
+
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+also stamps the values with the md5 of the results file and a digest of
+the code of the blocks. When either changes,
+[`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+and
+[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+stop, and the rule `check_blocks` fails. Then run
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+again. The digest does not cover a function or a constant in a file
+other than `manuscript/blocks.R`. After a change of one that a block
+uses, run
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+again.
+
+`manuscript/blocks.R` has a fixed shape, so that the digest shows each
+change. Its top level holds only functions, such as
+`total <- function(d) ...`, and then one `blocks <- list(...)`. Put a
+constant that a block needs inside its function. A top-level call, such
+as [`library()`](https://rdrr.io/r/base/library.html), or a top-level
+constant stops
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+and each reader, and the message names the line. The help page of
+[`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md)
+gives the whole shape.
+
+A block can declare a
+[`figure()`](https://www.rwhite.no/writeit/reference/figure.md) or a
+[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md):
+
+``` r
+blocks <- list(
+  timing = writeit::block(
+    function(results) return(results$timing),
+    format = "ci",
+    figure = writeit::figure("fig_2_timing", function(x) {
+      return(
+        ggplot2::ggplot(x, ggplot2::aes(x = week, y = est)) +
+          ggplot2::geom_point()
+      )
+    })
+  )
+)
+```
+
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+draws each figure from the values. For this block, it writes
+`fig_2_timing.pdf` and `data_behind_figures.xlsx` into the output
+folder:
+
+``` r
+writeit::draw_blocks(
+  "results/v001/blocks.qs2",
+  "manuscript/blocks.R",
+  "results/v001/output"
+)
+```
+
+For a block with a
+[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
+it writes `tables.xlsx` too.
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+stops when a file that it needs to write or remove is not as it wrote
+it. So the analysis MUST NOT write a workbook of the same name into that
+folder.
+
+**Give a block a name without a figure or a table number,** such as
+`timing`. To give the figure a new number, change only `fig_2_timing` in
+[`figure()`](https://www.rwhite.no/writeit/reference/figure.md) and run
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+again. The values stay current, and
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+removes its files with the old number. A new name of a block needs a new
+run of
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md).
+
+Some projects have only `blocks.qs2`, because the results file stays on
+a server. Such a project gives `blocks_only = TRUE` to
+[`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+and
+[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md).
+It sets `blocks_only: true` in `writeit.yml` for the rules
+`results_contract`, `results_current`, `check_blocks` and
+`methods_no_results`. The code of the blocks is still compared.
 
 The `.qmd` file gives each number with
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md), in inline R
@@ -75,6 +170,10 @@ writeit::txt(
   blocks_file = "../../../blocks.R"
 )
 ```
+
+Put `engine: knitr` in the YAML header of the `.qmd`. Without it, Quarto
+does not run the inline R code of a file that has no R chunk, and the
+render does not stop.
 
 Quarto renders the `.qmd` with `resources/` as the working directory, so
 the paths go up from `resources/` to `results/` and to `manuscript/`.
@@ -103,7 +202,7 @@ In one round of edits, each coauthor edits the same draft `mK`. The next
 draft `m(K+1)` includes the edits of each coauthor file of that round.
 Its entry in `CHANGELOG.md` names each coauthor file.
 
-The display plan is `manuscript/DISPLAY.md`.
+The display plan is `manuscript/display.md`.
 
 ## The fixed rules
 
@@ -249,11 +348,11 @@ note:
 4.  **The open judgement calls only,** each as a question that a reader
     understands without context.
 
-After the lead author approves, write `manuscript/DISPLAY.md`: one line
+After the lead author approves, write `manuscript/display.md`: one line
 for each display item, in present tense. Then stop. Stage 2 follows this
 file.
 
-`manuscript/DISPLAY.md` changes only with the approval of the lead
+`manuscript/display.md` changes only with the approval of the lead
 author. If stage 2 shows that an item cannot work, stop and ask. Record
 each approved change in the file, with its date and its reason.
 
@@ -275,7 +374,7 @@ Write each section by its state:
 |----|----|
 | Coauthor text exists, usually in the Introduction and the Discussion | Edit minimally. Change a sentence only when the results make it false or it breaks a fixed rule. Keep the rest verbatim, with its citations. List each changed sentence, before and after. |
 | No text exists, and the content is the lead author’s, such as the literature or the clinical implications | Write a plan from the writing guide: one bullet for each paragraph, with what it does and the checklist items it carries. Mark the plan for the lead author. Do not invent literature. |
-| Methods and Results | Write them in full. The Methods follow the sources of the design notes and the checklist, item by item. The Results and the supplement follow `manuscript/DISPLAY.md`, item by item. Each number is a [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) call. |
+| Methods and Results | Write them in full. The Methods follow the sources of the design notes and the checklist, item by item. The Results and the supplement follow `manuscript/display.md`, item by item. Each number is a [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) call. |
 | Abstract, title, keywords and lay summary | Write them to the limits of the writing guide. Carry the checklist items that belong there. |
 
 Figures follow the writing guide and the fixed rules. Look at each saved
@@ -283,7 +382,10 @@ figure before you finish the draft.
 
 ## Build a draft
 
-A draft is built by four functions, in this order:
+Run
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+first when a block has a figure or a table. Then four functions build a
+draft, in this order:
 
 ``` r
 draft <- "manuscript/built/v001_m01"
@@ -379,9 +481,10 @@ Run these checks in this order. Fix each finding before the next check.
 
 1.  **[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md).**
     It runs the rules of the rule set that `writeit.yml` names. The
-    handover rules check the results file and the blocks. The manuscript
+    handover rules check the results file and the blocks, and that the
+    values of the blocks come from both as they are now. The manuscript
     rules check the drafts, their text, the checklist files and the
-    figure code. Under `writeit_2026_12_04`, the manuscript rules
+    figure code. Under `writeit_2026_12_22`, the manuscript rules
     include the text rules `no_em_dash`, `no_list_lines` and
     `no_internal_names`, and the rule `cross_references_found`. The
     general rules of checkit check the code, the file names and the
@@ -444,7 +547,7 @@ lines. Put its level-1 or level-2 heading in the parameter `lists_under`
 of `no_list_lines`:
 
 ``` yaml
-extends: writeit_2026_12_04
+extends: writeit_2026_12_22
 rules:
   no_internal_names:
     extra: ['\bNP[0-9]{2}\b']
@@ -789,7 +892,7 @@ Then give the four parts of the report to the lead author: the results overview,
 the story in three sentences, the display plan for the main text and the supplement
 within the cap of the journal, and the open judgement calls as self-contained questions.
 
-When I approve, write manuscript/DISPLAY.md as the article says, and stop.
+When I approve, write manuscript/display.md as the article says, and stop.
 ```
 
 Stage 2, write:
@@ -797,16 +900,17 @@ Stage 2, write:
 ``` text
 Follow stage 2 of the writeit article "Writing a manuscript":
 https://www.rwhite.no/writeit/articles/writing-a-manuscript.html
-Write the draft <manuscript/built/vNNN_mKK> from the approved manuscript/DISPLAY.md.
+Write the draft <manuscript/built/vNNN_mKK> from the approved manuscript/display.md.
 
 Design: <observational study, prediction model, or target trial emulation with swereg>
 Project notes: <path, or "none">
 Journal writing guide: <path to the writing guide of the journal, current version>
 Results file: results/<version>/results.qs2
 Blocks: manuscript/blocks.R, made with writeit::make_blocks() into results/<version>/blocks.qs2
+Figures and tables of the blocks: writeit::draw_blocks() into results/<version>/output
 Existing manuscript: <path to the .docx of the coauthor, or "none">
 
-Change manuscript/DISPLAY.md only with my approval. If an item cannot work, stop and ask.
+Change manuscript/display.md only with my approval. If an item cannot work, stop and ask.
 Write the Methods from the sources that the design notes and the project notes name.
 They say what was done, so do not hedge.
 Give each number with writeit::txt() on a block. Never type a result.

@@ -11,7 +11,7 @@ of checkit::check_folder()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,12 +60,7 @@ of <code><a href="https://www.rwhite.no/checkit/reference/check_folder.html" cla
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_all</span><span class="op">(</span></span>
-<span>  home <span class="op">=</span> <span class="st">"."</span>,</span>
-<span>  config <span class="op">=</span> <span class="st">"writeit.yml"</span>,</span>
-<span>  texts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  messages <span class="op">=</span> <span class="fu"><a href="writeit_messages.html">writeit_messages</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_all</span><span class="op">(</span>home <span class="op">=</span> <span class="st">"."</span>, config <span class="op">=</span> <span class="st">"writeit.yml"</span>, texts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -84,13 +79,6 @@ of <code><a href="https://www.rwhite.no/checkit/reference/check_folder.html" cla
 <dd><p>The texts of the general rules, as the argument <code>texts</code> of
 <code><a href="https://www.rwhite.no/checkit/reference/general_rules.html" class="external-link">checkit::general_rules()</a></code>.</p></dd>
 
-
-<dt id="arg-messages">messages<a class="anchor" aria-label="anchor" href="#arg-messages"></a></dt>
-<dd><p>The texts that name a function, as <code><a href="writeit_messages.html">writeit_messages()</a></code>
-gives them. The rules get them, and the errors about the config file
-name the function <code>check_all</code> and the help topic <code>check_help</code> of this
-list.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -103,7 +91,7 @@ them.</p>
     <p>The rules run in the order of the registry: the rules of stage <code>"H"</code>,
 then those of stage <code>"M"</code>, then the general rules. Each rule runs once.</p>
 <p>The config file <code>config</code> names the rule set with the key <code>extends</code>, such
-as <code>extends: writeit_2026_12_03</code>. The rule sets are the files of the
+as <code>extends: writeit_2026_12_22</code>. The rule sets are the files of the
 folder <code>rules</code> of writeit. The config file MAY change the level and the
 parameters of a rule, and allow paths, as <code><a href="https://www.rwhite.no/checkit/reference/folder_findings.html" class="external-link">checkit::folder_findings()</a></code>
 tells. <code>check_folder()</code> prints a line for each finding. In a session that
@@ -120,21 +108,25 @@ is not interactive, it quits R with status 1 after a FAIL.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">home</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"writeit_check_example"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"extends: writeit_2026_12_03"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"writeit.yml"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"extends: writeit_2026_12_22"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"writeit.yml"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">found</span> <span class="op">&lt;-</span> <span class="fu"><a href="check_manuscript.html">check_manuscript</a></span><span class="op">(</span><span class="va">home</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Rules: writeit_2026_12_03, 0 overrides, 0 allowed paths (writeit.yml)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Rules: writeit_2026_12_22, 0 overrides, 0 allowed paths (writeit.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_layout  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_outputs_current  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  draft_names  each folder of manuscript/built and each .docx file of manuscript/manual has a name that matches its pattern</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  display_numbering  every output name and sheet name has a number or nonum_, and there is no manuscript to match</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  guidelines_valid  each guidelines/*.yml follows the checklist schema</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  guidelines_covered  each result item of guidelines/*.yml has a block, and each item of a block is in guidelines/*.yml</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  display_numbering  there is no output file and no manuscript file, so nothing to check</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  guidelines_valid  there is no checklist file guidelines/*.yml</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> PASS  limitations_heading  there is no manuscript text</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  limitations_heading  there is no draft and no manuscript file, so there is no text to check</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_title  no .R file gives a figure a title</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_subtitle  no .R file gives a figure a subtitle</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_plot_caption  no .R file gives a figure a caption</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  no_em_dash  there is no .md file of the newest draft, so there is no text to check</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  no_list_lines  there is no .md file of the newest draft, so there is no text to check</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  lower_case_names  no capital letter in a name</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  frozen_versions_unchanged  no file of a frozen manifest changed, came or went after checkit::freeze()</span>
@@ -147,11 +139,11 @@ is not interactive, it quits R with status 1 after a FAIL.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20 PASS, 0 WARN, 0 FAIL, 4 SKIP, 0 OFF</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 PASS, 0 WARN, 0 FAIL, 13 SKIP, 0 OFF</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">found</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS SKIP </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   20    4 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   15   13 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>

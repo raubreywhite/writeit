@@ -11,7 +11,7 @@ does not print or stop."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +60,7 @@ does not print or stop.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_results</span><span class="op">(</span><span class="va">x</span>, home <span class="op">=</span> <span class="cn">NULL</span>, messages <span class="op">=</span> <span class="fu"><a href="writeit_messages.html">writeit_messages</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_results</span><span class="op">(</span><span class="va">x</span>, home <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -76,11 +76,6 @@ does not print or stop.</p>
 names. The rule <code>results_current</code> compares each md5 in the manifest with
 the file at <code>file.path(home, &lt;name&gt;)</code>. With <code>NULL</code>, it gives SKIP.</p></dd>
 
-
-<dt id="arg-messages">messages<a class="anchor" aria-label="anchor" href="#arg-messages"></a></dt>
-<dd><p>The texts that name a function in a detail, a named list
-as <code><a href="writeit_messages.html">writeit_messages()</a></code> gives. The details use its element <code>writer</code>.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -90,14 +85,12 @@ as <code><a href="writeit_messages.html">writeit_messages()</a></code> gives. Th
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A list with no element <code>manifest</code> is a legacy result: something wrote it
-before the manifest. On a legacy result, the rules <code>manifest_data</code>,
-<code>manifest_source</code> and <code>results_current</code> give SKIP. The rule
-<code>element_names</code> gives FAIL on a fault in the names and SKIP otherwise.
-SKIP means that the rule could not compare. It is never a PASS.</p>
+    <p>On a list with no element <code>manifest</code>, the rules <code>element_names</code>,
+<code>manifest_data</code>, <code>manifest_source</code> and <code>results_current</code> give FAIL. SKIP
+means that the rule could not compare. It is never a PASS.</p>
 <p>The 6 rules, in the order of the rows:</p><ul><li><p><code>element_names</code>: <code>x</code> is a list and not a data.frame. Each element has a
 name. Each name is syntactic, so <code><a href="https://rdrr.io/r/base/make.names.html" class="external-link">make.names()</a></code> does not change it, and
-no name is there twice. The element <code>manifest</code> is there at most once.</p></li>
+no name is there twice. The element <code>manifest</code> is there once.</p></li>
 <li><p><code>allowed_objects</code>: each element at each depth is a data.frame, an
 atomic vector of any class, <code>NULL</code>, or a list of any class. The walk
 goes into each list, each column of a data.frame and each attribute,
@@ -135,15 +128,15 @@ one or more md5 values, each 32 lower-case hex digits. Each name is
 there once and is not empty.</p></li>
 <li><p><code>results_current</code>: each md5 of <code>source_md5</code>, and each md5 of
 <code>data_files</code> that is not <code>NA</code>, is the md5 of its file in <code>home</code>. The
-rule gives FAIL and names each file that differs. It gives SKIP when
+rule gives FAIL and names each file that differs, and FAIL when a list
+has no element <code>manifest</code>. With a manifest, it gives SKIP when
 <code>home</code> is <code>NULL</code>, when a file is not in <code>home</code>, or when the manifest
 records no md5. It gives PASS only when it compared each md5.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other results:
-<code><a href="write_results.html">write_results()</a></code>,
-<code><a href="writeit_messages.html">writeit_messages()</a></code></p></div>
+<code><a href="write_results.html">write_results()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -174,22 +167,22 @@ records no md5. It gives PASS only when it compared each md5.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5                       the manifest has source_md5, with the md5 of each source file</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6                                                 home is NULL, so no file to compare</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># A legacy result, written before the manifest.</span></span></span>
+<span class="r-in"><span><span class="co"># A result with no manifest fails.</span></span></span>
 <span class="r-in"><span><span class="fu">check_results</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>estimates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>term <span class="op">=</span> <span class="st">"x"</span>, estimate <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                rule status</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     element_names   SKIP</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     element_names   FAIL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2   allowed_objects   PASS</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 no_row_per_person   PASS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     manifest_data   SKIP</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   manifest_source   SKIP</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   results_current   SKIP</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                      detail</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                                                   each element is a data.frame, an atomic vector, NULL or a list of these</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                                                                    n_rows_data is NA, so nothing to check</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 x has no manifest, so it was written before the manifest. Write it again with writeit::write_results() to check this rule</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     manifest_data   FAIL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   manifest_source   FAIL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   results_current   FAIL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                    detail</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         x has no manifest. Write it again with writeit::write_results()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 each element is a data.frame, an atomic vector, NULL or a list of these</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                  n_rows_data is NA, so nothing to check</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4         x has no manifest. Write it again with writeit::write_results()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5         x has no manifest. Write it again with writeit::write_results()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6         x has no manifest. Write it again with writeit::write_results()</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

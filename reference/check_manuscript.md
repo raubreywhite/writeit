@@ -10,12 +10,7 @@ then the general rules, in one call of
 ## Usage
 
 ``` r
-check_manuscript(
-  home = ".",
-  config = "writeit.yml",
-  texts = list(),
-  messages = writeit_messages()
-)
+check_manuscript(home = ".", config = "writeit.yml", texts = list())
 ```
 
 ## Arguments
@@ -32,14 +27,6 @@ check_manuscript(
 
   The texts of the general rules, as the argument `texts` of
   [`checkit::general_rules()`](https://www.rwhite.no/checkit/reference/general_rules.html).
-
-- messages:
-
-  The texts that name a function, as
-  [`writeit_messages()`](https://www.rwhite.no/writeit/reference/writeit_messages.md)
-  gives them. The rules get them, and the errors about the config file
-  name the function `check_all` and the help topic `check_help` of this
-  list.
 
 ## Value
 

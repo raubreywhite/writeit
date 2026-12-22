@@ -9,7 +9,7 @@ It reports each rule as PASS, FAIL or SKIP, and it does not print or stop."></he
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -57,12 +57,7 @@ It reports each rule as PASS, FAIL or SKIP, and it does not print or stop.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_blocks</span><span class="op">(</span></span>
-<span>  <span class="va">blocks</span>,</span>
-<span>  block_class <span class="op">=</span> <span class="st">"writeit_block"</span>,</span>
-<span>  require_block <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  messages <span class="op">=</span> <span class="fu"><a href="writeit_messages.html">writeit_messages</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">check_blocks</span><span class="op">(</span><span class="va">blocks</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -71,22 +66,6 @@ It reports each rule as PASS, FAIL or SKIP, and it does not print or stop.</p>
 
 <dl><dt id="arg-blocks">blocks<a class="anchor" aria-label="anchor" href="#arg-blocks"></a></dt>
 <dd><p>The object <code>blocks</code> of a blocks file.</p></dd>
-
-
-<dt id="arg-block-class">block_class<a class="anchor" aria-label="anchor" href="#arg-block-class"></a></dt>
-<dd><p>The class of a block that <code><a href="block.html">block()</a></code> declares. A package
-with its own block function passes its own class.</p></dd>
-
-
-<dt id="arg-require-block">require_block<a class="anchor" aria-label="anchor" href="#arg-require-block"></a></dt>
-<dd><p><code>TRUE</code> when each block MUST be of the class
-<code>block_class</code>. With <code>FALSE</code>, a block MAY be a plain function of the
-results object.</p></dd>
-
-
-<dt id="arg-messages">messages<a class="anchor" aria-label="anchor" href="#arg-messages"></a></dt>
-<dd><p>The texts that name a function in a detail, a named list
-as <code><a href="writeit_messages.html">writeit_messages()</a></code> gives. The details use its element <code>block</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -99,23 +78,25 @@ as <code><a href="writeit_messages.html">writeit_messages()</a></code> gives. Th
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The 2 rules, in the order of the rows:</p><ul><li><p><code>blocks_list</code>: <code>blocks</code> is a list with 1 or more elements. Each element
 has a name that is not <code>NA</code> and not empty, and no name is there twice.
-Each element is a function or an object of the class <code>block_class</code>.
 <code>NULL</code> gives FAIL. The detail names each fault.</p></li>
-<li><p><code>block_class</code>: with <code>require_block = TRUE</code>, each element is of the
-class <code>block_class</code>, and the detail names each element that is not.
-With <code>require_block = FALSE</code>, the rule gives PASS and says that plain
-functions are allowed. With <code>require_block = TRUE</code>, it gives SKIP when
-<code>blocks</code> is not a list with 1 or more elements.</p></li>
+<li><p><code>block_class</code>: each element is of the class <code>writeit_block</code>, which
+<code><a href="block.html">block()</a></code> gives. The detail names each element that is not. The rule
+gives SKIP when <code>blocks</code> is not a list with 1 or more elements.</p></li>
 </ul><p>A detail names an element by its name, or as <code>element &lt;i&gt;</code> when its name
 is <code>NA</code> or empty.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other blocks:
+<code><a href="bin_counts.html">bin_counts()</a></code>,
 <code><a href="block.html">block()</a></code>,
+<code><a href="blocks_stamp.html">blocks_stamp()</a></code>,
+<code><a href="draw_blocks.html">draw_blocks()</a></code>,
+<code><a href="figure.html">figure()</a></code>,
 <code><a href="house_formatters.html">house_formatters()</a></code>,
 <code><a href="make_blocks.html">make_blocks()</a></code>,
 <code><a href="read_blocks.html">read_blocks()</a></code>,
+<code><a href="table_sheet.html">table_sheet()</a></code>,
 <code><a href="txt.html">txt()</a></code>,
 <code><a href="write_blocks.html">write_blocks()</a></code></p></div>
     </div>
@@ -133,13 +114,6 @@ is <code>NA</code> or empty.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                          detail</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                                                     blocks is a list of 2 blocks, each with a name of its own</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 these elements of blocks are not of the class writeit_block: counts. Declare each block with writeit::block()</span>
-<span class="r-in"><span><span class="fu">check_blocks</span><span class="op">(</span><span class="va">blocks</span>, require_block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          rule status</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 blocks_list   PASS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 block_class   PASS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                             detail</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1        blocks is a list of 2 blocks, each with a name of its own</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 require_block is FALSE, so plain functions are allowed as blocks</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
