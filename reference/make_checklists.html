@@ -73,8 +73,7 @@ that names it occurs in the manuscript text.</p>
 <span>  keys <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"not_applicable"</span>, <span class="st">"reported_in"</span><span class="op">)</span>,</span>
 <span>  layout <span class="op">=</span> <span class="st">"resources"</span>,</span>
 <span>  rendered <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  formatters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  formatters_file <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  manifest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">folder</span>, <span class="st">"built.frozen.md5"</span><span class="op">)</span>,</span>
 <span>  results_file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">dirname</a></span><span class="op">(</span><span class="va">blocks_values</span><span class="op">)</span>, <span class="st">"results.qs2"</span><span class="op">)</span>,</span>
 <span>  blocks_only <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -129,15 +128,10 @@ counts as manuscript text only when a <code>.qmd</code> file of the same stem is
 next to it.</p></dd>
 
 
-<dt id="arg-formatters">formatters<a class="anchor" aria-label="anchor" href="#arg-formatters"></a></dt>
-<dd><p>The project formatters: a named list or an environment
-of functions, as in <code><a href="txt.html">txt()</a></code>.</p></dd>
-
-
-<dt id="arg-envir">envir<a class="anchor" aria-label="anchor" href="#arg-envir"></a></dt>
-<dd><p>An environment. A formatter that <code>formatters</code> does not hold
-is the function of that name in <code>envir</code>, when there is one, and else the
-house formatter.</p></dd>
+<dt id="arg-formatters-file">formatters_file<a class="anchor" aria-label="anchor" href="#arg-formatters-file"></a></dt>
+<dd><p>The R file of the project formatters, relative to
+<code>home</code>. <code>NULL</code> takes <code>formatters.R</code> beside <code>blocks_file</code> when it is
+there. <code><a href="txt.html">txt()</a></code> gives its shape.</p></dd>
 
 
 <dt id="arg-manifest">manifest<a class="anchor" aria-label="anchor" href="#arg-manifest"></a></dt>
@@ -171,11 +165,11 @@ gives it: the raw value of <code>blocks_values</code>, through the formatter of 
 block. A formatter that returns a character vector gives each element. A
 formatter that returns a data.frame gives each cell of each row, row by
 row, with each cell as <code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> gives it. An <code>NA</code> string is never
-found.</p>
+found. A block without a <code>format</code> gives no string.</p>
 <p>With <code>layout = "resources"</code>, the manuscript <code>.md</code> files are in
 <code>&lt;folder&gt;/resources/</code>, the layout of <code><a href="render_built.html">render_built()</a></code>. With
 <code>layout = "flat"</code>, they are at the top of <code>folder</code>. The files
-<code>checklist_*.md</code> and the output copies of <code><a href="copy_outputs.html">copy_outputs()</a></code> are never
+<code>checklist_*.md</code> and the output copies of <code><a href="render_built.html">render_built()</a></code> are never
 manuscript text.</p>
 <p>The text of a <code>.md</code> file is its lines. A heading is a line that starts
 with 1 to 6 <code>#</code> and a space, outside a fenced code block. The text of a
@@ -205,13 +199,16 @@ other file.</p></li>
 and <code>&lt;folder&gt;/checklist_&lt;id&gt;.docx</code>. Pandoc writes the <code>.docx</code> from the
 <code>.md</code>, with the styles of <code>&lt;folder&gt;/resources/reference.docx</code> when that
 file exists. Pandoc comes from <code><a href="https://pkgs.rstudio.com/rmarkdown/reference/pandoc_convert.html" class="external-link">rmarkdown::pandoc_convert()</a></code> when
-rmarkdown finds it, and else from <code>quarto pandoc</code>.</p></li>
+rmarkdown finds it, and else from <code>quarto pandoc</code>. It adds both files to
+the record of <code><a href="render_built.html">render_built()</a></code>.</p></li>
 </ul><p>The table has the columns Section, Item, Recommendation, Reported in and
 Status. The Status is one of:</p><ul><li><p><code>numbers found</code>: a result item, and each string of each of its blocks
 occurs in the text. A reader still confirms that the text answers the
 item.</p></li>
 <li><p><code>numbers missing: &lt;string&gt;</code>: a result item, and <code>&lt;string&gt;</code> is the first
 string that the text does not hold.</p></li>
+<li><p><code>no number</code>: a result item whose blocks give no formatted string, such
+as a block with only a figure. A reader checks the item.</p></li>
 <li><p><code>no block</code>: a result item that no block names.</p></li>
 <li><p><code>reported</code>: a prose or an author item whose entry has the key
 <code>reported_in</code>. Its value goes in the column Reported in.</p></li>
@@ -234,7 +231,6 @@ there to write the <code>.docx</code>.</p></li>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other drafts:
-<code><a href="copy_outputs.html">copy_outputs()</a></code>,
 <code><a href="freeze_built.html">freeze_built()</a></code>,
 <code><a href="render_built.html">render_built()</a></code></p></div>
     </div>

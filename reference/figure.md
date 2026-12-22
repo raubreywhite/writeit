@@ -49,6 +49,9 @@ file. It MUST name the package of each function that it calls, for
 example
 [`ggplot2::ggplot()`](https://ggplot2.tidyverse.org/reference/ggplot.html).
 
+Use `formats = "png"` for a figure in a Word file. Quarto puts a PDF
+into the `.docx` as a PDF, and not as an image format of Word.
+
 For a figure of the data of each person, such as a histogram, the block
 returns counts, for example from
 [`bin_counts()`](https://www.rwhite.no/writeit/reference/bin_counts.md).
@@ -58,7 +61,7 @@ The device of a PDF is
 font and draws the characters of the encoding Latin-1 only. It draws a
 hyphen for the minus sign U+2212, and it gives a warning for each
 character that it replaces. Use `formats = "png"` for a figure with
-another character.
+another character too.
 
 ## See also
 
@@ -80,7 +83,6 @@ Other blocks:
 ``` r
 block(
   function(results) return(results$estimates),
-  format = "ci",
   figure = figure("fig_1_estimates", function(x) {
     return(
       ggplot2::ggplot(x, ggplot2::aes(x = term, y = est)) +

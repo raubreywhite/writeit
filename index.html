@@ -117,7 +117,7 @@
 <li>
 <code><a href="reference/txt.html">txt()</a></code>: give one formatted number of a block.</li>
 <li>
-<code><a href="reference/house_formatters.html">house_formatters()</a></code>: give the house formatters.</li>
+<code><a href="reference/house_formatters.html">house_formatters()</a></code>: give the house formatters. A project adds its own in <code>formatters.R</code> beside <code>blocks.R</code>.</li>
 </ul>
 <p>Figures:</p>
 <ul>
@@ -136,9 +136,7 @@
 <p>Drafts:</p>
 <ul>
 <li>
-<code><a href="reference/copy_outputs.html">copy_outputs()</a></code>: copy the output files into a draft folder, and delete each output copy that the output no longer holds.</li>
-<li>
-<code><a href="reference/render_built.html">render_built()</a></code>: render the <code>.qmd</code> files of a draft with Quarto, and move each <code>.docx</code> file to the top of the draft.</li>
+<code><a href="reference/render_built.html">render_built()</a></code>: copy the output files into a draft folder, and render its <code>.qmd</code> files to <code>.docx</code> files with Quarto.</li>
 <li>
 <code><a href="reference/make_checklists.html">make_checklists()</a></code>: write the filled-in checklist of each reporting guideline for a draft.</li>
 <li>

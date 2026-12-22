@@ -113,6 +113,7 @@ is not interactive, it quits R with status 1 after a FAIL.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Rules: writeit_2026_12_22, 0 overrides, 0 allowed paths (writeit.yml)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_layout  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_outputs_current  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  draft_current  there is no draft and no file results/{version}/blocks.qs2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SKIP  display_numbering  there is no output file and no manuscript file, so nothing to check</span>
@@ -139,11 +140,11 @@ is not interactive, it quits R with status 1 after a FAIL.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses &lt;&lt;- or -&gt;&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15 PASS, 0 WARN, 0 FAIL, 13 SKIP, 0 OFF</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 PASS, 0 WARN, 0 FAIL, 14 SKIP, 0 OFF</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">found</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PASS SKIP </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   15   13 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   15   14 </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>

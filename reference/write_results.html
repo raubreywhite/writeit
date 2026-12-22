@@ -133,7 +133,8 @@ element.</p></li>
 <li><p><code>manifest_extra</code> uses a core name.</p></li>
 <li><p><code><a href="check_results.html">check_results()</a></code> gives a FAIL on <code>x</code> with its manifest. The message
 gives the rule and the detail of each FAIL.</p></li>
-</ul><p>The function writes to a temporary file in the folder of <code>path</code> and then
+</ul><p>The function creates the folder of <code>path</code> when it is missing. It writes to
+a temporary file in that folder and then
 renames that file to <code>path</code>. When the rename fails, it removes the
 temporary file and stops.</p>
     </div>

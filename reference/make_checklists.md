@@ -18,8 +18,7 @@ make_checklists(
   keys = c("not_applicable", "reported_in"),
   layout = "resources",
   rendered = TRUE,
-  formatters = list(),
-  envir = globalenv(),
+  formatters_file = NULL,
   manifest = file.path(folder, "built.frozen.md5"),
   results_file = file.path(dirname(blocks_values), "results.qs2"),
   blocks_only = FALSE
@@ -73,16 +72,12 @@ make_checklists(
   manuscript text only when a `.qmd` file of the same stem is next to
   it.
 
-- formatters:
+- formatters_file:
 
-  The project formatters: a named list or an environment of functions,
-  as in [`txt()`](https://www.rwhite.no/writeit/reference/txt.md).
-
-- envir:
-
-  An environment. A formatter that `formatters` does not hold is the
-  function of that name in `envir`, when there is one, and else the
-  house formatter.
+  The R file of the project formatters, relative to `home`. `NULL` takes
+  `formatters.R` beside `blocks_file` when it is there.
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) gives its
+  shape.
 
 - manifest:
 
@@ -123,14 +118,14 @@ formatter that returns a character vector gives each element. A
 formatter that returns a data.frame gives each cell of each row, row by
 row, with each cell as
 [`as.character()`](https://rdrr.io/r/base/character.html) gives it. An
-`NA` string is never found.
+`NA` string is never found. A block without a `format` gives no string.
 
 With `layout = "resources"`, the manuscript `.md` files are in
 `<folder>/resources/`, the layout of
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md).
 With `layout = "flat"`, they are at the top of `folder`. The files
 `checklist_*.md` and the output copies of
-[`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 are never manuscript text.
 
 The text of a `.md` file is its lines. A heading is a line that starts
@@ -178,7 +173,9 @@ For each checklist, `make_checklists()` writes the table
   `.md`, with the styles of `<folder>/resources/reference.docx` when
   that file exists. Pandoc comes from
   [`rmarkdown::pandoc_convert()`](https://pkgs.rstudio.com/rmarkdown/reference/pandoc_convert.html)
-  when rmarkdown finds it, and else from `quarto pandoc`.
+  when rmarkdown finds it, and else from `quarto pandoc`. It adds both
+  files to the record of
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md).
 
 The table has the columns Section, Item, Recommendation, Reported in and
 Status. The Status is one of:
@@ -189,6 +186,9 @@ Status. The Status is one of:
 
 - `numbers missing: <string>`: a result item, and `<string>` is the
   first string that the text does not hold.
+
+- `no number`: a result item whose blocks give no formatted string, such
+  as a block with only a figure. A reader checks the item.
 
 - `no block`: a result item that no block names.
 
@@ -227,7 +227,6 @@ Status. The Status is one of:
 ## See also
 
 Other drafts:
-[`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md),
 [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md),
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 

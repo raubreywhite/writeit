@@ -64,7 +64,7 @@
 <li>Removed: <code>writeit_messages()</code> and the arguments <code>messages</code>, <code>block_class</code>, <code>require_block</code>, <code>block_call</code> and <code>fake_attribute</code>. A block MUST be a call <code><a href="../reference/block.html">writeit::block()</a></code>.</li>
 <li>writeit now imports openxlsx.</li>
 <li>
-<code><a href="../reference/copy_outputs.html">copy_outputs()</a></code> and the rules read a wildcard in the name of the project folder, such as <code>study[1]</code>, as plain text. Before, <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code> could delete a file in a folder with a similar name.</li>
+<code><a href="../reference/render_built.html">render_built()</a></code> and the rules read a wildcard in the name of the project folder, such as <code>study[1]</code>, as plain text. Before, <code>copy_outputs()</code> could delete a file in a folder with a similar name.</li>
 <li>
 <code>results_contract</code>, <code>results_current</code> and <code>blocks_list</code> now give FAIL when a values file <code>blocks.qs2</code> or a draft folder needs the absent results file or <code>blocks.R</code>. Before, they gave SKIP, and <code>blocks_list</code> gave PASS when a results label was there. <code>blocks_list</code> gives SKIP when nothing needs the absent <code>blocks.R</code>.</li>
 <li>
@@ -79,6 +79,28 @@
 <code>limitations_heading</code>, <code>methods_no_results</code> and <code>display_numbering</code> now give FAIL when the newest draft folder has no manuscript file. The first two also fail a manuscript in which no file has the section <code>heading</code>. Before, the three rules gave PASS, or <code>methods_no_results</code> gave SKIP without block values.</li>
 <li>
 <code>display_numbering</code> now gives FAIL when a values file, a draft or a manuscript file needs an absent output folder. <code>methods_no_results</code> gives FAIL when a values file or a draft needs an absent <code>blocks.R</code>. The three rules give SKIP when there is nothing to check.</li>
+<li>New rule <code>draft_current</code> fails the newest draft, a figure or a table that is older than the values or the code of its blocks. <code><a href="../reference/render_built.html">render_built()</a></code> takes <code>blocks_file</code> and <code>blocks_values</code>, and writes the record <code>resources/rendered.tsv</code>. A draft without this record fails: render it again.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> takes <code>output</code>, and copies the output files into the draft before it renders. <code>copy_outputs()</code> is not exported any more. Before, a render that came before the copy left an old figure in the Word file, and <code><a href="../reference/check_all.html">check_all()</a></code> passed.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> stops when a <code>.qmd</code> file gives no <code>.docx</code> or no <code>.md</code>, and on a <code>reference.qmd</code>. Put <code>format: {docx: default, gfm: default}</code> in the header. It also stops when a file of <code>resources/</code> changes during the render, as an extra format makes it do. It deletes the files of an earlier render before it checks anything else, and it renders without the cache of knitr. <code>draft_current</code> fails a draft when a file of <code>resources/</code>, a rendered file or a copied output changed after the render.</li>
+<li>
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> writes a file again only when the value, the code or the formatter of its block changed, or when the file is absent. Its record has two new columns. It stops on the old record: delete that and the files that it names.</li>
+<li>Project formatters have one form: functions in <code>formatters.R</code>. <code><a href="../reference/txt.html">txt()</a></code>, <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> take its path as <code>formatters_file</code>, by default beside <code>blocks_file</code>. The argument <code>formatters</code> is gone, and so is <code>envir</code> of <code><a href="../reference/make_checklists.html">make_checklists()</a></code>.</li>
+<li>
+<code>format</code> is optional for a block with a <code>figure</code> and no <code>table</code>. <code><a href="../reference/txt.html">txt()</a></code> stops on such a block, and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> gives its items the new status <code>no number</code>.</li>
+<li>
+<code>blocks_list</code> and the readers take one string in <code>items</code>, and stop or fail on <code>items = c()</code>. The arguments of <code><a href="../reference/figure.html">figure()</a></code> in <code>blocks.R</code> MUST be constants, except <code>fn</code>. <code>fn</code> is <code>function(...)</code> or a function of <code>blocks.R</code>.</li>
+<li>
+<code>blocks_list</code> takes the names of project formatters from <code>formatters.R</code> only. A variable <code>ci</code> in an analysis script passes. It also fails a <code>formatters.R</code> that does not parse or that assigns a name twice.</li>
+<li>
+<code>results_contract</code> fails a manifest whose version is not the label of the folder, also <code>NA</code>. <code><a href="../reference/make_blocks.html">make_blocks()</a></code> takes a results file with the version <code>NA</code>.</li>
+<li>The digest of the code of the blocks is the same on each platform and with each line end. A number of a function counts as its text in <code>blocks.R</code>. Before, a constant near the largest number of R gave another digest on a Mac with an Arm processor.</li>
+<li>The rules give each path without a slash at its start on Windows too. Before, a finding there named <code>/manuscript/built/v001_m01</code>.</li>
+<li>
+<code><a href="../reference/make_checklists.html">make_checklists()</a></code> stops on a <code>blocks.R</code> of another shape also when no item asks for a result.</li>
+<li>
+<code><a href="../reference/write_results.html">write_results()</a></code> creates the folder of its path.</li>
 <li>
 <code>results_contract</code> and <code>results_current</code> take the parameter <code>blocks_only</code>, <code>false</code> by default. With <code>true</code>, an absent results file gives a SKIP that names it.</li>
 <li>
@@ -106,7 +128,7 @@
 <ul><li>New <code><a href="../reference/plot_dag.html">plot_dag()</a></code>, <code><a href="../reference/plot_path_model.html">plot_path_model()</a></code> and <code><a href="../reference/panel_numbers.html">panel_numbers()</a></code> draw a causal diagram, a fitted path diagram and a table of numbers under a figure. On the inputs of the tests of pbn 2026.12.20, they give the layer data and the errors that pbn gives.</li>
 <li>New <code><a href="../reference/read_guidelines.html">read_guidelines()</a></code> reads the checklist files <code>guidelines/*.yml</code> of a project. The argument <code>keys</code> names the item keys that an entry MAY have beyond the base schema.</li>
 <li>The error of <code><a href="../reference/block.html">block()</a></code> for a bad item now gives the example <code>"guide:1a"</code> in place of <code>"strobe:13a"</code>.</li>
-<li>New <code><a href="../reference/copy_outputs.html">copy_outputs()</a></code>, <code><a href="../reference/render_built.html">render_built()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> build a draft folder. On the inputs of the tests of pbn 2026.12.20, they write the files that pbn writes.</li>
+<li>New <code>copy_outputs()</code>, <code><a href="../reference/render_built.html">render_built()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> build a draft folder. On the inputs of the tests of pbn 2026.12.20, they write the files that pbn writes.</li>
 <li>New <code><a href="../reference/freeze_built.html">freeze_built()</a></code> writes a manifest of each file of a complete draft with <code><a href="https://www.rwhite.no/checkit/reference/freeze.html" class="external-link">checkit::freeze()</a></code>. After it, <code><a href="../reference/render_built.html">render_built()</a></code>, <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and <code><a href="../reference/freeze_built.html">freeze_built()</a></code> stop on that draft.</li>
 <li>
 <code>writeit_messages()</code> gives 2 more texts: <code>make_checklists</code> and <code>render_built</code>.</li>

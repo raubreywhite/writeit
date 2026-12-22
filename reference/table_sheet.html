@@ -76,7 +76,15 @@ table of the manuscript. Give it as the argument <code>table</code> of <code><a 
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code><a href="draw_blocks.html">draw_blocks()</a></code> writes the sheet. The formatter of the block MUST return a
-data.frame.</p>
+data.frame, and each house formatter returns a character vector. So the block
+needs a project formatter, a function in <code>formatters.R</code> beside <code>blocks.R</code>:</p>
+<p></p><div class="sourceCode r"><pre><code><span><span class="va">weekly</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    Week <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">week</span><span class="op">)</span>,</span>
+<span>    Mean <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/house_formatters.html">house_formatters</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="fu">ci</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span>  <span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre><p></p></div>
+<p>The block then has <code>format = "weekly"</code>. <code><a href="txt.html">txt()</a></code> gives the shape of the file.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

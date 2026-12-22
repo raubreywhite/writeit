@@ -99,9 +99,9 @@ An empty `manifest_extra` adds no element.
   gives a FAIL on `x` with its manifest. The message gives the rule and
   the detail of each FAIL.
 
-The function writes to a temporary file in the folder of `path` and then
-renames that file to `path`. When the rename fails, it removes the
-temporary file and stops.
+The function creates the folder of `path` when it is missing. It writes
+to a temporary file in that folder and then renames that file to `path`.
+When the rename fails, it removes the temporary file and stops.
 
 ## See also
 

@@ -40,7 +40,8 @@ Blocks:
 - [`txt()`](https://www.rwhite.no/writeit/reference/txt.md): give one
   formatted number of a block.
 - [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md):
-  give the house formatters.
+  give the house formatters. A project adds its own in `formatters.R`
+  beside `blocks.R`.
 
 Figures:
 
@@ -59,12 +60,9 @@ Guidelines:
 
 Drafts:
 
-- [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md):
-  copy the output files into a draft folder, and delete each output copy
-  that the output no longer holds.
 - [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md):
-  render the `.qmd` files of a draft with Quarto, and move each `.docx`
-  file to the top of the draft.
+  copy the output files into a draft folder, and render its `.qmd` files
+  to `.docx` files with Quarto.
 - [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md):
   write the filled-in checklist of each reporting guideline for a draft.
 - [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md):

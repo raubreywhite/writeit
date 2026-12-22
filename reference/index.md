@@ -55,8 +55,6 @@
   : Render a draft
 - [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
   : Write the filled-in checklist of each reporting guideline
-- [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
-  : Copy the output files into a draft folder
 - [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
   : Freeze a complete draft
 - [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)

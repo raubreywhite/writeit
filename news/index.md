@@ -49,11 +49,10 @@
   block MUST be a call
   [`writeit::block()`](https://www.rwhite.no/writeit/reference/block.md).
 - writeit now imports openxlsx.
-- [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
   and the rules read a wildcard in the name of the project folder, such
-  as `study[1]`, as plain text. Before,
-  [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
-  could delete a file in a folder with a similar name.
+  as `study[1]`, as plain text. Before, `copy_outputs()` could delete a
+  file in a folder with a similar name.
 - `results_contract`, `results_current` and `blocks_list` now give FAIL
   when a values file `blocks.qs2` or a draft folder needs the absent
   results file or `blocks.R`. Before, they gave SKIP, and `blocks_list`
@@ -86,6 +85,69 @@
   manuscript file needs an absent output folder. `methods_no_results`
   gives FAIL when a values file or a draft needs an absent `blocks.R`.
   The three rules give SKIP when there is nothing to check.
+- New rule `draft_current` fails the newest draft, a figure or a table
+  that is older than the values or the code of its blocks.
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  takes `blocks_file` and `blocks_values`, and writes the record
+  `resources/rendered.tsv`. A draft without this record fails: render it
+  again.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  takes `output`, and copies the output files into the draft before it
+  renders. `copy_outputs()` is not exported any more. Before, a render
+  that came before the copy left an old figure in the Word file, and
+  [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+  passed.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  stops when a `.qmd` file gives no `.docx` or no `.md`, and on a
+  `reference.qmd`. Put `format: {docx: default, gfm: default}` in the
+  header. It also stops when a file of `resources/` changes during the
+  render, as an extra format makes it do. It deletes the files of an
+  earlier render before it checks anything else, and it renders without
+  the cache of knitr. `draft_current` fails a draft when a file of
+  `resources/`, a rendered file or a copied output changed after the
+  render.
+- [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  writes a file again only when the value, the code or the formatter of
+  its block changed, or when the file is absent. Its record has two new
+  columns. It stops on the old record: delete that and the files that it
+  names.
+- Project formatters have one form: functions in `formatters.R`.
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  and
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  take its path as `formatters_file`, by default beside `blocks_file`.
+  The argument `formatters` is gone, and so is `envir` of
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md).
+- `format` is optional for a block with a `figure` and no `table`.
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) stops on
+  such a block, and
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  gives its items the new status `no number`.
+- `blocks_list` and the readers take one string in `items`, and stop or
+  fail on `items = c()`. The arguments of
+  [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) in
+  `blocks.R` MUST be constants, except `fn`. `fn` is `function(...)` or
+  a function of `blocks.R`.
+- `blocks_list` takes the names of project formatters from
+  `formatters.R` only. A variable `ci` in an analysis script passes. It
+  also fails a `formatters.R` that does not parse or that assigns a name
+  twice.
+- `results_contract` fails a manifest whose version is not the label of
+  the folder, also `NA`.
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  takes a results file with the version `NA`.
+- The digest of the code of the blocks is the same on each platform and
+  with each line end. A number of a function counts as its text in
+  `blocks.R`. Before, a constant near the largest number of R gave
+  another digest on a Mac with an Arm processor.
+- The rules give each path without a slash at its start on Windows too.
+  Before, a finding there named `/manuscript/built/v001_m01`.
+- [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  stops on a `blocks.R` of another shape also when no item asks for a
+  result.
+- [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
+  creates the folder of its path.
 - `results_contract` and `results_current` take the parameter
   `blocks_only`, `false` by default. With `true`, an absent results file
   gives a SKIP that names it.
@@ -162,8 +224,7 @@
   [`block()`](https://www.rwhite.no/writeit/reference/block.md) for a
   bad item now gives the example `"guide:1a"` in place of
   `"strobe:13a"`.
-- New
-  [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md),
+- New `copy_outputs()`,
   [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
   and
   [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)

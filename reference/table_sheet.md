@@ -25,7 +25,20 @@ An object of the class `writeit_table`: a list with `name`.
 ## Details
 
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
-writes the sheet. The formatter of the block MUST return a data.frame.
+writes the sheet. The formatter of the block MUST return a data.frame,
+and each house formatter returns a character vector. So the block needs
+a project formatter, a function in `formatters.R` beside `blocks.R`:
+
+    weekly <- function(x) {
+      return(data.frame(
+        Week = as.character(x$week),
+        Mean = writeit::house_formatters()$ci(x)
+      ))
+    }
+
+The block then has `format = "weekly"`.
+[`txt()`](https://www.rwhite.no/writeit/reference/txt.md) gives the
+shape of the file.
 
 ## See also
 

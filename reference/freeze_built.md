@@ -60,7 +60,6 @@ or holds no file, when the name of `manifest` does not end with
 ## See also
 
 Other drafts:
-[`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md),
 [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md),
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 

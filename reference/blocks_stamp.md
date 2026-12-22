@@ -36,9 +36,9 @@ A list with these 7 elements:
 - `results_md5` and `code_md5`: 32 lower-case hex digits each.
 
 - `version`, `scenario` and `sim`: the elements of the manifest of the
-  results file with these names, or `NULL`. `version` and `scenario` are
-  one string, and `sim` is one whole number of 1 or more. The argument
-  `manifest_extra` of
+  results file with these names, or `NULL`. A version `NA` gives `NULL`.
+  `version` and `scenario` are one string, and `sim` is one whole number
+  of 1 or more. The argument `manifest_extra` of
   [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
   adds `scenario` and `sim`.
 
@@ -74,16 +74,19 @@ shape:
 - `fn` is `function(...)`, or the name of a function that the file
   assigns before `blocks`.
 
-- `format` is one string, `items` is
-  [`c()`](https://rdrr.io/r/base/c.html) of strings, and `digits` is a
-  number.
+- `format` is one string. A block with a `figure` and no `table` MAY
+  leave it out.
+
+- `items` is one string, or [`c()`](https://rdrr.io/r/base/c.html) of
+  one or more strings. `digits` is a number.
 
 - `figure` is a call
   [`writeit::figure()`](https://www.rwhite.no/writeit/reference/figure.md)
   and `table` is a call
   [`writeit::table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md).
-  Their arguments are constants, names,
-  [`c()`](https://rdrr.io/r/base/c.html) of these, or `function(...)`.
+  Their arguments are constants or
+  [`c()`](https://rdrr.io/r/base/c.html) of constants. The `fn` of a
+  figure follows the rule of the `fn` of a block.
 
 - No function has the name `list`, `c`, `function`, `::`, `<-` or `=`.
 
@@ -104,7 +107,10 @@ again.
 ## The digest in each session
 
 The digest comes from the parsed code and never from a function in
-memory. So it is the same in RStudio, Rscript and knitr.
+memory. So it is the same in RStudio, Rscript and knitr, on each
+platform, and with the line ends LF and CR LF. A number of a function
+counts as the text of the file, so a change from `16` to `0x10` gives
+another digest.
 
 ## See also
 

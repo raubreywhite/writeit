@@ -19,7 +19,7 @@ draw_blocks(
   path,
   blocks_file,
   output,
-  formatters = list(),
+  formatters_file = NULL,
   envir = globalenv(),
   results_file = file.path(dirname(path), "results.qs2"),
   blocks_only = FALSE
@@ -44,9 +44,9 @@ draw_blocks(
   The output folder, such as `"results/v001/output"`. `draw_blocks()`
   creates it when it is missing.
 
-- formatters:
+- formatters_file:
 
-  The project formatters, as in
+  The file of the project formatters, as in
   [`txt()`](https://www.rwhite.no/writeit/reference/txt.md). They format
   the tables.
 
@@ -63,8 +63,9 @@ draw_blocks(
 
 ## Value
 
-The paths of the files that it wrote, in radix order, invisibly.
-`character(0)` when no block has a figure or a table.
+The paths of the files of the figures and the tables, also of those that
+it did not write again, in radix order, invisibly. `character(0)` when
+no block has a figure or a table.
 
 ## Details
 
@@ -80,7 +81,7 @@ The paths of the files that it wrote, in radix order, invisibly.
   the sheet `tab_N`.
 
 It writes a workbook only when a block needs a sheet of it. It draws
-everything first, so a stop on a figure or a table changes no file in
+each new file first, so a stop on a figure or a table changes no file in
 `output`.
 
 When the element `fake` of the stamp is `TRUE`, each figure has the
@@ -88,11 +89,26 @@ label "FAKE DATA". A sheet has no label.
 
 **How it knows its own files.** `draw_blocks()` writes a record beside
 the output folder, `<output>.drawn.tsv`, such as
-`results/v001/output.drawn.tsv`. The record names each figure file and
-each workbook that it wrote, with its md5. The next call writes over or
+`results/v001/output.drawn.tsv`. The record has one line for each figure
+file and for each sheet of a workbook. A line gives the file, its md5,
+the figure or the sheet, and a digest. The next call writes over or
 removes a file only when the file still has the md5 of the record. It
 removes each file that no block names any more, so a new number of a
 figure leaves no file with the old number.
+
+**When it writes a file again.** Each digest covers the value of the
+block. The digest of a figure also covers the code of `figure` and the
+functions of `blocks_file`. The digest of a table also covers the code
+of `table`, the name of the formatter and the functions of the project
+formatters. `draw_blocks()` writes a file only when a digest changed or
+the file is absent. So a second call without a change leaves each file
+as it is. The rule `draft_current` of
+[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+fails a file with an old digest.
+
+The digest does not cover a function of another file, a house formatter
+or a package. After a change of one, delete the files and call
+`draw_blocks()` again.
 
 `draw_blocks()` stops before it changes a file, and names the file, in
 these cases:
@@ -109,7 +125,7 @@ needs the same workbook. A file that is open in Excel and saved there
 has another md5 too.
 
 Run
-[`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 after `draw_blocks()` to give a draft the new files.
 
 ## See also
@@ -138,7 +154,6 @@ writeLines(
     "blocks <- list(",
     "  timing = writeit::block(",
     "    function(results) return(results$timing),",
-    "    format = \"ci\",",
     "    figure = writeit::figure(\"fig_2_timing\", function(x) {",
     "      return(ggplot2::ggplot(x, ggplot2::aes(week, est)) +",
     "        ggplot2::geom_point())",

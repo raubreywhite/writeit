@@ -1,7 +1,7 @@
 # Declare a block of numbers for the paper
 
-`block()` joins a function of the results object to the name of the
-formatter that formats its value.
+`block()` joins a function of the results object to the formatter, the
+figure or the table that shows its value.
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
 evaluates the function and writes its raw value to the blocks file.
 
@@ -10,7 +10,7 @@ evaluates the function and writes its raw value to the blocks file.
 ``` r
 block(
   fn,
-  format,
+  format = NULL,
   items = character(0),
   figure = NULL,
   digits = NULL,
@@ -28,13 +28,18 @@ block(
 
 - format:
 
-  One string that is not `NA` and not empty: the name of a formatter.
+  One string that is not `NA` and not empty: the name of a formatter, as
+  in [`txt()`](https://www.rwhite.no/writeit/reference/txt.md). `NULL`
+  is for a block with a `figure` and no `table`. Such a block has no
+  text form, and
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) stops on it.
 
 - items:
 
-  A character vector of `"<id>:<item>"` strings, without names. An
-  `<id>` holds lower-case letters, digits and `-`. An `<item>` holds no
-  space and no `:`. Each string comes once.
+  A character vector of `"<id>:<item>"` strings, without names. In
+  `blocks.R`, it is one string or [`c()`](https://rdrr.io/r/base/c.html)
+  of one or more strings. An `<id>` holds lower-case letters, digits and
+  `-`. An `<item>` holds no space and no `:`. Each string comes once.
 
 - figure:
 
@@ -57,7 +62,7 @@ block(
 
 A list with the elements `fn`, `format` and `items`, of the class
 `writeit_block`. `items` has no names. The list also holds `figure`,
-`digits` and `table` when they are given.
+`digits` and `table` when they are given. `format` MAY be `NULL`.
 
 ## Details
 

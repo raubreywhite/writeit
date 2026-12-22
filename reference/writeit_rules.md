@@ -8,7 +8,7 @@ entries.
 and
 [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
 run it with the rule set that `writeit.yml` names. The set
-`writeit_2026_12_22` holds all 20 rules.
+`writeit_2026_12_22` holds all 21 rules.
 
 ## Usage
 
@@ -27,7 +27,7 @@ writeit_rules(stage = c("H", "M"))
 
 A named list of
 [`checkit::rule()`](https://www.rwhite.no/checkit/reference/rule.html)
-entries: 4 rules of stage `"H"`, then 16 rules of stage `"M"`, each of
+entries: 4 rules of stage `"H"`, then 17 rules of stage `"M"`, each of
 the selected stages.
 
 ## Details
@@ -37,7 +37,9 @@ paper:
 
 - `results_contract`: each results file passes the checks of
   [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md).
-  A results file without a manifest fails. The rule set locks it.
+  A results file without a manifest fails. So does a version of the
+  manifest that is not the label of the folder, also `NA`. The rule set
+  locks it.
 
 - `results_current`: the md5 values of the manifest of each results file
   match the files on the disk. `inert` names the files that the
@@ -45,10 +47,13 @@ paper:
 
 - `blocks_list`: the file `blocks_file` has the shape of
   [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md):
-  functions, and one assignment of `blocks`, a list of blocks. No other
-  code file and no `script` uses a name of that file. `others` holds the
-  globs of the other code files, and an empty `others` means each code
-  file.
+  functions, and one assignment of `blocks`, a list of blocks. The
+  format of each block is a function of `formatters_file` or a house
+  formatter, and
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) gives the
+  shape of that file. No other code file and no `script` uses a name of
+  that file. `others` holds the globs of the other code files, and an
+  empty `others` means each code file.
 
 - `check_blocks`: the newest block values and those of the version of
   the newest draft pass the check of
@@ -86,6 +91,18 @@ The rules of stage `"M"` check the manuscript:
 - `built_outputs_current`: each output file of the analysis version of
   the newest draft has a copy with the same md5 in the draft folder. A
   draft whose output folder is absent fails.
+
+- `draft_current`: the newest draft, and the figures and the tables of
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+  are not older than the values and the code of the blocks. It compares
+  the records of
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  and
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  with the files as they are now. A draft without its record fails. So
+  does a file of the draft that changed after the render, and a `.docx`
+  that the last build did not write. The rule gives SKIP when there is
+  no draft and no block values.
 
 - `built_reads_own_version`: each call of `calls` in the draft folder
   reads the analysis version of the draft.
@@ -183,13 +200,14 @@ names(writeit_rules())
 #>  [1] "results_contract"        "results_current"        
 #>  [3] "blocks_list"             "check_blocks"           
 #>  [5] "built_layout"            "built_outputs_current"  
-#>  [7] "built_reads_own_version" "draft_names"            
-#>  [9] "display_numbering"       "guidelines_valid"       
-#> [11] "guidelines_covered"      "methods_no_results"     
-#> [13] "limitations_heading"     "no_plot_title"          
-#> [15] "no_plot_subtitle"        "no_plot_caption"        
-#> [17] "no_em_dash"              "no_list_lines"          
-#> [19] "no_internal_names"       "cross_references_found" 
+#>  [7] "draft_current"           "built_reads_own_version"
+#>  [9] "draft_names"             "display_numbering"      
+#> [11] "guidelines_valid"        "guidelines_covered"     
+#> [13] "methods_no_results"      "limitations_heading"    
+#> [15] "no_plot_title"           "no_plot_subtitle"       
+#> [17] "no_plot_caption"         "no_em_dash"             
+#> [19] "no_list_lines"           "no_internal_names"      
+#> [21] "cross_references_found" 
 names(writeit_rules("H"))
 #> [1] "results_contract" "results_current"  "blocks_list"      "check_blocks"    
 ```

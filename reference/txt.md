@@ -13,7 +13,7 @@ txt(
   col = NULL,
   path,
   blocks_file,
-  formatters = list(),
+  formatters_file = NULL,
   results_file = file.path(dirname(path), "results.qs2"),
   blocks_only = FALSE
 )
@@ -46,10 +46,10 @@ txt(
   The path of the R file that assigns `blocks`. `txt()` parses this file
   and does not run it.
 
-- formatters:
+- formatters_file:
 
-  The project formatters: a named list or an environment of functions. A
-  project formatter wins over the house formatter of the same name.
+  The path of the R file of the project formatters. `NULL` takes
+  `formatters.R` beside `blocks_file` when it is there.
 
 - results_file, blocks_only:
 
@@ -76,7 +76,8 @@ One string.
     [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
     wrote `path`.
 
-3.  It takes the formatter `format` from `formatters`, and else from
+3.  It takes the formatter `format` from the file of project formatters,
+    and else from
     [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md).
 
 4.  It calls the formatter on the raw value of `name`. The formatter
@@ -88,7 +89,7 @@ One string.
 `txt()` stops when one of these steps fails. It also stops in these
 cases:
 
-- The values hold no element `name`.
+- The block has no `format`, so it has no text form.
 
 - The raw value holds a formatted number, as in
   [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md).
@@ -97,6 +98,18 @@ cases:
 
 `txt()` formats at each call, so a change of a formatter needs no new
 blocks file.
+
+## The file of project formatters
+
+The top level of the file holds only assignments
+`<name> <- function(...)`, each name once. Each function takes the raw
+value of a block. A project formatter wins over the house formatter of
+the same name. `txt()`,
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+and the rules of
+[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+read this file, and stop or fail on another shape with the line.
 
 ## See also
 

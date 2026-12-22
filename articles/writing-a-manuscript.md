@@ -27,6 +27,7 @@ results/v001/results.qs2                  the results file, from write_results()
 results/v001/output/                      the figures and tables of the analysis and of draw_blocks()
 results/v001/output.drawn.tsv             the record of the files that draw_blocks() wrote
 manuscript/blocks.R                       blocks <- list(...), one block() for each set of numbers
+manuscript/formatters.R                   the formatters of the project, such as those of its tables
 results/v001/blocks.qs2                   the raw values of the blocks, from make_blocks()
 manuscript/display.md                     the display plan of stage 1
 manuscript/built/v001_m01/                a draft: the .docx files and the copies of the outputs
@@ -43,18 +44,21 @@ uses.
 
 The analysis writes `results/v001/results.qs2` with
 [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md).
-That function adds a manifest with the version label, the md5 of each
-source file and the package versions.
+That function creates the folder and adds a manifest with the version
+label, the md5 of each source file and the package versions.
 [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
 runs
 [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md)
-first and writes no file after a FAIL.
+first and writes no file after a FAIL. The version label MUST be the
+name of the folder, here `v001`. The rule `results_contract` of
+[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+fails another label, and it fails `NA`.
 
 The file `manuscript/blocks.R` assigns `blocks`, a named list. Each
 [`block()`](https://www.rwhite.no/writeit/reference/block.md) call names
 a function of the results object, a formatter and the checklist items
-that the block answers. The function returns a data.frame of raw
-numbers, never a formatted string.
+that the block answers, such as `items = "strobe:16a"`. The function
+returns a data.frame of raw numbers, never a formatted string.
 
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
 runs each block on the results file and writes the raw values to
@@ -97,27 +101,61 @@ gives the whole shape.
 
 A block can declare a
 [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) or a
-[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md):
+[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md).
+A block with only a figure needs no `format`, and
+[`txt()`](https://www.rwhite.no/writeit/reference/txt.md) stops on it:
 
 ``` r
 blocks <- list(
   timing = writeit::block(
     function(results) return(results$timing),
-    format = "ci",
     figure = writeit::figure("fig_2_timing", function(x) {
       return(
         ggplot2::ggplot(x, ggplot2::aes(x = week, y = est)) +
           ggplot2::geom_point()
       )
-    })
+    }, formats = "png")
+  ),
+  weekly = writeit::block(
+    function(results) return(results$weekly),
+    format = "weekly",
+    table = writeit::table_sheet("tab_1")
   )
 )
 ```
 
+Give a figure of a Word file `formats = "png"`. The default is a PDF,
+which Quarto puts into the `.docx` as a PDF, and not as an image format
+of Word.
+
+The formatter of a
+[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md)
+MUST return a data.frame. No house formatter does, so the project writes
+it in `manuscript/formatters.R`:
+
+``` r
+weekly <- function(x) {
+  return(data.frame(
+    Week = as.character(x$week),
+    Mean = writeit::house_formatters()$ci(x)
+  ))
+}
+```
+
+The top level of `manuscript/formatters.R` holds only functions, each
+name once. A project formatter wins over the house formatter of the same
+name. [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+and
+[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+find the file beside `manuscript/blocks.R`. Give another path as
+`formatters_file`.
+
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
-draws each figure from the values. For this block, it writes
-`fig_2_timing.pdf` and `data_behind_figures.xlsx` into the output
-folder:
+draws each figure from the values. For these blocks, it writes
+`fig_2_timing.png`, `data_behind_figures.xlsx` and `tables.xlsx` into
+the output folder:
 
 ``` r
 writeit::draw_blocks(
@@ -127,9 +165,9 @@ writeit::draw_blocks(
 )
 ```
 
-For a block with a
-[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
-it writes `tables.xlsx` too.
+A second run writes a file again only when the value, the code or the
+formatter of its block changed. The rule `draft_current` fails a file
+that is older than one of these.
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 stops when a file that it needs to write or remove is not as it wrote
 it. So the analysis MUST NOT write a workbook of the same name into that
@@ -171,9 +209,33 @@ writeit::txt(
 )
 ```
 
-Put `engine: knitr` in the YAML header of the `.qmd`. Without it, Quarto
-does not run the inline R code of a file that has no R chunk, and the
-render does not stop.
+The table of a block goes into the text with an R chunk. Read the
+values, call the formatter and print the table:
+
+```` markdown
+```{r}
+#| echo: false
+source("../../../formatters.R")
+values <- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")
+knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")
+```
+````
+
+The YAML header of the `.qmd` has these two lines:
+
+``` yaml
+engine: knitr
+format: {docx: default, gfm: default}
+```
+
+`gfm` writes the rendered `.md` beside the `.docx`.
+[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+and the text rules of
+[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+read that `.md`. Without one of the two formats,
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+stops. Without `engine: knitr`, Quarto does not run the inline R code of
+a file that has no R chunk, and the render does not stop.
 
 Quarto renders the `.qmd` with `resources/` as the working directory, so
 the paths go up from `resources/` to `results/` and to `manuscript/`.
@@ -384,13 +446,17 @@ figure before you finish the draft.
 
 Run
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
-first when a block has a figure or a table. Then four functions build a
+first when a block has a figure or a table. Then three functions build a
 draft, in this order:
 
 ``` r
 draft <- "manuscript/built/v001_m01"
-writeit::copy_outputs("results/v001/output", draft)
-writeit::render_built(draft)
+writeit::render_built(
+  draft,
+  blocks_file = "manuscript/blocks.R",
+  blocks_values = "results/v001/blocks.qs2",
+  output = "results/v001/output"
+)
 writeit::make_checklists(
   draft,
   blocks_file = "manuscript/blocks.R",
@@ -439,20 +505,24 @@ writeit::make_styles_docx(
 
 Then the functions do these steps:
 
-1.  [`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
+1.  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
     copies each file at the top of `results/v001/output/` into the
     draft. It also deletes each file of the draft with an output name
-    that the output folder no longer holds.
-2.  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
-    renders each `.qmd` file of `resources/` with Quarto. It moves each
-    rendered `.docx` to the top of the draft. The rendered `.md` files
-    stay in `resources/`.
-3.  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+    that the output folder no longer holds. Then it renders each `.qmd`
+    file of `resources/` with Quarto. It moves each rendered `.docx` to
+    the top of the draft. The rendered `.md` files stay in `resources/`.
+    It deletes the Word file, the `.md` and the checklists of an earlier
+    build first. It stops when a `.qmd` gives no `.docx` or no `.md`. It
+    also writes the record `resources/rendered.tsv` of what the draft
+    shows.
+2.  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
     writes the filled-in table of each checklist file of `guidelines/`:
     `resources/checklist_<id>.md`, and `checklist_<id>.docx` at the top
     of the draft. A result item gets the status `numbers found` only
     when each formatted string of each of its blocks occurs in the text.
-4.  [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
+    A result item whose blocks have only figures gets `no number`, and a
+    reader checks it.
+3.  [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
     writes the manifest `built.frozen.md5` with the md5 of each file of
     the draft.
 
@@ -461,19 +531,28 @@ such as `manuscript/built/v001_m02/`. A fix after
 [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
 goes into the next draft.
 
+The rule `draft_current` compares that record with the project. It fails
+when a value, a formatter, a format or the code of a figure changed
+after the render. It also fails when a rendered file, a copied output or
+a file that was in `resources/` at the render changed. Then run
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+and build the next draft. A new number of a figure alone does not fail
+this rule. The rule does not see a change of an R script outside
+`resources/` that a `.qmd` reads. So put each such script in
+`resources/`.
+
+After a new run of
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+render the draft again. Until then, the copies in the draft differ from
+the output folder, and the rule `built_outputs_current` fails.
+
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
 [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
 and
 [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
-stop on a frozen draft.
-[`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
-does not check: it writes over files of the same name. So run
-[`copy_outputs()`](https://www.rwhite.no/writeit/reference/copy_outputs.md)
-only before
-[`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md).
-If it changes a frozen draft, the rule `frozen_versions_unchanged` of
+stop on a frozen draft. The rule `frozen_versions_unchanged` of
 [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
-fails.
+fails when a file of a frozen draft changed.
 
 ## Check the draft
 
@@ -483,9 +562,10 @@ Run these checks in this order. Fix each finding before the next check.
     It runs the rules of the rule set that `writeit.yml` names. The
     handover rules check the results file and the blocks, and that the
     values of the blocks come from both as they are now. The manuscript
-    rules check the drafts, their text, the checklist files and the
-    figure code. Under `writeit_2026_12_22`, the manuscript rules
-    include the text rules `no_em_dash`, `no_list_lines` and
+    rules check that nothing in the newest draft is older than its
+    numbers. They also check the drafts, their text, the checklist files
+    and the figure code. Under `writeit_2026_12_22`, the manuscript
+    rules include the text rules `no_em_dash`, `no_list_lines` and
     `no_internal_names`, and the rule `cross_references_found`. The
     general rules of checkit check the code, the file names and the
     frozen manifests. The reference page of
@@ -906,7 +986,7 @@ Design: <observational study, prediction model, or target trial emulation with s
 Project notes: <path, or "none">
 Journal writing guide: <path to the writing guide of the journal, current version>
 Results file: results/<version>/results.qs2
-Blocks: manuscript/blocks.R, made with writeit::make_blocks() into results/<version>/blocks.qs2
+Blocks: manuscript/blocks.R, with the project formatters in manuscript/formatters.R, made with writeit::make_blocks() into results/<version>/blocks.qs2
 Figures and tables of the blocks: writeit::draw_blocks() into results/<version>/output
 Existing manuscript: <path to the .docx of the coauthor, or "none">
 
@@ -916,7 +996,7 @@ They say what was done, so do not hedge.
 Give each number with writeit::txt() on a block. Never type a result.
 Edit the text of the coauthor minimally, and list each changed sentence, before and after.
 
-Build the draft as the article says, in this order: writeit::copy_outputs(),
+Build the draft as the article says, in this order: writeit::draw_blocks(),
 writeit::render_built(), writeit::make_checklists(), writeit::freeze_built().
 Run the eight checks of the article in order, with the prose read last but one
 and the cross-reference sweep last. A fix after the freeze goes into the next draft.

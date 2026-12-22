@@ -85,7 +85,7 @@ as <code><a href="write_results.html">write_results()</a></code> writes.</p></dd
     <p>A list with these 7 elements:</p><ul><li><p><code>schema</code>: <code>1L</code>, the version of this list.</p></li>
 <li><p><code>results_md5</code> and <code>code_md5</code>: 32 lower-case hex digits each.</p></li>
 <li><p><code>version</code>, <code>scenario</code> and <code>sim</code>: the elements of the manifest of the
-results file with these names, or <code>NULL</code>. <code>version</code> and <code>scenario</code> are
+results file with these names, or <code>NULL</code>. A version <code>NA</code> gives <code>NULL</code>. <code>version</code> and <code>scenario</code> are
 one string, and <code>sim</code> is one whole number of 1 or more. The argument
 <code>manifest_extra</code> of <code><a href="write_results.html">write_results()</a></code> adds <code>scenario</code> and <code>sim</code>.</p></li>
 <li><p><code>fake</code>: the element <code>fake</code> of the manifest, <code>TRUE</code> for fake data, or
@@ -113,11 +113,13 @@ free.</p></li>
 <code><a href="block.html">writeit::block()</a></code>.</p></li>
 <li><p><code>fn</code> is <code>function(...)</code>, or the name of a function that the file assigns
 before <code>blocks</code>.</p></li>
-<li><p><code>format</code> is one string, <code>items</code> is <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of strings, and <code>digits</code> is a
+<li><p><code>format</code> is one string. A block with a <code>figure</code> and no <code>table</code> MAY leave
+it out.</p></li>
+<li><p><code>items</code> is one string, or <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of one or more strings. <code>digits</code> is a
 number.</p></li>
 <li><p><code>figure</code> is a call <code><a href="figure.html">writeit::figure()</a></code> and <code>table</code> is a call
-<code><a href="table_sheet.html">writeit::table_sheet()</a></code>. Their arguments are constants, names, <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of
-these, or <code>function(...)</code>.</p></li>
+<code><a href="table_sheet.html">writeit::table_sheet()</a></code>. Their arguments are constants or <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of
+constants. The <code>fn</code> of a figure follows the rule of the <code>fn</code> of a block.</p></li>
 <li><p>No function has the name <code>list</code>, <code>c</code>, <code>function</code>, <code>::</code>, <code>&lt;-</code> or <code>=</code>.</p></li>
 </ul><p>So a call such as <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>, <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code> or <code><a href="https://rdrr.io/r/base/rm.html" class="external-link">rm()</a></code> and a constant such as
 <code>k &lt;- 3</code> are not allowed at the top level. Put a constant that a block needs
@@ -132,7 +134,9 @@ After a change of one that a block uses, run <code><a href="make_blocks.html">ma
 
 
 <p>The digest comes from the parsed code and never from a function in memory.
-So it is the same in RStudio, Rscript and knitr.</p>
+So it is the same in RStudio, Rscript and knitr, on each platform, and with
+the line ends LF and CR LF. A number of a function counts as the text of the
+file, so a change from <code>16</code> to <code>0x10</code> gives another digest.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
