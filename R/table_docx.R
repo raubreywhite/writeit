@@ -700,9 +700,9 @@ check_own_table <- function(table, i, name) {
 # and each Markdown table without a header.
 has_frame_form <- function(table) {
   style <- xml2::xml_find_first(table, "w:tblPr/w:tblStyle")
-  header <- xml2::xml_find_all(table, "w:tr/w:trPr/w:tblHeader")
   return(
-    identical(xml2::xml_attr(style, "val"), "Table") && length(header) == 0
+    identical(xml2::xml_attr(style, "val"), "Table") &&
+      !is_on(table, "w:tr/w:trPr/w:tblHeader")
   )
 }
 
@@ -794,20 +794,24 @@ visible_text <- function(node) {
   gone <- paste0(
     "not(ancestor::*[",
     paste(named(c("del", "moveFrom", "Fallback")), collapse = " or "),
-    "]) and not(ancestor::w:r/w:rPr/w:vanish)"
+    "])"
   )
   shown <- xml2::xml_find_all(
     node,
     paste0(
       ".//*[(",
       named("t"),
-      " or (parent::w:r and (self::w:tab or self::w:br))) and ",
+      " or (parent::w:r and (self::w:tab or self::w:ptab or self::w:br or self::w:cr ",
+      "or self::w:noBreakHyphen))) and ",
       gone,
       "]"
     )
   )
+  hidden <- xml2::xml_find_first(shown, "ancestor::w:r[1]/w:rPr/w:vanish")
+  shown <- shown[!switched_on(hidden)]
   text <- xml2::xml_text(shown)
-  text[xml2::xml_name(shown) %in% c("tab", "br")] <- " "
+  text[xml2::xml_name(shown) %in% c("tab", "ptab", "br", "cr")] <- " "
+  text[xml2::xml_name(shown) == "noBreakHyphen"] <- "-"
   return(squeeze_space(paste(text, collapse = "")))
 }
 
@@ -853,7 +857,8 @@ keep_captions <- function(body) {
     )
   )
   for (properties in above) {
-    if (length(xml2::xml_find_all(properties, "w:keepNext")) == 0) {
+    if (!is_on(properties, "w:keepNext")) {
+      xml2::xml_remove(xml2::xml_find_all(properties, "w:keepNext"))
       style <- xml2::xml_find_first(properties, "w:pStyle")
       xml2::xml_add_sibling(style, "w:keepNext")
     }

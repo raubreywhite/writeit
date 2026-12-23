@@ -47,7 +47,7 @@ reference_page <- function(file) {
       )
     }
   )
-  sections <- section_nodes(xml2::read_xml(parts[[1]]))
+  sections <- section_nodes(read_word_part(parts[[1]], "word/document.xml"))
   if (length(sections) == 0) {
     return(a4_page)
   }
@@ -82,8 +82,21 @@ given_lengths <- function(section, child, names) {
     return(stats::setNames(rep(NA_real_, length(names)), names))
   }
   value <- node_attributes(node, names)
-  value[!grepl("^-?[0-9]+([.][0-9]+)?$", value)] <- NA
-  return(stats::setNames(round(as.numeric(value)), names))
+  # Word MAY give a unit, such as "2.54cm". A number alone is in twips.
+  pattern <- "^(-?[0-9]+(?:[.][0-9]+)?)(mm|cm|in|pt|pc|pi)?$"
+  value[!grepl(pattern, value, perl = TRUE)] <- NA
+  unit <- sub(pattern, "\\2", value, perl = TRUE)
+  twips <- c(
+    mm = twips_per_cm / 10,
+    cm = twips_per_cm,
+    "in" = twips_per_inch,
+    pt = 20,
+    pc = 240,
+    pi = 240
+  )[unit]
+  twips[is.na(twips)] <- 1
+  number <- as.numeric(sub(pattern, "\\1", value, perl = TRUE))
+  return(stats::setNames(round(number * twips), names))
 }
 
 # The page `page` as a landscape page: the longer side is its width. The margins stay.

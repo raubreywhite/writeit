@@ -1,10 +1,6 @@
 # The page numbers of a rendered .docx for finish_docx(). Each page has one, unless
 # reference.docx has a field PAGE in a header or a footer already.
 
-word_relations <- "word/_rels/document.xml.rels"
-office_types <- "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-package_types <- "http://schemas.openxmlformats.org/package/2006/"
-
 # The attributes of the root of a footer part, which declare its prefixes.
 footer_root <- paste0(
   "<w:ftr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" ",
@@ -23,12 +19,13 @@ number_pages <- function(parts, body) {
   sections <- section_nodes(body)
   used <- used_parts(parts, sections)
   there <- unique(used$part[!is.na(used$part)])
-  if (any(vapply(parts[there], has_page_field, logical(1)))) {
+  has <- function(part) return(has_page_field(parts[[part]], part))
+  if (any(vapply(there, has, logical(1)))) {
     return(parts)
   }
   is_footer <- used$place == "footer"
   for (part in intersect(there, used$part[is_footer])) {
-    footer <- xml2::read_xml(parts[[part]])
+    footer <- read_word_part(parts[[part]], part)
     number <- xml2::read_xml(paste0(footer_root, page_number, "</w:ftr>"))
     xml2::xml_add_child(footer, xml2::xml_child(number))
     parts[[part]] <- xml_bytes(footer)
@@ -88,10 +85,16 @@ page_number <- local({
 # section without one of its own has that of the section before it. The type "first" counts
 # with w:titlePg only, and "even" with w:evenAndOddHeaders only.
 used_parts <- function(parts, sections) {
-  settings <- parts[["word/settings.xml"]]
-  even <- !is.null(settings) &&
-    is_on(xml2::read_xml(settings), "w:evenAndOddHeaders")
-  targets <- relation_targets(parts)
+  even <- any(vapply(
+    related_parts(parts, "settings"),
+    function(part) {
+      settings <- read_word_part(parts[[part]], part)
+      return(is_on(settings, "w:evenAndOddHeaders"))
+    },
+    logical(1)
+  ))
+  links <- relations(parts[[word_relations]], names(parts))
+  targets <- stats::setNames(links$part, links$id)
   rows <- expand.grid(
     type = c("default", "first", "even"),
     place = c("header", "footer"),
@@ -132,33 +135,10 @@ reference_id <- function(section, path) {
   return(xml2::xml_text(xml2::xml_find_first(section, path, ns)))
 }
 
-# TRUE when `node` has the element `tag` of a property that is on or off, and it is on.
-is_on <- function(node, tag) {
-  found <- xml2::xml_find_first(node, tag)
-  value <- xml2::xml_attr(found, "val", default = "true")
-  return(!is_absent(found) && !value %in% c("0", "false", "off"))
-}
-
-# The parts of `parts` that word/document.xml points to, named by the id of the relationship.
-relation_targets <- function(parts) {
-  if (is.null(parts[[word_relations]])) {
-    return(character(0))
-  }
-  links <- xml2::xml_children(xml2::read_xml(parts[[word_relations]]))
-  target <- xml2::xml_attr(links, "Target")
-  target <- ifelse(
-    startsWith(target, "/"),
-    substring(target, 2),
-    paste0("word/", target)
-  )
-  target[!target %in% names(parts)] <- NA
-  return(stats::setNames(target, xml2::xml_attr(links, "Id")))
-}
-
-# TRUE when the part with the bytes `part` has a field PAGE, which can stand in more than one
+# TRUE when the part `part` with the bytes `x` has a field PAGE, which can stand in more than one
 # run. PAGEREF and NUMPAGES are other fields.
-has_page_field <- function(part) {
-  node <- xml2::read_xml(part)
+has_page_field <- function(x, part = "") {
+  node <- read_word_part(x, part)
   simple <- xml2::xml_attr(xml2::xml_find_all(node, ".//w:fldSimple"), "instr")
   code <- vapply(field_codes(node), field_text, character(1))
   is_page <- grepl("(?i)^\\s*PAGE(?![A-Z])", c(simple, code), perl = TRUE)

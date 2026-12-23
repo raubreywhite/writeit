@@ -157,6 +157,8 @@ another shape than \code{\link[=blocks_stamp]{blocks_stamp()}} and \code{\link[=
 \code{reference.docx}.
 \item The header of a \code{.qmd} file names a reference document other than
 \code{resources/reference.docx}, or names that file and it is absent.
+\item A header, a footer or another part of \code{reference.docx} has another XML prefix than \code{w} for
+the elements of Word. Word and LibreOffice write \code{w}.
 \item Pandoc does not find an image. It would leave the image out of the Word file, also
 in a part of the text that only one format shows. The message names the image.
 \item A table of the \code{.docx} does not come from \code{\link[=word_table]{word_table()}}. That is a Markdown table, also

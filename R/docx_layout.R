@@ -104,13 +104,11 @@ share_headers <- function(body) {
 # Moves the first page of its own of the section `last` to the section `first`, and removes the
 # first page number of `last`, which `first` has by now.
 start_once <- function(first, last) {
-  title <- xml2::xml_find_first(last, "w:titlePg")
-  if (!is_absent(title)) {
-    if (is_absent(xml2::xml_find_first(first, "w:titlePg"))) {
-      add_section_child(first, title)
-    }
-    xml2::xml_remove(title)
+  if (is_on(last, "w:titlePg") && !is_on(first, "w:titlePg")) {
+    xml2::xml_remove(xml2::xml_find_all(first, "w:titlePg"))
+    add_section_child(first, xml2::xml_find_first(last, "w:titlePg"))
   }
+  xml2::xml_remove(xml2::xml_find_all(last, "w:titlePg"))
   numbers <- xml2::xml_find_first(last, "w:pgNumType")
   if (!is_absent(numbers)) {
     without_start(numbers)

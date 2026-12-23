@@ -7,12 +7,9 @@
 # headers and the footers come from reference.docx, and they can hold a path or a link too.
 hide_texts <- function(parts, body, styles) {
   parts <- hide_properties(parts, body, styles)
-  other <- grep(
-    "^word/(footnotes|endnotes|comments|(header|footer)[^/]*)[.]xml$",
-    names(parts),
-    value = TRUE
-  )
-  read <- lapply(parts[other], xml2::read_xml)
+  kinds <- c("footnotes", "endnotes", "comments", "header", "footer")
+  other <- related_parts(parts, kinds)
+  read <- Map(read_word_part, parts[other], other)
   nodes <- c(list(body), unname(read))
   marked <- any(vapply(nodes, has_marks, logical(1)))
   names <- hide_bookmarks(nodes, styles)
@@ -138,6 +135,21 @@ hide_pictures <- function(node, marked) {
     hide_picture_path(place)
     xml2::xml_set_attr(place, "title", NULL)
   }
+  # The older form of a picture, w:pict, as in many a header of a coauthor.
+  for (place in picked("shape")) {
+    image <- xml2::xml_find_first(place, "./*[local-name()='imagedata']")
+    if (!is_absent(image)) {
+      path <- xml2::xml_attr(image, "title", default = "")
+      caption <- figure_caption(xml2::xml_find_first(place, "ancestor::w:p[1]"))
+      given <- xml2::xml_attr(place, "alt", default = "")
+      text <- alternative_text(given, caption, marked, path)
+      xml2::xml_set_attr(place, "alt", text)
+      if (nzchar(path)) {
+        name <- sub(file_at_end, "\\1", path, perl = TRUE)
+        xml2::xml_set_attr(image, "o:title", name)
+      }
+    }
+  }
   return(invisible(NULL))
 }
 
@@ -245,9 +257,9 @@ follow_links <- function(node, names) {
     return(invisible(NULL))
   }
   for (link in xml2::xml_find_all(node, ".//w:hyperlink[@w:anchor]")) {
-    new <- names[xml2::xml_attr(link, "anchor")]
+    new <- new_name(xml2::xml_attr(link, "anchor"), names)
     if (!is.na(new)) {
-      xml2::xml_set_attr(link, "w:anchor", unname(new))
+      xml2::xml_set_attr(link, "w:anchor", new)
     }
   }
   for (field in xml2::xml_find_all(node, ".//w:fldSimple[@w:instr]")) {
@@ -263,6 +275,12 @@ follow_links <- function(node, names) {
     }
   }
   return(invisible(NULL))
+}
+
+# The new name of the bookmark `old`, or NA. `names` is the value of hide_bookmarks(). Word reads
+# the names of bookmarks without regard to capitals.
+new_name <- function(old, names) {
+  return(unname(names[match(tolower(old), tolower(names(names)))]))
 }
 
 # A word of a field code: a switch such as "\l", a text in quotation marks, or another word.
@@ -281,7 +299,7 @@ followed_code <- function(code, names) {
     return(code)
   }
   old <- gsub("^\"|\"$", "", words[place])
-  new <- names[match(tolower(old), tolower(names(names)))]
+  new <- new_name(old, names)
   if (is.na(new)) {
     return(code)
   }

@@ -133,6 +133,8 @@ built_resources <- "resources"
 #'   `reference.docx`.
 #' - The header of a `.qmd` file names a reference document other than
 #'   `resources/reference.docx`, or names that file and it is absent.
+#' - A header, a footer or another part of `reference.docx` has another XML prefix than `w` for
+#'   the elements of Word. Word and LibreOffice write `w`.
 #' - Pandoc does not find an image. It would leave the image out of the Word file, also
 #'   in a part of the text that only one format shows. The message names the image.
 #' - A table of the `.docx` does not come from [word_table()]. That is a Markdown table, also

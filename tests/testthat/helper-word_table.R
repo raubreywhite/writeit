@@ -454,3 +454,99 @@ render_layout <- function(stem, folder) {
   expect_identical(status, 0L)
   return(file.path(folder, paste0(stem, ".docx")))
 }
+
+# The parts `parts` with the relationships of word/document.xml to each of them. `kinds` gives
+# the kind of each part, named by the part.
+with_relations <- function(parts, kinds) {
+  links <- paste0(
+    "<Relationship Id=\"r",
+    seq_along(kinds),
+    "\" Type=\"",
+    office_types,
+    "/",
+    kinds,
+    "\" Target=\"",
+    sub("^word/", "", names(kinds)),
+    "\"/>",
+    collapse = ""
+  )
+  xml <- paste0("<Relationships xmlns=\"", package_types, "relationships\">", links, "</Relationships>")
+  parts[[word_relations]] <- charToRaw(xml)
+  return(parts)
+}
+
+word_ns <- "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
+
+# A paragraph with the field code `code`, in one run w:instrText for each element.
+field_paragraph <- function(code) {
+  runs <- paste0("<w:r><w:instrText xml:space=\"preserve\">", code, "</w:instrText></w:r>", collapse = "")
+  sign <- function(type) return(paste0("<w:r><w:fldChar w:fldCharType=\"", type, "\"/></w:r>"))
+  return(paste0("<w:p>", sign("begin"), runs, sign("separate"), w_run("1"), sign("end"), "</w:p>"))
+}
+w_run <- function(x) return(paste0("<w:r><w:t>", x, "</w:t></w:r>"))
+simple_paragraph <- function(code) {
+  return(paste0("<w:p><w:fldSimple w:instr=\"", code, "\">", w_run("1"), "</w:fldSimple></w:p>"))
+}
+
+# A .docx `file` with the headers and footers `inside`, the content of each part named by its
+# place and its type, such as "footer_default". `more` goes into the last section, `settings`
+# into the settings, and `front` before the last section of the body.
+paged_docx <- function(file, inside = character(0), more = "", settings = "", front = "") {
+  place <- sub("_.*$", "", names(inside))
+  id <- paste0("rIdOwn", seq_along(inside), recycle0 = TRUE)
+  references <- paste0(
+    "<w:",
+    place,
+    "Reference w:type=\"",
+    sub("^.*_", "", names(inside)),
+    "\" r:id=\"",
+    id,
+    "\"/>",
+    recycle0 = TRUE
+  )
+  section <- paste0("<w:sectPr>", paste(references, collapse = ""), more, "</w:sectPr>")
+  styles_pandoc_reference(file)
+  parts <- all_parts(file)
+  parts[["word/document.xml"]] <- charToRaw(sub(
+    "(?s)<w:body>.*</w:body>",
+    paste0("<w:body>", w_par("Start"), front, section, "</w:body>"),
+    styles_text(parts[["word/document.xml"]]),
+    perl = TRUE
+  ))
+  add <- function(part, before, new) {
+    text <- styles_text(parts[[part]])
+    stopifnot(grepl(before, text, fixed = TRUE))
+    return(charToRaw(enc2utf8(sub(before, paste0(paste(new, collapse = ""), before), text, fixed = TRUE))))
+  }
+  type <- "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+  target <- paste0(place, seq_along(inside), ".xml", recycle0 = TRUE)
+  parts[[word_relations]] <- add(
+    word_relations,
+    "</Relationships>",
+    paste0("<Relationship Id=\"", id, "\" Type=\"", type, place, "\" Target=\"", target, "\"/>", recycle0 = TRUE)
+  )
+  parts[["[Content_Types].xml"]] <- add(
+    "[Content_Types].xml",
+    "</Types>",
+    paste0(
+      "<Override PartName=\"/word/",
+      target,
+      "\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.",
+      place,
+      "+xml\"/>",
+      recycle0 = TRUE
+    )
+  )
+  parts[["word/settings.xml"]] <- add("word/settings.xml", "</w:settings>", settings)
+  for (i in seq_along(inside)) {
+    tag <- c(header = "hdr", footer = "ftr")[[place[i]]]
+    parts[[paste0("word/", target[i])]] <- charToRaw(paste0("<w:", tag, " ", word_ns, ">", inside[[i]], "</w:", tag, ">"))
+  }
+  return(styles_write_docx(parts, file, tempfile()))
+}
+
+# The parts of the .docx `docx`, without the dates of the zip file.
+all_parts <- function(docx) {
+  names <- zip::zip_list(docx)$filename
+  return(styles_read_parts(docx, names[!grepl("/$", names)], tempfile()))
+}

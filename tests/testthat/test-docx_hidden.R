@@ -408,16 +408,24 @@ test_that("a mark in one part counts for the pictures of each part", {
   )
   figure <- "<w:p><w:r><w:drawing><wp:inline><wp:docPr descr=\"Typed\"/></wp:inline></w:drawing></w:r></w:p>"
   styles <- xml2::read_xml(paste0("<w:styles ", ns, "/>"))
-  marks <- c("none", "word/document.xml", "word/comments.xml", "word/footnotes.xml", "word/endnotes.xml", "word/header1.xml", "word/footer1.xml")
+  # The relationships give the kind of a part, and its name says nothing.
+  kinds <- c(
+    "word/comments.xml" = "comments",
+    "word/footnotes.xml" = "footnotes",
+    "word/endnotes.xml" = "endnotes",
+    "word/h.xml" = "header",
+    "word/own/part.xml" = "footer"
+  )
+  marks <- c("none", "word/document.xml", names(kinds))
   for (where in marks) {
     part <- function(name) {
       mark <- if (name == where) "<w:p><w:moveFrom/></w:p>" else ""
       return(paste0("<w:x ", ns, ">", figure, mark, "</w:x>"))
     }
     body <- xml2::read_xml(part("word/document.xml"))
-    names <- setdiff(marks, c("none", "word/document.xml"))
-    parts <- lapply(stats::setNames(names, names), function(n) return(charToRaw(part(n))))
-    read <- c(list(body), lapply(hide_texts(parts, body, styles), xml2::read_xml))
+    parts <- lapply(stats::setNames(names(kinds), names(kinds)), function(n) return(charToRaw(part(n))))
+    hidden <- hide_texts(with_relations(parts, kinds), body, styles)
+    read <- c(list(body), lapply(hidden[names(kinds)], xml2::read_xml))
     got <- vapply(read, function(x) return(alt_texts(x)$descr), "")
     wanted <- if (where == "none") "Typed" else ""
     expect_identical(unname(got), rep(wanted, length(read)), info = where)
@@ -519,7 +527,7 @@ test_that("each kind of link to a renamed bookmark follows it in each part, also
     return(paste0(sign("begin"), runs, sign("separate"), "<w:r><w:t>Shown</w:t></w:r>", sign("end")))
   }
   links <- paste0(
-    "<w:p><w:hyperlink w:anchor=\"secret\"/><w:fldSimple w:instr=\" REF secret \\h \"/>",
+    "<w:p><w:hyperlink w:anchor=\"Secret\"/><w:fldSimple w:instr=\" REF secret \\h \"/>",
     code(" PAGEREF secret "),
     code(" HYPER", "LINK \\l \"sec", "ret\" "),
     code(" REF other "),
@@ -530,9 +538,10 @@ test_that("each kind of link to a renamed bookmark follows it in each part, also
     "word/footnotes.xml" = part("footnotes"),
     "word/endnotes.xml" = part("endnotes"),
     "word/comments.xml" = part("comments"),
-    "word/header1.xml" = part("hdr"),
-    "word/footer2.xml" = part("ftr")
+    "word/h.xml" = part("hdr"),
+    "word/f.xml" = part("ftr")
   )
+  kinds <- stats::setNames(c("footnotes", "endnotes", "comments", "header", "footer"), names(parts))
   body <- xml2::read_xml(paste0(
     "<w:body ",
     ns,
@@ -540,7 +549,7 @@ test_that("each kind of link to a renamed bookmark follows it in each part, also
     links,
     "</w:body>"
   ))
-  got <- hide_texts(parts, body, xml2::read_xml(paste0("<w:styles ", ns, "/>")))
+  got <- hide_texts(with_relations(parts, kinds), body, xml2::read_xml(paste0("<w:styles ", ns, "/>")))[names(kinds)]
   read <- c(list("word/document.xml" = body), lapply(got, xml2::read_xml))
   new <- "writeit_heading_1"
   for (name in names(read)) {
@@ -551,7 +560,7 @@ test_that("each kind of link to a renamed bookmark follows it in each part, also
     expect_identical(codes[1], paste0(" PAGEREF ", new, " "), info = paste(name, "field"))
     expect_identical(codes[2:4], c(paste0(" HYPERLINK \\l \"", new, "\" "), "", ""), info = paste(name, "split"))
     expect_identical(codes[5], " REF other ", info = paste(name, "other"))
-    expect_false(grepl("secret", as.character(x), fixed = TRUE), info = paste(name, "word"))
+    expect_false(grepl("secret", as.character(x), ignore.case = TRUE), info = paste(name, "word"))
   }
 })
 

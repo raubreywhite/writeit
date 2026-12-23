@@ -102,7 +102,12 @@ docx_pictures <- function(file) {
     stop(file, " is not a .docx file with word/document.xml.", call. = FALSE)
   }
   parts <- list.files(word, pattern = "\\.xml$")
-  parts <- parts[!grepl("^(header|footer)", parts)]
+  file <- file.path(dir, word_relations)
+  links <- relations(if (file.exists(file)) file, paste0("word/", parts))
+  parts <- setdiff(
+    parts,
+    basename(links$part[links$kind %in% c("header", "footer")])
+  )
   found <- lapply(parts, function(p) return(part_pictures(word, p)))
   none <- data.frame(path = character(0), md5 = I(list()))
   return(do.call(rbind, c(list(none), found)))
