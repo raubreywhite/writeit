@@ -11,8 +11,9 @@
 #'   [check_results()]. A results file without a manifest fails. So does a
 #'   version of the manifest that is not the label of the folder, also `NA`. The
 #'   rule set locks it.
-#' - `results_current`: the md5 values of the manifest of each results file
-#'   match the files on the disk. `inert` names the files that the
+#' - `results_current`: the md5 values of `source_md5` in the manifest of each
+#'   results file match the files on the disk. The rule compares no data file,
+#'   as [check_results()] tells. `inert` names the files that the
 #'   comparison leaves out. With `blocks_only: true`, the rule also compares
 #'   `source_md5` of the stamp of each blocks file.
 #' - `blocks_list`: the file `blocks_file` has the shape of [blocks_stamp()]:
@@ -146,7 +147,7 @@
 #' The four rules `no_em_dash`, `no_list_lines`, `no_internal_names` and
 #' `cross_references_found` read the `.md` files that the selection of
 #' `methods_no_results` gives. Each gives one SKIP row when there is none.
-#' The three text rules do not read the text of an image line, an HTML
+#' The three text rules do not read an image, also one whose caption goes over lines, an HTML
 #' comment, an HTML tag or a math span. A line number is the line of the file. [text_notes()]
 #' gives the notes for the read of the same files.
 #'
@@ -237,7 +238,7 @@ handover_registry <- function() {
       rule_from_yaml(rule_results_current_files),
       function(entry) {
         return(paste0(
-          "each md5 value of the manifest of ",
+          "each md5 value of source_md5 in the manifest of ",
           join_paths(entry$results),
           " of the newest label, the newest blocks file and the newest draft ",
           "matches its file"

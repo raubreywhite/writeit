@@ -46,8 +46,8 @@ text_contrast <- paste0(
 text_unfinished <- "TODO|\\[VERIFY|NOTE: "
 
 # The lines `x` of an .md file, cleaned, with one element for each line:
-# - text: the lines, with an image line, an HTML comment and a display
-#   math block blank, and each HTML tag and inline math span removed. In
+# - text: the lines, with an image, an HTML comment and a display math block
+#   blank, and each HTML tag and inline math span removed. In
 #   a reference section a leading "N. " is removed.
 # - ref: TRUE for each line of a reference section, which runs from a
 #   heading that holds "references", in any case, to the next heading.
@@ -57,7 +57,7 @@ text_unfinished <- "TODO|\\[VERIFY|NOTE: "
 # Open choice: `lists_under` is a vector of names, so a name is not split
 # at commas; each name is trimmed, and an empty name is dropped.
 text_clean <- function(x, lists_under = character(0)) {
-  x[grepl("^!\\[", x)] <- ""
+  x <- without_images(x)
   open <- cumsum(grepl("<!--", x)) - cumsum(grepl("-->", x))
   x[open > 0 | grepl("-->", x)] <- ""
   x <- gsub("<[^>]+>", "", x)
@@ -77,6 +77,61 @@ text_clean <- function(x, lists_under = character(0)) {
   htext <- tolower(trimws(sub("^#+\\s+", "", x)))
   lists_ok <- sect > 0 & (h12 & htext %in% names_ok)[first]
   return(list(text = x, ref = ref, lists_ok = lists_ok))
+}
+
+# An image, ![caption](path) or <img ...>, which can go over the lines of one paragraph.
+# Pandoc breaks a long caption so, unless the header has `gfm: {wrap: none}`.
+# - The path holds no white space, unless it is in < >. Its brackets come in pairs. After
+#   white space, a title in quotes MAY follow it.
+# - The tag <img> holds only attributes with a value.
+# Text that does not close as an image is none, so the rules read it.
+image_pattern <- local({
+  # A line break before a blank line or a heading, which ends the paragraph.
+  end <- "\\n(?:[ \t]*\\n| {0,3}#{1,6}(?:\\s|$))"
+  # One character inside quotes or brackets that is not such a line break.
+  one <- function(not) {
+    return(paste0(
+      "(?:\\\\(?!",
+      end,
+      ")[\\s\\S]|(?!",
+      end,
+      ")[^\\\\",
+      not,
+      "])"
+    ))
+  }
+  quoted <- paste0("(?:\"", one("\""), "*+\"|'", one("'"), "*+')")
+  space <- "(?:[ \t]*\\n[ \t]*|[ \t]+)"
+  caption <- paste0("(\\[(?:", one("\\[\\]"), "|(?1))*+\\])")
+  path <- "(?:<[^<>\\n]*>|((?:\\\\[^\\s]|[^\\s()\\\\]|\\((?2)\\))*+))"
+  paste0(
+    "(?<!\\\\)!",
+    caption,
+    "\\(",
+    path,
+    "(?:",
+    space,
+    quoted,
+    ")?\\)|<img(?:",
+    space,
+    "[A-Za-z][A-Za-z0-9:_-]*=",
+    quoted,
+    ")*+[ \t]*\\n?[ \t]*/?>"
+  )
+})
+
+# The lines `x` without each image of image_pattern. A line keeps its number.
+without_images <- function(x) {
+  if (!any(grepl("![", x, fixed = TRUE) | grepl("<img", x, fixed = TRUE))) {
+    return(x)
+  }
+  text <- paste(x, collapse = "\n")
+  at <- gregexpr(image_pattern, text, perl = TRUE)
+  regmatches(text, at) <- lapply(regmatches(text, at), function(hits) {
+    return(gsub("[^\n]", "", hits))
+  })
+  # strsplit() leaves out an empty last line.
+  return(strsplit(paste0(text, "\n."), "\n", fixed = TRUE)[[1]][seq_along(x)])
 }
 
 # The cleaned lines of the file `file`, as text_clean() gives them.
@@ -209,8 +264,8 @@ rule_no_internal_names <- function(
 #'
 #' `text_notes()` reads each file as the rules `no_em_dash`,
 #' `no_list_lines` and `no_internal_names` of [writeit_rules()] read it. An
-#' image line, an HTML comment and a display math block become blank lines,
-#' and each HTML tag and inline math span is removed. A Word comment and a tracked
+#' image, also one whose caption goes over lines, an HTML comment and a display
+#' math block become blank lines, and each HTML tag and inline math span is removed. A Word comment and a tracked
 #' deletion are no text. A line keeps its
 #' number. The kinds of note are:
 #' - `"unfinished marker"`: the line holds `TODO`, `[VERIFY` or `NOTE: `.

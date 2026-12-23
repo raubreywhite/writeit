@@ -23,8 +23,8 @@ A note is a candidate for a human read: it is not a rule finding.
 \details{
 \code{text_notes()} reads each file as the rules \code{no_em_dash},
 \code{no_list_lines} and \code{no_internal_names} of \code{\link[=writeit_rules]{writeit_rules()}} read it. An
-image line, an HTML comment and a display math block become blank lines,
-and each HTML tag and inline math span is removed. A Word comment and a tracked
+image, also one whose caption goes over lines, an HTML comment and a display
+math block become blank lines, and each HTML tag and inline math span is removed. A Word comment and a tracked
 deletion are no text. A line keeps its
 number. The kinds of note are:
 \itemize{

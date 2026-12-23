@@ -1,0 +1,40 @@
+---
+title: A made-up paper
+engine: knitr
+format: {docx: default, gfm: {wrap: none}}
+bibliography: references.bib
+---
+
+# Introduction
+
+An earlier made-up study found a rise of the score [@doe2020].
+
+# Methods
+
+We fitted a linear model.
+
+# Results
+
+The slope was `r writeit::txt("slope", path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")` per week. Figure 1 shows the curve. Table 1 gives the weeks.
+
+![Figure 1. The curve.](../fig_1_curve.png)
+
+```{r}
+#| echo: false
+source("../../../formatters.R")
+values <- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")
+knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")
+```
+
+# Discussion
+
+The score rose.
+
+## Limitations
+
+The data are made up.
+
+# References
+
+::: {#refs}
+:::

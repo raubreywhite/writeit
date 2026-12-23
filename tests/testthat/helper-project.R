@@ -34,43 +34,26 @@ path_formatters <- c(
   "}"
 )
 
-path_qmd <- c(
-  "---",
-  "title: A made-up paper",
-  "engine: knitr",
-  "format: {docx: default, gfm: default}",
-  "---",
-  "",
-  "# Methods",
-  "",
-  "We fitted a linear model.",
-  "",
-  "# Results",
-  "",
-  paste0(
-    "The slope was `r writeit::txt(\"slope\", ",
-    "path = \"../../../../results/v001/blocks.qs2\", ",
-    "blocks_file = \"../../../blocks.R\")` per week. ",
-    "Figure 1 shows the curve. Table 1 gives the weeks."
-  ),
-  "",
-  "![Figure 1. The curve.](../fig_1_curve.png)",
-  "",
-  "```{r}",
-  "#| echo: false",
-  "source(\"../../../formatters.R\")",
-  "values <- writeit::read_blocks(path = \"../../../../results/v001/blocks.qs2\", blocks_file = \"../../../blocks.R\")",
-  "knitr::kable(weekly(values$weekly), caption = \"Table 1. The mean of each week.\")",
-  "```",
-  "",
-  "# Discussion",
-  "",
-  "The score rose.",
-  "",
-  "## Limitations",
-  "",
-  "The data are made up."
-)
+# The file that the article "Writing a manuscript" shows, and its bibliography.
+example_lines <- function(name) {
+  return(readLines(
+    system.file("example", name, package = "writeit", mustWork = TRUE),
+    encoding = "UTF-8"
+  ))
+}
+path_qmd <- example_lines("paper.qmd")
+
+# Writes the source of the draft `folder` of `home`: the example and its bibliography.
+write_path_draft <- function(home, folder = path_draft) {
+  resources <- file.path(folder, "resources")
+  write_lines(home, file.path(resources, "paper.qmd"), path_qmd)
+  write_lines(
+    home,
+    file.path(resources, "references.bib"),
+    example_lines("references.bib")
+  )
+  return(invisible(home))
+}
 
 # The files of the project that its author writes.
 write_path_sources <- function(home) {
@@ -93,11 +76,7 @@ write_path_sources <- function(home) {
       "    text: Give the estimate"
     )
   )
-  write_lines(
-    home,
-    "manuscript/built/v001_m01/resources/paper.qmd",
-    path_qmd
-  )
+  write_path_draft(home)
   return(invisible(home))
 }
 

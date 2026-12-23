@@ -169,7 +169,7 @@ test_that("render_built stops when a render gives no .docx or no .md, and leaves
         " in ",
         res,
         ". Put this line in the YAML header of a.qmd: ",
-        "format: {docx: default, gfm: default}."
+        "format: {docx: default, gfm: {wrap: none}}."
       )
     )
     expect_identical(list.files(built), "resources")
@@ -263,7 +263,7 @@ test_that("render_built renders a .qmd with Quarto, and moves its .docx to the t
   built <- file.path(home, "manuscript", "built", "v01")
   res <- file.path(built, "resources")
   writeLines(
-    c("---", "format: {docx: default, gfm: default}", "---", "", "A paper on the cohort."),
+    c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "", "A paper on the cohort."),
     file.path(res, "paper.qmd")
   )
   out <- utils::capture.output(

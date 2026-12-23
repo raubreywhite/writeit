@@ -75,8 +75,15 @@
 #' `5%` is not in `95%`, and `1.23` is not in `11.234` or in a negative number. A space
 #' before a group of three digits is a thousands separator, so `123.4` is not in
 #' `1 123.4`. A dash directly after a digit, `%` or a closing bracket is a range, so
-#' `-12.5%` is not in `5%-12.5%`, and `12.5%` is. The column Reported in names each heading whose section holds
-#' one of the strings of the item, joined by `; `.
+#' `-12.5%` is not in `5%-12.5%`, and `12.5%` is.
+#'
+#' The column Reported in names headings, joined by `; `. It names a heading when its
+#' section holds one of these:
+#' - the caption of a numbered figure or table of a block of the item, such as
+#'   "Table 1. Weekly rates." for `table_sheet("tab_1")`.
+#' - a string of the item that is a result, as the rule `methods_no_results` of
+#'   [writeit_rules()] tells it. Another string, such as the label "a" or the count
+#'   "37", names no heading, because many sections can hold it.
 #'
 #' For each checklist, `make_checklists()` writes the table
 #' `checklist_<id>.md`:
@@ -222,7 +229,8 @@ make_checklists <- function(
   items <- checklist_items(home, guidelines, keys)
   applies <- is.na(items[[guideline_na_key]])
   strings <- tagged_strings(home, items[applies, , drop = FALSE], src)
-  out <- checklist_rows(items, strings, text)
+  shown <- tagged_displays(file.path(home, src$blocks_file))
+  out <- checklist_rows(items, strings, shown, text)
   given <- !is.na(items[[guideline_reported_key]])
   out$`Reported in`[given] <- items[[guideline_reported_key]][given]
   out$Status[given] <- "reported"
@@ -419,6 +427,41 @@ tagged_strings <- function(home, items, src) {
   return(out)
 }
 
+# The keys of the numbered figures and tables, such as "fig_1", of the blocks of the
+# file `file`, as a named list with one element per tag "<id>:<item>".
+tagged_displays <- function(file) {
+  if (!file.exists(file)) {
+    return(list())
+  }
+  out <- list()
+  for (e in checked_shape(file)$elements) {
+    key <- c(
+      declared_key(e$args[["figure"]], figure),
+      declared_key(e$args[["table"]], table_sheet)
+    )
+    tags <- block_items(e)
+    out[tags] <- lapply(out[tags], c, key)
+  }
+  return(out)
+}
+
+# The key of the name in the call `x` of the function `fn`, figure() or table_sheet(), or
+# of external(). NULL without a call or for a name without a number.
+declared_key <- function(x, fn) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  name <- match.call(if (is_external(x)) external else fn, x)[["name"]]
+  if (is.call(name) && is_constant(name)) {
+    # c() of constants, which the blocks file MAY hold.
+    name <- eval(name, baseenv())
+  }
+  if (!is_one_string(name) || !grepl("^(fig|tab)_(s|ed)?[1-9]", name)) {
+    return(NULL)
+  }
+  return(display_key(name))
+}
+
 # The formatted strings of the block `name` with the format `format` and the raw value
 # `value`. A block without a format has none.
 strings_of_block <- function(name, format, value, formatters) {
@@ -447,9 +490,11 @@ formatted_strings <- function(value) {
 }
 
 # The rows of the table of make_checklists() for the items `items`, with the
-# formatted strings `strings` of tagged_strings() and the text `text` of
-# manuscript_text().
-checklist_rows <- function(items, strings, text) {
+# formatted strings `strings` of tagged_strings(), the figures and tables `shown` of
+# tagged_displays() and the text `text` of manuscript_text(). Reported in names each
+# section with a caption of `shown` or with a string that is a result. A label such as
+# "a" is in every section, so it names none.
+checklist_rows <- function(items, strings, shown, text) {
   n <- nrow(items)
   reported <- rep("", n)
   status <- rep("to fill", n)
@@ -457,23 +502,26 @@ checklist_rows <- function(items, strings, text) {
     if (items$kind[i] != "result") {
       next
     }
-    s <- strings[[paste0(items$id[i], ":", items$item[i])]]
+    tag <- paste0(items$id[i], ":", items$item[i])
+    s <- strings[[tag]]
     if (is.null(s)) {
       status[i] <- "no block"
       next
     }
-    if (length(s) == 0) {
-      status[i] <- "no number"
-      next
-    }
     found <- vapply(s, string_found, logical(1), text = text$full)
-    status[i] <- if (all(found)) {
+    status[i] <- if (length(s) == 0) {
+      "no number"
+    } else if (all(found)) {
       "numbers found"
     } else {
       paste0("numbers missing: ", s[!found][1])
     }
-    hit <- rep(FALSE, nrow(text$sections))
-    for (x in s[found]) {
+    hit <- vapply(
+      text$sections$captions,
+      function(keys) return(any(keys %in% shown[[tag]])),
+      logical(1)
+    )
+    for (x in s[found & is_result(s)]) {
       hit <- hit | vapply(text$sections$text, string_found, logical(1), x = x)
     }
     reported[i] <- paste(unique(text$sections$heading[hit]), collapse = "; ")

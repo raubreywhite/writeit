@@ -1,3 +1,12 @@
+# writeit 2026.12.29
+
+- `no_em_dash`, `no_list_lines`, `no_internal_names` and `text_notes()` read an image whose caption or tag goes over lines as one image. Before, `no_internal_names` failed the name of its file. They now read the text after an image on its line, and an image that does not close. Before, they left out each line that starts with `![`.
+- `cross_references()`, `display_numbering` and `make_checklists()` read the same captions. A label without a title, such as "Supplementary Table 5.", is no caption. New for `display_numbering` are headings, such as `## Supplementary Fig. 2. Rate`, `**Fig. 2 | Title.**` and an image with a width. New for `cross_references()` are "Table S1: Title", a plain caption without a full stop at its end, and an image with a width.
+- `results_current` and `check_results()` compare only the source files of `source_md5`. Before, a recorded md5 of a data file, which is outside the project, gave SKIP. The package that reads the data files compares them.
+- The messages of `render_built()` give the header `format: {docx: default, gfm: {wrap: none}}`.
+- The column Reported in of `make_checklists()` names each section with a result of the item, or with the caption of its figure or table. Before, a short label such as "a" named each section. A string that is no result, such as the count "37", now names none.
+- The article "Writing a manuscript" shows one whole `.qmd` file, which `system.file("example", "paper.qmd", package = "writeit")` gives. It asks for `gfm: {wrap: none}`, and tells how to mark a checklist item as `not_applicable`.
+
 # writeit 2026.12.28
 
 - New `get_guideline()` lists the reporting checklists of https://www.rwhite.no/guidelines.html. `get_guideline("strobe")` checks one and writes it to `guidelines/strobe.yml`. No other function of writeit uses the network.

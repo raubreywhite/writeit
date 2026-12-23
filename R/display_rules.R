@@ -56,27 +56,6 @@ display_cite_pattern <- paste0(
   display_item,
   ")\\b"
 )
-# A caption: a paragraph that starts with "Figure 2." or "Table S1:", also
-# in Markdown emphasis, such as "**Figure 2.**", or as the text of an image,
-# such as "![Figure 2. The gap](fig.png)". "Supplementary" or "Supplemental" MAY stand in
-# front, and then "Fig." counts too. An Extended Data caption also
-# takes "Fig." and the delimiter "|", with spaces before the delimiter, such
-# as "**Extended Data Fig. 4 |**" or "Extended Data Table 1:".
-display_caption_pattern <- paste0(
-  "^\\s*(?:!\\[\\s*)?(?:\\*{1,3}|_{1,3})?",
-  "(?:",
-  "(?:([Ss]upplement(?:ary|al))\\s+(Figure|Fig\\.|Table)|(Figure|Table))",
-  "\\s+(S?[0-9]+)",
-  "(?:\\*{1,3}|_{1,3})?[.:]",
-  "|",
-  "(",
-  display_extended,
-  ")\\s+(Figure|Fig\\.|Table)\\s+([0-9]+)",
-  "(?:\\*{1,3}|_{1,3})?\\s*[.:|]",
-  ")",
-  "(?:\\*{1,3}|_{1,3})?"
-)
-
 # The rule display_numbering. It checks the names of the outputs of the
 # newest label, of each label of handover_needs() and of the analysis version
 # of the manuscript. It checks the manuscript of the newest draft when there
@@ -541,23 +520,14 @@ display_figure_data_rows <- function(path, outputs) {
 
 # The paragraphs of the manuscript file `file` in `path`, or NULL when R
 # cannot read it. A .docx paragraph is a paragraph of docx_lines(). An .md
-# paragraph is a run of lines that are not blank.
+# paragraph is that of paragraph_texts().
 display_paragraphs <- function(path, file) {
   full <- file.path(path, file)
   if (grepl("\\.docx$", file)) {
     lines <- tryCatch(docx_lines(full), error = function(e) return(NULL))
     return(lines$text)
   }
-  text <- md_lines(full)$text
-  blank <- !nzchar(trimws(text))
-  text[text == emptied_line] <- ""
-  id <- cumsum(blank)[!blank]
-  return(unname(vapply(
-    split(text[!blank], id),
-    paste,
-    character(1),
-    collapse = " "
-  )))
+  return(unname(paragraph_texts(manuscript_lines(full))))
 }
 
 # The citations of the text `x`: the matches of display_cite_pattern without the counts
@@ -668,21 +638,19 @@ display_manuscript_text <- function(path, manuscript) {
       next
     }
     for (p in paragraphs) {
-      cap <- display_caption_key(p)
-      body <- if (is.na(cap)) {
-        p
-      } else {
-        sub(display_caption_pattern, "", p, perl = TRUE)
-      }
-      keys <- display_cited_keys(body)
-      keys <- keys[is.na(cap) | keys != cap]
+      caption <- read_caption(p)
+      body <- if (is.null(caption)) p else caption$rest
+      keys <- setdiff(display_cited_keys(body), caption$key)
       oxford[[length(oxford) + 1]] <- display_oxford_rows(f, body)
       cites[[length(cites) + 1]] <- data.frame(
         file = rep(f, length(keys)),
         key = keys
       )
-      if (!is.na(cap)) {
-        captions[[length(captions) + 1]] <- data.frame(file = f, key = cap)
+      if (!is.null(caption)) {
+        captions[[length(captions) + 1]] <- data.frame(
+          file = f,
+          key = caption$key
+        )
       }
     }
   }
@@ -729,19 +697,6 @@ display_oxford_rows <- function(file, x) {
       recycle0 = TRUE
     )
   ))
-}
-
-# The key of the caption that starts the paragraph `p`, or NA.
-display_caption_key <- function(p) {
-  m <- regmatches(p, regexec(display_caption_pattern, p, perl = TRUE))[[1]]
-  if (length(m) == 0) {
-    return(NA_character_)
-  }
-  return(display_hit_keys(gsub(
-    "\\s+",
-    " ",
-    trimws(paste(m[-1], collapse = " "))
-  )))
 }
 
 # "Figure 1", "Figure S1", "Extended Data Figure 1", "Table 1", "Table S1"

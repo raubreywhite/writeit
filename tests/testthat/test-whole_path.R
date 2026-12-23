@@ -21,6 +21,43 @@ test_that("a project that follows the article passes check_all() with 0 FAIL, wi
   expect_true(any(grepl("2.00 (95% CI 0.50 to 3.50)", md, fixed = TRUE)))
 })
 
+test_that("the article shows the file that whole_project() renders", {
+  article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")
+  skip_if_not(file.exists(article), "the article is not in the built package")
+  lines <- readLines(article, encoding = "UTF-8")
+  start <- grep("^```\\{r example,", lines)
+  expect_length(start, 1)
+  end <- start + match("```", lines[-seq_len(start)])
+  shown <- capture.output(
+    eval(parse(text = lines[seq(start + 1, end - 1)]), new.env())
+  )
+  expect_identical(shown, c("````markdown", path_qmd, "````"))
+  home <- write_path_sources(withr::local_tempdir())
+  expect_identical(
+    readLines(file.path(home, path_draft, "resources/paper.qmd")),
+    path_qmd
+  )
+})
+
+test_that("with Quarto, a long caption over lines gives no internal name, with gfm: default and with a width", {
+  skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
+  folder <- withr::local_tempdir()
+  long <- "The mean of the made-up score in each week of the follow-up, for all persons."
+  image <- paste0("![Figure 1. ", long, "](../fig_1_curve.png)")
+  write_lines(
+    folder,
+    "paper.qmd",
+    c("---", "format: {gfm: default}", "---", "", image, "", paste0(image, "{width=50%}"))
+  )
+  utils::capture.output(quarto_render("paper.qmd", folder), type = "message")
+  file <- file.path(folder, "paper.md")
+  md <- readLines(file)
+  # Quarto breaks the caption of the first image and the tag of the second.
+  expect_false(any(grepl("^!.*fig_1_curve", md)))
+  expect_true(any(grepl("^<img [^>]*$", md)))
+  expect_true(all(trimws(text_clean_file(file)$text) == ""))
+})
+
 test_that("an old draft fails: new values without a render, and a new draft passes", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- whole_project()$home
@@ -40,7 +77,7 @@ test_that("an old draft fails: new values without a render, and a new draft pass
   )
   # The frozen draft stays, and the new draft has the new number.
   new <- "manuscript/built/v001_m02"
-  write_lines(home, file.path(new, "resources/paper.qmd"), path_qmd)
+  write_path_draft(home, new)
   build_path_draft(home, new)
   expect_identical(path_fails(path_findings(home)), character(0))
 })
@@ -315,7 +352,7 @@ test_that("render_built() stops when a recorded file changes or goes away during
       built,
       "/resources/paper.html changed or went away during the render, so ",
       "writeit::render_built() wrote no record. The YAML header of a .qmd ",
-      "file MUST hold only format: {docx: default, gfm: default}. Delete the ",
+      "file MUST hold only format: {docx: default, gfm: {wrap: none}}. Delete the ",
       "file if an extra format wrote it."
     )
   )
@@ -380,16 +417,11 @@ test_that("with Quarto, a draft with a figure, a bibliography and a reference.do
   resources <- file.path(home, path_draft, "resources")
   qmd <- sub(
     "engine: knitr",
-    "engine: knitr\nbibliography: refs.bib\nexecute:\n  freeze: true",
+    "engine: knitr\nexecute:\n  freeze: true",
     path_qmd,
     fixed = TRUE
   )
-  qmd <- sub("The score rose.", "The score rose [@doe2020].", qmd, fixed = TRUE)
   writeLines(qmd, file.path(resources, "paper.qmd"))
-  writeLines(
-    "@article{doe2020, author = {Doe, Jane}, title = {A title}, journal = {J}, year = {2020}}",
-    file.path(resources, "refs.bib")
-  )
   # reference.docx is the default one of Pandoc.
   system2(
     Sys.which("quarto"),
@@ -563,7 +595,7 @@ test_that("with Quarto, a second render gives the new numbers of a chunk with a 
     c(
       "---",
       "engine: knitr",
-      "format: {docx: default, gfm: default}",
+      "format: {docx: default, gfm: {wrap: none}}",
       "---",
       "",
       "```{r}",

@@ -74,8 +74,10 @@ rendered \code{.md} files and the other outputs stay in \verb{resources/}. The o
 \code{--no-cache} turns the cache of knitr off, which can give old numbers.
 
 Each render MUST give both \verb{<stem>.docx} and \verb{<stem>.md}. So the YAML header of
-the \code{.qmd} file has the line \verb{format: \{docx: default, gfm: default\}}. Put a
-\code{.qmd} file that another one includes in a folder of \verb{resources/}.
+the \code{.qmd} file has the line \verb{format: \{docx: default, gfm: \{wrap: none\}\}}.
+\code{gfm: default} works too, and then Pandoc breaks each paragraph over lines, so
+\code{\link[=cross_references]{cross_references()}} can miss a pointer at a line break. Put a \code{.qmd} file that
+another one includes in a folder of \verb{resources/}.
 
 On a draft that is not frozen, \code{render_built()} first deletes the old render.
 That is the record, the \code{.docx} and \code{.md} of each \code{.qmd} file, and the files of
@@ -129,7 +131,7 @@ home <- tempfile()
 res <- file.path(home, "draft", "resources")
 dir.create(res, recursive = TRUE)
 writeLines(
-  c("---", "format: {docx: default, gfm: default}", "---", "", "A paper."),
+  c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "", "A paper."),
   file.path(res, "paper.qmd")
 )
 writeLines(

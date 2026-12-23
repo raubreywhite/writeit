@@ -55,8 +55,10 @@ built_resources <- "resources"
 #' `--no-cache` turns the cache of knitr off, which can give old numbers.
 #'
 #' Each render MUST give both `<stem>.docx` and `<stem>.md`. So the YAML header of
-#' the `.qmd` file has the line `format: {docx: default, gfm: default}`. Put a
-#' `.qmd` file that another one includes in a folder of `resources/`.
+#' the `.qmd` file has the line `format: {docx: default, gfm: {wrap: none}}`.
+#' `gfm: default` works too, and then Pandoc breaks each paragraph over lines, so
+#' [cross_references()] can miss a pointer at a line break. Put a `.qmd` file that
+#' another one includes in a folder of `resources/`.
 #'
 #' On a draft that is not frozen, `render_built()` first deletes the old render.
 #' That is the record, the `.docx` and `.md` of each `.qmd` file, and the files of
@@ -108,7 +110,7 @@ built_resources <- "resources"
 #' res <- file.path(home, "draft", "resources")
 #' dir.create(res, recursive = TRUE)
 #' writeLines(
-#'   c("---", "format: {docx: default, gfm: default}", "---", "", "A paper."),
+#'   c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "", "A paper."),
 #'   file.path(res, "paper.qmd")
 #' )
 #' writeLines(
@@ -247,7 +249,7 @@ check_unchanged <- function(built, digests) {
     file.path(built, bad[1]),
     " changed or went away during the render, so writeit::render_built() ",
     "wrote no record. The YAML header of a .qmd file MUST hold only ",
-    "format: {docx: default, gfm: default}. Delete the file if an extra ",
+    "format: {docx: default, gfm: {wrap: none}}. Delete the file if an extra ",
     "format wrote it.",
     call. = FALSE
   )
@@ -328,7 +330,7 @@ render_one <- function(file, stem, built, render) {
       resources,
       ". Put this line in the YAML header of ",
       file,
-      ": format: {docx: default, gfm: default}.",
+      ": format: {docx: default, gfm: {wrap: none}}.",
       call. = FALSE
     )
   }

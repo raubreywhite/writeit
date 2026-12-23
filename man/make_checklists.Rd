@@ -118,8 +118,17 @@ by line. A Word comment and a tracked deletion are no text. A number at its star
 \verb{5\%} is not in \verb{95\%}, and \code{1.23} is not in \code{11.234} or in a negative number. A space
 before a group of three digits is a thousands separator, so \code{123.4} is not in
 \verb{1 123.4}. A dash directly after a digit, \verb{\%} or a closing bracket is a range, so
-\verb{-12.5\%} is not in \verb{5\%-12.5\%}, and \verb{12.5\%} is. The column Reported in names each heading whose section holds
-one of the strings of the item, joined by \verb{; }.
+\verb{-12.5\%} is not in \verb{5\%-12.5\%}, and \verb{12.5\%} is.
+
+The column Reported in names headings, joined by \verb{; }. It names a heading when its
+section holds one of these:
+\itemize{
+\item the caption of a numbered figure or table of a block of the item, such as
+"Table 1. Weekly rates." for \code{table_sheet("tab_1")}.
+\item a string of the item that is a result, as the rule \code{methods_no_results} of
+\code{\link[=writeit_rules]{writeit_rules()}} tells it. Another string, such as the label "a" or the count
+"37", names no heading, because many sections can hold it.
+}
 
 For each checklist, \code{make_checklists()} writes the table
 \verb{checklist_<id>.md}:

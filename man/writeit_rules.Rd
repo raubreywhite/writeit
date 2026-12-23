@@ -28,8 +28,9 @@ paper:
 \code{\link[=check_results]{check_results()}}. A results file without a manifest fails. So does a
 version of the manifest that is not the label of the folder, also \code{NA}. The
 rule set locks it.
-\item \code{results_current}: the md5 values of the manifest of each results file
-match the files on the disk. \code{inert} names the files that the
+\item \code{results_current}: the md5 values of \code{source_md5} in the manifest of each
+results file match the files on the disk. The rule compares no data file,
+as \code{\link[=check_results]{check_results()}} tells. \code{inert} names the files that the
 comparison leaves out. With \code{blocks_only: true}, the rule also compares
 \code{source_md5} of the stamp of each blocks file.
 \item \code{blocks_list}: the file \code{blocks_file} has the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}:
@@ -168,7 +169,7 @@ The text that a comment is attached to counts, and so does a tracked insertion.
 The four rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names} and
 \code{cross_references_found} read the \code{.md} files that the selection of
 \code{methods_no_results} gives. Each gives one SKIP row when there is none.
-The three text rules do not read the text of an image line, an HTML
+The three text rules do not read an image, also one whose caption goes over lines, an HTML
 comment, an HTML tag or a math span. A line number is the line of the file. \code{\link[=text_notes]{text_notes()}}
 gives the notes for the read of the same files.
 

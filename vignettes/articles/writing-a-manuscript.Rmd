@@ -11,6 +11,36 @@ A manuscript is built from one results file. Every number in the text comes from
 
 The work has two stages, with a stop between them. Stage 1 decides what the paper shows. Stage 2 writes it, in the sections "Stage 2: write", "Build a draft", "Check the draft" and "Deliver the draft". Do not write manuscript prose in stage 1.
 
+## One whole manuscript file
+
+This is a complete `.qmd` file, with one number, one figure, one table and one reference:
+
+```{r example, echo = FALSE, results = "asis"}
+cat(
+  "````markdown",
+  readLines(system.file("example", "paper.qmd", package = "writeit")),
+  "````",
+  sep = "\n"
+)
+```
+
+- **The header.** Keep the lines `engine` and `format` as they are. The section "The layout of a project" gives the reasons.
+- **The headings.** `check_all()` fails a manuscript without "Methods". It also fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
+- **The number** is the block `slope`, the figure is that of the block `curve`, and the table shows the block `weekly`. The next section declares the three blocks.
+- **The captions** start with "Figure 1." and "Table 1.". The text cites both.
+- **The reference** `@doe2020` is an entry of the file `references.bib`.
+
+Copy both files into the first draft, and then write your own text:
+
+```r
+resources <- "manuscript/built/v001_m01/resources"
+dir.create(resources, recursive = TRUE)
+file.copy(
+  system.file("example", c("paper.qmd", "references.bib"), package = "writeit"),
+  resources
+)
+```
+
 ## The layout of a project
 
 These are the paths of a project with the analysis version `v001` and its first draft `m01`:
@@ -64,12 +94,17 @@ A block can declare a `figure()` or a `table_sheet()`. A block with only a figur
 
 ```r
 blocks <- list(
-  timing = writeit::block(
-    function(results) return(results$timing),
-    figure = writeit::figure("fig_2_timing", function(x) {
+  slope = writeit::block(
+    function(results) return(results$slope),
+    format = "ci",
+    items = "strobe:16a"
+  ),
+  curve = writeit::block(
+    function(results) return(results$curve),
+    figure = writeit::figure("fig_1_curve", function(x) {
       return(
-        ggplot2::ggplot(x, ggplot2::aes(x = week, y = est)) +
-          ggplot2::geom_point()
+        ggplot2::ggplot(x, ggplot2::aes(x = week, y = surv)) +
+          ggplot2::geom_step()
       )
     }, formats = "png")
   ),
@@ -90,14 +125,14 @@ A figure or a table that a person made, such as a flow chart, has a block with a
 ```r
 flow = writeit::block(
   figure = writeit::external(
-    "fig_1_flow",
+    "fig_2_flow",
     "The flow chart, drawn by the lead author.",
     file = "manuscript/images/flow.png"
   )
 )
 ```
 
-`draw_blocks()` writes the note as `fig_1_flow_external.txt`, and copies the image as `fig_1_flow.png`. A table that you type in the `.qmd` has an `external()` with a name such as `tab_2_codes` and no `file`.
+`draw_blocks()` writes the note as `fig_2_flow_external.txt`, and copies the image as `fig_2_flow.png`. A table that you type in the `.qmd` has an `external()` with a name such as `tab_2_codes` and no `file`.
 
 The formatter of a `table_sheet()` MUST return a data.frame. No house formatter does, so the project writes it in `manuscript/formatters.R`:
 
@@ -112,7 +147,7 @@ weekly <- function(x) {
 
 The top level of `manuscript/formatters.R` holds only functions and constants, each name once. A figure can call them too, and a value function cannot. No analysis file and no run script MAY assign or use one of its names, or a name of `manuscript/blocks.R`: `blocks_list` fails it. So a formatter with the name `weekly` fails when the analysis has a variable `weekly`. Give the formatter a name such as `weekly_table` then. A project formatter wins over the house formatter of the same name. `txt()`, `draw_blocks()`, `render_built()` and `make_checklists()` find the file beside `manuscript/blocks.R`. Give another path as `formatters_file`.
 
-`draw_blocks()` draws each figure from the values. For these blocks, it writes `fig_2_timing.png`, `data_behind_figures.xlsx` and `tables.xlsx` into the output folder:
+`draw_blocks()` draws each figure from the values. For these blocks, it writes `fig_1_curve.png`, `data_behind_figures.xlsx` and `tables.xlsx` into the output folder:
 
 ```r
 writeit::draw_blocks(
@@ -124,49 +159,25 @@ writeit::draw_blocks(
 
 A second run writes a file again only when something that it shows can be old. That is its value, a source file of the analysis, `manuscript/formatters.R`, or a function or a constant of `manuscript/blocks.R`. A change inside `figure()` of one block draws only that figure again. The rule `drawings_current` fails a file that is older than one of these, also in a project without a draft. It also fails a file `fig_*` or `tab_*`, a `tables.xlsx` or a `data_behind_figures.xlsx` of the output folder that no block has. `draw_blocks()` stops when a file that it needs to write or remove is not as it wrote it. So the analysis MUST NOT write a workbook of the same name into that folder.
 
-**Give a block a name without a figure or a table number,** such as `timing`. To give the figure a new number, change only `fig_2_timing` in `figure()` and run `draw_blocks()` again. The values stay current, and `draw_blocks()` removes its files with the old number. A new name of a block needs a new run of `make_blocks()`.
+**Give a block a name without a figure or a table number,** such as `curve`. To give the figure a new number, change only `fig_1_curve` in `figure()` and run `draw_blocks()` again. The values stay current, and `draw_blocks()` removes its files with the old number. A new name of a block needs a new run of `make_blocks()`.
 
-When the manifest has `fake = TRUE`, the name of each figure and workbook starts with `fake_data_`, such as `fake_data_fig_2_timing.png`. The first `draw_blocks()` on real values removes these files. A draft that reads fake values gets a warning from the rule `draft_is_real`. It fails `real_values_used` as soon as real values of its version exist. Then change the paths in the `.qmd` files and render the draft again.
+When the manifest has `fake = TRUE`, the name of each figure and workbook starts with `fake_data_`, such as `fake_data_fig_1_curve.png`. The first `draw_blocks()` on real values removes these files. A draft that reads fake values gets a warning from the rule `draft_is_real`. It fails `real_values_used` as soon as real values of its version exist. Then change the paths in the `.qmd` files and render the draft again.
 
 Some projects have only `blocks.qs2`, because the results file stays on a server. Such a project gives `blocks_only = TRUE` to `txt()`, `draw_blocks()` and `make_checklists()`. It sets `blocks_only: true` in `writeit.yml` for the rules `results_contract`, `results_current`, `check_blocks` and `methods_no_results`. The value code is still compared, and `results_current` compares the source files with the stamp.
 
-The `.qmd` file gives each number with `txt()`, in inline R code. `txt()` formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
+The `.qmd` file of the section "One whole manuscript file" shows how a block goes into the text:
 
-```r
-writeit::txt(
-  "primary_effect",
-  path = "../../../../results/v001/blocks.qs2",
-  blocks_file = "../../../blocks.R"
-)
-```
-
-The table of a block goes into the text with an R chunk. Read the values, call the formatter and print the table:
-
-````markdown
-```{r}`r ''`
-#| echo: false
-source("../../../formatters.R")
-values <- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")
-knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")
-```
-````
-
-A figure goes into the text with an image line. Its path is `../` and the name of the file in the output folder, because `render_built()` copies that file to the top of the draft:
-
-```markdown
-![Figure 2. The estimate of each week.](../fig_2_timing.png)
-```
+- **A number.** `txt()`, in inline R code, formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
+- **A table.** An R chunk reads the values, calls the formatter and prints the table.
+- **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft.
 
 Do not copy a figure into `resources/`, and do not read one from another draft. Such a copy stays old when the results change, so the rule `image_paths` fails each other image path. `render_built()` stops when an image is absent.
 
-The YAML header of the `.qmd` has these two lines:
+The header has `format: {docx: default, gfm: {wrap: none}}`. `gfm` writes the rendered `.md` beside the `.docx`. `make_checklists()` and the text rules of `check_all()` read that `.md`. Without one of the two formats, `render_built()` stops.
 
-```yaml
-engine: knitr
-format: {docx: default, gfm: default}
-```
+`wrap: none` keeps each paragraph and each caption on one line of the `.md`. Without it, Pandoc breaks them over lines. `cross_references()` and `text_notes()` read line by line, so they miss a pointer or a phrase that goes over a line break.
 
-`gfm` writes the rendered `.md` beside the `.docx`. `make_checklists()` and the text rules of `check_all()` read that `.md`. Without one of the two formats, `render_built()` stops. Without `engine: knitr`, Quarto does not run the inline R code of a file that has no R chunk, and the render does not stop.
+The header also has `engine: knitr`. Without it, Quarto does not run the inline R code of a file that has no R chunk, and the render does not stop.
 
 Quarto renders the `.qmd` with `resources/` as the working directory, so the paths go up from `resources/` to `results/` and to `manuscript/`. A draft names one values file, with its whole path and only in files at the top of `resources/`: the `blocks_values` of `render_built()`. The rule `built_reads_own_version` of `check_all()` fails each other piece of text that holds `.qs2` in the `.qmd` and `.R` files of `resources/`, also in a comment. So the record of the draft tells whether its values are fake.
 
@@ -231,6 +242,19 @@ Read the inputs in this order:
 2. **The reporting checklist.** The project holds it as a checklist file `guidelines/<id>.yml`. [`read_guidelines()`](../reference/read_guidelines.html) gives the keys of that file.
 
    `writeit::get_guideline()` lists the checklists of [rwhite.no](https://www.rwhite.no/guidelines.html). `writeit::get_guideline("strobe")` downloads one to `guidelines/strobe.yml`, and stops when that file is there with other content. For another checklist, write the file yourself. No other function of writeit downloads a file.
+
+   Give an item that the paper does not need the key `not_applicable`, with the reason. This is an entry of `guidelines/strobe.yml` with the key:
+
+   ```yaml
+     - item: "16b"
+       section: "Results"
+       topic: "Main results"
+       kind: result
+       not_applicable: "No continuous variable was categorized."
+       text: "(b) Report category boundaries when continuous variables were categorized"
+   ```
+
+   The rule `guidelines_covered` gives a WARN for each result item without a block and without this key. The WARN stays until a block names the item in `items`, or the item gets the key.
 3. **The design notes** of the section "Design notes", and the notes of the project when it has its own.
 4. **The results file and its specification version.** The specification is the file of settings that produced the results, such as the eligibility, the outcomes and the contrasts. Read it. Check that the results file holds the specification version that the paper reports.
 5. **The existing text.** Find the current manuscript, which a coauthor usually keeps as a `.docx`.
@@ -304,7 +328,7 @@ writeit::make_styles_docx(
 The three functions do these steps:
 
 1. `render_built()` copies each file at the top of `results/v001/output/` into the draft. It also deletes each file of the draft with an output name that the output folder no longer holds. Then it renders each `.qmd` file of `resources/` with Quarto. It moves each rendered `.docx` to the top of the draft. The rendered `.md` files stay in `resources/`. It deletes the Word file, the `.md` and the checklists of an earlier build first. It stops when a `.qmd` gives no `.docx` or no `.md`. It also writes the record `resources/rendered.tsv` of what the draft shows.
-2. `make_checklists()` writes the filled-in table of each checklist file of `guidelines/`: `resources/checklist_<id>.md`, and `checklist_<id>.docx` at the top of the draft. A result item gets the status `numbers found` only when each formatted string of each of its blocks occurs in the text. A result item whose blocks have only figures gets `no number`, and a reader checks it.
+2. `make_checklists()` writes the filled-in table of each checklist file of `guidelines/`: `resources/checklist_<id>.md`, and `checklist_<id>.docx` at the top of the draft. A result item gets the status `numbers found` only when each formatted string of each of its blocks occurs in the text. A result item whose blocks have only figures gets `no number`, and a reader checks it. The column Reported in names the section with the caption of the figure or the table, and each section with a result of the item.
 3. `freeze_built()` writes the manifest `built.frozen.md5` with the md5 of each file of the draft.
 
 A frozen draft MUST NOT change. A later draft takes the next number, such as `manuscript/built/v001_m02/`. A fix after `freeze_built()` goes into the next draft.

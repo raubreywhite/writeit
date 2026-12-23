@@ -95,26 +95,39 @@ has_qmd <- function(md, files) {
 
 # The normalised text of the files `files`, for the search of
 # make_checklists(): `full`, all files joined line by line, and `sections`,
-# a data.frame with `heading` and `text`, one row per section of each file.
+# a data.frame with `heading`, `text` and `captions`, a list with the keys of its
+# captions, one row per section of each file.
 manuscript_text <- function(files) {
   sections <- do.call(
     rbind,
     lapply(files, function(f) {
-      lines <- if (grepl("\\.docx$", f, ignore.case = TRUE)) {
-        docx_lines(f)
-      } else {
-        md_lines(f)
-      }
-      return(text_sections(lines$text, lines$heading, basename(f)))
+      docx <- grepl("\\.docx$", f, ignore.case = TRUE)
+      lines <- if (docx) docx_lines(f) else md_lines(f)
+      out <- text_sections(lines$text, lines$heading, basename(f))
+      out$captions <- lapply(
+        strsplit(out$raw, "\n", fixed = TRUE),
+        section_captions,
+        docx = docx
+      )
+      return(out)
     })
   )
   return(list(
     full = norm_text(paste(sections$raw, collapse = "\n")),
     sections = data.frame(
       heading = norm_text(sections$heading),
-      text = norm_text(sections$raw)
+      text = norm_text(sections$raw),
+      captions = I(sections$captions)
     )
   ))
+}
+
+# The keys, such as "fig_1", of the captions in the lines `x` of one section. In a .docx
+# file, each line is a paragraph.
+section_captions <- function(x, docx) {
+  paragraphs <- if (docx) x else paragraph_texts(x)
+  keys <- lapply(paragraphs, function(p) return(read_caption(p)$key))
+  return(as.character(unlist(keys)))
 }
 
 # The lines of the .md file `file` without its Word comments and tracked deletions. Each
@@ -218,6 +231,30 @@ span_cuts <- function(text) {
   return(data.frame(from = from, to = to))
 }
 
+# A block of Pandoc attributes at the end of a heading, such as "{#tbl-rates}", "{-}" and
+# "{#a .b width=\"5 cm\"}": braces that hold only #id, .class, key=value and "-". Other
+# braces are text, such as "{survival}", "{0, 1}" and "{#1,#2}". The pattern agrees with
+# Pandoc 3.10:
+# - An id holds letters, digits, "_", ":", "." and "-". A class and a key start with a
+#   letter.
+# - A value is in quotes, or holds no white space and no "}" without a backslash.
+# - Pandoc reads each part as far as it goes and never goes back. So "++" ends the pattern.
+attributes_pattern <- local({
+  name <- "\\p{L}[\\p{L}\\p{N}_:.-]*"
+  value <- paste0(
+    "(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|",
+    "(?:\\\\.|[^\\s}\\\\])*)"
+  )
+  id <- "#[\\p{L}\\p{N}_:.-]+"
+  one <- paste0("(?:", id, "|\\.", name, "|", name, "=", value, "|-)")
+  paste0("\\s*\\{\\s*(?:", one, "\\s*)++\\}\\s*$")
+})
+
+# The heading text `x` without its block of attributes.
+without_attributes <- function(x) {
+  return(sub(attributes_pattern, "", x, perl = TRUE))
+}
+
 # The lines of the .md file `file`: `text`; `heading`, the text of the
 # heading of each line that is a heading and NA for the others; and
 # `level`, the number of # of each heading, 1 to 6, and NA for the others.
@@ -229,7 +266,7 @@ md_lines <- function(file) {
   heading <- rep(NA_character_, length(text))
   h <- sub("^ {0,3}#{1,6}", "", text[is_heading])
   h <- sub("[ \t]+#+[ \t]*$", "", h)
-  h <- sub("[ \t]*\\{[^{}]*\\}[ \t]*$", "", h)
+  h <- without_attributes(h)
   heading[is_heading] <- trimws(h)
   level <- rep(NA_integer_, length(text))
   level[is_heading] <- nchar(sub("^ {0,3}(#{1,6}).*$", "\\1", text[is_heading]))

@@ -9,8 +9,8 @@ check_results(x, home = NULL)
 \arguments{
 \item{x}{The results object.}
 
-\item{home}{\code{NULL}, or the folder that holds the files that the manifest
-names. The rule \code{results_current} compares each md5 in the manifest with
+\item{home}{\code{NULL}, or the folder that holds the source files of the run.
+The rule \code{results_current} compares each md5 of \code{source_md5} with
 the file at \verb{file.path(home, <name>)}. With \code{NULL}, it gives SKIP.}
 }
 \value{
@@ -79,12 +79,14 @@ Without \code{data_files}, the rule gives PASS.
 \item \code{manifest_source}: \code{manifest$source_md5} is a named character vector of
 one or more md5 values, each 32 lower-case hex digits. Each name is
 there once and is not empty.
-\item \code{results_current}: each md5 of \code{source_md5}, and each md5 of
-\code{data_files} that is not \code{NA}, is the md5 of its file in \code{home}. The
-rule gives FAIL and names each file that differs, and FAIL when a list
+\item \code{results_current}: each md5 of \code{source_md5} is the md5 of its file in
+\code{home}. The rule does not compare the data files of \code{data_files}, because
+they are outside \code{home}. The package that reads them compares them, as pbn
+does. The rule gives FAIL and names each file that differs, and FAIL when a list
 has no element \code{manifest}. With a manifest, it gives SKIP when
-\code{home} is \code{NULL}, when a file is not in \code{home}, or when the manifest
-records no md5. It gives PASS only when it compared each md5.
+\code{home} is \code{NULL} or when the manifest records no md5 of a source file. It
+also gives SKIP when a source file is not in \code{home} and no other source
+file differs. It gives PASS only when it compared each md5.
 }
 }
 \examples{

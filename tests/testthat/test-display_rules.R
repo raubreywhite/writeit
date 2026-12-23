@@ -148,6 +148,12 @@ display_checkit <- function(home, rendered = FALSE) {
 
 # test-rules_2026_11_27.R -------------------------------------------------
 
+# The key of the caption that starts the paragraph `p`, or NA.
+caption_key <- function(p) {
+  key <- read_caption(p)$key
+  return(if (is.null(key)) NA_character_ else key)
+}
+
 test_that("a project without outputs and a manuscript gives a SKIP display_numbering", {
   home <- display_project()
   expect_identical(display_rows(home), skip_nothing)
@@ -563,10 +569,10 @@ test_that("a caption in Markdown emphasis or in the text of an image is a captio
     "__Figure 1__. The gap.",
     "![Figure 1. The gap](fig_1_gap.png)"
   )) {
-    expect_identical(display_caption_key(x), "fig_1", info = x)
+    expect_identical(caption_key(x), "fig_1", info = x)
   }
   expect_identical(
-    display_caption_key("Figure 1 shows the gap."),
+    caption_key("Figure 1 shows the gap."),
     NA_character_
   )
 
@@ -885,15 +891,15 @@ test_that("an Extended Data caption takes Fig. and the delimiter |, and needs a 
     "Extended Data Figure 4: The gap.",
     "![Extended Data Fig. 4 | The gap](fig_ed4_x.png)"
   )) {
-    expect_identical(display_caption_key(x), "fig_ed4", info = x)
+    expect_identical(caption_key(x), "fig_ed4", info = x)
   }
-  expect_identical(display_caption_key("Extended Data Table 1: x"), "tab_ed1")
+  expect_identical(caption_key("Extended Data Table 1: x"), "tab_ed1")
   expect_identical(
-    display_caption_key("Extended Data Fig. 4 shows the gap."),
+    caption_key("Extended Data Fig. 4 shows the gap."),
     NA_character_
   )
   # The delimiter | stays an Extended Data form.
-  expect_identical(display_caption_key("Figure 1 | The gap."), NA_character_)
+  expect_identical(caption_key("Figure 1 | The gap."), NA_character_)
 
   home <- display_project()
   paper <- "manuscript/built/v01/paper.md"
@@ -1249,9 +1255,9 @@ test_that("a caption can have Supplementary or Supplemental in front, also in bo
     "**Supplementary Fig. 2.** The gap." = "fig_s2"
   )
   for (x in names(captions)) {
-    expect_identical(display_caption_key(x), captions[[x]], info = x)
+    expect_identical(caption_key(x), captions[[x]], info = x)
   }
-  expect_identical(display_caption_key("Supplemental Table 1 shows it."), NA_character_)
+  expect_identical(caption_key("Supplemental Table 1 shows it."), NA_character_)
   expect_identical(display_cited_keys("See Supplemental Table 1."), "tab_s1")
 })
 

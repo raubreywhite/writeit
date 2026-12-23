@@ -2,29 +2,10 @@
 # the regular expressions, the loop order and the string operations of the
 # source script, including which calls use perl = TRUE.
 
-# Old-style captions "Table S3. Title." and "Figure 2. Title.", and the
-# headings "# Supplementary Methods 2: Title".
-xref_cap_re <- "^(Table|Figure) (S?[0-9]+)\\. ([^.]*)\\."
+# The headings "# Supplementary Methods 2: Title" and "## Supplementary Note 2: Title".
+# read_caption() reads the captions of tables and figures.
 xref_sm_re <- "^#+ *Supplementary Methods ([0-9]+): *(.*)$"
-
-# Nature-style captions "**Fig. 4 | Title.**" and "**Extended Data Table 3
-# |**", and the headings "## Supplementary Table 6. Title", "##
-# Supplementary Fig. 2. Title" and "## Supplementary Note 2: Title".
-xref_ncap_re <- "^\\*\\*((?:Extended Data )?(?:Fig\\.|Table) [0-9]+) *\\|(.*)$"
-xref_nhead_re <- "^#+ *(Supplementary (?:Table|Fig\\.|Note) [0-9]+)[.:] *(.*)$"
-
-# A caption with emphasis, in a heading, in the text of an image or with "Supplementary"
-# or "Supplemental" in front, such as "**Supplementary Table S1.** Title." and
-# "**Table S1**: Title.". The groups are the start, the word in front, the kind, the
-# number and the rest. xref_label() needs a start or a word in front.
-#
-# Only the first line of a paragraph is a caption of xref_cap_re or of xref_lcap_re,
-# because Pandoc can break a line of the text before "Table S5.". A caption without a title
-# is none, such as "Supplementary Table 5." alone.
-xref_lcap_re <- paste0(
-  "^((?:#+ *|!\\[ *)?[*_]{0,3})(Supplement(?:ary|al) )?(Table|Figure|Fig\\.) ",
-  "(S?[0-9]+)[*_]{0,3}[.:](?![0-9])(.*)$"
-)
+xref_note_re <- "^#+ *(Supplementary Note [0-9]+)[.:] *(.*)$"
 
 # A number of a Nature-style pointer, with its panel letters (3c, 4a-c), and
 # a range of two numbers.
@@ -95,70 +76,32 @@ xref_run_re <- paste0(
   "))+"
 )
 
-# The label and the title of the caption line `l` of xref_lcap_re, as a named string, or
-# NULL. The label is that of a pointer: "Table S1" and "Figure S1" with an S, also after
-# "Supplementary", and else "Supplementary Table 1" and "Supplementary Fig. 1".
-xref_label <- function(l) {
-  m <- regmatches(l, regexec(xref_lcap_re, l, perl = TRUE))[[1]]
-  if (length(m) == 0 || !nzchar(paste0(m[2], m[3]))) {
-    return(NULL)
-  }
-  kind <- m[4]
-  if (startsWith(m[5], "S")) {
-    kind <- sub("^Fig\\.$", "Figure", kind)
-  } else if (nzchar(m[3])) {
-    kind <- paste("Supplementary", sub("^Figure$", "Fig.", kind))
-  }
-  title <- sub("\\]\\(.*$", "", gsub("[*]|__", "", m[6]))
-  if (!has_title_text(title)) {
-    return(NULL)
-  }
-  title <- sub("\\.( .*)?$", "", trimws(title))
-  return(stats::setNames(title, paste(kind, m[5])))
+# The caption of read_caption() that starts at each line of `x`, a list with one element for
+# each line, NULL for a line that starts none.
+xref_captions <- function(x) {
+  first <- which(!duplicated(paragraph_ids(x)))
+  out <- vector("list", length(x))
+  out[first] <- lapply(unname(paragraph_texts(x)), read_caption)
+  return(out)
 }
 
-# TRUE for each title of `x` that holds more than white space and punctuation.
-has_title_text <- function(x) {
-  return(grepl("[^[:space:][:punct:]]", x))
-}
-
-# TRUE for each line of `x` that is a caption of xref_cap_re. `start` tells whether each
-# line starts a paragraph.
-is_old_caption <- function(x, start) {
-  return(
-    start &
-      grepl(xref_cap_re, x) &
-      has_title_text(sub(paste0(xref_cap_re, ".*$"), "\\3", x))
-  )
-}
-
-# The titles of the labels in the lines `txt` (a list with one element for
-# each file), named by the full label. A later caption replaces an earlier
-# one: file by file, and in each file the old-style captions, those of xref_lcap_re, the
-# Supplementary Methods headings, the Nature-style captions, then the
-# Nature-style headings.
-xref_titles <- function(txt) {
+# The titles of the labels in the lines `txt` (a list with one element for each file), named
+# by the full label. `captions` holds the value of xref_captions() for each file. A later
+# caption replaces an earlier one: file by file, and in each file the captions, then the
+# Supplementary Methods headings and the Supplementary Note headings.
+xref_titles <- function(txt, captions) {
   title <- character(0)
-  for (x in txt) {
-    start <- starts_paragraph(x)
-    for (l in x[is_old_caption(x, start)]) {
-      m <- regmatches(l, regexec(xref_cap_re, l))[[1]]
-      title[paste(m[2], m[3])] <- m[4]
-    }
-    for (l in x[start]) {
-      label <- xref_label(l)
-      title[names(label)] <- label
+  for (k in seq_along(txt)) {
+    x <- txt[[k]]
+    for (caption in captions[[k]]) {
+      title[caption$label] <- caption$title
     }
     for (l in grep(xref_sm_re, x, value = TRUE)) {
       m <- regmatches(l, regexec(xref_sm_re, l))[[1]]
       title[paste("Supplementary Methods", m[2])] <- m[3]
     }
-    for (l in grep(xref_ncap_re, x, value = TRUE)) {
-      m <- regmatches(l, regexec(xref_ncap_re, l))[[1]]
-      title[m[2]] <- sub("\\.( .*)?$", "", trimws(gsub("\\*", "", m[3])))
-    }
-    for (l in grep(xref_nhead_re, x, value = TRUE)) {
-      m <- regmatches(l, regexec(xref_nhead_re, l))[[1]]
+    for (l in grep(xref_note_re, x, value = TRUE)) {
+      m <- regmatches(l, regexec(xref_note_re, l))[[1]]
       title[m[2]] <- trimws(m[3])
     }
   }
@@ -241,15 +184,13 @@ has_two_forms <- function(x) {
   return(any(has_s) && !all(has_s))
 }
 
-# The line `x` as it is searched for pointers: a Nature-style caption or
-# heading, and a caption of xref_label(), after its own label. `start` tells whether `x`
-# starts a paragraph.
-xref_searched <- function(x, start) {
-  if (start && !is.null(xref_label(x))) {
-    return(sub(xref_lcap_re, "\\5", x, perl = TRUE))
+# The line `x` as it is searched for pointers: a line that starts a caption, and a
+# Supplementary Note heading, after its own label. `caption` is that of xref_captions().
+xref_searched <- function(x, caption) {
+  if (!is.null(caption)) {
+    return(sub(caption_pattern, "\\7", caption_text(x), perl = TRUE))
   }
-  y <- sub("^\\*\\*(?:Extended Data )?(?:Fig\\.|Table) [0-9]+ *\\|", "", x)
-  return(sub("^#+ *Supplementary (?:Table|Fig\\.|Note) [0-9]+[.:]", "", y))
+  return(sub("^#+ *Supplementary Note [0-9]+[.:]", "", x))
 }
 
 # The sentence of the pointer `h` on the searched line `y`, as the source
@@ -308,15 +249,15 @@ xref_mixed_row <- function(name, i, h, y) {
 
 # The pointers of the line `x`, line `i` of the file `name`, as xref_hit()
 # gives them for each pointer, and the lists of xref_mixed(). `miss` holds the texts of
-# the findings. An old-style caption line and a
-# Supplementary Methods heading are not searched. `start` as in xref_searched().
-xref_line <- function(name, i, x, title, start) {
+# the findings. A plain caption line and a Supplementary Methods heading are not searched.
+# `caption` as in xref_searched().
+xref_line <- function(name, i, x, title, caption) {
   rows <- list()
   miss <- character(0)
-  if (is_old_caption(x, start) || grepl(xref_sm_re, x)) {
+  if (isTRUE(caption$plain) || grepl(xref_sm_re, x)) {
     return(list(rows = rows, miss = miss))
   }
-  y <- xref_searched(x, start)
+  y <- xref_searched(x, caption)
   # A list of two forms gives a finding, and no target.
   mixed <- xref_mixed(y)
   left <- y
@@ -349,7 +290,8 @@ xref_scan <- function(paths, names) {
   txt <- lapply(paths, function(f) {
     return(gsub("\u00a0", " ", manuscript_lines(f)))
   })
-  title <- xref_titles(txt)
+  captions <- lapply(txt, xref_captions)
+  title <- xref_titles(txt, captions)
   rows <- list(xref_empty())
   miss <- list(data.frame(
     file = character(0),
@@ -358,9 +300,8 @@ xref_scan <- function(paths, names) {
   ))
   for (k in seq_along(paths)) {
     x <- txt[[k]]
-    start <- starts_paragraph(x)
     for (i in seq_along(x)) {
-      found <- xref_line(names[k], i, x[i], title, start[i])
+      found <- xref_line(names[k], i, x[i], title, captions[[k]][[i]])
       rows <- c(rows, found$rows)
       miss[[length(miss) + 1]] <- data.frame(
         file = rep(names[k], length(found$miss)),
@@ -413,19 +354,17 @@ xref_empty <- function() {
 #'   with its S.
 #' - A panel letter, such as "Fig. 3c", points to its figure.
 #' - A no-break space is a space.
-#' - An old-style caption line is not searched for pointers. A Nature-style
-#'   caption or heading line, and an old-style caption that is bold or has
-#'   "Supplementary" in front, is searched after its own label.
-#' - An old-style caption is the first line of its paragraph and has a title.
+#' - A plain old-style caption line, such as `Table S3. Title.`, is not searched for
+#'   pointers. Each other caption or heading line is searched after its own label.
+#' - A caption starts its paragraph and has a title after its label. It MAY be the text of an
+#'   image. The rule `display_numbering` and [make_checklists()] read captions in the same way.
 #' - "Supplementary Figure 2" in full points to "Supplementary Fig. 2".
 #' - A Word comment and a tracked deletion are no text.
 #'
 #' Where a label has two captions, such as a list of contents and the
 #' caption itself, the title is the one that comes last. The files come in
-#' the order of `files`. In each file, the old-style captions come first, then those
-#' that are bold or have "Supplementary" in front,
-#' then the Supplementary Methods headings, then the Nature-style captions,
-#' then the Nature-style headings.
+#' the order of `files`. In each file, the captions of tables and figures come first, then
+#' the Supplementary Methods headings, then the Supplementary Note headings.
 #'
 #' @param files The paths of the `.md` files, such as the main text and the
 #'   supplement. A pointer MAY point to an item of another file.

@@ -538,6 +538,133 @@ test_that("make_checklists() gives no number for a result item whose only block 
   )
 })
 
+# checklist_project() whose item 1 has a block with a figure, and item 2 a block with a
+# table whose labels are "a" and "b". `md` is the draft.
+labels_project <- function(md, env = parent.frame()) {
+  home <- checklist_project(md = md, env = env)
+  blocks <- file.path(home, "v01_functions/blocks.R")
+  writeLines(
+    c(
+      "blocks <- list(",
+      "  curve = writeit::block(",
+      "    function(results) results$curve,",
+      "    figure = writeit::figure(\"fig_1_a\", function(x) x),",
+      "    items = \"mini:1\"",
+      "  ),",
+      "  groups = writeit::block(",
+      "    function(results) results$groups,",
+      "    format = \"groups\",",
+      "    table = writeit::table_sheet(\"tab_s2\"),",
+      "    items = \"mini:2\"",
+      "  )",
+      ")"
+    ),
+    blocks
+  )
+  write_lines(
+    home,
+    "v01_functions/formatters.R",
+    c(
+      "groups <- function(x) {",
+      "  mean <- sprintf(\"%.1f (%.1f)\", x$mean, x$sd)",
+      "  return(data.frame(Group = x$group, n = as.character(x$n), Mean = mean))",
+      "}"
+    )
+  )
+  write_stamped(
+    list(
+      curve = data.frame(x = 1),
+      groups = data.frame(
+        group = c("a", "b"),
+        n = c(12, 13),
+        mean = c(30.7, 24.1),
+        sd = c(4.8, 3.2)
+      )
+    ),
+    file.path(home, "v01_results", "real", "blocks.qs2"),
+    blocks
+  )
+  return(home)
+}
+
+labels_md <- c(
+  "# Abstract",
+  "",
+  "The mean was 30.7 (4.8) in a group.",
+  "",
+  "# Methods",
+  "",
+  "We made a and b groups of 12 or 13. Figure 1 and Supplementary Table 2 show them.",
+  "",
+  "# Results",
+  "",
+  "![Figure 1. The curve of",
+  "a group.](../fig_1_a.png)",
+  "",
+  "# Supplement",
+  "",
+  "**Supplementary Table 2.** The groups.",
+  "",
+  "| Group | n | Mean |",
+  "|---|---|---|",
+  "| a | 12 | 30.7 (4.8) |",
+  "| b | 13 | 24.1 (3.2) |"
+)
+
+test_that("Reported in names the section of the caption and of each result, and none for a short label", {
+  out <- make_mini(labels_project(labels_md))
+  expect_identical(out$`Reported in`, c("Results", "Abstract; Supplement", ""))
+  expect_identical(
+    out$Status,
+    c("no number", "numbers found", "to fill")
+  )
+})
+
+test_that("Reported in names the section of a caption that is far from its numbers, and of an image with a width", {
+  md <- sub("^!.*$", "<img src=\"../fig_1_a.png\" style=\"width:50.0%\"", labels_md)
+  md <- sub("^a group.*$", "alt=\"Figure 1. The curve of a group\" />", md)
+  caption <- grep("^[*]{2}Supp", md)
+  md <- c(md[-caption], "", "# Legends", "", md[caption])
+  out <- make_mini(labels_project(md))
+  expect_identical(
+    out$`Reported in`,
+    c("Results", "Abstract; Supplement; Legends", "")
+  )
+})
+
+test_that("Reported in names the section of a Nature-style caption, and none for a bare label", {
+  md <- sub("^!.*$", "**Fig. 1 | The curve of", labels_md)
+  md <- sub("^a group.*$", "a group.**", md)
+  md <- c(md, "", "# Notes", "", "Supplementary Table 2.")
+  out <- make_mini(labels_project(md))
+  expect_identical(out$`Reported in`, c("Results", "Abstract; Supplement", ""))
+})
+
+test_that("declared_key() gives the number of a figure, a table and an external item, and none for nonum_", {
+  expect_identical(
+    declared_key(quote(writeit::figure(fn = f, name = "fig_12_a")), figure),
+    "fig_12"
+  )
+  expect_identical(
+    declared_key(quote(writeit::table_sheet("tab_ed3")), table_sheet),
+    "tab_ed3"
+  )
+  expect_identical(
+    declared_key(
+      quote(writeit::external("fig_s1_flow", "By hand.", file = "flow.png")),
+      figure
+    ),
+    "fig_s1"
+  )
+  # The blocks file MAY hold c() of one string.
+  expect_identical(
+    declared_key(quote(writeit::table_sheet(c("tab_1"))), table_sheet),
+    "tab_1"
+  )
+  expect_null(declared_key(quote(writeit::figure("nonum_a", f)), figure))
+  expect_null(declared_key(NULL, figure))
+})
+
 test_that("the NAMESPACE file exports make_checklists", {
   ns <- readLines(system.file("NAMESPACE", package = "writeit"))
   expect_true("export(make_checklists)" %in% ns)

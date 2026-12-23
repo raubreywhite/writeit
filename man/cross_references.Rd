@@ -50,20 +50,18 @@ old-style range expands only with " to ", such as "Figures S1 to S6".
 with its S.
 \item A panel letter, such as "Fig. 3c", points to its figure.
 \item A no-break space is a space.
-\item An old-style caption line is not searched for pointers. A Nature-style
-caption or heading line, and an old-style caption that is bold or has
-"Supplementary" in front, is searched after its own label.
-\item An old-style caption is the first line of its paragraph and has a title.
+\item A plain old-style caption line, such as \verb{Table S3. Title.}, is not searched for
+pointers. Each other caption or heading line is searched after its own label.
+\item A caption starts its paragraph and has a title after its label. It MAY be the text of an
+image. The rule \code{display_numbering} and \code{\link[=make_checklists]{make_checklists()}} read captions in the same way.
 \item "Supplementary Figure 2" in full points to "Supplementary Fig. 2".
 \item A Word comment and a tracked deletion are no text.
 }
 
 Where a label has two captions, such as a list of contents and the
 caption itself, the title is the one that comes last. The files come in
-the order of \code{files}. In each file, the old-style captions come first, then those
-that are bold or have "Supplementary" in front,
-then the Supplementary Methods headings, then the Nature-style captions,
-then the Nature-style headings.
+the order of \code{files}. In each file, the captions of tables and figures come first, then
+the Supplementary Methods headings, then the Supplementary Note headings.
 }
 \examples{
 f <- tempfile(fileext = ".md")

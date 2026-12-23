@@ -143,7 +143,7 @@ test_that("each fix and each pass detail of the default rule set is in full", {
     pass,
     c(
       results_contract = "each results file results/{version}/results.qs2 of the newest label, the newest blocks file and the newest draft passes the checks of the results file",
-      results_current = "each md5 value of the manifest of results/{version}/results.qs2 of the newest label, the newest blocks file and the newest draft matches its file",
+      results_current = "each md5 value of source_md5 in the manifest of results/{version}/results.qs2 of the newest label, the newest blocks file and the newest draft matches its file",
       blocks_list = "manuscript/blocks.R assigns blocks, a list of blocks, and no other code uses a name of that file",
       check_blocks = "each results/{version}/blocks.qs2 of the newest label that has it and of the newest draft comes from the results file and the blocks of manuscript/blocks.R as they are now",
       built_layout = "the top of the newest draft folder manuscript/built/{version} holds only the .docx files, the output copies of writeit::render_built() and the folder resources",

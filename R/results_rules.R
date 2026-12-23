@@ -299,7 +299,7 @@ rule_results_current <- function(x, home) {
   if (length(md5) == 0) {
     return(skip_row(
       rule,
-      "the manifest records no md5, so nothing to compare"
+      "the manifest records no md5 of a source file, so nothing to compare"
     ))
   }
   if (is.null(home)) {
@@ -339,34 +339,20 @@ rule_results_current <- function(x, home) {
     paste0(
       "each of the ",
       length(md5),
-      " md5 values in the manifest matches its file in home"
+      " md5 values of source_md5 in the manifest matches its file in home"
     )
   ))
 }
 
-# The md5 values of the manifest `m`, named by file: each valid entry of
-# source_md5, and each non-NA md5 of data_files.
+# The md5 values of the manifest `m`, named by file: each valid entry of source_md5. The
+# md5 of a data file does not count, because the data files are outside home.
 recorded_md5 <- function(m) {
   s <- m[["source_md5"]]
   out <- if (is.character(s) && !is.null(names(s))) s else character(0)
-  d <- m[["data_files"]]
-  if (is.data.frame(d) && all(c("file", "md5") %in% names(d))) {
-    out <- c(out, named_values(d$md5, d$file))
-  }
   keep <- is_md5_each(out) &
     !is.na(names(out)) &
     nzchar(names(out))
   return(out[keep])
-}
-
-# `values` as a character vector named by `nms`, or character(0) when either
-# is not character.
-named_values <- function(values, nms) {
-  if (!is.character(values) || !is.character(nms)) {
-    return(character(0))
-  }
-  names(values) <- nms
-  return(values)
 }
 
 # TRUE for a fingerprint of the data files: the columns file, size and

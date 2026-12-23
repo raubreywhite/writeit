@@ -5,8 +5,8 @@
 #' does not print or stop.
 #'
 #' @param x The results object.
-#' @param home `NULL`, or the folder that holds the files that the manifest
-#'   names. The rule `results_current` compares each md5 in the manifest with
+#' @param home `NULL`, or the folder that holds the source files of the run.
+#'   The rule `results_current` compares each md5 of `source_md5` with
 #'   the file at `file.path(home, <name>)`. With `NULL`, it gives SKIP.
 #' @details
 #' On a list with no element `manifest`, the rules `element_names`,
@@ -57,12 +57,14 @@
 #' - `manifest_source`: `manifest$source_md5` is a named character vector of
 #'   one or more md5 values, each 32 lower-case hex digits. Each name is
 #'   there once and is not empty.
-#' - `results_current`: each md5 of `source_md5`, and each md5 of
-#'   `data_files` that is not `NA`, is the md5 of its file in `home`. The
-#'   rule gives FAIL and names each file that differs, and FAIL when a list
+#' - `results_current`: each md5 of `source_md5` is the md5 of its file in
+#'   `home`. The rule does not compare the data files of `data_files`, because
+#'   they are outside `home`. The package that reads them compares them, as pbn
+#'   does. The rule gives FAIL and names each file that differs, and FAIL when a list
 #'   has no element `manifest`. With a manifest, it gives SKIP when
-#'   `home` is `NULL`, when a file is not in `home`, or when the manifest
-#'   records no md5. It gives PASS only when it compared each md5.
+#'   `home` is `NULL` or when the manifest records no md5 of a source file. It
+#'   also gives SKIP when a source file is not in `home` and no other source
+#'   file differs. It gives PASS only when it compared each md5.
 #' @return A data.frame with 6 rows, one for each rule, and the columns
 #'   `rule`, `status` and `detail`. `status` is `"PASS"`, `"FAIL"` or
 #'   `"SKIP"`.

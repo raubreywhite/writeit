@@ -445,19 +445,21 @@ test_that("results_current passes when each md5 matches its file in home", {
   checkit::expect_rule_green("results_current", found)
   expect_identical(
     detail_of(found, "results_current"),
-    "each of the 3 md5 values in the manifest matches its file in home"
+    "each of the 2 md5 values of source_md5 in the manifest matches its file in home"
   )
 })
 
-test_that("results_current fails a changed file and names it", {
+test_that("results_current fails a changed source file and names it, and compares no data file", {
   h <- local_home()
-  writeLines("x <- 2", file.path(h$home, "run.R"))
   writeLines("a,b\n1,3", file.path(h$home, "main", "d.csv"))
+  found <- check_results(h$x, home = h$home)
+  expect_identical(status_of(found, "results_current"), "PASS")
+  writeLines("x <- 2", file.path(h$home, "run.R"))
   found <- check_results(h$x, home = h$home)
   checkit::expect_rule_red("results_current", found)
   expect_identical(
     detail_of(found, "results_current"),
-    "these files differ from their md5 in the manifest: run.R, main/d.csv"
+    "these files differ from their md5 in the manifest: run.R"
   )
 })
 
@@ -482,12 +484,11 @@ test_that("results_current gives SKIP when home is NULL or no md5 was recorded",
   )
   x <- h$x
   x$manifest$source_md5 <- NULL
-  x$manifest$data_files$md5 <- NA_character_
   found <- check_results(x, home = h$home)
   expect_identical(status_of(found, "results_current"), "SKIP")
   expect_identical(
     detail_of(found, "results_current"),
-    "the manifest records no md5, so nothing to compare"
+    "the manifest records no md5 of a source file, so nothing to compare"
   )
   found <- check_results(h$x, home = c("a", "b"))
   expect_identical(
@@ -496,13 +497,18 @@ test_that("results_current gives SKIP when home is NULL or no md5 was recorded",
   )
 })
 
-test_that("results_current compares only the data files with an md5", {
+test_that("results_current passes current source files when the data files are not in home, and still fails a changed one", {
   h <- local_home()
-  x <- h$x
-  x$manifest$data_files <- rbind(
-    x$manifest$data_files,
-    data.frame(file = "main/gone.csv", size = 1, mtime = 1, md5 = NA)
-  )
-  found <- check_results(x, home = h$home)
+  unlink(file.path(h$home, "main"), recursive = TRUE)
+  expect_match(h$x$manifest$data_files$md5, "^[0-9a-f]{32}$")
+  found <- check_results(h$x, home = h$home)
   expect_identical(status_of(found, "results_current"), "PASS")
+  expect_false("SKIP" %in% found$status)
+  writeLines("cfg <- 3", file.path(h$home, "functions", "cfg.R"))
+  found <- check_results(h$x, home = h$home)
+  expect_identical(status_of(found, "results_current"), "FAIL")
+  expect_identical(
+    detail_of(found, "results_current"),
+    "these files differ from their md5 in the manifest: functions/cfg.R"
+  )
 })

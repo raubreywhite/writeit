@@ -127,6 +127,97 @@ test_that("no_em_dash fails each line with an em dash, outside an image, a comme
   )
 })
 
+test_that("no_internal_names reads an image whose caption goes over lines as one image", {
+  paper <- c(
+    "# A paper",
+    "",
+    "![Figure 1. The \\[made-up\\] nap",
+    "- length](../fig_1_naps.png) of nap_len",
+    "",
+    "<img src=\"../fig_2_naps.png\" style=\"width:50.0%\"",
+    "alt=\"Figure 2. The naps\" />",
+    "",
+    "![an open bracket of nap_a",
+    "",
+    "The column nap_b](x.png) is here."
+  )
+  home <- text_project(list("paper.md" = paper))
+  found <- text_findings(home)
+  expect_identical(
+    found$detail[found$rule == "no_internal_names"],
+    paste0(
+      text_paper,
+      c(
+        ":4: the internal name \"nap_len\"",
+        ":9: the internal name \"nap_a\"",
+        ":11: the internal name \"nap_b\""
+      ),
+      ". Fix: ",
+      fix_name,
+      "."
+    )
+  )
+  # The second line of the caption is no list line.
+  checkit::expect_rule_green("no_list_lines", found)
+})
+
+test_that("an image that does not close hides no text", {
+  paper <- c(
+    "![Figure 1. Curve](../fig_1_curve.png",
+    "The variable nap_len was recorded (weekly).",
+    "",
+    "<img src=\"a.png\"",
+    "The variable nap_cat was > 5."
+  )
+  found <- text_findings(text_project(list("paper.md" = paper)))
+  names <- found$detail[found$rule == "no_internal_names"]
+  expect_match(names, "\"fig_1_curve\"|\"nap_len\"|\"nap_cat\"")
+  expect_identical(sub("^.*md:([0-9]+): .*$", "\\1", names), c("1", "2", "5"))
+})
+
+test_that("an image does not go over a heading", {
+  x <- c("![Curve", "# Results", "The variable nap_len](plot.png)")
+  expect_identical(without_images(x), x)
+  for (heading in c("   ###### Results", "#", "##\tResults")) {
+    x[2] <- heading
+    expect_identical(without_images(x), x, info = heading)
+  }
+  # A backslash before the end of the line changes nothing.
+  x <- c("![Curve\\", "# Results", "nap_len](plot.png)")
+  expect_identical(without_images(x), x)
+  x <- c("<img alt=\"Curve", "# Results", "nap_len\" />")
+  expect_identical(without_images(x), x)
+  # These lines start no heading.
+  for (line in c("#1 of nap_len", "    # nap_len", "####### nap_len")) {
+    x <- c("![Curve", line, "b](plot.png)")
+    expect_identical(without_images(x), rep("", 3), info = line)
+  }
+})
+
+test_that("an image ends at the bracket that closes its path, as in Markdown", {
+  images <- c(
+    "![a](x_1.png)",
+    "![a](x_(1).png)",
+    "![a](<x 1_a.png>)",
+    "![a](x_1.png \"a (b) c_d\")",
+    "![a](x_1.png 'a_b')",
+    "![a [b_c] \\] d](x_1.png)",
+    "<img src=\"x_1.png\" alt=\"a > b_c\" />"
+  )
+  expect_identical(
+    without_images(paste0(images, " and (nap_len).")),
+    rep(" and (nap_len).", length(images))
+  )
+  # A path with a space, and a bracket after a backslash, start no image.
+  other <- c("![a](x_1.png and y)", "\\![a](x_1.png)")
+  expect_identical(without_images(other), other)
+  # Two images on one line, and one image over lines.
+  expect_identical(
+    without_images(c("![a](x.png) ![b](y.png)", "![a", "b](x.png", "\"c\") d")),
+    c(" ", "", "", " d")
+  )
+})
+
 test_that("no_list_lines fails each list line of the main text, and not of the supplement", {
   home <- text_project(list("paper.md" = paper_lines, "paper_si.md" = si_lines))
   found <- text_findings(home)
