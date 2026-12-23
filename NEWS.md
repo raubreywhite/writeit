@@ -16,7 +16,7 @@
 - `methods_no_results` and `make_checklists()` take an estimate with a unit for a result, such as `12.3 years (95% CI 10.1 to 14.5)`. A footnote mark, as in `93.4^a^`, no longer hides a result.
 - `make_styles_docx()` puts the text size of the style `Table` where the schema of Word wants it. Make an older `reference.docx` again.
 - The Word file of a checklist names no file and no folder. A heading of a second file has the stem of the file in front, such as `supplement: Methods`. `make_checklists()` stops when `reported_in` or `not_applicable` holds the name of a file of the draft.
-- The hidden texts of each Word file of a draft and of a checklist hold no word of a comment or of a tracked deletion, and no path that Quarto or Word wrote. In a file with a comment or a tracked change, the alternative text of each figure is its caption, and in each other file a `fig-alt` stays. The title in the properties is the visible title, and the keys of the header are gone.
+- The hidden texts of each Word file of a draft and of a checklist hold no word of a comment or of a tracked deletion, and no path that Quarto or Word wrote. In a file with a comment or a tracked change, the alternative text of each figure is its caption. In each other file a `fig-alt` stays, and a figure without one gets its caption. The title in the properties is the visible title, and the keys of the header are gone.
 
 # writeit 2026.12.29
 

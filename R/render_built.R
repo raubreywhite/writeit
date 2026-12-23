@@ -71,8 +71,9 @@ built_resources <- "resources"
 #' A Word file also has texts that a reader does not see. `render_built()` leaves no word of a
 #' comment or of a tracked deletion there, and no path that Quarto or Word wrote:
 #' - A text that you write with `fig-alt` is in the file that a journal gets, which has no
-#'   comment and no tracked change. In a draft with one of them, the alternative text of each
-#'   figure is its visible caption, or empty.
+#'   comment and no tracked change. A figure without such a text, and each figure of a draft
+#'   with a comment or a tracked change, has its visible caption there. Without a caption, it
+#'   is then empty.
 #' - Beside each picture is the name of its file, without the folder.
 #' - The title of a table for a screen reader is its caption.
 #' - The properties of the file have the visible title and the author. The other keys of the

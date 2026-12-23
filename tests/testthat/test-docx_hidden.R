@@ -303,11 +303,16 @@ test_that("the new name of a bookmark is that of no other bookmark, in any case 
 })
 
 test_that("an alternative text stays in a file without marks, and is the caption or empty in a file with one", {
-  texts <- c("Jane wears a mask", "The caption", "See data.csv and resources/supplement.docx", " Two  spaces ", "")
+  texts <- c("Jane wears a mask", "The caption", "See data.csv and resources/supplement.docx", " Two  spaces ")
   for (given in texts) {
     expect_identical(alternative_text(given, "Figure 1. The caption.", FALSE), given, info = given)
     expect_identical(alternative_text(given, "Figure 1. The caption.", TRUE), "Figure 1. The caption.", info = paste("marked", given))
     expect_identical(alternative_text(given, "", TRUE), "", info = paste("no caption", given))
+  }
+  # An empty text is no typed text.
+  for (given in c("", " ", chr(0xa0))) {
+    expect_identical(alternative_text(given, "Figure 1. The caption.", FALSE), "Figure 1. The caption.", info = paste("empty", given))
+    expect_identical(alternative_text(given, "", FALSE), "", info = paste("empty, no caption", given))
   }
   # The path beside the picture is no text of an author. A text there can be a copy of it.
   path <- "C:\\me\\logo.png"
@@ -344,6 +349,44 @@ test_that("with Quarto, a fig-alt stays in a file without a comment, and a mark 
     docx <- render_body(c(figures, cases[[case]][[1]]), folder)
     got <- alt_texts(docx_document(docx))$descr[c(TRUE, FALSE)]
     expect_identical(got, cases[[case]][[2]], info = case)
+  }
+})
+
+test_that("with Quarto, a figure without a text has its caption in a file without a comment, and a typed text stays", {
+  skip_without_quarto()
+  folder <- withr::local_tempdir()
+  write_image(folder, "a.png")
+  body <- c(
+    "![Figure 1. Empty.](a.png){fig-alt=\"\"}",
+    "",
+    "![Labelled](a.png){#fig-a}",
+    "",
+    "![Figure 3. Typed.](a.png){fig-alt=\"A typed text\"}",
+    "",
+    "![](a.png)"
+  )
+  got <- alt_texts(docx_document(render_body(body, folder)))$descr[c(TRUE, FALSE)]
+  got <- stats::setNames(gsub(chr(0xa0), " ", got), c("empty", "label", "typed", "no caption"))
+  wanted <- c("Figure 1. Empty.", "Figure 1: Labelled", "A typed text", "")
+  for (i in 1:4) {
+    expect_identical(got[[i]], wanted[i], info = names(got)[i])
+  }
+})
+
+test_that("a picture without the attribute descr gets the caption too", {
+  figure <- function(descr) {
+    return(xml2::read_xml(paste0(
+      "<w:x xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:wp=\"wp\">",
+      "<w:p><w:r><w:drawing><wp:inline><wp:docPr",
+      descr,
+      "/></wp:inline></w:drawing></w:r></w:p>",
+      "<w:p><w:pPr><w:pStyle w:val=\"ImageCaption\"/></w:pPr><w:r><w:t>Figure 1. A.</w:t></w:r></w:p></w:x>"
+    )))
+  }
+  for (descr in c("", " descr=\"\"")) {
+    x <- figure(descr)
+    hide_pictures(x, FALSE)
+    expect_identical(alt_texts(x)$descr, "Figure 1. A.", info = descr)
   }
 })
 
@@ -551,6 +594,7 @@ test_that("with Quarto, an image without a caption and without a text has an emp
   )
   got <- alt_texts(docx_document(render_body(body, folder)))$descr
   is_figure <- seq_along(got) %% 2 == 1
-  expect_identical(got[is_figure], rep("", 5))
+  # Quarto shows the label "Figure 1" below the one with a label.
+  expect_identical(gsub(chr(0xa0), " ", got[is_figure]), c("", "", "Figure 1", "", ""))
   expect_true(all(grepl("^[^/]+[.](png|pdf)$", got[!is_figure])))
 })

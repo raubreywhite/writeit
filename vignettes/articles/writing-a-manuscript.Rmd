@@ -171,7 +171,7 @@ The `.qmd` file of the section "One whole manuscript file" shows how a block goe
 
 - **A number.** The function `number()` of the first chunk, in inline R code, calls `txt()`. `txt()` formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
 - **A table.** `word_table()`, in an R chunk, takes the name of a `table_sheet()`, such as `"tab_1"`. The section "Tables" tells more.
-- **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft.
+- **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft. Describe the figure with `fig-alt` for a reader who cannot see it, as in `![Figure 1. The curve.](../fig_1_curve.png){fig-alt="The score rises each week."}`. Without `fig-alt`, and in a draft with a comment or a tracked change, the hidden description is the caption.
 
 Do not copy a figure into `resources/`, and do not read one from another draft. Such a copy stays old when the results change, so the rule `image_paths` fails each other image path. `render_built()` stops when an image is absent.
 

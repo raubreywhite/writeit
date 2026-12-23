@@ -144,10 +144,12 @@ hide_pictures <- function(node, marked) {
 # The alternative text of a figure with the text `given` and the visible caption `caption`, ""
 # for none. In a file with a comment or a tracked change, `marked` TRUE, it is the caption,
 # because Pandoc writes the words of both into `given`. In each other file there is no hidden
-# text, so `given` stays. Word MAY copy `path`, the path beside the picture, and that goes.
+# text, so `given` stays when it has a text. Quarto leaves it empty for many figures. Word MAY
+# copy `path`, the path beside the picture, and that goes.
 alternative_text <- function(given, caption, marked, path = "") {
   is_path <- identical(given, path) && grepl(file_at_end, path, perl = TRUE)
-  return(if (marked || is_path) caption else given)
+  is_empty <- !nzchar(squeeze_space(given))
+  return(if (marked || is_path || is_empty) caption else given)
 }
 
 # Leaves in the element `place`, a pic:cNvPr, the name of the file without its folders. Pandoc
