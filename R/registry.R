@@ -3,7 +3,7 @@
 #' `writeit_rules()` gives the rules of writeit as a registry of checkit: a
 #' named list of [checkit::rule()] entries. [check_all()] and
 #' [check_manuscript()] run it with the rule set that `writeit.yml` names.
-#' The set `writeit_2026_12_22` holds all 25 rules.
+#' The set `writeit_2026_12_22` holds all 26 rules.
 #'
 #' The rules of stage `"H"` check the handover from the analysis to the
 #' paper:
@@ -124,6 +124,8 @@
 #'   manuscript in which no file has the section `heading`. The number of a heading,
 #'   such as that of `2. Methods`, does not count. They give SKIP
 #'   when there is no draft and no manuscript file.
+#' - `document_sections`: each document of `documents` has the sections of its list. The
+#'   section "The sections of a document" below gives the list and the count of words.
 #' - `no_plot_title`, `no_plot_subtitle` and `no_plot_caption`: no `.R`
 #'   file gives a figure a title, a subtitle or a caption. The legend of a
 #'   figure belongs in the manuscript.
@@ -174,10 +176,67 @@
 #' file sets `blocks_only: true` for the four rules `results_contract`,
 #' `results_current`, `check_blocks` and `methods_no_results`.
 #'
+#' @section The sections of a document:
+#' `documents` of the rule `document_sections` is a map in `writeit.yml`. Its keys are the names
+#' of the `.qmd` files of a draft without the extension:
+#'
+#' ```yaml
+#' rules:
+#'   document_sections:
+#'     documents:
+#'       manuscript:
+#'         total: 5000
+#'         sections:
+#'           Abstract: {max: 250}
+#'           Methods:
+#'             max: 1000
+#'             sections:
+#'               Study population:
+#'               Statistical analysis: {max: 400}
+#'       sap:
+#'         sections:
+#'           Study design:
+#' ```
+#'
+#' `max`, `total` and the `sections` of a section are optional. The rule reads `resources/<name>.md` of the newest
+#' draft, and gives one FAIL for each of these faults:
+#' - A named section is missing, or is there twice at its level.
+#' - It has no text. The text of its subsections and of a footnote counts. A heading, a table,
+#'   a figure or the reference list alone does not.
+#' - It stands before a section that the list has before it.
+#' - It has more words than `max`, or the first sections of the list have more than `total` together. With
+#'   `max: 1000`, 1,000 words pass and 1,001 fail.
+#'
+#' The first sections of the list are the highest headings of the document, without its title.
+#' The title is that of the header of the `.qmd`, at its top or in `format: gfm:`.
+#' `sections` of a section names the highest headings in it. A heading matches in any case,
+#' with or without a number in front ("2.1 Data") and emphasis. A section that the list does not
+#' name is allowed, and its words count for the section above it.
+#'
+#' A word is a run of characters without white space that holds a letter or a digit. So
+#' "95% CI 0.98 to 1.54" is 5 words. The count of a section holds its heading and its
+#' subsections. The text of a footnote counts where its mark is, and a formula in the text is
+#' one word. These do not count:
+#' - tables, images, code blocks, display formulas and footnote marks.
+#' - captions, and the notes of [word_table()]. A heading such as "Table S1. Rates" counts.
+#' - the reference list: a section with a heading such as "References", to the next heading.
+#' - comments, tracked deletions and open notes: text in the style `Note`, `[NOTE: ...]` and
+#'   `[VERIFY]`.
+#'
+#' `total` is the limit of the sum of the first sections of the list, without those that are
+#' missing. So the keywords and the declarations count only when the list names them. A `total`
+#' without `sections` is an error.
+#'
+#' The PASS line holds each named section with its count and its limit, such as
+#' `manuscript: Abstract 234 of 250, Methods 862 of 1000, total 1096 of 5000`. When a document fails, its first FAIL
+#' line holds them. A listed document that is not in the draft is no fault, and the line says
+#' "no sap in the draft". Without a list the rule gives PASS, and without a draft SKIP.
+#' `check_all()` stops on a wrong list, with a message that names the place.
+#'
 #' @param stage The stages of the rules: one or more of `"H"` and `"M"`.
 #'   The rules of `"H"` come first, whatever the order of `stage`.
 #' @return A named list of [checkit::rule()] entries: 4 rules of stage
-#'   `"H"`, then 21 rules of stage `"M"`, each of the selected stages.
+#'   `"H"`, then 22 rules of stage `"M"`, each of the selected stages.
 #' @examples
 #' names(writeit_rules())
 #' names(writeit_rules("H"))
@@ -506,6 +565,15 @@ text_registry <- function() {
         ))
       },
       "add a heading that holds that word to that section"
+    ),
+    document_sections = checkit::rule(
+      rule_from_yaml(rule_document_sections),
+      "each listed document has its sections within their limits",
+      paste(
+        "write, move or shorten the section, or change the list of the document",
+        "in the config file"
+      ),
+      check_params = check_documents_param
     )
   ))
 }

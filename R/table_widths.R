@@ -321,11 +321,85 @@ count_space <- local({
   )
 })
 
-# The places in another text where a line MAY break: each space, apart from those of
-# count_space and that of a label such as "95% CI" and "90% CrI". An opening bracket before
-# the label is a part of its word.
+# The signs of the mark of a footnote after a number.
+mark_signs_pattern <- "[*#\u2020\u2021\u00a7\u00b6\u00aa\u00ba]"
+
+# An estimate and its interval in brackets, such as "1.21 (1.05 to 1.40)", "1.21(CI 1.05, 1.40)"
+# and "-0.4 [95% CI -1.2 to 0.4]".
+# - A number has digits or a placeholder. A comma without a space after it is a part of the
+#   number, so "12 (4,1%)" and "1 (1,234)" hold no interval.
+# - Each part takes all that it can and gives nothing back, or has a largest length. So the
+#   time of a match grows with the length of the text.
+estimate_interval <- local({
+  space <- "[ \u00a0\u2009\u202f]"
+  dash <- "[-\u2010-\u2013\u2212]"
+  part <- paste0("(?:[0-9]++|", placeholder, ")")
+  number <- paste0(
+    "(?:[+]|",
+    dash,
+    ")?(?:(?:[0-9]{1,3}(?:",
+    space,
+    "[0-9]{3}(?![0-9])){1,3}+|",
+    part,
+    ")(?:,",
+    part,
+    ")*+)?(?:[.]",
+    part,
+    ")?+(?<=[0-9X])(?:",
+    space,
+    "?%)?+"
+  )
+  label <- paste0(
+    "(?:[0-9.]++",
+    space,
+    "?%",
+    space,
+    "?)?+Cr?I[:,]?",
+    space,
+    "?"
+  )
+  between <- paste0(
+    "(?:",
+    space,
+    "to",
+    space,
+    "|",
+    space,
+    "?",
+    dash,
+    space,
+    "?|",
+    space,
+    "?[,;]",
+    space,
+    ")"
+  )
+  paste0(
+    # Not inside a word or a range, such as "X1", "v1.2", "B-12" and "18-24".
+    "(?<![\\p{L}\\p{N}.,])(?<![\\p{L}\\p{N}]",
+    dash,
+    ")",
+    number,
+    mark_signs_pattern,
+    "*+",
+    space,
+    "?[(\\[](?:",
+    label,
+    ")?+",
+    number,
+    between,
+    number,
+    "[)\\]]"
+  )
+})
+
+# The places in another text where a line MAY break: each space, apart from those of an
+# estimate_interval and of count_space, and that of a label such as "95% CI" and "90% CrI". An
+# opening bracket before the label is a part of its word. A label before the estimate, such as
+# "HR", can break off.
 text_break <- paste0(
-  "(?!",
+  estimate_interval,
+  "(*SKIP)(*FAIL)|(?!",
   count_space,
   ")(?:(?<![0-9]%)[ \u2009]|",
   "[ \u2009](?!Cr?I(?![\\p{L}\\p{N}])))"
@@ -341,9 +415,14 @@ value_lines <- function(lines) {
   ))
 }
 
-# TRUE for each character of the text `text` of a line that is a space where Word MAY break.
-# `value` TRUE is a value.
-break_spaces <- function(text, value) {
+# TRUE for each character of the line `line` of cell_lines() that is a space where Word MAY
+# break. `value` TRUE is a value. In another text, each sign of a superscript counts as the mark
+# of a footnote, so "1.2^a^ (0.9 to 1.5)" has an estimate and "1a (1 to 3)" has none.
+break_spaces <- function(line, value) {
+  text <- line$text
+  mark <- !value & line$script == "superscript"
+  text[mark] <- gsub("[^ \u00a0\u2009]", "\u2020", text[mark], perl = TRUE)
+  text <- paste(text, collapse = "")
   at <- gregexpr(if (value) value_break else text_break, text, perl = TRUE)[[1]]
   return(seq_len(nchar(text)) %in% at)
 }
@@ -354,7 +433,7 @@ break_spaces <- function(text, value) {
 line_pieces <- function(line, value) {
   text <- paste(line$text, collapse = "")
   chars <- strsplit(text, "")[[1]]
-  space <- break_spaces(text, value)
+  space <- break_spaces(line, value)
   run <- rep(seq_along(line$text), nchar(line$text))
   part <- cumsum(space)
   id <- paste(run, part, space)

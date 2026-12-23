@@ -126,11 +126,13 @@ manuscript_text <- function(files) {
 
 # The name of each section of `sections` in a file for a journal, without the name of a file:
 # its heading, such as "Methods", and in another file than the main one of `files`, the stem
-# of the file in front, such as "supplement: Methods". The text before the first heading is
-# "manuscript" or that stem. The main file is manuscript.*, or else the first one.
+# of the file in front, such as "supplement: Methods". A stem that ends in _si, such as
+# "manuscript_si", is a "supplement", as for the rule no_list_lines. The text before the first
+# heading is "manuscript" or that name. The main file is manuscript.*, or else the first one.
 section_places <- function(sections, files) {
   stems <- sub("\\.(md|docx)$", "", basename(files), ignore.case = TRUE)
   main <- match("manuscript", tolower(stems), nomatch = 1L)
+  stems[endsWith(stems, "_si")] <- "supplement"
   file <- match(sections$file, files)
   other <- file != main
   first <- !duplicated(file) & sections$heading == basename(sections$file)

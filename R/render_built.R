@@ -71,7 +71,8 @@ built_resources <- "resources"
 #' A Word file also has texts that a reader does not see. `render_built()` leaves no word of a
 #' comment or of a tracked deletion there, and no path that Quarto or Word wrote:
 #' - A text that you write with `fig-alt` is in the file that a journal gets, which has no
-#'   comment and no tracked change. A figure without such a text, and each figure of a draft
+#'   comment and no tracked change. It needs Quarto 1.11.7 or newer, because an older one
+#'   leaves this text out of the Word file. A figure without such a text, and each figure of a draft
 #'   with a comment or a tracked change, has its visible caption there. Without a caption, it
 #'   is then empty.
 #' - Beside each picture is the name of its file, without the folder.
@@ -466,6 +467,7 @@ quarto_render <- function(file, folder) {
       paste(absent, collapse = " and no "),
       ". Pandoc would leave it out of the Word file. Correct the path in the ",
       ".qmd file.",
+      other_values_hint(absent, folder),
       call. = FALSE
     )
   }
@@ -520,6 +522,29 @@ absent_resources <- function(lines) {
     gregexpr(paste0(start, ".*?(?=: |$)"), text, perl = TRUE, useBytes = TRUE)
   )[[1]]
   return(unique(substring(hits, nchar(start) + 1)))
+}
+
+# The end of the message on the absent images `absent`, paths relative to `folder`: the files
+# of the same folders whose names differ only by fake_prefix. "" without one.
+other_values_hint <- function(absent, folder) {
+  name <- basename(absent)
+  other <- ifelse(
+    startsWith(name, fake_prefix),
+    without_fake(name),
+    paste0(fake_prefix, name)
+  )
+  other <- file.path(dirname(absent), other)
+  other <- other[file.exists(file.path(folder, other))]
+  if (length(other) == 0) {
+    return("")
+  }
+  return(paste0(
+    " The same folder has ",
+    paste(other, collapse = " and "),
+    ". The name of a file of fake values starts with ",
+    fake_prefix,
+    ", and that of real values does not."
+  ))
 }
 
 #' Freeze a complete draft

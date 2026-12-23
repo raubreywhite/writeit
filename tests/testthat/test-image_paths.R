@@ -206,8 +206,45 @@ test_that("with Quarto, render_built() stops on an absent image, also in a part 
     )
     expect_false(file.exists(file.path(home, path_draft, "manuscript.docx")))
   }
+  expect_error(
+    build(headers[1], "fake_data_fig_1_curve.png"),
+    "Correct the path in the .qmd file. The same folder has ../fig_1_curve.png.",
+    fixed = TRUE
+  )
   expect_no_error(build(headers[1], "fig_1_curve.png"))
   expect_identical(nrow(rule_image_paths(home, list())), 0L)
+})
+
+test_that("the message on an absent image names the file with or without the prefix of fake values", {
+  home <- withr::local_tempdir()
+  write_lines(home, "draft/fake_data_fig_1_curve.png", "x")
+  write_lines(home, "draft/fig_2_flow.png", "x")
+  write_lines(home, "draft/resources/a.qmd", "x")
+  hint <- function(...) {
+    return(other_values_hint(c(...), file.path(home, "draft/resources")))
+  }
+  end <- paste(
+    ". The name of a file of fake values starts with fake_data_, and that of real",
+    "values does not."
+  )
+  expect_identical(
+    hint("../fig_1_curve.png"),
+    paste0(" The same folder has ../fake_data_fig_1_curve.png", end)
+  )
+  expect_identical(
+    hint("../fake_data_fig_2_flow.png"),
+    paste0(" The same folder has ../fig_2_flow.png", end)
+  )
+  expect_identical(
+    hint("../fig_1_curve.png", "../none.png", "../fake_data_fig_2_flow.png"),
+    paste0(
+      " The same folder has ../fake_data_fig_1_curve.png and ../fig_2_flow.png",
+      end
+    )
+  )
+  # A file of another folder does not count.
+  expect_identical(hint("fig_1_curve.png"), "")
+  expect_identical(hint("../none.png"), "")
 })
 
 test_that("absent_resources() gives the path of each message once, also with a line break in it", {

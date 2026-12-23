@@ -12,13 +12,13 @@ The rules of \code{"H"} come first, whatever the order of \code{stage}.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
-\code{"H"}, then 21 rules of stage \code{"M"}, each of the selected stages.
+\code{"H"}, then 22 rules of stage \code{"M"}, each of the selected stages.
 }
 \description{
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
 \code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
-The set \code{writeit_2026_12_22} holds all 25 rules.
+The set \code{writeit_2026_12_22} holds all 26 rules.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
@@ -144,6 +144,8 @@ a newest draft folder without a manuscript file. The two last fail a
 manuscript in which no file has the section \code{heading}. The number of a heading,
 such as that of \verb{2. Methods}, does not count. They give SKIP
 when there is no draft and no manuscript file.
+\item \code{document_sections}: each document of \code{documents} has the sections of its list. The
+section "The sections of a document" below gives the list and the count of words.
 \item \code{no_plot_title}, \code{no_plot_subtitle} and \code{no_plot_caption}: no \code{.R}
 file gives a figure a title, a subtitle or a caption. The legend of a
 figure belongs in the manuscript.
@@ -195,6 +197,68 @@ The rule set gives each rule its paths and patterns as parameters, and
 file sets \code{blocks_only: true} for the four rules \code{results_contract},
 \code{results_current}, \code{check_blocks} and \code{methods_no_results}.
 }
+\section{The sections of a document}{
+
+\code{documents} of the rule \code{document_sections} is a map in \code{writeit.yml}. Its keys are the names
+of the \code{.qmd} files of a draft without the extension:
+
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{rules:
+  document_sections:
+    documents:
+      manuscript:
+        total: 5000
+        sections:
+          Abstract: \{max: 250\}
+          Methods:
+            max: 1000
+            sections:
+              Study population:
+              Statistical analysis: \{max: 400\}
+      sap:
+        sections:
+          Study design:
+}\if{html}{\out{</div>}}
+
+\code{max}, \code{total} and the \code{sections} of a section are optional. The rule reads \verb{resources/<name>.md} of the newest
+draft, and gives one FAIL for each of these faults:
+\itemize{
+\item A named section is missing, or is there twice at its level.
+\item It has no text. The text of its subsections and of a footnote counts. A heading, a table,
+a figure or the reference list alone does not.
+\item It stands before a section that the list has before it.
+\item It has more words than \code{max}, or the first sections of the list have more than \code{total} together. With
+\code{max: 1000}, 1,000 words pass and 1,001 fail.
+}
+
+The first sections of the list are the highest headings of the document, without its title.
+The title is that of the header of the \code{.qmd}, at its top or in \verb{format: gfm:}.
+\code{sections} of a section names the highest headings in it. A heading matches in any case,
+with or without a number in front ("2.1 Data") and emphasis. A section that the list does not
+name is allowed, and its words count for the section above it.
+
+A word is a run of characters without white space that holds a letter or a digit. So
+"95\% CI 0.98 to 1.54" is 5 words. The count of a section holds its heading and its
+subsections. The text of a footnote counts where its mark is, and a formula in the text is
+one word. These do not count:
+\itemize{
+\item tables, images, code blocks, display formulas and footnote marks.
+\item captions, and the notes of \code{\link[=word_table]{word_table()}}. A heading such as "Table S1. Rates" counts.
+\item the reference list: a section with a heading such as "References", to the next heading.
+\item comments, tracked deletions and open notes: text in the style \code{Note}, \verb{[NOTE: ...]} and
+\verb{[VERIFY]}.
+}
+
+\code{total} is the limit of the sum of the first sections of the list, without those that are
+missing. So the keywords and the declarations count only when the list names them. A \code{total}
+without \code{sections} is an error.
+
+The PASS line holds each named section with its count and its limit, such as
+\verb{manuscript: Abstract 234 of 250, Methods 862 of 1000, total 1096 of 5000}. When a document fails, its first FAIL
+line holds them. A listed document that is not in the draft is no fault, and the line says
+"no sap in the draft". Without a list the rule gives PASS, and without a draft SKIP.
+\code{check_all()} stops on a wrong list, with a message that names the place.
+}
+
 \examples{
 names(writeit_rules())
 names(writeit_rules("H"))

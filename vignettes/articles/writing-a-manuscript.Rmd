@@ -27,7 +27,7 @@ cat(
 - **The header.** Keep the lines `engine` and `format` as they are. The section "The layout of a project" gives the reasons.
 - **The name of the file.** The main file is `manuscript.qmd`. `render_built()` gives only `manuscript.docx` double line spacing and line numbers, and each other file single spacing and no line numbers. Each page of each Word file gets its number in the footer, unless `reference.docx` has a page number.
 - **The first chunk** holds the paths of the values and of the blocks file. Its function `number()` gives one number of a block, so no other line repeats the paths.
-- **The headings.** `check_all()` fails a manuscript without "Methods". It also fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
+- **The headings** are the default list of a new pbn project. The section "The sections and their limits" tells how to change the list. `check_all()` also fails a manuscript without "Methods". It fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
 - **The number** is the block `slope`, the figure is that of the block `curve`, and the table `tab_1` is that of the block `weekly`. The next section declares the three blocks.
 - **The captions** start with "Figure 1." and "Table 1.". The text cites both.
 - **The reference** `@doe2020` is an invented entry of the file `references.bib`. Delete the entry and its sentence when you add your first real reference.
@@ -171,7 +171,7 @@ The `.qmd` file of the section "One whole manuscript file" shows how a block goe
 
 - **A number.** The function `number()` of the first chunk, in inline R code, calls `txt()`. `txt()` formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
 - **A table.** `word_table()`, in an R chunk, takes the name of a `table_sheet()`, such as `"tab_1"`. The section "Tables" tells more.
-- **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft. Describe the figure with `fig-alt` for a reader who cannot see it, as in `![Figure 1. The curve.](../fig_1_curve.png){fig-alt="The score rises each week."}`. Without `fig-alt`, and in a draft with a comment or a tracked change, the hidden description is the caption.
+- **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft. Describe the figure with `fig-alt` for a reader who cannot see it, as in `![Figure 1. The curve.](../fig_1_curve.png){fig-alt="The score rises each week."}`. A `fig-alt` needs Quarto 1.11.7 or newer, because an older one leaves it out of the Word file. Without `fig-alt`, and in a draft with a comment or a tracked change, the hidden description is the caption.
 
 Do not copy a figure into `resources/`, and do not read one from another draft. Such a copy stays old when the results change, so the rule `image_paths` fails each other image path. `render_built()` stops when an image is absent.
 
@@ -402,12 +402,39 @@ Run these checks in this order. Fix each finding before the next check.
 
 1. **`check_all()`.** It runs the rules of the rule set that `writeit.yml` names. The handover rules check the results file and the blocks, and that the values of the blocks come from both as they are now. The manuscript rules check that nothing in the newest draft is older than its numbers. They also check the drafts, their text, the checklist files and the figure code. Under `writeit_2026_12_22`, the manuscript rules include the text rules `no_em_dash`, `no_list_lines` and `no_internal_names`, and the rule `cross_references_found`. The general rules of checkit check the code under `R/` and in `manuscript/`, the file names and the frozen manifests. `manuscript/blocks.R` can have any number of lines. The reference page of `writeit_rules()` lists each writeit rule. In a session that is not interactive, it quits R with status 1 after a FAIL.
 2. **The check script of the project, on the rendered `.md`.** `check_all()` checks none of the three points below, so the project MUST have its own script for them.
-3. **The word count, by script.** Count the words of the main text by the counting rule of the journal.
+3. **The sections and the word count.** The rule `document_sections` of `check_all()` checks both. "The sections and their limits" below shows it. When the journal counts in another way, count by script.
 4. **The text notes, with `text_notes()` on the rendered `.md`.** It lists each line with an unfinished marker, a word that often marks mannered prose or a corrective contrast.
 5. **The walk of the journal rubric.** Mark each criterion of the rubric as met, not met, or out of scope with the reason.
 6. **An independent review by a second AI model,** against the rubric, in at most two rounds.
 7. **The prose read by a fresh reader,** last but one.
 8. **The cross-reference sweep, with `cross_references()` and the rule `cross_references_found`,** last.
+
+### The sections and their limits
+
+Give the headings of each document and their word limits in `writeit.yml`. `manuscript` is the name of the file `manuscript.qmd`:
+
+```yaml
+extends: writeit_2026_12_22
+rules:
+  document_sections:
+    documents:
+      manuscript:
+        total: 5000
+        sections:
+          Abstract: {max: 250}
+          Methods:
+            max: 1000
+            sections:
+              Study population:
+              Statistical analysis: {max: 400}
+      sap:
+        sections:
+          Study design:
+```
+
+A heading without a limit MUST be there, with text. `check_all()` fails a section that is missing, twice there, without text, out of order or too long. It prints the count of each named section, also when the rule passes. A section that is not in the list is allowed. `total` is the limit of the sum of the first sections of the list, here Abstract and Methods. So the list decides what it covers: name the keywords and the declarations only when they count. The reference page of `writeit_rules()` tells which words count.
+
+### The check script of the project
 
 The check script of step 2 finds these three problems:
 

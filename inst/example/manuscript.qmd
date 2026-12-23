@@ -14,11 +14,21 @@ number <- function(name, ...) {
 }
 ```
 
+# Abstract
+
+A made-up score rose over three weeks.
+
 # Introduction
 
 An earlier made-up study found a rise of the score [@doe2020].
 
 # Methods
+
+## Study population
+
+We made up the scores of 100 people.
+
+## Statistical analysis
 
 We fitted a linear model.
 
@@ -42,7 +52,7 @@ writeit::word_table(
 
 The score rose.
 
-## Limitations
+## Strengths and limitations
 
 The data are made up.
 

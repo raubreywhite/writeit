@@ -322,7 +322,24 @@ test_that("an alternative text stays in a file without marks, and is the caption
   expect_identical(alternative_text("The logo", "", FALSE, "The logo"), "The logo")
 })
 
-test_that("with Quarto, a fig-alt stays in a file without a comment, and a mark in any part gives each figure its caption", {
+test_that("with Quarto, a fig-alt stays in a file without a comment", {
+  skip_without_fig_alt()
+  folder <- withr::local_tempdir()
+  write_image(folder, "a.png")
+  body <- c(
+    "![Figure 1. A.](a.png){fig-alt=\"Jane wears a mask\"}",
+    "",
+    "![Figure 2. B.](a.png){fig-alt=\"Drawn from data.csv\"}",
+    "",
+    "![](a.png){fig-alt=\"No caption\"}",
+    "",
+    "Text."
+  )
+  got <- alt_texts(docx_document(render_body(body, folder)))$descr[c(TRUE, FALSE)]
+  expect_identical(got, c("Jane wears a mask", "Drawn from data.csv", "No caption"))
+})
+
+test_that("with Quarto, a mark in any part gives each figure with a fig-alt its caption", {
   skip_without_quarto()
   folder <- withr::local_tempdir()
   write_image(folder, "a.png")
@@ -336,10 +353,8 @@ test_that("with Quarto, a fig-alt stays in a file without a comment, and a mark 
     "![](a.png){fig-alt=\"No caption\"}",
     ""
   )
-  typed <- c("Jane wears a mask", "Drawn from data.csv", "No caption")
   captions <- c("Figure 1. A.", "Figure 2. B.", "")
   cases <- list(
-    none = list("Text.", typed),
     comment = list(comment, captions),
     footnote = list(paste0("Text.^[A note with a ", comment, ".]"), captions),
     insertion = list(paste0("Text [new]{.insertion ", by, "."), captions),
@@ -352,7 +367,7 @@ test_that("with Quarto, a fig-alt stays in a file without a comment, and a mark 
   }
 })
 
-test_that("with Quarto, a figure without a text has its caption in a file without a comment, and a typed text stays", {
+test_that("with Quarto, a figure without a text has its caption in a file without a comment", {
   skip_without_quarto()
   folder <- withr::local_tempdir()
   write_image(folder, "a.png")
@@ -361,14 +376,12 @@ test_that("with Quarto, a figure without a text has its caption in a file withou
     "",
     "![Labelled](a.png){#fig-a}",
     "",
-    "![Figure 3. Typed.](a.png){fig-alt=\"A typed text\"}",
-    "",
     "![](a.png)"
   )
   got <- alt_texts(docx_document(render_body(body, folder)))$descr[c(TRUE, FALSE)]
-  got <- stats::setNames(gsub(chr(0xa0), " ", got), c("empty", "label", "typed", "no caption"))
-  wanted <- c("Figure 1. Empty.", "Figure 1: Labelled", "A typed text", "")
-  for (i in 1:4) {
+  got <- stats::setNames(gsub(chr(0xa0), " ", got), c("empty", "label", "no caption"))
+  wanted <- c("Figure 1. Empty.", "Figure 1: Labelled", "")
+  for (i in 1:3) {
     expect_identical(got[[i]], wanted[i], info = names(got)[i])
   }
 })

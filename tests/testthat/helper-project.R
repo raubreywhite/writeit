@@ -124,8 +124,11 @@ knitr_render <- function(file, folder) {
   md <- sub("\\.qmd$", ".md", file)
   knitr::knit(file, md, quiet = TRUE, envir = new.env(parent = globalenv()))
   lines <- readLines(md)
-  # Quarto removes the YAML header.
-  writeLines(lines[-seq_len(which(lines == "---")[2])], md)
+  # Quarto writes the title of the YAML header as the first heading.
+  header <- seq_len(which(lines == "---")[2])
+  title <- grep("^title: ", lines[header], value = TRUE)
+  title <- sub("^title: ", "# ", title)
+  writeLines(c(title, lines[-header]), md)
   docx <- sub("\\.md$", ".docx", md)
   if (has_pandoc()) {
     # The .docx then holds the images, as Quarto writes them.

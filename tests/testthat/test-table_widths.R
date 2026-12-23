@@ -261,6 +261,194 @@ test_that("a value does not break, but after a comma or a semicolon before its p
   )
 })
 
+test_that("an estimate and its interval stay together after a label, and the label can break off", {
+  nb <- chr(0xa0)
+  for (value in c(
+    paste0("1.21 (1.05", chr(0x2013), "1.40)"),
+    "1.21 (1.05 to 1.40)",
+    "2 (1, 3)",
+    "1.21* (95% CI 1.05 to 1.40)",
+    paste0(chr(0x2212), "0.4 [95% CrI ", chr(0x2212), "1.2 to 0.4]"),
+    "X.XX (X.XX to X.XX)"
+  )) {
+    whole <- need(value)$full
+    for (cell in c("HR %s", "aHR = %s", "HR %s at 6 weeks", "RR 0.9 (0.8 to 1.0); HR %s, p = 0.03")) {
+      cell <- sub("%s", value, cell, fixed = TRUE)
+      got <- unbroken_line(cell_lines(cell)[[1]], FALSE)
+      text <- paste(got$text, collapse = "")
+      # The spaces around the value stay, so the label can break off.
+      expect_match(
+        text,
+        paste0(" ", gsub(" ", nb, value, fixed = TRUE)),
+        fixed = TRUE,
+        info = cell
+      )
+      # The width of the column agrees with the break.
+      expect_gte(need(cell)$least, whole)
+      expect_lt(need(cell)$least, need(cell)$full)
+    }
+    expect_identical(need(paste("HR", value))$least, whole)
+  }
+})
+
+# Expects a line of the cell `parts`, joined by "|", to break at each "|" and nowhere else. The
+# column is then as wide as its widest part.
+expect_breaks <- function(parts) {
+  cell <- gsub("|", " ", parts, fixed = TRUE)
+  parts <- strsplit(parts, "|", fixed = TRUE)[[1]]
+  line <- cell_lines(cell)[[1]]
+  expect_false(value_lines(list(line)), info = cell)
+  got <- paste(unbroken_line(line, FALSE)$text, collapse = "")
+  visible <- vapply(
+    parts,
+    function(p) return(paste(cell_lines(p)[[1]]$text, collapse = "")),
+    character(1)
+  )
+  wanted <- paste(gsub(" ", chr(0xa0), visible, fixed = TRUE), collapse = " ")
+  expect_identical(got, wanted, info = cell)
+  widest <- max(vapply(parts, function(p) return(need(p)$full), numeric(1)))
+  expect_identical(need(cell)$least, widest, info = cell)
+}
+
+test_that("the label in the bracket and the space before it are optional", {
+  expect_breaks("HR|1.21 (CI 1.05 to 1.40)")
+  expect_breaks("HR|1.21 (CrI 1.05 to 1.40)")
+  expect_breaks("HR|1.21 (95% CI 1.05 to 1.40)")
+  expect_breaks("HR|1.21 [95 % CrI: 1.05; 1.40]")
+  expect_breaks("HR|1.21(1.05 to 1.40)")
+  expect_breaks("HR|1.21(95% CI 1.05 to 1.40)")
+})
+
+test_that("between the two numbers stands to, a dash, or a comma or a semicolon with a space after it", {
+  dash <- chr(0x2013)
+  minus <- chr(0x2212)
+  expect_breaks("HR|1.21 (1.05 to 1.40)")
+  expect_breaks("HR|1.21 (1.05 - 1.40)")
+  expect_breaks("HR|1.21 (1.05-1.40)")
+  expect_breaks(paste0("HR|", minus, "0.4 (", minus, "1.2 ", dash, " ", minus, "0.1)"))
+  expect_breaks("HR|1.21 (1.05, 1.40)")
+  expect_breaks("HR|1.21 (1.05; 1.40)")
+  # A comma without a space is a part of one number.
+  expect_breaks("Women|12|(4,1%)")
+  expect_breaks("Group|1|(1,234)")
+  expect_breaks("HR|1.21|(1.05,1.40)")
+  expect_breaks("HR|1,21 (1,05 to 1,40)")
+  expect_breaks("Cost|1,234 (1,000 to 2,000)")
+  expect_breaks("Cost|1 234 (1 000 to 2 000)")
+  expect_breaks("Cost|1 234,50 (1 100,00 to 1 400,00)")
+  expect_breaks("HR|1,21 (1,05 ; 1,40)")
+  expect_breaks("Share|4.1% (3.0% to 5.2%)")
+  expect_breaks("Share|4.1 % (3.0 % to 5.2 %)")
+  expect_breaks("Rate|.5 (.4 to .6)")
+})
+
+test_that("a number has digits or a placeholder, and a label or a range is no estimate", {
+  expect_breaks("HR|X.XX (X.XX to X.XX)")
+  expect_breaks("HR|0.XX (0.XX to 0.XX)")
+  expect_breaks("Model|X1|(1|to|3)")
+  expect_breaks("Model|XX1|(1|to|3)")
+  expect_breaks("Version|v1.2|(3|to|4)")
+  expect_breaks("Vitamin|B-12|(1|to|3)")
+  expect_breaks("Aged|18-24|(1|to|3)")
+  expect_breaks("Women|12|(4.1%)")
+  expect_breaks("Table|1|(a|to|b)")
+  # A letter is the mark of a footnote only as a superscript.
+  expect_breaks("HR|1.2^a^ (0.9 to 1.5)")
+  expect_breaks("HR|1.2* (0.9 to 1.5)")
+  expect_breaks("Group|1a|(1|to|3)")
+})
+
+test_that("each form of a number, with each separator and each label, breaks only after HR", {
+  minus <- chr(0x2212)
+  numbers <- list(
+    plain = c("2", "1", "3"),
+    point = c("1.21", "1.05", "1.40"),
+    point_only = c(".5", ".4", ".6"),
+    comma = c("1,21", "1,05", "1,40"),
+    thousands_comma = c("1,234", "1,000", "2,000"),
+    thousands_comma_point = c("1,234.5", "1,000.0", "2,000.5"),
+    thousands_space = c("1 234", "1 100", "12 400"),
+    thousands_space_point = c("1 234.50", "1 100.00", "1 400.00"),
+    thousands_space_comma = c("1 234,50", "1 100,00", "1 400,00"),
+    millions_space = c("1 234 567", "1 100 000", "1 400 000"),
+    hyphen_sign = c("-0.4", "-1.2", "-0.1"),
+    minus_sign = paste0(minus, c("0,4", "1,2", "0,1")),
+    plus_sign = c("+0.4", "+0.1", "+1.2"),
+    percent = c("4.1%", "3.0%", "5.2%"),
+    percent_space = c("4,1 %", "3,0 %", "5,2 %"),
+    placeholder = c("XX", "XX", "XX"),
+    placeholder_point = c("X.XX", "X.XX", "X.XX"),
+    placeholder_comma = c("X,XX%", "X,XX%", "X,XX%")
+  )
+  dashes <- c("-", vapply(c(0x2010:0x2013, 0x2212), chr, character(1)))
+  # The rule excludes a comma and a semicolon without a space after it: a comma is then a
+  # part of the number.
+  excluded <- c(",", ";", " ,", " ;")
+  separators <- c(
+    " to ",
+    dashes,
+    paste0(" ", dashes, " "),
+    ", ",
+    "; ",
+    " , ",
+    " ; ",
+    excluded
+  )
+  labels <- c("", "CI ", "CrI ", "95% CI ", "95% CrI ", "95 % CI ", "95% CI: ", "95% CrI, ")
+  cells <- expand.grid(
+    number = names(numbers),
+    separator = separators,
+    label = labels,
+    bracket = c(" (", "(", " ["),
+    stringsAsFactors = FALSE
+  )
+  part <- function(i) {
+    return(vapply(numbers[cells$number], `[`, character(1), i, USE.NAMES = FALSE))
+  }
+  value <- paste0(
+    part(1),
+    cells$bracket,
+    cells$label,
+    part(2),
+    cells$separator,
+    part(3),
+    ifelse(cells$bracket == " [", "]", ")")
+  )
+  # 18 forms, 21 separators, 8 labels and 3 brackets.
+  expect_length(unique(value), 9072)
+  whole <- vapply(
+    value,
+    function(x) {
+      line <- unbroken_line(cell_lines(paste("HR", x))[[1]], FALSE)
+      text <- paste(line$text, collapse = "")
+      return(text == paste("HR", gsub(" ", chr(0xa0), x, fixed = TRUE)))
+    },
+    logical(1),
+    USE.NAMES = FALSE
+  )
+  wide <- function(x) return(ceiling(cell_needs(lapply(x, cell_lines)) * 9))
+  joined <- !cells$separator %in% excluded
+  expect_identical(value[joined & !whole], character(0))
+  # Such a cell has another break, or no space that could be one.
+  expect_identical(value[!joined & whole & grepl(" ", value, fixed = TRUE)], character(0))
+  # The column has the width of the whole value.
+  expect_identical(
+    wide(paste("HR", value[joined]))$least,
+    wide(value[joined])$full
+  )
+  expect_identical(c(sum(joined), sum(!joined)), c(7344L, 1728L))
+})
+
+test_that("the time to find an estimate grows with the length of the text", {
+  for (sep in c(",", ", ", " ", "-")) {
+    list <- paste0("Group 1 (", paste(seq_len(64000), collapse = sep), " and others)")
+    # Milliseconds. A time that grows with the square of the length is some seconds here.
+    time <- system.time(at <- regexpr(estimate_interval, list, perl = TRUE))
+    expect_identical(as.integer(at), -1L, info = sep)
+    expect_lt(time[["elapsed"]], 1)
+  }
+})
+
 test_that("95% CI, 90% CI and 95% CrI stay together with an opening bracket in a header and in a text", {
   for (label in c("95% CI", "90% CI", "95% CrI", "[95% CI", "97.5% CI")) {
     expect_identical(

@@ -132,7 +132,7 @@ word_table <- function(
     page <- reference_page("reference.docx")
     word_lines(tab, page_room(page, landscape), landscape)
   } else {
-    markdown_lines(tab)
+    markdown_lines(tab, marked = !is.null(knitr::pandoc_to()))
   }
   return(structure(lines, format = "pipe", class = "knitr_kable"))
 }
@@ -801,8 +801,9 @@ cell_plain <- function(x) {
 # The Markdown copy --------------------------------------------------------------
 
 # The lines of the Markdown copy of the table `tab` of table_parts(): the caption, a pipe
-# table and the note.
-markdown_lines <- function(tab) {
+# table and the note. With `marked`, for a render, a comment stands around the caption and the
+# note, so the rule document_sections knows them in the .md.
+markdown_lines <- function(tab, marked = FALSE) {
   # The marks of a spanner and of a column are read apart, as in Word.
   read <- function(x) return(vapply(x, cell_markdown, character(1)))
   over <- c("", paste0(read(tab$spanners), ": ", recycle0 = TRUE))[tab$over + 1]
@@ -818,12 +819,18 @@ markdown_lines <- function(tab) {
     bold = TRUE
   )
   right <- c(rep(FALSE, ncol(tab$groups)), right_columns(tab))
+  put <- function(what, lines) {
+    if (!marked) {
+      return(lines)
+    }
+    return(c(paste0("<!-- ", what, " -->"), "", lines, "", "<!-- end -->"))
+  }
   return(c(
-    if (!is.null(tab$caption)) c(tab$caption, ""),
+    if (!is.null(tab$caption)) c(put("table caption", tab$caption), ""),
     line(head),
     line(ifelse(right, "---:", ":---")),
     apply(shown, 1, line),
-    if (!is.null(tab$note)) c("", note_lines(tab$note))
+    if (!is.null(tab$note)) c("", put("table note", note_lines(tab$note)))
   ))
 }
 

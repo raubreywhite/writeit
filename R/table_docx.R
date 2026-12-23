@@ -307,7 +307,7 @@ run_properties <- function(bold, italic, script, size, mark = FALSE) {
 unbroken_line <- function(line, value) {
   text <- paste(line$text, collapse = "")
   chars <- strsplit(text, "")[[1]]
-  chars[chars %in% c(" ", "\u2009") & !break_spaces(text, value)] <- "\u00a0"
+  chars[chars %in% c(" ", "\u2009") & !break_spaces(line, value)] <- "\u00a0"
   run <- rep(seq_along(line$text), nchar(line$text))
   line$text <- vapply(
     split(chars, factor(run, seq_along(line$text))),

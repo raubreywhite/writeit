@@ -1356,6 +1356,45 @@ test_that("the fixtures of STROBE and AGReMA have each <br> as a new line in Wor
   check("quarto")
 })
 
+test_that("a file whose name ends in _si is the supplement in the Word file of a checklist", {
+  places <- function(...) {
+    files <- c(...)
+    sections <- data.frame(
+      file = rep(files, each = 2),
+      heading = as.vector(rbind(files, "Methods"))
+    )
+    return(section_places(sections, files))
+  }
+  main <- c("manuscript", "Methods")
+  supplement <- c("supplement", "supplement: Methods")
+  expect_identical(places("manuscript.md", "manuscript_si.md"), c(main, supplement))
+  expect_identical(places("paper.docx", "paper_si.docx"), c(main, supplement))
+  expect_identical(places("manuscript.md", "supplement.md"), c(main, supplement))
+  # Each other name stays.
+  for (stem in c("cover_letter", "pepsi", "manuscript_si2")) {
+    expect_identical(
+      places("manuscript.md", paste0(stem, ".md")),
+      c(main, stem, paste0(stem, ": Methods"))
+    )
+  }
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- resources_checklist_project()
+  resources <- file.path(mini_draft, "resources")
+  unlink(file.path(home, resources, c("paper.qmd", "paper.md")))
+  for (stem in c("manuscript", "manuscript_si")) {
+    write_lines(home, file.path(resources, paste0(stem, ".qmd")), "x")
+    write_lines(
+      home,
+      file.path(resources, paste0(stem, ".md")),
+      c("# Methods", "", "The effect was (0.80, 95% CI 0.46 to 1.16, p \\< 0.001).")
+    )
+  }
+  make_mini(home, layout = "resources", rendered = TRUE)
+  docx <- docx_document(file.path(home, mini_draft, "checklist_mini.docx"))
+  cells <- word_cells(xml2::xml_find_first(docx, "//w:tbl"))
+  expect_identical(cells[[2]][4], "Methods; supplement: Methods")
+})
+
 test_that("make_checklists() stops on the name of a file of the draft in reported_in and in not_applicable, and writes no file", {
   home <- resources_checklist_project()
   resources <- file.path(mini_draft, "resources")

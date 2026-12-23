@@ -93,7 +93,8 @@
 #'   "37", names no heading, because many sections can hold it.
 #'
 #' In the `.docx`, a heading of another file than the main one has the stem of its file in
-#' front, such as `supplement: Methods`. The main file is `manuscript.md`, or else the first
+#' front, such as `supplement: Methods`. A stem that ends in `_si`, such as `manuscript_si`,
+#' gives `supplement:` too. The main file is `manuscript.md`, or else the first
 #' file.
 #'
 #' For each checklist, `make_checklists()` writes the table

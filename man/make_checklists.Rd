@@ -138,7 +138,8 @@ section holds one of these:
 }
 
 In the \code{.docx}, a heading of another file than the main one has the stem of its file in
-front, such as \code{supplement: Methods}. The main file is \code{manuscript.md}, or else the first
+front, such as \code{supplement: Methods}. A stem that ends in \verb{_si}, such as \code{manuscript_si},
+gives \verb{supplement:} too. The main file is \code{manuscript.md}, or else the first
 file.
 
 For each checklist, \code{make_checklists()} writes the table

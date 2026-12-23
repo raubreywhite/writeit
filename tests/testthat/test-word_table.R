@@ -477,7 +477,7 @@ test_that("outside a render, word_table() gives the caption, one line for each r
   )
   expect_identical(read_caption(as.character(got)[1])$title, "Rates")
   expect_output(print(got), "| Women | Low mood |", fixed = TRUE)
-  # Another format than docx has the same table.
+  # Another format than docx has the same table, with a comment around its caption and its note.
   local_mocked_bindings(
     pandoc_to = function(...) return("html"),
     .package = "knitr"
@@ -485,6 +485,26 @@ test_that("outside a render, word_table() gives the caption, one line for each r
   expect_identical(
     word_table(small_table(), landscape = TRUE),
     word_table(small_table())
+  )
+  marked <- word_table(small_table(), caption = "Rates.", note = c("One.", "Two."))
+  expect_identical(
+    grep("^[|]", as.character(marked), value = TRUE, invert = TRUE),
+    c(
+      "<!-- table caption -->",
+      "",
+      "Rates.",
+      "",
+      "<!-- end -->",
+      "",
+      "",
+      "<!-- table note -->",
+      "",
+      "One.",
+      "",
+      "Two.",
+      "",
+      "<!-- end -->"
+    )
   )
 })
 

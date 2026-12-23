@@ -47,6 +47,55 @@ test_that("the example names each path once, in its first chunk", {
   expect_length(grep("writeit::txt(", path_qmd, fixed = TRUE), 1)
 })
 
+# The default list of pbn::create_project() for a manuscript, as writeit.yml has it.
+default_sections <- c(
+  "extends: writeit_2026_12_22",
+  "rules:",
+  "  document_sections:",
+  "    documents:",
+  "      manuscript:",
+  "        sections:",
+  "          Abstract: {max: 250}",
+  "          Introduction: {max: 500}",
+  "          Methods:",
+  "            max: 1000",
+  "            sections:",
+  "              Study population:",
+  "              Statistical analysis:",
+  "          Results: {max: 1000}",
+  "          Discussion:",
+  "            max: 1200",
+  "            sections:",
+  "              Strengths and limitations:"
+)
+
+test_that("the example has the sections of a new pbn project, and no other one but the references", {
+  expect_identical(
+    grep("^#+ ", path_qmd, value = TRUE),
+    c(
+      "# Abstract",
+      "# Introduction",
+      "# Methods",
+      "## Study population",
+      "## Statistical analysis",
+      "# Results",
+      "# Discussion",
+      "## Strengths and limitations",
+      "# References"
+    )
+  )
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  p <- whole_project()
+  write_lines(p$home, "writeit.yml", default_sections)
+  found <- path_findings(p$home)
+  expect_identical(path_fails(found), character(0))
+  expect_identical(found$status[found$rule == "limitations_heading"], "PASS")
+  expect_match(
+    found$detail[found$rule == "document_sections"],
+    "^manuscript: Abstract [0-9]+ of 250, .*Methods > Study population [0-9]+, .*Discussion > Strengths and limitations [0-9]+$"
+  )
+})
+
 # The code of the fenced block of the article whose lines hold `text`.
 article_block <- function(text) {
   article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")

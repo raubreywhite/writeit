@@ -1,3 +1,13 @@
+# writeit 2027.1.1
+
+- New rule `document_sections`, in the set `writeit_2026_12_22`. `writeit.yml` lists the sections of each document, such as `manuscript`. The rule checks that each one is there, once, in order, with text and within its word limit. `check_all()` prints the count of each named section. Without a list it finds nothing, so no project has to change.
+- In a render, `word_table()` puts an HTML comment around the caption and the note in the Markdown copy of a table. So `document_sections` does not count them. The note of a table in an older draft counts as text until `render_built()` runs again.
+- `make_checklists()` names a file such as `manuscript_si.qmd` `supplement:` in the Word file. Before, it wrote `manuscript_si:`, the name of a file.
+- When a render finds no image `../fig_1_curve.png` and the folder has `../fake_data_fig_1_curve.png`, the message of `render_built()` names that file. The same holds the other way round.
+- `word_table()` keeps an estimate and its interval on one line also after a label, as in `HR 1.21 (1.05 to 1.40)`. The label can go on the line above.
+- The example `manuscript.qmd` has the headings that a new pbn project asks for: Abstract, Introduction, Methods, Results and Discussion, with their subsections.
+- The help of `render_built()` and the article say that a typed `fig-alt` needs Quarto 1.11.7 or newer. An older one leaves the text out of the Word file, and the figure then has its caption. The package itself did not change for this.
+
 # writeit 2026.12.31
 
 - `make_checklists()` and `methods_no_results` find a cell with the text `&amp;`, `&lt;` or `&gt;` also with Pandoc before 3.9.0.2. Before, a checklist gave `numbers missing` for it.

@@ -116,6 +116,17 @@ skip_without_quarto <- function() {
   ))
 }
 
+# Skips when Quarto is absent, or leaves a typed fig-alt out of the .docx. By a render of each
+# version, 1.11.6 does so and 1.11.7 is the first one that keeps the text.
+skip_without_fig_alt <- function() {
+  skip_without_quarto()
+  version <- system2(Sys.which("quarto"), "--version", stdout = TRUE)[1]
+  return(testthat::skip_if(
+    package_version(version) < "1.11.7",
+    paste("Quarto", version, "leaves a typed fig-alt out of the .docx")
+  ))
+}
+
 # The order of the children in the schema of ECMA-376, wml.xsd.
 word_schema <- list(
   tblPr = c(

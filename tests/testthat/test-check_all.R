@@ -118,7 +118,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   expect_identical(
     run$out[length(run$out)],
-    "16 PASS, 0 WARN, 10 FAIL, 12 SKIP, 0 OFF"
+    "17 PASS, 0 WARN, 10 FAIL, 12 SKIP, 0 OFF"
   )
 })
 
@@ -255,6 +255,7 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
       guidelines_covered = "warn",
       methods_no_results = "fail",
       limitations_heading = "fail",
+      document_sections = "fail",
       no_plot_title = "fail",
       no_plot_subtitle = "fail",
       no_plot_caption = "fail",
@@ -371,8 +372,14 @@ test_that("each of the four text rules gives one SKIP row on a draft with no .md
 })
 
 test_that("an empty project gives a SKIP for each rule of writeit that checks a file", {
-  # The three rules that look for forbidden code keep PASS.
-  forbidden <- c("no_plot_title", "no_plot_subtitle", "no_plot_caption")
+  # The three rules that look for forbidden code keep PASS, and so does the rule without a
+  # list of sections.
+  forbidden <- c(
+    "document_sections",
+    "no_plot_title",
+    "no_plot_subtitle",
+    "no_plot_caption"
+  )
   home <- withr::local_tempdir()
   writeLines("extends: writeit_2026_12_22", file.path(home, "writeit.yml"))
   found <- run_check(check_all, home)$found

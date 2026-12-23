@@ -93,7 +93,8 @@ A Word file also has texts that a reader does not see. \code{render_built()} lea
 comment or of a tracked deletion there, and no path that Quarto or Word wrote:
 \itemize{
 \item A text that you write with \code{fig-alt} is in the file that a journal gets, which has no
-comment and no tracked change. A figure without such a text, and each figure of a draft
+comment and no tracked change. It needs Quarto 1.11.7 or newer, because an older one
+leaves this text out of the Word file. A figure without such a text, and each figure of a draft
 with a comment or a tracked change, has its visible caption there. Without a caption, it
 is then empty.
 \item Beside each picture is the name of its file, without the folder.

@@ -21,6 +21,7 @@ m_rules <- c(
   "guidelines_covered",
   "methods_no_results",
   "limitations_heading",
+  "document_sections",
   "no_plot_title",
   "no_plot_subtitle",
   "no_plot_caption",
@@ -37,7 +38,7 @@ checkit_set_entries <- function() {
   ))
 }
 
-test_that("writeit_rules gives the 4 H rules, then the 21 M rules", {
+test_that("writeit_rules gives the 4 H rules, then the 22 M rules", {
   expect_identical(names(writeit_rules()), c(h_rules, m_rules))
   expect_identical(names(writeit_rules("H")), h_rules)
   expect_identical(names(writeit_rules("M")), m_rules)
@@ -83,6 +84,7 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     guidelines_covered = rule_guidelines_covered,
     methods_no_results = rule_methods_no_results,
     limitations_heading = rule_limitations_heading,
+    document_sections = rule_document_sections,
     no_plot_title = rule_no_plot_title,
     no_plot_subtitle = rule_no_plot_subtitle,
     no_plot_caption = rule_no_plot_caption,
@@ -92,7 +94,7 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     cross_references_found = rule_cross_references_found
   )
   expect_identical(names(fns), names(rules))
-  # Thirteen rules take a YAML map, an empty sequence or a boolean word, and
+  # Fourteen rules take a YAML map, an empty sequence or a boolean word, and
   # their function holds the rule function.
   from_yaml <- c(
     "results_contract",
@@ -104,6 +106,7 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     "guidelines_covered",
     "methods_no_results",
     "limitations_heading",
+    "document_sections",
     "no_em_dash",
     "no_list_lines",
     "no_internal_names",
@@ -160,6 +163,7 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       guidelines_covered = "each result item of guidelines/*.yml has a block, and each item of a block is in guidelines/*.yml",
       methods_no_results = "the Methods section of the manuscript holds no interval, no p-value, no number with three or more significant digits and no number with a number in brackets of a block",
       limitations_heading = "the Discussion section of each manuscript file has a heading that holds the word \"limitation\"",
+      document_sections = "each listed document has its sections within their limits",
       no_plot_title = "no .R file gives a figure a title",
       no_plot_subtitle = "no .R file gives a figure a subtitle",
       no_plot_caption = "no .R file gives a figure a caption",
@@ -190,6 +194,7 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       guidelines_covered = "name the item in items of a writeit::block() in the blocks file, or correct the item of the block to one of the checklist files",
       methods_no_results = "move the value to the Results section, or write the sentence without it",
       limitations_heading = "add a heading that holds that word to that section",
+      document_sections = "write, move or shorten the section, or change the list of the document in the config file",
       no_plot_title = "remove the title, because the legend of a figure belongs in the manuscript, or allow the path in the config file",
       no_plot_subtitle = "remove the subtitle, because the legend of a figure belongs in the manuscript, or allow the path in the config file",
       no_plot_caption = "remove the caption, because the legend of a figure belongs in the manuscript, or allow the path in the config file",
