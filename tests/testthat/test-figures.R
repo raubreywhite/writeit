@@ -599,3 +599,124 @@ test_that("bin_counts() counts each bin, closed on the left and on the right of 
   expect_error(bin_counts("a", breaks = c(0, 1)), "`x` must be numeric")
   expect_error(bin_counts(1, breaks = c(1, 0)), "`breaks` must be")
 })
+
+# The format of a workbook ---------------------------------------------------------
+
+# The writer of 2026.12.29, which gave no format.
+old_write_book <- function(sheets, book, dir) {
+  wb <- openxlsx::createWorkbook()
+  for (sheet in names(sheets)) {
+    openxlsx::addWorksheet(wb, sheet)
+    x <- sheets[[sheet]]
+    openxlsx::writeData(wb, sheet, without_undefined(x))
+    for (col in which(vapply(x, is.double, logical(1)))) {
+      for (row in which(is.infinite(x[[col]]))) {
+        text <- if (x[[col]][row] > 0) "Inf" else "-Inf"
+        openxlsx::writeData(wb, sheet, text, startCol = col, startRow = row + 1)
+      }
+    }
+  }
+  return(openxlsx::saveWorkbook(wb, file.path(dir, book)))
+}
+
+# The parts of the workbook `file` as XML: `sheet`, `styles` and `shared`, the texts.
+book_parts <- function(file, sheet = 1) {
+  folder <- tempfile("book")
+  utils::unzip(file, exdir = folder)
+  read <- function(name) {
+    return(xml2::xml_ns_strip(xml2::read_xml(file.path(folder, "xl", name))))
+  }
+  shared <- xml2::xml_text(xml2::xml_find_all(read("sharedStrings.xml"), "//si"))
+  return(list(
+    sheet = read(paste0("worksheets/sheet", sheet, ".xml")),
+    styles = read("styles.xml"),
+    shared = shared
+  ))
+}
+
+# The address, the type, the value and the number format of each cell of `parts`.
+book_cell_values <- function(parts) {
+  cells <- xml2::xml_find_all(parts$sheet, "//c")
+  type <- xml2::xml_attr(cells, "t")
+  value <- xml2::xml_text(xml2::xml_find_first(cells, "v"))
+  text <- type %in% "s"
+  value[text] <- parts$shared[as.integer(value[text]) + 1]
+  return(data.frame(
+    at = xml2::xml_attr(cells, "r"),
+    type = type,
+    value = value,
+    format = xml2::xml_attr(xml2::xml_find_all(parts$styles, "//cellXfs/xf"), "numFmtId")[
+      cell_style(cells)
+    ]
+  ))
+}
+
+# The number of the style of each cell of `cells`, from 1.
+cell_style <- function(cells) {
+  s <- as.integer(xml2::xml_attr(cells, "s"))
+  s[is.na(s)] <- 0L
+  return(s + 1)
+}
+
+mixed_sheet <- function() {
+  return(data.frame(
+    id = 1:4,
+    size = c(1.5, NA, Inf, -Inf),
+    yes = c(TRUE, FALSE, NA, TRUE),
+    day = as.Date("2020-01-01") + 0:3,
+    text = c("007", NA, "1.50", "a\nlonger line"),
+    long = c("x", strrep("w ", 40), strrep("b", 60), strrep("c", 59)),
+    group = factor(c("a", "b", "a", "b")),
+    `A header of a column that is longer than sixty characters in all` = 4:1,
+    middle = strrep("m", 20),
+    check.names = FALSE
+  ))
+}
+
+test_that("write_book() writes each value and each type as the old writer did", {
+  folder <- withr::local_tempdir()
+  sheets <- list(one = mixed_sheet(), none = data.frame(a = character(0)))
+  old_write_book(sheets, "old.xlsx", folder)
+  write_book(sheets, "new.xlsx", folder)
+  for (i in 1:2) {
+    old <- book_cell_values(book_parts(file.path(folder, "old.xlsx"), i))
+    new <- book_cell_values(book_parts(file.path(folder, "new.xlsx"), i))
+    expect_identical(new, old)
+  }
+  expect_identical(
+    openxlsx::read.xlsx(file.path(folder, "new.xlsx"), "one", detectDates = TRUE),
+    openxlsx::read.xlsx(file.path(folder, "old.xlsx"), "one", detectDates = TRUE)
+  )
+})
+
+test_that("a column of a workbook has the width of its longest line and its header, from 8 to 60", {
+  folder <- withr::local_tempdir()
+  write_book(list(one = mixed_sheet()), "new.xlsx", folder)
+  parts <- book_parts(file.path(folder, "new.xlsx"))
+  width <- as.numeric(xml2::xml_attr(xml2::xml_find_all(parts$sheet, "//col"), "width"))
+  # The day has 10 characters, the longest line of text 11 and middle 20.
+  expect_equal(width, c(8, 8, 8, 11, 12, 60, 8, 60, 21))
+})
+
+test_that("a workbook has a bold header that wraps and stays in view, and only a long text wraps", {
+  folder <- withr::local_tempdir()
+  write_book(list(one = mixed_sheet()), "new.xlsx", folder)
+  parts <- book_parts(file.path(folder, "new.xlsx"))
+  pane <- xml2::xml_find_first(parts$sheet, "//pane")
+  expect_identical(xml2::xml_attr(pane, "ySplit"), "1")
+  expect_identical(xml2::xml_attr(pane, "state"), "frozen")
+  cells <- xml2::xml_find_all(parts$sheet, "//c")
+  at <- xml2::xml_attr(cells, "r")
+  xf <- xml2::xml_find_all(parts$styles, "//cellXfs/xf")
+  style <- cell_style(cells)
+  wraps <- xml2::xml_attr(xml2::xml_find_first(xf, "alignment"), "wrapText") %in% "1"
+  wraps <- wraps[style]
+  fonts <- xml2::xml_find_all(parts$styles, "//fonts/font")
+  is_bold <- vapply(fonts, function(f) return(length(xml2::xml_find_all(f, "b")) > 0), NA)
+  bold <- is_bold[as.integer(xml2::xml_attr(xf, "fontId")) + 1][style]
+  header <- paste0(LETTERS[1:9], 1)
+  expect_setequal(at[bold], header)
+  expect_true(all(header %in% at[wraps]))
+  # The text with a new line, and those of 80 and 60 characters.
+  expect_setequal(setdiff(at[wraps], header), c("E5", "F3", "F4"))
+})

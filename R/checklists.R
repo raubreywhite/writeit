@@ -88,6 +88,10 @@
 #'   [writeit_rules()] tells it. Another string, such as the label "a" or the count
 #'   "37", names no heading, because many sections can hold it.
 #'
+#' In the `.docx`, a heading of another file than the main one has the stem of its file in
+#' front, such as `supplement: Methods`. The main file is `manuscript.md`, or else the first
+#' file.
+#'
 #' For each checklist, `make_checklists()` writes the table
 #' `checklist_<id>.md`:
 #' - With `layout = "flat"`, it writes `<folder>/checklist_<id>.md`, and no
@@ -95,7 +99,9 @@
 #' - With `layout = "resources"`, it writes `<folder>/resources/checklist_<id>.md`
 #'   and `<folder>/checklist_<id>.docx`. Pandoc writes the `.docx` with the same text.
 #'   Its table is that of [word_table()], with each column on the left. Its styles and its page
-#'   are those of `<folder>/resources/reference.docx` when that file exists. Pandoc comes from [rmarkdown::pandoc_convert()] when
+#'   are those of `<folder>/resources/reference.docx` when that file exists. A journal gets
+#'   this `.docx`: it names no file and no folder. The `.md` is for the project, and names its
+#'   sources above the table. Pandoc comes from [rmarkdown::pandoc_convert()] when
 #'   rmarkdown finds it, and else from `quarto pandoc`. It adds both files to
 #'   the record of [render_built()].
 #'
@@ -120,6 +126,8 @@
 #' - a checklist file breaks the schema of [read_guidelines()].
 #' - an entry has a key `not_applicable` or `reported_in` that `keys` does
 #'   not name.
+#' - one of these two keys holds the name of a file of the draft, such as `supplement.docx`.
+#'   A journal gets the text, so write `supplement: Methods`.
 #' - `blocks_file` does not have the shape of [blocks_stamp()]. The message
 #'   gives the line.
 #' - a block names a result item, and [read_blocks()] stops on
@@ -230,6 +238,7 @@ make_checklists <- function(
   )
   text <- manuscript_text(files)
   items <- checklist_items(home, guidelines, keys)
+  stop_on_typed_file(items, draft_documents(home, folder, files, items$id))
   applies <- is.na(items[[guideline_na_key]])
   strings <- tagged_strings(home, items[applies, , drop = FALSE], src)
   shown <- tagged_displays(file.path(home, src$blocks_file))
@@ -263,7 +272,7 @@ make_checklists <- function(
     if (docx) {
       reference <- file.path(home, md_folder, "reference.docx")
       checklist_docx(
-        checklist_word_lines(rows, first, files, home, src, reference),
+        checklist_word_lines(rows, first, reference),
         file.path(home, folder, paste0("checklist_", id, ".docx")),
         reference
       )
@@ -285,6 +294,65 @@ make_checklists <- function(
 
 # The column of checklist_rows() with Reported in as a cell text of word_table().
 reported_cell <- "reported_cell"
+
+# The stems of the documents of the draft `folder` of `home`: the manuscript files `files`,
+# each .qmd file of its resources/, each .docx file at its top and the checklists `ids`.
+draft_documents <- function(home, folder, files, ids) {
+  names <- c(
+    basename(files),
+    qmd_files(file.path(home, folder, built_resources)),
+    list.files(file.path(home, folder), "\\.docx$", ignore.case = TRUE)
+  )
+  stems <- sub("\\.(docx|md|qmd)$", "", names, ignore.case = TRUE)
+  return(unique(c(stems, paste0("checklist_", ids, recycle0 = TRUE))))
+}
+
+# Stops when a typed text of `items`, the value of the key reported_in or not_applicable,
+# holds the name of a file of the documents `stems` with its ending, in any case and in any
+# place. A journal gets the text, and no pattern takes a path out of it safely. Another name
+# is none of them, such as "my_supplement.docx" and "supplement.docx.zip".
+stop_on_typed_file <- function(items, stems) {
+  stem <- gsub(
+    "([][{}()+*^$|\\\\?.-])",
+    "\\\\\\1",
+    squeeze_space(enc2utf8(stems)),
+    perl = TRUE
+  )
+  name <- paste0(
+    "(?i)(?<![\\p{L}\\p{N}_.-])(?:",
+    paste(stem, collapse = "|"),
+    ")[.](?:docx|md|qmd)(?![\\p{L}\\p{N}_-]|[.][\\p{L}\\p{N}])"
+  )
+  for (key in c(guideline_reported_key, guideline_na_key)) {
+    text <- items[[key]]
+    for (i in which(!is.na(text))) {
+      # A mark can stand inside a name, such as "**supplement**.docx".
+      shown <- squeeze_space(c(text[i], cell_plain(text[i])))
+      found <- unlist(regmatches(shown, gregexpr(name, shown, perl = TRUE)))
+      if (length(found) > 0) {
+        stop_typed_file(items[i, ], key, found[1])
+      }
+    }
+  }
+  return(invisible(NULL))
+}
+
+# Stops on the file name `name` in the key `key` of the row `item` of the items.
+stop_typed_file <- function(item, key, name) {
+  stop(
+    item$file,
+    ": item ",
+    item$item,
+    " has the file name \"",
+    name,
+    "\" in ",
+    key,
+    ". A journal gets this text, so write the plain name, such as \"",
+    sub("[.][A-Za-z]+$", "", name),
+    ": Methods\".",
+    call. = FALSE
+  )
+}
 
 # The sources of the block values of make_checklists(), checked: a list
 # with the arguments of the same names.
@@ -517,8 +585,8 @@ formatted_strings <- function(value) {
 # formatted strings `strings` of tagged_strings(), the figures and tables `shown` of
 # tagged_displays() and the text `text` of manuscript_text(). Reported in names each
 # section with a caption of `shown` or with a string that is a result. A label such as
-# "a" is in every section, so it names none. The column reported_cell has the same headings
-# for Word: each one is visible text, so each sign in it is text.
+# "a" is in every section, so it names none. The column reported_cell has the places of
+# section_places() for Word: each one is visible text, so each sign in it is text.
 checklist_rows <- function(items, strings, shown, text) {
   n <- nrow(items)
   reported <- rep("", n)
@@ -552,7 +620,8 @@ checklist_rows <- function(items, strings, shown, text) {
     }
     headings <- unique(text$sections$heading[hit])
     reported[i] <- paste(headings, collapse = "; ")
-    cell[i] <- paste(literal_cell(headings), collapse = "; ")
+    places <- unique(text$sections$place[hit])
+    cell[i] <- paste(literal_cell(places), collapse = "; ")
   }
   out <- data.frame(
     Guideline = items$id,
@@ -642,13 +711,16 @@ checklist_lines <- function(rows, first, files, home, src) {
   ))
 }
 
-# The lines above the table of a checklist, with the arguments of checklist_lines().
+# The meaning of the status, above the table of a checklist.
+checklist_legend <- paste(
+  "`numbers found` means that each formatted string of the blocks of",
+  "the item occurs in the manuscript text. A reader confirms each item."
+)
+
+# The lines above the table of checklist_<id>.md, with the arguments of checklist_lines().
 checklist_head <- function(first, files, home, src) {
   return(c(
-    paste(
-      "`numbers found` means that each formatted string of the blocks of",
-      "the item occurs in the manuscript text. A reader confirms each item."
-    ),
+    checklist_legend,
     "",
     paste0(
       "Checklist: ",
@@ -665,10 +737,11 @@ checklist_head <- function(first, files, home, src) {
   ))
 }
 
-# The lines from which Pandoc writes checklist_<id>.docx: those of checklist_lines() with the
-# table as word_table() writes it, on the page of `reference`. Each column is on the left.
+# The lines from which Pandoc writes checklist_<id>.docx: the table of `rows` as word_table()
+# writes it, on the page of `reference`. Each column is on the left. A journal gets this
+# file, so it does not have the paths of checklist_head().
 # `rows` has the column reported_cell of checklist_rows().
-checklist_word_lines <- function(rows, first, files, home, src, reference) {
+checklist_word_lines <- function(rows, first, reference) {
   shown <- rows[c("Section", "Item", "Recommendation", "Reported in", "Status")]
   shown$`Reported in` <- rows[[reported_cell]]
   shown[] <- lapply(shown, function(x) {
@@ -685,7 +758,8 @@ checklist_word_lines <- function(rows, first, files, home, src, reference) {
     paste("Checklist", first$id)
   )
   return(c(
-    checklist_head(first, files, home, src),
+    checklist_legend,
+    "",
     word_lines(tab, page_room(reference_page(reference)), left = TRUE)
   ))
 }

@@ -419,7 +419,7 @@ range_pattern <- paste0(
 # digits, or a number with a number in brackets. The string is the whole cell, so
 # "Aged 18.5 to 24.9" is a label and no result.
 is_result <- function(x) {
-  x <- plain_signs(x)
+  x <- without_note_marks(plain_signs(x))
   return(is_interval(x) | is_p_value(x) | is_long_number(x) | is_number_pair(x))
 }
 
@@ -438,15 +438,39 @@ plain_signs <- function(x) {
   return(norm_text(gsub("\u202f", " ", x, fixed = TRUE)))
 }
 
+# The strings `x` without their footnote marks: a superscript such as "^a^", or signs such as
+# "*" and a dagger, after a digit, "%" or a closing bracket. A superscript also goes at the
+# end and before a bracket, so the unit of "24.5 kg/m^2^ (22.1 to 26.2)" has no digit.
+without_note_marks <- function(x) {
+  after <- "(?<=[0-9%)\\]])"
+  sup <- "\\^[^\\s^]+\\^"
+  marks <- paste0(
+    after,
+    "(?:",
+    sup,
+    "|[*\u2020\u2021\u00a7\u00b6]+)(?![0-9.])|",
+    sup,
+    "(?=$|\\s*[(\\[])"
+  )
+  return(gsub(marks, "", x, perl = TRUE))
+}
+
+# One to four words without a digit and without a bracket, such as " percentage points".
+unit_words <- "(?: [^\\s0-9()\\[\\]]+){1,4}"
+
 # TRUE for each string of plain_signs() that is an interval and nothing else: the two
 # numbers with an optional label in front and optional brackets. The label is CI or CrI,
 # with or without a percentage, such as "95% CI" and "90% CrI". The interval is alone or in
-# brackets after an estimate, as the house formatter ci writes it. A string that is one
+# brackets after an estimate, as the house formatter ci writes it. The estimate MAY have
+# unit_words after it, when it has decimals or the interval has a label: "12 weeks (0.4 to
+# 1.2)" is a label of a time. The form of the house formatter effect counts too, such as
+# "(0.80 points, 95% CI 0.46 to 1.16, p < 0.001)". A string that is one
 # number with a thousands separator, such as "1,234.5", is no interval. Nor is
 # hyphen_range of two numbers without a sign, when it has no percent sign, no bracket and
 # no label, because "1.1-35.5" can be a version.
 is_interval <- function(x) {
-  label <- "(?:(?:[0-9.]+ ?% ?)?Cr?I:? ?)?"
+  ci <- "(?:[0-9.]+ ?% ?)?Cr?I:? ?"
+  label <- paste0("(?:", ci, ")?")
   alone <- paste0("^[(\\[]?", label, "[(\\[]?", range_pattern, "[)\\]]?$")
   after_estimate <- paste0(
     "^",
@@ -456,12 +480,36 @@ is_interval <- function(x) {
     range_pattern,
     "[)\\]]$"
   )
+  with_unit <- paste0(
+    "^(?:",
+    c(decimal_pattern, number_pattern),
+    ")",
+    unit_words,
+    " ?[(\\[]",
+    c(label, ci),
+    range_pattern,
+    "[)\\]]$"
+  )
+  effect <- paste0(
+    "^\\(",
+    number_pattern,
+    "(?:",
+    unit_words,
+    ")?, ",
+    ci,
+    range_pattern,
+    "(?:, p [=<] [0-9.]+)?\\)$"
+  )
   one_number <- paste0("^", number_pattern, "$")
   bare_hyphen <- paste0("^(?![-+])", hyphen_range, "$")
   may_be_version <- grepl(bare_hyphen, x, perl = TRUE) &
     !grepl("-[-+]|%", x)
   return(
-    (grepl(alone, x, perl = TRUE) | grepl(after_estimate, x, perl = TRUE)) &
+    grepl(
+      paste(c(alone, after_estimate, with_unit, effect), collapse = "|"),
+      x,
+      perl = TRUE
+    ) &
       !grepl(one_number, x, perl = TRUE) &
       !may_be_version
   )

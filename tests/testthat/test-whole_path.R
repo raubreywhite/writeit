@@ -12,7 +12,7 @@ test_that("a project that follows the article passes check_all() with 0 FAIL, wi
   expect_identical(unique(found$status), "PASS")
   checkit::expect_rule_green("draft_current", found)
   expect_identical(p$checklist$Status, "numbers found")
-  md <- readLines(file.path(p$home, path_draft, "resources/paper.md"))
+  md <- readLines(file.path(p$home, path_draft, "resources/manuscript.md"))
   expect_true(any(grepl(
     "The slope was 0.44 (95% CI 0.37 to 0.51)",
     md,
@@ -34,9 +34,69 @@ test_that("the article shows the file that whole_project() renders", {
   expect_identical(shown, c("````markdown", path_qmd, "````"))
   home <- write_path_sources(withr::local_tempdir())
   expect_identical(
-    readLines(file.path(home, path_draft, "resources/paper.qmd")),
+    readLines(file.path(home, path_draft, "resources/manuscript.qmd")),
     path_qmd
   )
+})
+
+test_that("the example names each path once, in its first chunk", {
+  for (path in c("results/v001/blocks.qs2", "blocks.R")) {
+    expect_identical(sum(grepl(path, path_qmd, fixed = TRUE)), 1L, info = path)
+  }
+  expect_length(grep("number(\"slope\")", path_qmd, fixed = TRUE), 1)
+  expect_length(grep("writeit::txt(", path_qmd, fixed = TRUE), 1)
+})
+
+# The code of the fenced block of the article whose lines hold `text`.
+article_block <- function(text) {
+  article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")
+  skip_if_not(file.exists(article), "the article is not in the built package")
+  lines <- readLines(article, encoding = "UTF-8")
+  at <- grep(text, lines, fixed = TRUE)[1]
+  fence <- grep("^ *```", lines)
+  return(lines[seq(max(fence[fence < at]) + 1, min(fence[fence > at]) - 1)])
+}
+
+test_that("the keys of a checklist file work as the article shows them, on each kind of item", {
+  design <- article_block("   designs: [cohort")
+  reported <- article_block("topic: \"Setting\"")
+  gone <- article_block("not_applicable: \"No continuous")
+  other <- sub("16b", "x", gone, fixed = TRUE)
+  lines <- sub("^   ", "", c(
+    design,
+    "   items:",
+    reported,
+    gone,
+    sub("kind: result", "kind: prose", sub("\"x\"", "\"x1\"", other)),
+    sub("kind: result", "kind: author", sub("\"x\"", "\"x2\"", other)),
+    sub("\"5\"", "\"6\"", reported),
+    "       designs: [case-control]"
+  ))
+  home <- withr::local_tempdir()
+  write_lines(home, "guidelines/strobe.yml", c("id: strobe", "title: STROBE", lines))
+  write_lines(home, "blocks.R", path_blocks)
+  write_lines(home, "draft/paper.md", "# Methods")
+  got <- make_checklists(
+    "draft",
+    blocks_file = "blocks.R",
+    blocks_values = "blocks.qs2",
+    home = home,
+    layout = "flat",
+    rendered = FALSE
+  )
+  expect_identical(got$Item, c("5", "16b", "x1", "x2"))
+  reason <- "not applicable: No continuous variable was categorized."
+  expect_identical(got$Status, c("reported", rep(reason, 3)))
+  expect_identical(got$`Reported in`[1], "Methods, Setting")
+})
+
+test_that("the formatter points_ci of the article gives the text that the article shows, which is a result", {
+  points_ci <- eval(parse(text = article_block("points_ci <- function(x)")), new.env())
+  text <- points_ci(data.frame(est = -2.1, lo = -3.4, hi = -0.8, digits = 1))
+  article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")
+  lines <- readLines(article, encoding = "UTF-8")
+  expect_true(any(grepl(text, lines, fixed = TRUE)))
+  expect_true(is_result(text))
 })
 
 test_that("with Quarto, a long caption over lines gives no internal name, with gfm: default and with a width", {
@@ -46,7 +106,7 @@ test_that("with Quarto, a long caption over lines gives no internal name, with g
   image <- paste0("![Figure 1. ", long, "](../fig_1_curve.png)")
   write_lines(
     folder,
-    "paper.qmd",
+    "manuscript.qmd",
     c(
       "---",
       "format: {gfm: default}",
@@ -57,8 +117,8 @@ test_that("with Quarto, a long caption over lines gives no internal name, with g
       paste0(image, "{width=50%}")
     )
   )
-  utils::capture.output(quarto_render("paper.qmd", folder), type = "message")
-  file <- file.path(folder, "paper.md")
+  utils::capture.output(quarto_render("manuscript.qmd", folder), type = "message")
+  file <- file.path(folder, "manuscript.md")
   md <- readLines(file)
   # Quarto breaks the caption of the first image and the tag of the second.
   expect_false(any(grepl("^!.*fig_1_curve", md)))
@@ -147,16 +207,16 @@ test_that("a new figure without a new render fails, also when the last render ha
 test_that("the case of review round 2: a render that gives only Markdown after a redraw stops, and check_all() fails", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- whole_project(freeze = FALSE)$home
-  word <- file.path(home, path_draft, "paper.docx")
+  word <- file.path(home, path_draft, "manuscript.docx")
   change_file(home, "manuscript/blocks.R", "y = surv", "y = 1 - surv")
   draw_path_blocks(home)
   expect_error(
     build_path_draft(home, render = function(file, folder) {
       knitr_render(file, folder)
-      unlink(file.path(folder, "paper.docx"))
+      unlink(file.path(folder, "manuscript.docx"))
       return(0L)
     }),
-    "The render of paper.qmd gave no paper.docx in ",
+    "The render of manuscript.qmd gave no manuscript.docx in ",
     fixed = TRUE
   )
   expect_false(file.exists(word))
@@ -174,27 +234,27 @@ test_that("draft_current fails each file of the draft that is not as the render 
   cases <- list(
     "the .qmd changed" = list(
       function() {
-        return(cat("More.\n", file = at("resources/paper.qmd"), append = TRUE))
+        return(cat("More.\n", file = at("resources/manuscript.qmd"), append = TRUE))
       },
-      "resources/paper.qmd"
+      "resources/manuscript.qmd"
     ),
     "the .md changed" = list(
       function() {
-        return(cat("More.\n", file = at("resources/paper.md"), append = TRUE))
+        return(cat("More.\n", file = at("resources/manuscript.md"), append = TRUE))
       },
-      "resources/paper.md"
+      "resources/manuscript.md"
     ),
     "another Word file in its place" = list(
-      function() return(writeLines("old", at("paper.docx"))),
-      "paper.docx"
+      function() return(writeLines("old", at("manuscript.docx"))),
+      "manuscript.docx"
     ),
     "the Word file is gone" = list(
-      function() return(unlink(at("paper.docx"))),
-      "paper.docx"
+      function() return(unlink(at("manuscript.docx"))),
+      "manuscript.docx"
     ),
     "the Word file has another name" = list(
-      function() return(file.rename(at("paper.docx"), at("other.docx"))),
-      c("paper.docx", "other.docx")
+      function() return(file.rename(at("manuscript.docx"), at("other.docx"))),
+      c("manuscript.docx", "other.docx")
     ),
     "an old checklist in its place" = list(
       function() return(writeLines("old", at("checklist_guide.docx"))),
@@ -222,11 +282,11 @@ test_that("draft_current fails each file of the draft that is not as the render 
   }
   # A .qmd with a new name leaves the Word file of the old name.
   build_path_draft(home)
-  file.rename(at("resources/paper.qmd"), at("resources/article.qmd"))
+  file.rename(at("resources/manuscript.qmd"), at("resources/article.qmd"))
   build_path_draft(home)
   expect_identical(
     path_fails(rule_draft_current(home, list())),
-    paste0(old_draft, "/paper.docx")
+    paste0(old_draft, "/manuscript.docx")
   )
 })
 
@@ -237,7 +297,7 @@ test_that("each stop of render_built() leaves no record, no Word file and no .md
   make_path_blocks(home)
   draw_path_blocks(home)
   built <- file.path(home, path_draft)
-  left <- c("paper.docx", "resources/paper.md", "resources/rendered.tsv")
+  left <- c("manuscript.docx", "resources/manuscript.md", "resources/rendered.tsv")
   # render_built_with() with the arguments of the project, or those of `...`.
   render <- function(...) {
     args <- list(
@@ -288,7 +348,7 @@ test_that("each stop of render_built() leaves no record, no Word file and no .md
   # Without a .qmd file, nothing tells the names, so only the record goes.
   unlink(file.path(built, "resources/reference.qmd"))
   render()
-  unlink(file.path(built, "resources/paper.qmd"))
+  unlink(file.path(built, "resources/manuscript.qmd"))
   expect_error(render(), "There is no .qmd file", fixed = TRUE)
   expect_false(file.exists(file.path(built, "resources/rendered.tsv")))
 })
@@ -304,16 +364,16 @@ test_that("draft_current fails each file of resources/ that changed or went afte
     "refs.bib",
     "reference.docx",
     ".Rprofile",
-    "paper.html",
-    "paper.pdf",
-    "paper.tex",
+    "manuscript.html",
+    "manuscript.pdf",
+    "manuscript.tex",
     "_freeze.R"
   )
   written <- c(
-    "paper_files/figure-docx/a.png",
-    "paper_cache/a.rdb",
+    "manuscript_files/figure-docx/a.png",
+    "manuscript_cache/a.rdb",
     ".quarto/x.json",
-    "_freeze/paper/execute-results/docx.json",
+    "_freeze/manuscript/execute-results/docx.json",
     "~$reference.docx"
   )
   for (file in c(sources, written)) {
@@ -344,12 +404,12 @@ test_that("render_built() stops when a recorded file changes or goes away during
   draw_path_blocks(home)
   built <- file.path(home, path_draft)
   record <- file.path(built, "resources", rendered_file)
-  # An extra format: the first build makes paper.html, and the second build
+  # An extra format: the first build makes manuscript.html, and the second build
   # takes it for a source and writes it again.
   count <- 0
   with_html <- function(file, folder) {
     count <<- count + 1
-    writeLines(paste("html", count), file.path(folder, "paper.html"))
+    writeLines(paste("html", count), file.path(folder, "manuscript.html"))
     return(knitr_render(file, folder))
   }
   render_path_draft(home, with_html)
@@ -358,7 +418,7 @@ test_that("render_built() stops when a recorded file changes or goes away during
     render_path_draft(home, with_html),
     paste0(
       built,
-      "/resources/paper.html changed or went away during the render, so ",
+      "/resources/manuscript.html changed or went away during the render, so ",
       "writeit::render_built() wrote no record. The YAML header of a .qmd ",
       "file MUST hold only format: {docx: default, gfm: {wrap: none}}. Delete the ",
       "file if an extra format wrote it."
@@ -366,16 +426,16 @@ test_that("render_built() stops when a recorded file changes or goes away during
   )
   expect_false(file.exists(record))
   expect_identical(path_fails(rule_draft_current(home, list())), old_draft)
-  unlink(file.path(built, "resources/paper.html"))
+  unlink(file.path(built, "resources/manuscript.html"))
   # A second source removes or changes a file of the first one.
   write_lines(home, file.path(path_draft, "resources/z.qmd"), path_qmd)
   write_lines(home, file.path(path_draft, "resources/helper.R"), "one")
   render_path_draft(home, knitr_render)
   expect_identical(nrow(rule_draft_current(home, list())), 0L)
   changes <- list(
-    "paper.docx" = unlink,
-    "resources/paper.md" = unlink,
-    "paper.docx" = function(file) return(writeLines("old", file)),
+    "manuscript.docx" = unlink,
+    "resources/manuscript.md" = unlink,
+    "manuscript.docx" = function(file) return(writeLines("old", file)),
     "resources/helper.R" = unlink,
     "resources/helper.R" = function(file) return(writeLines("two", file)),
     "fig_1_curve.png" = unlink
@@ -407,10 +467,10 @@ test_that("draft_current fails a file that is absent, also when the record holds
   render_path_draft(home, knitr_render)
   record <- file.path(home, path_draft, "resources", rendered_file)
   lines <- readLines(record)
-  writeLines(sub("^paper[.]docx\t.*$", "paper.docx\tNA", lines), record)
-  fails <- paste0(old_draft, "/paper.docx")
+  writeLines(sub("^manuscript[.]docx\t.*$", "manuscript.docx\tNA", lines), record)
+  fails <- paste0(old_draft, "/manuscript.docx")
   expect_identical(path_fails(rule_draft_current(home, list())), fails)
-  unlink(file.path(home, path_draft, "paper.docx"))
+  unlink(file.path(home, path_draft, "manuscript.docx"))
   expect_identical(path_fails(rule_draft_current(home, list())), fails)
 })
 
@@ -429,7 +489,7 @@ test_that("with Quarto, a draft with a figure, a bibliography and a reference.do
     path_qmd,
     fixed = TRUE
   )
-  writeLines(qmd, file.path(resources, "paper.qmd"))
+  writeLines(qmd, file.path(resources, "manuscript.qmd"))
   # reference.docx is the default one of Pandoc.
   system2(
     Sys.which("quarto"),
@@ -444,7 +504,7 @@ test_that("with Quarto, a draft with a figure, a bibliography and a reference.do
   expect_true(file.exists(file.path(resources, "reference.docx")))
   cells <- function() {
     xml <- xml2::read_xml(unz(
-      file.path(home, path_draft, "paper.docx"),
+      file.path(home, path_draft, "manuscript.docx"),
       "word/document.xml"
     ))
     text <- xml2::xml_text(xml2::xml_find_all(xml, "//w:tbl//w:tc"))
@@ -489,7 +549,7 @@ test_that("with Quarto, an included .qmd with another row of a block fails the d
   write_lines(home, part, text)
   cat(
     "\n{{< include parts/_row.qmd >}}\n",
-    file = file.path(home, path_draft, "resources/paper.qmd"),
+    file = file.path(home, path_draft, "resources/manuscript.qmd"),
     append = TRUE
   )
   make_path_blocks(home)
@@ -497,7 +557,7 @@ test_that("with Quarto, an included .qmd with another row of a block fails the d
   build_path_draft(home, render = quarto_render)
   word <- function() {
     xml <- xml2::read_xml(unz(
-      file.path(home, path_draft, "paper.docx"),
+      file.path(home, path_draft, "manuscript.docx"),
       "word/document.xml"
     ))
     return(xml2::xml_text(xml))
@@ -520,14 +580,14 @@ test_that("draft_current passes a draft whose text files got the line ends CR LF
   built <- file.path(home, path_draft)
   write_lines(home, file.path(path_draft, "resources/helper.R"), c("a", "b"))
   build_path_draft(home)
-  for (file in paste0("resources/", c("paper.qmd", "paper.md", "helper.R"))) {
+  for (file in paste0("resources/", c("manuscript.qmd", "manuscript.md", "helper.R"))) {
     lines <- readLines(file.path(built, file))
     writeBin(
       charToRaw(paste0(lines, "\r\n", collapse = "")),
       file.path(built, file)
     )
   }
-  writeLines("lock", file.path(built, "~$paper.docx"))
+  writeLines("lock", file.path(built, "~$manuscript.docx"))
   expect_identical(nrow(rule_draft_current(home, list())), 0L)
 })
 
@@ -633,7 +693,7 @@ test_that("with Quarto, the Word file holds each cell of the table of a block, a
   make_path_blocks(home)
   draw_path_blocks(home)
   build_path_draft(home, render = quarto_render)
-  docx <- file.path(home, path_draft, "paper.docx")
+  docx <- file.path(home, path_draft, "manuscript.docx")
   out <- withr::local_tempdir()
   utils::unzip(docx, exdir = out)
   document <- xml2::read_xml(file.path(out, "word/document.xml"))
@@ -840,7 +900,7 @@ test_that("a failed render leaves no record of an earlier render", {
   expect_true(file.exists(record))
   expect_error(render(1L), "with status 1", fixed = TRUE)
   expect_false(file.exists(record))
-  expect_false(file.exists(file.path(home, path_draft, "paper.docx")))
+  expect_false(file.exists(file.path(home, path_draft, "manuscript.docx")))
   unlink(file.path(home, "results/v001/blocks.qs2"))
   expect_error(render(0L), "Write it with writeit::make_blocks()", fixed = TRUE)
 })

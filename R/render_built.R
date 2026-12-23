@@ -64,6 +64,26 @@ built_resources <- "resources"
 #' - An empty page of Quarto beside a landscape part goes.
 #' - The caption of a table stays on the page of the table.
 #' - The style `Table Note` is there.
+#' - Each section without a header and a footer gets those of `resources/reference.docx`.
+#'
+#' A Word file also has texts that a reader does not see. `render_built()` leaves no word of a
+#' comment or of a tracked deletion there, and no path that Quarto or Word wrote:
+#' - The alternative text of a figure is its caption. A text that you write with `fig-alt`
+#'   stays, because it is for a reader who cannot see the figure. It becomes the caption when it
+#'   holds the text of a comment or of a tracked deletion. Without a caption, it is then empty.
+#' - Beside each picture is the name of its file, without the folder.
+#' - The title of a table for a screen reader is its caption.
+#' - The properties of the file have the visible title and the author. The other keys of the
+#'   header are gone.
+#' - The bookmark of a heading with a comment or a tracked change has a neutral name, and
+#'   each link to it follows.
+#'
+#' The file `manuscript.docx`, from `manuscript.qmd`, gets double line spacing and line
+#' numbers through the whole document. Each other file, such as `supplement.docx`, gets single
+#' spacing and no line numbers, whatever `reference.docx` has.
+#'
+#' `render_built()` gives `resources/reference.docx` to Quarto when that file is there, so the
+#' header does not name it.
 #'
 #' Each render MUST give both `<stem>.docx` and `<stem>.md`. So the YAML header of
 #' the `.qmd` file has the line `format: {docx: default, gfm: {wrap: none}}`.
@@ -108,6 +128,8 @@ built_resources <- "resources"
 #' - `quarto` is not on the `PATH`.
 #' - `resources/` holds a `reference.qmd`, which would write over
 #'   `reference.docx`.
+#' - The header of a `.qmd` file names a reference document other than
+#'   `resources/reference.docx`, or names that file and it is absent.
 #' - Pandoc does not find an image. It would leave the image out of the Word file, also
 #'   in a part of the text that only one format shows. The message names the image.
 #' - A table of the `.docx` does not come from [word_table()]. That is a Markdown table, also
@@ -126,7 +148,7 @@ built_resources <- "resources"
 #' dir.create(res, recursive = TRUE)
 #' writeLines(
 #'   c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "", "A paper."),
-#'   file.path(res, "paper.qmd")
+#'   file.path(res, "manuscript.qmd")
 #' )
 #' writeLines(
 #'   "blocks <- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))",
@@ -414,6 +436,10 @@ quarto_render <- function(file, folder) {
   # The header of the .qmd file and an environment variable can hide the messages, so
   # the last two arguments ask for each of them.
   args <- c("render", shQuote(file), "--no-cache", "--log-level info --verbose")
+  # On the command line, the reference document needs no line in the header, and wins over one.
+  if (file.exists(file.path(folder, reference_name))) {
+    args <- c(args, paste0("--reference-doc=", reference_name))
+  }
   log <- tempfile("writeit_render")
   on.exit(unlink(log), add = TRUE)
   status <- callr::r(
@@ -424,7 +450,9 @@ quarto_render <- function(file, folder) {
     stdout = log,
     stderr = "2>&1"
   )
-  absent <- absent_resources(readLines(log, warn = FALSE, encoding = "UTF-8"))
+  messages <- readLines(log, warn = FALSE, encoding = "UTF-8")
+  check_reference(messages, file, folder)
+  absent <- absent_resources(messages)
   if (length(absent) > 0) {
     stop(
       "The render of ",
@@ -438,9 +466,42 @@ quarto_render <- function(file, folder) {
   }
   docx <- file.path(folder, sub("\\.qmd$", ".docx", file, ignore.case = TRUE))
   if (identical(as.integer(status), 0L) && file.exists(docx)) {
-    finish_docx(docx, file.path(folder, "reference.docx"))
+    finish_docx(docx, file.path(folder, reference_name))
   }
   return(as.integer(status))
+}
+
+# The name of the reference document in resources/.
+reference_name <- "reference.docx"
+
+# Stops when the metadata in the messages `lines` of the render of `file` name a reference
+# document that is not the file reference_name of `folder`. word_table() measures the page of
+# that file, so another one gives wrong widths.
+check_reference <- function(lines, file, folder) {
+  pattern <- "^ *reference-doc: *[\"']?(.*?)[\"']? *$"
+  named <- sub(
+    pattern,
+    "\\1",
+    grep(pattern, lines, value = TRUE, perl = TRUE),
+    perl = TRUE
+  )
+  bad <- named[
+    !sub("^[.]/", "", named) == reference_name |
+      !file.exists(file.path(folder, reference_name))
+  ]
+  if (length(bad) == 0) {
+    return(invisible(NULL))
+  }
+  stop(
+    "The header of ",
+    file,
+    " or _quarto.yml has reference-doc: ",
+    bad[1],
+    ", and writeit::render_built() takes only ",
+    file.path(folder, reference_name),
+    ". Put the reference document there. It then needs no line in the header.",
+    call. = FALSE
+  )
 }
 
 # The images that Pandoc did not find, from the messages `lines` of a render. The

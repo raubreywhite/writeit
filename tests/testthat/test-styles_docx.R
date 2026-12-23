@@ -419,3 +419,59 @@ test_that("make_styles_docx() stops when out is not one string", {
     "`out` must be one string."
   )
 })
+
+test_that("the style Table has its parts in the order of the schema, and the text of a part of a table stays", {
+  part <- paste0(
+    "<w:tblStylePr w:type=\"firstRow\"><w:rPr><w:b/></w:rPr>",
+    "<w:tcPr/></w:tblStylePr>"
+  )
+  size <- "<w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>"
+  table <- function(...) {
+    return(paste0(
+      "<w:styles><w:style w:type=\"table\" w:styleId=\"Table\"><w:name w:val=\"Table\"/>",
+      ...,
+      "</w:style></w:styles>"
+    ))
+  }
+  wanted <- table("<w:rPr>", size, "</w:rPr><w:tblPr/>", part)
+  expect_identical(styles_table(table("<w:tblPr/>", part)), wanted, info = "no text")
+  own <- table("<w:rPr>", size, "<w:i/></w:rPr><w:tblPr/>", part)
+  expect_identical(
+    styles_table(table("<w:rPr><w:i/></w:rPr><w:tblPr/>", part)),
+    own,
+    info = "a text at its place"
+  )
+  expect_identical(
+    styles_table(table("<w:tblPr/>", part, "<w:rPr><w:i/></w:rPr>")),
+    own,
+    info = "a text after the parts"
+  )
+  for (empty in c("<w:rPr/>", "<w:rPr />", "<w:rPr></w:rPr>")) {
+    expect_identical(
+      styles_table(table(empty, "<w:tblPr/>", part)),
+      wanted,
+      info = empty
+    )
+  }
+  none <- "<w:tblStylePr w:type=\"lastRow\"/>"
+  expect_identical(
+    styles_table(table("<w:tblPr />", none, part)),
+    table("<w:rPr>", size, "</w:rPr><w:tblPr />", none, part),
+    info = "an empty part of a table"
+  )
+  expect_identical(
+    styles_table(table("<w:pPr/>", none)),
+    table("<w:pPr/><w:rPr>", size, "</w:rPr>", none),
+    info = "an empty part and no table properties"
+  )
+  expect_identical(
+    styles_table(table("<w:rPr><w:sz w:val=\"20\"/><w:szCs w:val=\"20\"/><w:i/></w:rPr><w:tblPr/>", part)),
+    own,
+    info = "another size"
+  )
+  expect_identical(
+    styles_table(table("<w:pPr/>")),
+    table("<w:pPr/><w:rPr>", size, "</w:rPr>"),
+    info = "no table properties"
+  )
+})

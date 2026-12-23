@@ -61,13 +61,15 @@ example when the results changed after \code{\link[=make_blocks]{make_blocks()}}
 \itemize{
 \item \verb{**bold**}, \verb{*italic*}, \verb{^superscript^} and \verb{~subscript~}. A superscript and a
 subscript hold no space.
+\item \verb{[text]\{.mark\}}: a yellow highlight, such as for the placeholder \verb{[XX\%]\{.mark\}}.
 \item \verb{<br>}: a new line.
-\item A backslash before \code{*}, \code{^}, \code{~} or \verb{<br>}: the sign itself.
+\item A backslash before \code{*}, \code{^}, \code{~}, \verb{<br>} or the \code{[} of a highlight: the sign itself.
 }
 
 Stars have their partner as in CommonMark, and within one cell or name. A sign without a
 partner, such as the \code{*} of \verb{14.2*}, is text. The caption and the note
-go through Pandoc, so they hold each inline markup of Pandoc.
+go through Pandoc, so they hold each inline markup of Pandoc. A backslash at the end of a
+line of the caption gives a new line.
 
 \strong{Groups.} Each new value of \code{group} gives a row over the full width, and the column
 leaves the table. The rows of a group MUST be next to each other. A row whose group is
@@ -81,9 +83,13 @@ other.
 
 \strong{Widths in Word.} The table fills the text width of the page. \code{reference.docx} in the
 working directory gives the page, and without it the page is A4 with margins of 2.54 cm.
-A value, such as \verb{1.23 (0.98 to 1.54)}, stays on one line, and so does each word and each
-label such as \verb{95\% CI}. This
+A value, such as \verb{1.23 (0.98 to 1.54)}, \verb{1 in 25} or \verb{XX (XX to XX)}, stays on one line, and so does each word and each
+label such as \verb{95\% CI} and \verb{(n = 1,509)}. This
 holds for a font that is no wider than Arial, such as Calibri, Aptos or Times New Roman.
+The spare room goes first to the columns whose body cells still wrap, then to those whose
+header still wraps, and then to all columns equally. So a long header wraps before a row
+does.
+
 The text has 9 pt. A table that does not fit gets 8 pt, and else \code{word_table()} stops
 and names the widest column.
 

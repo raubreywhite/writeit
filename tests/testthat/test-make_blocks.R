@@ -576,7 +576,7 @@ test_that("code_md5 and the digests of the formatters and the figures have a pin
     got[[1]],
     c(
       code = "a8e627ded62c8374e9922df4d6c70359",
-      figure = "ec757c8cb17753ec77f5ea7de8827980",
+      figure = "16ddb3ed25df33a58e4d39b1eacaa542",
       pdf = "824d8a9a0d571eb32e97a8e66d8ff1c4",
       formatters = "a87a5a983adb7bab1591367cbd535daa",
       rendered = "5c13a3f2c9481d823bf8ef5b8aba6d2c",

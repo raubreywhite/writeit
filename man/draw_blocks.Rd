@@ -62,6 +62,9 @@ the sheet \code{tab_N}.
 
 Each PNG and PDF has a white background, also with \code{ggplot2::theme_void()}.
 
+In both workbooks, the header is bold and stays in view. Each column is as wide as its
+longest text, from 8 to 60 characters, and a longer text wraps.
+
 In both workbooks, \code{NA} and \code{NaN} give an empty cell, and \code{Inf} and \code{-Inf} give the
 text \code{Inf} and \code{-Inf}. The blocks file keeps the raw value.
 

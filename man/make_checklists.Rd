@@ -133,6 +133,10 @@ section holds one of these:
 "37", names no heading, because many sections can hold it.
 }
 
+In the \code{.docx}, a heading of another file than the main one has the stem of its file in
+front, such as \code{supplement: Methods}. The main file is \code{manuscript.md}, or else the first
+file.
+
 For each checklist, \code{make_checklists()} writes the table
 \verb{checklist_<id>.md}:
 \itemize{
@@ -141,7 +145,9 @@ other file.
 \item With \code{layout = "resources"}, it writes \verb{<folder>/resources/checklist_<id>.md}
 and \verb{<folder>/checklist_<id>.docx}. Pandoc writes the \code{.docx} with the same text.
 Its table is that of \code{\link[=word_table]{word_table()}}, with each column on the left. Its styles and its page
-are those of \verb{<folder>/resources/reference.docx} when that file exists. Pandoc comes from \code{\link[rmarkdown:pandoc_convert]{rmarkdown::pandoc_convert()}} when
+are those of \verb{<folder>/resources/reference.docx} when that file exists. A journal gets
+this \code{.docx}: it names no file and no folder. The \code{.md} is for the project, and names its
+sources above the table. Pandoc comes from \code{\link[rmarkdown:pandoc_convert]{rmarkdown::pandoc_convert()}} when
 rmarkdown finds it, and else from \verb{quarto pandoc}. It adds both files to
 the record of \code{\link[=render_built]{render_built()}}.
 }
@@ -170,6 +176,8 @@ as a block with only a figure. A reader checks the item.
 \item a checklist file breaks the schema of \code{\link[=read_guidelines]{read_guidelines()}}.
 \item an entry has a key \code{not_applicable} or \code{reported_in} that \code{keys} does
 not name.
+\item one of these two keys holds the name of a file of the draft, such as \code{supplement.docx}.
+A journal gets the text, so write \code{supplement: Methods}.
 \item \code{blocks_file} does not have the shape of \code{\link[=blocks_stamp]{blocks_stamp()}}. The message
 gives the line.
 \item a block names a result item, and \code{\link[=read_blocks]{read_blocks()}} stops on

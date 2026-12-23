@@ -95,8 +95,8 @@ has_qmd <- function(md, files) {
 
 # The normalised text of the files `files`, for the search of
 # make_checklists(): `full`, all files joined line by line, and `sections`,
-# a data.frame with `heading`, `text` and `captions`, a list with the keys of its
-# captions, one row per section of each file.
+# a data.frame with `heading`, `place` of section_places(), `text` and `captions`, a list
+# with the keys of its captions, one row per section of each file.
 manuscript_text <- function(files) {
   sections <- do.call(
     rbind,
@@ -104,6 +104,7 @@ manuscript_text <- function(files) {
       docx <- grepl("\\.docx$", f, ignore.case = TRUE)
       lines <- if (docx) docx_lines(f) else md_lines(f)
       out <- text_sections(lines$text, lines$heading, basename(f))
+      out$file <- rep(f, nrow(out))
       out$captions <- lapply(
         strsplit(out$raw, "\n", fixed = TRUE),
         section_captions,
@@ -116,10 +117,27 @@ manuscript_text <- function(files) {
     full = norm_text(paste(sections$raw, collapse = "\n")),
     sections = data.frame(
       heading = norm_text(sections$heading),
+      place = section_places(sections, files),
       text = norm_text(sections$raw),
       captions = I(sections$captions)
     )
   ))
+}
+
+# The name of each section of `sections` in a file for a journal, without the name of a file:
+# its heading, such as "Methods", and in another file than the main one of `files`, the stem
+# of the file in front, such as "supplement: Methods". The text before the first heading is
+# "manuscript" or that stem. The main file is manuscript.*, or else the first one.
+section_places <- function(sections, files) {
+  stems <- sub("\\.(md|docx)$", "", basename(files), ignore.case = TRUE)
+  main <- match("manuscript", tolower(stems), nomatch = 1L)
+  file <- match(sections$file, files)
+  other <- file != main
+  first <- !duplicated(file) & sections$heading == basename(sections$file)
+  heading <- norm_text(sections$heading)
+  out <- ifelse(other, paste0(stems[file], ": ", heading), heading)
+  out[first] <- ifelse(other, stems[file], "manuscript")[first]
+  return(out)
 }
 
 # The keys, such as "fig_1", of the captions in the lines `x` of one section. In a .docx

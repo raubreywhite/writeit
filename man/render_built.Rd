@@ -84,7 +84,29 @@ same paper.
 \item An empty page of Quarto beside a landscape part goes.
 \item The caption of a table stays on the page of the table.
 \item The style \verb{Table Note} is there.
+\item Each section without a header and a footer gets those of \code{resources/reference.docx}.
 }
+
+A Word file also has texts that a reader does not see. \code{render_built()} leaves no word of a
+comment or of a tracked deletion there, and no path that Quarto or Word wrote:
+\itemize{
+\item The alternative text of a figure is its caption. A text that you write with \code{fig-alt}
+stays, because it is for a reader who cannot see the figure. It becomes the caption when it
+holds the text of a comment or of a tracked deletion. Without a caption, it is then empty.
+\item Beside each picture is the name of its file, without the folder.
+\item The title of a table for a screen reader is its caption.
+\item The properties of the file have the visible title and the author. The other keys of the
+header are gone.
+\item The bookmark of a heading with a comment or a tracked change has a neutral name, and
+each link to it follows.
+}
+
+The file \code{manuscript.docx}, from \code{manuscript.qmd}, gets double line spacing and line
+numbers through the whole document. Each other file, such as \code{supplement.docx}, gets single
+spacing and no line numbers, whatever \code{reference.docx} has.
+
+\code{render_built()} gives \code{resources/reference.docx} to Quarto when that file is there, so the
+header does not name it.
 
 Each render MUST give both \verb{<stem>.docx} and \verb{<stem>.md}. So the YAML header of
 the \code{.qmd} file has the line \verb{format: \{docx: default, gfm: \{wrap: none\}\}}.
@@ -130,6 +152,8 @@ another shape than \code{\link[=blocks_stamp]{blocks_stamp()}} and \code{\link[=
 \item \code{quarto} is not on the \code{PATH}.
 \item \verb{resources/} holds a \code{reference.qmd}, which would write over
 \code{reference.docx}.
+\item The header of a \code{.qmd} file names a reference document other than
+\code{resources/reference.docx}, or names that file and it is absent.
 \item Pandoc does not find an image. It would leave the image out of the Word file, also
 in a part of the text that only one format shows. The message names the image.
 \item A table of the \code{.docx} does not come from \code{\link[=word_table]{word_table()}}. That is a Markdown table, also
@@ -149,7 +173,7 @@ res <- file.path(home, "draft", "resources")
 dir.create(res, recursive = TRUE)
 writeLines(
   c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "", "A paper."),
-  file.path(res, "paper.qmd")
+  file.path(res, "manuscript.qmd")
 )
 writeLines(
   "blocks <- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))",

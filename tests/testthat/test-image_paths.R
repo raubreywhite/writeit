@@ -14,7 +14,7 @@ image_project <- function(
     path_qmd,
     fixed = TRUE
   )
-  write_lines(home, file.path(path_draft, "resources/paper.qmd"), qmd)
+  write_lines(home, file.path(path_draft, "resources/manuscript.qmd"), qmd)
   write_path_results(home)
   make_path_blocks(home)
   draw_path_blocks(home)
@@ -23,7 +23,7 @@ image_project <- function(
   return(home)
 }
 
-image_source <- paste0(path_draft, "/resources/paper.qmd")
+image_source <- paste0(path_draft, "/resources/manuscript.qmd")
 
 test_that("an old figure that the .qmd reads from resources/ or from another draft fails check_all() after a full rebuild with new results", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
@@ -51,7 +51,7 @@ test_that("an old figure that the .qmd reads from resources/ or from another dra
     draw_path_blocks(home)
     build_path_draft(home, render = knitr_render)
     expect_false(tools::md5sum(file.path(home, figure))[[1]] == old)
-    pictures <- docx_pictures(file.path(home, path_draft, "paper.docx"))
+    pictures <- docx_pictures(file.path(home, path_draft, "manuscript.docx"))
     expect_identical(pictures$md5[[1]], old)
     found <- path_findings(home)
     checkit::expect_rule_red("image_paths", found)
@@ -82,7 +82,7 @@ test_that("image_paths passes the copy at the top of the draft, and fails an abs
     faults(home),
     paste0(
       image_source,
-      ": paper.docx holds another image than ../fig_1_curve.png is now"
+      ": manuscript.docx holds another image than ../fig_1_curve.png is now"
     )
   )
   # Pandoc leaves an absent image out of the Word file.
@@ -104,12 +104,12 @@ test_that("image_paths passes the copy at the top of the draft, and fails an abs
   )
   expect_match(faults(home), "the image \"figs/a.png\" is not", fixed = TRUE)
   # A source without its render.
-  unlink(file.path(home, path_draft, "paper.docx"))
-  expect_match(faults(home), "there is no rendered paper.docx", fixed = TRUE)
-  writeLines("x", file.path(home, path_draft, "paper.docx"))
+  unlink(file.path(home, path_draft, "manuscript.docx"))
+  expect_match(faults(home), "there is no rendered manuscript.docx", fixed = TRUE)
+  writeLines("x", file.path(home, path_draft, "manuscript.docx"))
   expect_match(
     faults(home),
-    "R cannot read the pictures of paper.docx",
+    "R cannot read the pictures of manuscript.docx",
     fixed = TRUE
   )
 })
@@ -129,7 +129,7 @@ test_that("with Quarto, image_paths finds each way to name an image", {
   }
   write_lines(
     home,
-    file.path(resources, "paper.qmd"),
+    file.path(resources, "manuscript.qmd"),
     c(
       "---",
       "engine: knitr",
@@ -152,10 +152,10 @@ test_that("with Quarto, image_paths finds each way to name an image", {
     )
   )
   folder <- file.path(home, resources)
-  utils::capture.output(quarto_render("paper.qmd", folder), type = "message")
+  utils::capture.output(quarto_render("manuscript.qmd", folder), type = "message")
   file.rename(
-    file.path(folder, "paper.docx"),
-    file.path(home, path_draft, "paper.docx")
+    file.path(folder, "manuscript.docx"),
+    file.path(home, path_draft, "manuscript.docx")
   )
   found <- rule_image_paths(home, list())
   shown <- sub("^.*the image \"([^\"]*)\".*$", "\\1", found$detail)
@@ -178,7 +178,7 @@ test_that("with Quarto, render_built() stops on an absent image, also in a part 
   build <- function(header, image) {
     write_lines(
       home,
-      file.path(path_draft, "resources/paper.qmd"),
+      file.path(path_draft, "resources/manuscript.qmd"),
       c(
         "---",
         "engine: knitr",
@@ -201,10 +201,10 @@ test_that("with Quarto, render_built() stops on an absent image, also in a part 
   for (header in headers) {
     expect_error(
       build(header, gone),
-      paste0("The render of paper.qmd found no image ../", gone, "."),
+      paste0("The render of manuscript.qmd found no image ../", gone, "."),
       fixed = TRUE
     )
-    expect_false(file.exists(file.path(home, path_draft, "paper.docx")))
+    expect_false(file.exists(file.path(home, path_draft, "manuscript.docx")))
   }
   expect_no_error(build(headers[1], "fig_1_curve.png"))
   expect_identical(nrow(rule_image_paths(home, list())), 0L)
@@ -222,7 +222,7 @@ test_that("absent_resources() gives the path of each message once, also with a l
     )),
     c("../a.png", "../b.png")
   )
-  expect_identical(absent_resources("Output created: paper.docx"), character(0))
+  expect_identical(absent_resources("Output created: manuscript.docx"), character(0))
 })
 
 test_that("md_images() gives the path of each image, and no link and no code block", {
@@ -249,4 +249,32 @@ test_that("image_paths gives SKIP without a draft and without a .qmd file, and l
   found <- rule_image_paths(home, list())
   expect_identical(found$status, "SKIP")
   expect_match(found$detail, "has no .qmd file in resources/", fixed = TRUE)
+})
+
+test_that("with Quarto, image_paths fails an old image whose bytes are those of another file of the draft, and an image of a wrong folder with the bytes of the right one", {
+  skip_without_quarto()
+  home <- withr::local_tempdir()
+  resources <- file.path(path_draft, "resources")
+  write_image(home, file.path(path_draft, "a.png"), "red")
+  write_image(home, file.path(path_draft, "b.png"), "red")
+  write_image(home, file.path(resources, "a.png"), "red")
+  render <- function(body) {
+    header <- c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "")
+    write_lines(home, file.path(resources, "manuscript.qmd"), c(header, body))
+    folder <- file.path(home, resources)
+    utils::capture.output(quarto_render("manuscript.qmd", folder), type = "message")
+    file.rename(file.path(folder, "manuscript.docx"), file.path(home, path_draft, "manuscript.docx"))
+    return(rule_image_paths(home, list())$detail)
+  }
+  expect_identical(render(c("![Figure 1. A.](../a.png)", "", "![Figure 2. B.](../b.png)")), character(0))
+  # The Word file has the old bytes of a.png, which are those of b.png.
+  write_image(home, file.path(path_draft, "a.png"), "blue")
+  expect_identical(
+    rule_image_paths(home, list())$detail,
+    paste0(image_source, ": manuscript.docx holds another image than ../a.png is now")
+  )
+  # Only the Word file has this image, and its folder is wrong.
+  write_image(home, file.path(path_draft, "a.png"), "red")
+  only_word <- c("::: {.content-visible when-format=\"docx\"}", "![Figure 1. A.](a.png)", ":::")
+  expect_match(render(only_word), "the image \"a.png\" is not a file at the top of the draft", fixed = TRUE)
 })

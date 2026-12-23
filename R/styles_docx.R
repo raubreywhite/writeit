@@ -270,7 +270,9 @@ styles_splice <- function(x, start, end, new) {
   ))
 }
 
-# The styles text `x` with the style Table at 9 pt and without borders. Without a style Table, `x` is unchanged.
+# The styles text `x` with the style Table at 9 pt and without borders. Without a style Table,
+# `x` is unchanged. In the schema of Word, w:rPr comes before w:tblPr, and the formats of a
+# part of a table, w:tblStylePr, come last. They have a w:rPr of their own.
 styles_table <- function(x) {
   m <- regexpr(styles_table_re, x, perl = TRUE)
   if (m == -1) {
@@ -279,13 +281,29 @@ styles_table <- function(x) {
   b_start <- attr(m, "capture.start")[1, 2]
   b_end <- b_start + attr(m, "capture.length")[1, 2] - 1
   body <- substr(x, b_start, b_end)
-  size <- "<w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>"
-  r <- regexpr("<w:rPr>", body, fixed = TRUE)
-  body <- if (r > 0) {
-    styles_splice(body, r, r + 6, paste0("<w:rPr>", size))
-  } else {
-    paste0(body, "<w:rPr>", size, "</w:rPr>")
+  # Each element MAY be empty, such as <w:rPr/>.
+  part_pattern <- "(?s)<w:tblStylePr\\b(?:[^>]*/>|.*?</w:tblStylePr>)"
+  parts <- regmatches(body, gregexpr(part_pattern, body, perl = TRUE))[[1]]
+  body <- gsub(part_pattern, "", body, perl = TRUE)
+  text_pattern <- "(?s)<w:rPr(?:\\s*/>|\\s*>(.*?)</w:rPr>)"
+  given <- regmatches(body, regexec(text_pattern, body, perl = TRUE))[[1]][2]
+  given <- gsub("<w:sz(Cs)?\\s[^>]*/>", "", given)
+  body <- sub(text_pattern, "", body, perl = TRUE)
+  text <- paste0(
+    "<w:rPr><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>",
+    if (!is.na(given)) given,
+    "</w:rPr>"
+  )
+  at <- regexpr("<w:(tblPr|trPr|tcPr)\\b", body, perl = TRUE)
+  if (at == -1) {
+    at <- nchar(body) + 1
   }
+  body <- paste0(
+    substr(body, 1, at - 1),
+    text,
+    substring(body, at),
+    paste(parts, collapse = "")
+  )
   body <- gsub("(?s)<w:tblBorders>.*?</w:tblBorders>", "", body, perl = TRUE)
   return(styles_splice(x, b_start, b_end, body))
 }

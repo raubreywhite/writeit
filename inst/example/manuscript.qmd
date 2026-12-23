@@ -5,6 +5,15 @@ format: {docx: default, gfm: {wrap: none}}
 bibliography: references.bib
 ---
 
+```{r}
+#| include: false
+values_file <- "../../../../results/v001/blocks.qs2"
+blocks_file <- "../../../blocks.R"
+number <- function(name, ...) {
+  return(writeit::txt(name, ..., path = values_file, blocks_file = blocks_file))
+}
+```
+
 # Introduction
 
 An earlier made-up study found a rise of the score [@doe2020].
@@ -15,7 +24,7 @@ We fitted a linear model.
 
 # Results
 
-The slope was `r writeit::txt("slope", path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")` per week. Figure 1 shows the curve. Table 1 gives the weeks.
+The slope was `r number("slope")` per week. Figure 1 shows the curve. Table 1 gives the weeks.
 
 ![Figure 1. The curve.](../fig_1_curve.png)
 
@@ -24,8 +33,8 @@ The slope was `r writeit::txt("slope", path = "../../../../results/v001/blocks.q
 writeit::word_table(
   "tab_1",
   caption = "**Table 1.** The mean of each week.",
-  path = "../../../../results/v001/blocks.qs2",
-  blocks_file = "../../../blocks.R"
+  path = values_file,
+  blocks_file = blocks_file
 )
 ```
 

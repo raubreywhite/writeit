@@ -128,7 +128,12 @@ separator do not count. An interval MAY have the label \code{CI} or \code{CrI} i
 or without a percentage, such as \verb{90\% CrI}. With a dash, both numbers need a
 decimal. A hyphen without spaces, such as that of the version \code{1.1-35.5}, makes an
 interval only with a sign, a percent sign, a bracket or a label: \code{(1.1-3.5)}. So the rule misses \verb{5\%}, \code{0.04}, \code{12},
-and an interval of whole numbers, such as \verb{12 (95\% CI 8 to 16)}.
+and an interval of whole numbers, such as \verb{12 (95\% CI 8 to 16)}. A footnote
+mark such as \verb{^a^} does not hide a result.
+
+A string of a block that begins with a number and ends with the interval in brackets MAY
+have one to four words between them, whatever they are: \verb{12.3 years were lost (95\% CI 10.1 to 14.5)}. With a whole number, the interval needs a label such as \verb{95\% CI}. A
+string that begins with a word or has more than four words there is no result.
 
 An absent \code{blocks_file} fails when a blocks file or a draft needs it.
 \item \code{limitations_heading}: the Discussion section of each manuscript file

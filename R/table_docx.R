@@ -13,7 +13,6 @@ property_order <- list(
     "tblInd",
     "tblLayout",
     "tblCellMar",
-    "tblCaption",
     "tblDescription"
   ),
   tblCellMar = c("top", "left", "bottom", "right"),
@@ -21,7 +20,7 @@ property_order <- list(
   tcPr = c("tcW", "gridSpan", "vMerge", "tcBorders", "shd", "vAlign"),
   tcBorders = c("top", "left", "bottom", "right"),
   pPr = c("keepNext", "suppressAutoHyphens", "spacing", "ind", "jc", "rPr"),
-  rPr = c("b", "bCs", "i", "iCs", "sz", "szCs", "vertAlign")
+  rPr = c("b", "bCs", "i", "iCs", "sz", "szCs", "highlight", "vertAlign")
 )
 
 # The property element `tag` with the children `...`, each an element as a string or NULL,
@@ -130,9 +129,6 @@ table_xml <- function(tab, room, landscape = FALSE, left = FALSE) {
   tab$size <- got$size
   tab$jc <- ifelse(!left & right_columns(tab), "right", "left")
   head <- header_rows(tab)
-  caption <- if (!is.null(tab$caption)) {
-    element("tblCaption", val = xml_escape(cell_plain(tab$caption)))
-  }
   side <- function(tag, w) return(element(tag, w = w, type = "dxa"))
   return(c(
     "<w:tbl>",
@@ -148,7 +144,6 @@ table_xml <- function(tab, room, landscape = FALSE, left = FALSE) {
         bottom = side("bottom", 40),
         right = side("right", cell_side)
       ),
-      tblCaption = caption,
       tblDescription = element("tblDescription", val = table_mark)
     ),
     paste0(
@@ -250,7 +245,13 @@ paragraph_xml <- function(line, value, size, jc, indent, keep) {
     function(i) {
       return(paste0(
         "<w:r>",
-        run_properties(line$bold[i], line$italic[i], line$script[i], size),
+        run_properties(
+          line$bold[i],
+          line$italic[i],
+          line$script[i],
+          size,
+          line$mark[i]
+        ),
         "<w:t xml:space=\"preserve\">",
         xml_escape(line$text[i]),
         "</w:t></w:r>"
@@ -285,8 +286,9 @@ paragraph_xml <- function(line, value, size, jc, indent, keep) {
   ))
 }
 
-# The element w:rPr of a run with the size `size` in half points.
-run_properties <- function(bold, italic, script, size) {
+# The element w:rPr of a run with the size `size` in half points. `mark` TRUE is a yellow
+# highlight.
+run_properties <- function(bold, italic, script, size, mark = FALSE) {
   return(properties(
     "rPr",
     b = if (bold) element("b"),
@@ -295,6 +297,7 @@ run_properties <- function(bold, italic, script, size) {
     iCs = if (italic) element("iCs"),
     sz = element("sz", val = size),
     szCs = element("szCs", val = size),
+    highlight = if (mark) element("highlight", val = "yellow"),
     vertAlign = if (nzchar(script)) element("vertAlign", val = script)
   ))
 }
@@ -451,8 +454,12 @@ new_groups <- function(groups, r) {
 
 # Completes the .docx `docx` in its place, and checks its tables:
 # - each section gets the page of `reference`, a reference document, where it gives none.
-# - each caption of a table of word_table() stays with it.
+# - each caption of a table of word_table() stays with it, and its visible text is the title of
+#   the table.
 # - the style Table Note is there.
+# - each section has the header and the footer of the last one, where it has none.
+# - the places that a reader does not see hold only visible text, see hide_texts().
+# - manuscript_docx has double spacing and line numbers, and each other file has neither.
 # Stops on a table that word_table() did not write, and on one whose place or width is wrong.
 # `name` is the file in a message.
 finish_docx <- function(docx, reference, name = basename(docx)) {
@@ -466,13 +473,22 @@ finish_docx <- function(docx, reference, name = basename(docx)) {
   page <- reference_page(reference)
   drop_empty_sections(body, page)
   fill_sections(body, page)
+  share_headers(body)
   check_tables(body, name)
   keep_captions(body)
-  file <- file.path(folder, "document.xml")
-  xml2::write_xml(document, file, options = "as_xml")
-  parts[["word/document.xml"]] <- readBin(file, "raw", file.size(file))
+  title_tables(body)
+  styles <- xml2::read_xml(parts[["word/styles.xml"]])
+  parts <- hide_texts(parts, body, styles)
+  manuscript <- identical(name, manuscript_docx)
+  number_lines(body, manuscript)
   styles <- with_table_note(styles_text(parts[["word/styles.xml"]]))
-  parts[["word/styles.xml"]] <- charToRaw(enc2utf8(styles))
+  styles <- xml2::read_xml(charToRaw(enc2utf8(styles)))
+  space_styles(styles, manuscript)
+  if (manuscript) {
+    space_paragraphs(body, styles)
+  }
+  parts[["word/document.xml"]] <- xml_bytes(document)
+  parts[["word/styles.xml"]] <- xml_bytes(styles)
   styles_write_docx(parts, docx, file.path(folder, "out"))
   return(invisible(docx))
 }
@@ -740,11 +756,7 @@ node_text <- function(node) {
 # The table `table`, number `i` of the file `name`, in a message: its caption, or else its
 # number and its first text.
 docx_table <- function(table, i, name) {
-  own <- xml2::xml_find_first(table, "w:tblPr/w:tblCaption")
-  caption <- xml2::xml_attr(own, "val")
-  if (is.na(caption)) {
-    caption <- text_above(table)
-  }
+  caption <- text_above(table)
   if (nzchar(caption)) {
     return(paste0(table_label(caption), " of ", name))
   }
@@ -766,11 +778,65 @@ text_above <- function(table) {
   if (inherits(above, "xml_missing")) {
     return("")
   }
-  text <- node_text(above)
+  text <- visible_text(above)
   styles <- xml2::xml_attr(xml2::xml_find_all(above, "w:pPr/w:pStyle"), "val")
   is_caption <- any(styles %in% c("TableCaption", "ImageCaption")) ||
     !is.null(read_caption(text))
   return(if (is_caption) text else "")
+}
+
+# The text of the node `node` that Word shows: no tracked deletion, no old place of moved
+# text, no field code and no hidden text. The text of a comment is in another file.
+visible_text <- function(node) {
+  named <- function(x) return(paste0("local-name()='", x, "'"))
+  gone <- paste0(
+    "not(ancestor::*[",
+    paste(named(c("del", "moveFrom", "Fallback")), collapse = " or "),
+    "]) and not(ancestor::w:r/w:rPr/w:vanish)"
+  )
+  shown <- xml2::xml_find_all(
+    node,
+    paste0(
+      ".//*[(",
+      named("t"),
+      " or (parent::w:r and (self::w:tab or self::w:br))) and ",
+      gone,
+      "]"
+    )
+  )
+  text <- xml2::xml_text(shown)
+  text[xml2::xml_name(shown) %in% c("tab", "br")] <- " "
+  return(squeeze_space(paste(text, collapse = "")))
+}
+
+# Gives each table of word_table() in `body` its title, which a screen reader reads: the
+# visible text of the caption above it. The caption in the code can hold the text of a Word
+# comment, which would stay in the title after a person deletes the comment.
+title_tables <- function(body) {
+  marks <- xml2::xml_find_all(
+    body,
+    paste0(
+      "w:tbl/w:tblPr/w:tblDescription[@w:val='",
+      table_mark,
+      "']"
+    )
+  )
+  # A title that Quarto or Pandoc gives comes from the code too.
+  xml2::xml_remove(xml2::xml_find_all(body, ".//w:tblPr/w:tblCaption"))
+  above <- "../../preceding-sibling::*[1][self::w:p][w:pPr/w:pStyle/@w:val='TableCaption']"
+  for (mark in marks) {
+    caption <- xml2::xml_find_first(mark, above)
+    text <- if (is_absent(caption)) "" else visible_text(caption)
+    if (nzchar(text)) {
+      xml2::xml_add_sibling(
+        mark,
+        "w:tblCaption",
+        "w:val" = text,
+        .where = "before"
+      )
+    }
+  }
+  return(invisible(NULL))
 }
 
 # Sets keepNext on the caption directly above each table of word_table(), because a style

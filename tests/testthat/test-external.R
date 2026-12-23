@@ -256,7 +256,7 @@ test_that("make_checklists() gives an item of only an external() the status no n
   lines[first] <- "    items = \"guide:2\""
   write_lines(home, "manuscript/blocks.R", lines)
   unlink(file.path(home, "results/v001/blocks.qs2"))
-  write_lines(home, file.path(path_draft, "paper.md"), "x")
+  write_lines(home, file.path(path_draft, "manuscript.md"), "x")
   status <- function() {
     return(
       make_checklists(
@@ -287,7 +287,7 @@ test_that("two blocks cannot share the name of a figure when one is an external(
 test_that("a project with an external figure and an external table passes check_all()", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- external_project()
-  write_lines(home, file.path(path_draft, "resources/paper.qmd"), external_qmd)
+  write_lines(home, file.path(path_draft, "resources/manuscript.qmd"), external_qmd)
   draw_path_blocks(home)
   checklist <- build_path_draft(home, render = knitr_render)
   # The item 1a also has the block slope, whose number is in the text.

@@ -307,3 +307,65 @@ render_message <- function(body, folder) {
     error = conditionMessage
   ))
 }
+
+# The code of a chunk that writes a table with the caption `caption`.
+own_table <- function(caption = "**Table 1.** Own.", more = "") {
+  return(r_chunk(paste0(
+    "writeit::word_table(data.frame(Item = c('one', 'two'), N = c('12 (4.1%)', '<0.001')), ",
+    "caption = '",
+    caption,
+    "'",
+    more,
+    ")"
+  )))
+}
+
+# The value of `code`, or the message of its error.
+or_message <- function(code) return(tryCatch(code, error = conditionMessage))
+
+# A reference document `file` whose footer has the field of the page number, and whose section
+# has the properties `more` after its reference.
+footer_reference <- function(file, more = "") {
+  write_reference(
+    file,
+    paste0(
+      "<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rIdFoot\"/>",
+      more,
+      "</w:sectPr>"
+    )
+  )
+  names <- zip::zip_list(file)$filename
+  parts <- styles_read_parts(file, names[!grepl("/$", names)], tempfile())
+  add <- function(part, before, new) {
+    text <- styles_text(parts[[part]])
+    stopifnot(grepl(before, text, fixed = TRUE))
+    return(charToRaw(enc2utf8(sub(
+      before,
+      paste0(new, before),
+      text,
+      fixed = TRUE
+    ))))
+  }
+  parts[["word/_rels/document.xml.rels"]] <- add(
+    "word/_rels/document.xml.rels",
+    "</Relationships>",
+    paste0(
+      "<Relationship Id=\"rIdFoot\" Type=\"http://schemas.openxmlformats.org/officeDocument/",
+      "2006/relationships/footer\" Target=\"footer1.xml\"/>"
+    )
+  )
+  parts[["[Content_Types].xml"]] <- add(
+    "[Content_Types].xml",
+    "</Types>",
+    paste0(
+      "<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-",
+      "officedocument.wordprocessingml.footer+xml\"/>"
+    )
+  )
+  parts[["word/footer1.xml"]] <- charToRaw(paste0(
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:ftr xmlns:w=\"http://schemas.openxmlformats",
+    ".org/wordprocessingml/2006/main\"><w:p><w:r><w:t>Page </w:t></w:r>",
+    "<w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"
+  ))
+  return(styles_write_docx(parts, file, tempfile()))
+}

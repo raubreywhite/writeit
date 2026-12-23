@@ -205,6 +205,9 @@ table_sheet <- function(name) {
 #'
 #' Each PNG and PDF has a white background, also with `ggplot2::theme_void()`.
 #'
+#' In both workbooks, the header is bold and stays in view. Each column is as wide as its
+#' longest text, from 8 to 60 characters, and a longer text wraps.
+#'
 #' In both workbooks, `NA` and `NaN` give an empty cell, and `Inf` and `-Inf` give the
 #' text `Inf` and `-Inf`. The blocks file keeps the raw value.
 #'
@@ -658,7 +661,14 @@ table_value <- function(block, table, format, value, formatters) {
 
 # How write_book() writes an undefined value. drawn_items() puts it in the digest of
 # each workbook.
-book_cells <- "NA and NaN are empty, Inf is text"
+book_cells <- paste(
+  "NA and NaN are empty, Inf is text;",
+  "the header is bold and frozen, and a column has 8 to 60 characters"
+)
+# The least and the greatest width of a column, in characters.
+book_widths <- c(8, 60)
+# openxlsx adds this to each width that it gets.
+book_side <- 0.71
 
 # Writes the workbook `book` with the sheets `sheets` into the folder `dir`. NA and NaN
 # give an empty cell. Inf and -Inf give the text "Inf" and "-Inf", because openxlsx
@@ -676,9 +686,72 @@ write_book <- function(sheets, book, dir) {
         openxlsx::writeData(wb, sheet, text, startCol = col, startRow = row + 1)
       }
     }
+    book_format(wb, sheet, x)
   }
   openxlsx::saveWorkbook(wb, file.path(dir, book))
   return(invisible(NULL))
+}
+
+# Gives the sheet `sheet` of the workbook `wb` with the data.frame `x` its format, and
+# changes no cell value. The header is bold, wraps and stays in view. Each column is as wide
+# as its longest line of text, within book_widths. A text that is longer, or that has more
+# than one line, wraps. Only such a cell gets a style, so a long sheet stays fast.
+book_format <- function(wb, sheet, x) {
+  openxlsx::freezePane(wb, sheet, firstRow = TRUE)
+  if (ncol(x) == 0) {
+    return(invisible(NULL))
+  }
+  columns <- seq_along(x)
+  openxlsx::addStyle(
+    wb,
+    sheet,
+    openxlsx::createStyle(
+      textDecoration = "bold",
+      wrapText = TRUE,
+      valign = "top"
+    ),
+    rows = 1,
+    cols = columns,
+    stack = TRUE
+  )
+  wrapped <- openxlsx::createStyle(wrapText = TRUE, valign = "top")
+  widths <- vapply(
+    columns,
+    function(col) {
+      text <- as.character(x[[col]])
+      size <- line_chars(text)
+      long <- which(size >= book_widths[2] | grepl("\n", text, fixed = TRUE))
+      if (length(long) > 0) {
+        openxlsx::addStyle(
+          wb,
+          sheet,
+          wrapped,
+          rows = long + 1,
+          cols = col,
+          stack = TRUE
+        )
+      }
+      return(max(size, line_chars(names(x)[col])))
+    },
+    numeric(1)
+  )
+  # Excel uses a part of one character for the room beside the text.
+  widths <- pmin(pmax(widths + 1, book_widths[1]), book_widths[2])
+  openxlsx::setColWidths(wb, sheet, columns, widths - book_side)
+  return(invisible(NULL))
+}
+
+# The number of characters of the longest line of each string of `x`, and 0 for NA.
+line_chars <- function(x) {
+  out <- nchar(x)
+  out[is.na(x)] <- 0L
+  more <- grep("\n", x, fixed = TRUE)
+  out[more] <- vapply(
+    strsplit(x[more], "\n", fixed = TRUE),
+    function(lines) return(max(nchar(lines), 0L)),
+    integer(1)
+  )
+  return(out)
 }
 
 # The data.frame `x` with NA for each NaN, Inf and -Inf of its double columns.

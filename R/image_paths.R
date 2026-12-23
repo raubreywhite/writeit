@@ -6,7 +6,7 @@
 # For each .qmd file at the top of resources/ of the newest draft:
 # - each picture of its .docx file has the path ../<name>, where <name> is a file at
 #   the top of the draft, and holds the bytes of that file. Pandoc writes the path
-#   beside each picture.
+#   beside each picture, and hide_picture_path() leaves its name and a mark for "../".
 # - each image of its .md file has such a path. So an absent image, which Pandoc leaves
 #   out of the .docx file, fails too.
 #
@@ -122,11 +122,10 @@ part_pictures <- function(word, part) {
   path <- vapply(
     pictures,
     function(p) {
-      return(xml2::xml_attr(
-        xml2::xml_find_first(p, ".//*[local-name()='cNvPr']"),
-        "descr",
-        default = ""
-      ))
+      place <- xml2::xml_find_first(p, ".//*[local-name()='cNvPr']")
+      path <- xml2::xml_attr(place, "descr", default = "")
+      ours <- identical(xml2::xml_attr(place, "name"), draft_image)
+      return(if (ours) paste0("../", path) else path)
     },
     character(1)
   )

@@ -313,13 +313,13 @@ test_that("the widths fill the room exactly, with the rest first for the text th
 
 test_that("share_room() gives whole twips that add up and are at least the least widths", {
   for (room in 1000:1010) {
-    got <- share_room(c(100, 200, 300), c(900, 250, 700), room)
+    got <- share_room(c(100, 200, 300), list(c(900, 250, 700)), room)
     expect_identical(sum(got), room)
     expect_true(all(got >= c(100, 200, 300)))
   }
   # 50 twips are free, and the first column lacks 50.
-  expect_identical(share_room(c(100, 100), c(150, 100), 250), c(150L, 100L))
-  expect_identical(share_room(c(100, 100), c(150, 100), 270), c(160L, 110L))
+  expect_identical(share_room(c(100, 100), list(c(150, 100)), 250), c(150L, 100L))
+  expect_identical(share_room(c(100, 100), list(c(150, 100)), 270), c(160L, 110L))
 })
 
 test_that("the columns below a spanner get exactly what it lacks, so a table that fits exactly stays at 9 pt", {
@@ -436,4 +436,73 @@ test_that("a table that is too wide gets 8 pt, and else stops with the column, t
     "with 10.2 cm. Make the text of a column shorter.",
     fixed = TRUE
   )
+})
+
+test_that("the word in and a placeholder of capital X belong to a value, and a word or a label with X does not", {
+  for (value in c("1 in 25", "XX%", "XX (XX to XX)", "X.XX", "X", "p = 0.XXX", "XX/XX (XX.X)", "1,XXX")) {
+    expect_true(is_value(value), info = value)
+  }
+  for (label in c("Born in 25", "in", "XXL", "X1", "TAX", "Xanax", "x", "xx%", "X-ray")) {
+    expect_false(is_value(label), info = label)
+  }
+  expect_identical(need("1 in 25")$least, need("1 in 25")$full)
+  expect_true(numeric_columns(cbind(c("[XX%]{.mark}", "[XX (XX to XX)]{.mark}"))))
+})
+
+test_that("a bracket with n, N, p or q, a sign and a number stays together", {
+  dash <- chr(0x2264)
+  for (label in c(
+    c("(n = 1,509)", "(N = 1,509)", "(p = 0.03)", "(q = 0.03)", "[n = 12]"),
+    c("(n= 1,509)", "(n =1,509)", "(n=1,509)", "(p < 0.001)", "(n = XX)", paste("(p", dash, "0.05)"))
+  )) {
+    for (bold in c(FALSE, TRUE)) {
+      text <- need(paste("A b", label), bold)
+      expect_identical(text$least, need(label, bold)$full, info = paste(label, bold))
+      expect_gt(text$full, text$least)
+    }
+    line <- unbroken_line(cell_lines(paste("A b", label))[[1]], FALSE)
+    wanted <- paste("A b", gsub(" ", chr(0xa0), label, fixed = TRUE))
+    expect_identical(paste(line$text, collapse = ""), wanted, info = label)
+  }
+  # Another bracket breaks at its spaces.
+  for (label in c("(m = 1,509)", "(men = 1,509)", "(n is 1,509)", "(n = many)")) {
+    expect_lt(need(label)$least, need(label)$full)
+  }
+})
+
+test_that("the spare room goes to the rows first, then to the headers, and then to all columns equally", {
+  body <- c("Poor general health", "Low mood today", "Very poor sleep")
+  x <- as.data.frame(rep(list(body), 6))
+  names(x) <- paste(c("First", "Second", "Third", "Fourth", "Fifth", "Sixth"), "header with six words here")
+  side <- 2 * cell_side
+  rows <- max(need(body)$full) + side
+  heads <- vapply(names(x), function(h) return(need(h, TRUE)$full + side), 1)
+  room <- 6 * ceiling(rows) + 60
+  got <- widths_of(x, room)
+  expect_identical(got$size, 9)
+  # No body cell wraps, and each header does.
+  expect_true(all(got$widths >= rows))
+  expect_true(all(got$widths < heads))
+  # One long header beside short labels does not take their room.
+  y <- data.frame(A = body, B = "1")
+  names(y)[2] <- paste(rep("word", 30), collapse = " ")
+  got <- widths_of(y, 3000)$widths
+  expect_gte(got[1], rows)
+  expect_equal(got[1], rows, tolerance = 0.01)
+  # After the rows, the header that wraps gets the rest, and then each column the same.
+  names(y)[2] <- "Two more words"
+  all <- widths_of(y, 9026)$widths
+  wants <- c(rows, need(names(y)[2], TRUE)$full + side)
+  expect_lte(abs((all[1] - wants[1]) - (all[2] - wants[2])), 2)
+  got <- widths_of(y, ceiling(sum(wants)) - 40)$widths
+  expect_gte(got[1], rows)
+  expect_gt(got[2], need("words", TRUE)$full + side + 100)
+})
+
+test_that("share_room() gives each goal in turn what it lacks, in proportion", {
+  goals <- list(c(200, 100, 160), c(200, 400, 160))
+  expect_identical(share_room(c(100, 100, 100), goals, 380), c(150L, 100L, 130L))
+  expect_identical(share_room(c(100, 100, 100), goals, 460), c(200L, 100L, 160L))
+  expect_identical(share_room(c(100, 100, 100), goals, 560), c(200L, 200L, 160L))
+  expect_identical(share_room(c(100, 100, 100), goals, 790), c(210L, 410L, 170L))
 })

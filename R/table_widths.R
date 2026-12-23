@@ -219,12 +219,17 @@ text_inches <- function(text, bold, script) {
 # The values ---------------------------------------------------------------------
 
 # The words that a value MAY hold.
-value_words <- "(?<![\\p{L}\\p{N}])(?:to|of|per|CI|CrI|p|q)(?![\\p{L}\\p{N}])"
+value_words <- "(?<![\\p{L}\\p{N}])(?:to|of|in|per|CI|CrI|p|q)(?![\\p{L}\\p{N}])"
+
+# The letters X of a placeholder for a number that is not there yet, such as "XX%" and "X.XX". They
+# count as a digit. The X of a word or of a label such as "X1" does not.
+placeholder <- "(?<!\\p{L})X+(?![\\p{L}\\p{N}])"
 
 # TRUE for each string of `x` that is a value: a number, an interval, a count with its
 # percentage or a p-value. `x` holds no superscript, see value_text().
 is_value <- function(x) {
   x <- trimws(gsub("[\u00a0\u2009\u202f]", " ", enc2utf8(x), perl = TRUE))
+  x <- gsub(placeholder, "0", x, perl = TRUE)
   # The marks of a footnote, of which two are letters of Unicode.
   x <- gsub("[\u00aa\u00ba]", "", x, perl = TRUE)
   starts <- grepl(
@@ -287,11 +292,30 @@ right_columns <- function(tab) {
 # its p-value.
 value_break <- "(?<=[,;]) (?=[pqPQ][ \u00a0]?[=<>\u2264])"
 
-# The places in another text where a line MAY break: each space, apart from that of a label
-# such as "95% CI" and "90% CrI". An opening bracket before the label is a part of its word.
+# The space before the sign, and that before the number, in a bracket such as "(n = 1,509)".
+count_space <- local({
+  start <- "[(\\[][nNpqPQ]"
+  space <- "[ \u00a0\u2009]"
+  sign <- "[=<>~\u2248\u2264\u2265]"
+  number <- "[-+\u2212]?[.0-9X]"
+  paste0(
+    c(
+      paste0("(?<=", start, ")", space, sign, space, "?", number),
+      paste0("(?<=", start, sign, ")", space, number),
+      paste0("(?<=", start, space, sign, ")", space, number)
+    ),
+    collapse = "|"
+  )
+})
+
+# The places in another text where a line MAY break: each space, apart from those of
+# count_space and that of a label such as "95% CI" and "90% CrI". An opening bracket before
+# the label is a part of its word.
 text_break <- paste0(
-  "(?<![0-9]%)[ \u2009]|",
-  "[ \u2009](?!Cr?I(?![\\p{L}\\p{N}]))"
+  "(?!",
+  count_space,
+  ")(?:(?<![0-9]%)[ \u2009]|",
+  "[ \u2009](?!Cr?I(?![\\p{L}\\p{N}])))"
 )
 
 # TRUE for each line of the cell with the lines `lines` that is a value, or a part of one.
@@ -400,13 +424,17 @@ table_widths <- function(tab, room, level, landscape = FALSE) {
   spanner <- needs[n + seq_along(tab$spanners), , drop = FALSE]
   for (size in c(9, 8)) {
     twips <- ceiling(needs * size) + 2 * cell_side + indent
-    least <- as.vector(tapply(twips$least, column, max))
-    full <- as.vector(tapply(twips$full, column, max))
+    of_column <- function(x) return(as.vector(tapply(x, column, max)))
+    least <- of_column(twips$least)
     over <- ceiling(spanner * size) + 2 * cell_side
     least <- wide_enough(least, tab$over, over$least)
-    full <- wide_enough(pmax(full, least), tab$over, over$full)
     if (sum(least) <= room) {
-      return(list(widths = share_room(least, full, room), size = size))
+      is_body <- seq_along(cells) > n + length(tab$spanners)
+      rows_full <- pmax(least, of_column(ifelse(is_body, twips$full, 0)))
+      full <- pmax(rows_full, of_column(twips$full))
+      full <- wide_enough(full, tab$over, over$full)
+      widths <- share_room(least, list(rows_full, full), room)
+      return(list(widths = widths, size = size))
     }
   }
   return(stop_too_wide(tab, least, room, landscape))
@@ -426,22 +454,24 @@ wide_enough <- function(x, over, needed) {
 }
 
 # The room `room` for the columns, in whole twips. Each column has its width `least`. The
-# rest goes first to the columns that need more for `full`, in proportion to what each
-# lacks, and then to all columns equally.
-share_room <- function(least, full, room) {
-  lack <- full - least
-  free <- room - sum(least)
-  more <- if (sum(lack) > free) {
-    free * lack / sum(lack)
-  } else {
-    lack + (free - sum(lack)) / length(least)
+# rest goes to the widths of each element of `wanted` in turn: to the columns that need more
+# for it, in proportion to what each lacks. What is left goes to all columns equally.
+share_room <- function(least, wanted, room) {
+  exact <- least
+  for (goal in wanted) {
+    lack <- pmax(goal - exact, 0)
+    if (sum(lack) > 0) {
+      exact <- exact + lack * min(1, (room - sum(exact)) / sum(lack))
+    }
   }
-  # The twips that the rounding leaves go to the columns that lost most.
-  out <- floor(more)
-  left <- round(free - sum(out))
-  up <- utils::head(order(out - more), left)
+  exact <- exact + (room - sum(exact)) / length(least)
+  # The twips that the rounding leaves go to the columns that lost most. The sum of exact
+  # widths has a rounding error of its own.
+  out <- floor(exact + 1e-6)
+  left <- round(room - sum(out))
+  up <- utils::head(order(out - exact), left)
   out[up] <- out[up] + 1
-  return(as.integer(least + out))
+  return(as.integer(out))
 }
 
 # Stops for the table `tab`, whose columns need the widths `least` at 8 pt in the room

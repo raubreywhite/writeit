@@ -30,12 +30,14 @@
 #' **Text in the cells and in the header.** These signs are markup, and nothing else is:
 #' - `**bold**`, `*italic*`, `^superscript^` and `~subscript~`. A superscript and a
 #'   subscript hold no space.
+#' - `[text]{.mark}`: a yellow highlight, such as for the placeholder `[XX%]{.mark}`.
 #' - `<br>`: a new line.
-#' - A backslash before `*`, `^`, `~` or `<br>`: the sign itself.
+#' - A backslash before `*`, `^`, `~`, `<br>` or the `[` of a highlight: the sign itself.
 #'
 #' Stars have their partner as in CommonMark, and within one cell or name. A sign without a
 #' partner, such as the `*` of `14.2*`, is text. The caption and the note
-#' go through Pandoc, so they hold each inline markup of Pandoc.
+#' go through Pandoc, so they hold each inline markup of Pandoc. A backslash at the end of a
+#' line of the caption gives a new line.
 #'
 #' **Groups.** Each new value of `group` gives a row over the full width, and the column
 #' leaves the table. The rows of a group MUST be next to each other. A row whose group is
@@ -49,9 +51,13 @@
 #'
 #' **Widths in Word.** The table fills the text width of the page. `reference.docx` in the
 #' working directory gives the page, and without it the page is A4 with margins of 2.54 cm.
-#' A value, such as `1.23 (0.98 to 1.54)`, stays on one line, and so does each word and each
-#' label such as `95% CI`. This
+#' A value, such as `1.23 (0.98 to 1.54)`, `1 in 25` or `XX (XX to XX)`, stays on one line, and so does each word and each
+#' label such as `95% CI` and `(n = 1,509)`. This
 #' holds for a font that is no wider than Arial, such as Calibri, Aptos or Times New Roman.
+#' The spare room goes first to the columns whose body cells still wrap, then to those whose
+#' header still wraps, and then to all columns equally. So a long header wraps before a row
+#' does.
+#'
 #' The text has 9 pt. A table that does not fit gets 8 pt, and else `word_table()` stops
 #' and names the widest column.
 #'
@@ -190,6 +196,8 @@ stop_in_list <- function(tab) {
 # - caption, note: as in word_table().
 # - label: the table in a message, such as "The table \"Table 1. Rates\"".
 table_parts <- function(x, caption, note, group, spanners, bold, name = NULL) {
+  caption <- unix_lines(caption)
+  note <- unix_lines(note)
   check_table_text(caption, note)
   label <- table_label(caption, name)
   cells <- table_cells(x, label)
@@ -218,16 +226,34 @@ table_parts <- function(x, caption, note, group, spanners, bold, name = NULL) {
     over = over,
     spanners = enc2utf8(as.character(names(spanners))),
     bold = bold_rows(bold, nrow(cells), label),
-    caption = if (!is.null(caption)) enc2utf8(gsub("\\s*\n\\s*", " ", caption)),
+    caption = if (!is.null(caption)) caption_lines(caption),
     note = if (!is.null(note)) enc2utf8(note),
     label = label
   ))
+}
+
+# The text `x` with the line ends of Unix. A file from Windows can have "\\r\\n".
+unix_lines <- function(x) {
+  return(if (is.character(x)) gsub("\r\n?", "\n", x) else x)
+}
+
+# The caption `caption` as lines. A line end is a space, apart from a hard line break of
+# Pandoc: a backslash or two spaces before the line end. Each line but the last one then ends
+# with a backslash.
+caption_lines <- function(caption) {
+  hard <- "(?<!\\\\)((?:\\\\\\\\)*)(?:\\\\|  +)\n\\s*"
+  caption <- gsub(hard, "\\1\u2028", enc2utf8(caption), perl = TRUE)
+  caption <- gsub("\\s*\n\\s*", " ", caption, perl = TRUE)
+  lines <- strsplit(caption, "\u2028", fixed = TRUE)[[1]]
+  n <- length(lines)
+  return(paste0(lines, rep(c("\\", ""), c(n - 1, 1))))
 }
 
 # The table with the caption `caption` and the name `name` in a message. Of a caption with a
 # number, it takes the label and the title.
 table_label <- function(caption, name = NULL) {
   if (!is.null(caption)) {
+    caption <- paste(sub("\\\\$", "", caption_lines(caption)), collapse = " ")
     got <- read_caption(caption)
     name <- if (is.null(got)) {
       cell_plain(caption)
@@ -649,26 +675,66 @@ star_opener <- function(runs, i) {
   return(if (any(ok)) max(which(ok)) else NA_integer_)
 }
 
+# The end of a highlight, as Pandoc writes it: "[XX%]{.mark}".
+mark_end <- "]{.mark}"
+
+# The highlights in the characters `chars`: a data.frame with the first bracket `from` and the
+# second one `to`, one row for each. A closing bracket belongs to the last open one.
+mark_spans <- function(chars) {
+  from <- to <- open <- integer(0)
+  signs <- strsplit(mark_end, "")[[1]]
+  for (i in which(chars %in% c("[", "]"))) {
+    if (chars[i] == "[") {
+      open <- c(open, i)
+      next
+    }
+    if (length(open) == 0) {
+      next
+    }
+    if (identical(chars[seq_along(signs) + i - 1L], signs)) {
+      from <- c(from, open[length(open)])
+      to <- c(to, i)
+    }
+    open <- open[-length(open)]
+  }
+  # The outer one of two comes first.
+  return(data.frame(from = from, to = to)[order(from), ])
+}
+
 # The characters of the cell text `x` without its marks: a data.frame with one row for each
-# character, `char`, `bold`, `italic` and `script`, which is "", "superscript" or
-# "subscript". A new line is cell_break. With `bold`, each character is bold.
+# character, `char`, `bold`, `italic`, `script`, which is "", "superscript" or "subscript",
+# and `mark`, TRUE in a highlight. A new line is cell_break. With `bold`, each character is
+# bold.
 cell_chars <- function(x, bold = FALSE) {
-  x <- protect_signs(enc2utf8(x), "\\\\(?:[*^~]|<(?=br\\s*/?>))")
+  x <- protect_signs(enc2utf8(x), paste0("\\\\", sign_pattern))
   x <- gsub("<br\\s*/?>", cell_break, x, perl = TRUE)
   chars <- strsplit(x, "")[[1]]
   script <- rep("", length(chars))
   scope <- integer(length(chars))
   sign <- logical(length(chars))
+  mark <- logical(length(chars))
+  spans <- mark_spans(chars)
+  for (k in seq_len(nrow(spans))) {
+    inside <- seq_len(spans$to[k] - spans$from[k] - 1L) + spans$from[k]
+    mark[inside] <- TRUE
+    # A pair of signs is in one highlight.
+    scope[inside] <- k
+    sign[c(spans$from[k], seq_len(nchar(mark_end)) + spans$to[k] - 1L)] <- TRUE
+  }
   hits <- gregexpr(script_pattern, x, perl = TRUE)[[1]]
   for (k in seq_along(hits)[hits > 0]) {
     from <- hits[k]
     to <- from + attr(hits, "match.length")[k] - 1L
+    if (scope[from] != scope[to] || any(sign[c(from, to)])) {
+      next
+    }
     script[seq(from, to)] <- if (chars[from] == "^") {
       "superscript"
     } else {
       "subscript"
     }
-    scope[seq(from + 1L, to - 1L)] <- k
+    inside <- seq(from + 1L, to - 1L)
+    scope[inside] <- scope[inside] + k * (nrow(spans) + 1L)
     sign[c(from, to)] <- TRUE
   }
   stars <- star_marks(chars, scope)
@@ -677,19 +743,23 @@ cell_chars <- function(x, bold = FALSE) {
     char = restore_signs(chars[left]),
     bold = stars$bold[left] | bold,
     italic = stars$italic[left],
-    script = script[left]
+    script = script[left],
+    mark = mark[left]
   ))
 }
 
+# A sign that a backslash makes a text: one of a mark, or the bracket of a highlight.
+sign_pattern <- "(?:[*^~]|<(?=br\\s*/?>)|\\[(?=.*\\]\\{\\.mark\\}))"
+
 # The visible texts `x` as cell texts: a backslash before each sign that could be a mark.
 literal_cell <- function(x) {
-  return(gsub("([*^~]|<(?=br\\s*/?>))", "\\\\\\1", x, perl = TRUE))
+  return(gsub(paste0("(", sign_pattern, ")"), "\\\\\\1", x, perl = TRUE))
 }
 
 # The runs of the characters `chars` of cell_chars(): a list of vectors with one element for
-# each run, `text`, `bold`, `italic` and `script`.
+# each run, `text`, `bold`, `italic`, `script` and `mark`.
 char_runs <- function(chars) {
-  look <- paste(chars$bold, chars$italic, chars$script)
+  look <- paste(chars$bold, chars$italic, chars$script, chars$mark)
   first <- c(TRUE, look[-1] != look[-length(look)])[seq_along(look)]
   text <- vapply(
     split(chars$char, cumsum(first)),
@@ -702,7 +772,8 @@ char_runs <- function(chars) {
     text = text,
     bold = chars$bold[first],
     italic = chars$italic[first],
-    script = chars$script[first]
+    script = chars$script[first],
+    mark = chars$mark[first]
   ))
 }
 
@@ -772,11 +843,19 @@ cell_markdown <- function(x, bold = FALSE) {
     function(m) return(sum(chars[[m]][-1] != chars[[m]][-nrow(chars)])),
     integer(1)
   )
-  return(marked_chars(chars, marks[order(changes)]))
+  # A highlight is the outermost, because no pair of stars crosses its end.
+  return(marked_chars(chars, c("mark", marks[order(changes)])))
 }
 
-# The characters `chars` of cell_chars() as Markdown with the marks `marks`, "bold" and
-# "italic", of which the first is the outer one.
+# The signs of each mark in Markdown.
+mark_signs <- list(
+  bold = c("**", "**"),
+  italic = c("*", "*"),
+  mark = c("[", mark_end)
+)
+
+# The characters `chars` of cell_chars() as Markdown with the marks `marks`, names of
+# mark_signs, of which the first is the outer one.
 marked_chars <- function(chars, marks) {
   if (length(marks) == 0) {
     return(script_markdown(char_runs(chars)))
@@ -785,11 +864,11 @@ marked_chars <- function(chars, marks) {
   parts <- vapply(
     split(chars, cumsum(c(TRUE, on[-1] != on[-length(on)])[seq_along(on)])),
     function(p) {
-      stars <- if (marks[1] == "bold") "**" else "*"
-      return(marked_text(
-        marked_chars(p, marks[-1]),
-        if (p[[marks[1]]][1]) stars else ""
-      ))
+      text <- marked_chars(p, marks[-1])
+      if (!p[[marks[1]]][1]) {
+        return(text)
+      }
+      return(marked_text(text, mark_signs[[marks[1]]]))
     },
     character(1)
   )
@@ -805,19 +884,19 @@ marked_chars <- function(chars, marks) {
 # An empty span of Pandoc, which leaves nothing in the document.
 empty_span <- "[]{}"
 
-# The Markdown `x` between two signs `stars`. A space at an end of it goes outside, because
-# no mark of Pandoc starts or ends with one.
-marked_text <- function(x, stars) {
+# The Markdown `x` between the two signs `signs`. A space at an end of it goes outside,
+# because no mark of Pandoc starts or ends with one.
+marked_text <- function(x, signs) {
   inside <- trimws(x, whitespace = "(?:[ \t]|<br>)")
-  if (!nzchar(stars) || !nzchar(inside)) {
+  if (!nzchar(inside)) {
     return(x)
   }
   at <- regexpr(inside, x, fixed = TRUE)
   return(paste0(
     substr(x, 1, at - 1),
-    stars,
+    signs[1],
     inside,
-    stars,
+    signs[2],
     substring(x, at + nchar(inside))
   ))
 }

@@ -1237,3 +1237,184 @@ test_that("a checklist .docx has the table of word_table() on the left, with a n
   )
   check()
 })
+
+test_that("the Word file of a checklist names no file and no folder, and the .md names its sources", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- resources_checklist_project()
+  resources <- file.path(mini_draft, "resources")
+  sample <- "Of the people, 1,037 (68.7%) took part."
+  table <- c("| Maternal age | 30.7 (4.8) |", "|---|---|", "| Body mass index | 24.1 (3.2) |")
+  effect <- "The effect was (0.80, 95% CI 0.46 to 1.16, p \\< 0.001)."
+  write_lines(home, file.path(resources, "manuscript.qmd"), "x")
+  write_lines(
+    home,
+    file.path(resources, "manuscript.md"),
+    c(effect, "", "# Methods", "", effect, "", sample, "", table)
+  )
+  unlink(file.path(home, resources, c("paper.qmd", "paper.md")))
+  # This name sorts before that of the manuscript.
+  for (stem in c("appendix", "supplement")) {
+    write_lines(home, file.path(resources, paste0(stem, ".qmd")), "x")
+    write_lines(
+      home,
+      file.path(resources, paste0(stem, ".md")),
+      c(effect, "", "# Methods", "", effect)
+    )
+  }
+  out <- make_mini(home, layout = "resources", rendered = TRUE)
+  docx <- docx_document(file.path(home, mini_draft, "checklist_mini.docx"))
+  cells <- word_cells(xml2::xml_find_first(docx, "//w:tbl"))
+  expect_identical(
+    cells[[2]][4],
+    paste0(
+      "appendix; appendix: Methods; manuscript; Methods; ",
+      "supplement; supplement: Methods"
+    )
+  )
+  above <- xml2::xml_find_all(docx, "//w:body/w:p[following-sibling::w:tbl]")
+  expect_identical(
+    vapply(above, node_text, character(1)),
+    paste(
+      "numbers found means that each formatted string of the blocks of the item occurs",
+      "in the manuscript text. A reader confirms each item."
+    )
+  )
+  text <- xml2::xml_text(docx)
+  expect_false(grepl("[.](md|qmd|R|qs2|yml|docx)\\b|manuscript/|guidelines/", text, perl = TRUE))
+  # The table for the project does not change.
+  expect_match(out$`Reported in`[1], "manuscript.md", fixed = TRUE)
+  md <- readLines(file.path(home, resources, "checklist_mini.md"))
+  expect_true(any(grepl(
+    paste0(
+      "Checklist: guidelines/mini.yml. Manuscript: ",
+      resources,
+      "/appendix.md, ",
+      resources,
+      "/manuscript.md, "
+    ),
+    md,
+    fixed = TRUE
+  )))
+})
+
+test_that("the fixtures of STROBE and AGReMA have each <br> as a new line in Word, on both ways to Pandoc", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- resources_checklist_project()
+  unlink(file.path(home, "guidelines/mini.yml"))
+  names <- c("strobe", "agrema")
+  file.copy(
+    test_path("fixtures/guidelines", paste0(names, ".yml")),
+    file.path(home, "guidelines")
+  )
+  check <- function(way) {
+    out <- make_mini(home, layout = "resources", rendered = TRUE)
+    for (name in names) {
+      docx <- file.path(home, mini_draft, paste0("checklist_", name, ".docx"))
+      rows <- xml2::xml_find_all(docx_document(docx), "//w:tbl/w:tr")[-1]
+      lines <- lapply(rows, function(row) {
+        text <- xml2::xml_text(xml2::xml_find_all(row, "w:tc[3]/w:p"))
+        return(squeeze_space(text))
+      })
+      wanted <- strsplit(out$Recommendation[out$Guideline == name], "<br>", fixed = TRUE)
+      expect_identical(lines, lapply(wanted, squeeze_space), info = paste(way, name))
+    }
+    return(sum(lengths(wanted) > 1))
+  }
+  # AGReMA has items of more than one line, and STROBE has none.
+  expect_gt(check("rmarkdown"), 0)
+  skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
+  local_mocked_bindings(
+    pandoc_available = function(...) return(FALSE),
+    .package = "rmarkdown"
+  )
+  check("quarto")
+})
+
+test_that("make_checklists() stops on the name of a file of the draft in reported_in and in not_applicable, and writes no file", {
+  home <- resources_checklist_project()
+  resources <- file.path(mini_draft, "resources")
+  for (stem in c("supplement", "cover letter", "a.b")) {
+    write_lines(home, file.path(resources, paste0(stem, ".qmd")), "x")
+    write_lines(home, file.path(resources, paste0(stem, ".md")), "# Methods")
+  }
+  write_lines(home, file.path(mini_draft, "letter.docx"), "x")
+  # Each text, with the name that the message gives.
+  stops <- c(
+    "supplement.docx: Methods" = "supplement.docx",
+    "supplement.md: Methods" = "supplement.md",
+    "supplement.qmd: Methods" = "supplement.qmd",
+    "SUPPLEMENT.DOCX" = "SUPPLEMENT.DOCX",
+    "letter.docx, in full" = "letter.docx",
+    "paper.md" = "paper.md",
+    "checklist_mini.docx" = "checklist_mini.docx",
+    "See supplement.docx." = "supplement.docx",
+    "resources/supplement.docx" = "supplement.docx",
+    "C:\\resources\\supplement.docx" = "supplement.docx",
+    "Jane's/supplement.docx" = "supplement.docx",
+    "my folder/supplement.docx" = "supplement.docx",
+    "Methods<br>resources/supplement.docx" = "supplement.docx",
+    "\"supplement.docx\"" = "supplement.docx",
+    "https://example.org/supplement.docx" = "supplement.docx",
+    "**supplement**.docx" = "supplement.docx",
+    "See cover  letter.docx" = "cover letter.docx",
+    "a.b.docx" = "a.b.docx"
+  )
+  passes <- c(
+    "supplement: Methods",
+    "protocol.docx, version 1.2",
+    "my_supplement.docx",
+    "my-supplement.docx",
+    "supplement.docx.zip",
+    "supplement.docxx",
+    "axb.docx",
+    "Methods, Setting"
+  )
+  file <- file.path(home, "guidelines/mini.yml")
+  before <- readLines(file)
+  items <- function(key, text) {
+    writeLines(c(before, paste0("    ", key, ": '", gsub("'", "''", text), "'")), file)
+    return(checklist_items(home, "guidelines", c("not_applicable", "reported_in")))
+  }
+  files <- file.path(home, resources, "paper.md")
+  documents <- draft_documents(home, mini_draft, files, "mini")
+  for (key in c("reported_in", "not_applicable")) {
+    for (text in names(stops)) {
+      expect_error(
+        stop_on_typed_file(items(key, text), documents),
+        paste0(
+          "guidelines/mini.yml: item 3 has the file name \"",
+          stops[[text]],
+          "\" in ",
+          key,
+          ". A journal gets this text, so write the plain name, such as \""
+        ),
+        fixed = TRUE,
+        info = paste(key, text)
+      )
+    }
+    for (text in passes) {
+      got <- or_message(stop_on_typed_file(items(key, text), documents))
+      expect_null(got, info = paste(key, text))
+    }
+    items(key, "supplement.docx: Methods")
+    there <- list.files(home, recursive = TRUE)
+    expect_error(
+      make_mini(home, layout = "resources", rendered = TRUE),
+      "write the plain name, such as \"supplement: Methods\".",
+      fixed = TRUE,
+      info = key
+    )
+    expect_identical(list.files(home, recursive = TRUE), there, info = key)
+  }
+})
+
+test_that("a typed text without a file of the draft goes into the Word checklist as it is", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- resources_checklist_project()
+  text <- "supplement: Methods; protocol.docx, version 1.2"
+  write(paste0("    reported_in: '", text, "'"), file.path(home, "guidelines/mini.yml"), append = TRUE)
+  out <- make_mini(home, layout = "resources", rendered = TRUE)
+  expect_identical(out$`Reported in`[3], text)
+  docx <- docx_document(file.path(home, mini_draft, "checklist_mini.docx"))
+  expect_identical(word_cells(xml2::xml_find_first(docx, "//w:tbl"))[[4]][4], text)
+})

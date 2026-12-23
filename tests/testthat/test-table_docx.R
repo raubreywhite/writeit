@@ -1,17 +1,6 @@
 # finish_docx(): the sections, the tables and the styles of a rendered .docx. The drafts of
 # the tests with Quarto are real renders.
 
-# The code of a chunk that writes a table with the caption `caption`.
-own_table <- function(caption = "**Table 1.** Own.", more = "") {
-  return(r_chunk(paste0(
-    "writeit::word_table(data.frame(Item = c('one', 'two'), N = c('12 (4.1%)', '<0.001')), ",
-    "caption = '",
-    caption,
-    "'",
-    more,
-    ")"
-  )))
-}
 md_table <- c("| a | b |", "|---|---|", "| 1 | 2 |", "")
 
 # A .docx `file` of `folder` with the body `body`, and the finished document as XML.
@@ -450,4 +439,107 @@ test_that("with Quarto, a draft with a flextable stops", {
     "does not come from writeit::word_table()",
     fixed = TRUE
   )
+})
+
+test_that("with Quarto, the title of a table is the visible text of its caption, and no part of a comment is in the document", {
+  skip_without_quarto()
+  local_writeit_library()
+  folder <- withr::local_tempdir()
+  write_lines(
+    folder,
+    "r.bib",
+    "@article{doe, author = {Doe, Jane}, title = {A study}, year = {2020}}"
+  )
+  by <- "author=\"A\" date=\"2026-01-01T00:00:00Z\"}"
+  caption <- paste0(
+    "**Table 1.** Rates [Secret note]{.comment-start id=\"1\" ",
+    by,
+    "of falls[]{.comment-end id=\"1\"} in [XX]{.mark} groups^a^",
+    " [Removed words]{.deletion ",
+    by,
+    "[and more]{.insertion ",
+    by,
+    " [@doe].\\\\\\nA second line."
+  )
+  docx <- render_body(
+    c(own_table(caption), "Text."),
+    folder,
+    c("format: {docx: default, gfm: {wrap: none}}", "bibliography: r.bib")
+  )
+  document <- docx_document(docx)
+  expect_identical(
+    word_attr(document, "//w:tbl/w:tblPr/w:tblCaption"),
+    "Table 1. Rates of falls in XX groupsa and more (Doe 2020). A second line."
+  )
+  expect_schema_order(document)
+  xml <- styles_text(styles_read_parts(docx, "word/document.xml", tempfile())[[1]])
+  expect_false(grepl("Secret", xml, fixed = TRUE))
+  # The words of the deletion are in the tracked change only.
+  expect_length(regmatches(xml, gregexpr("Removed", xml, fixed = TRUE))[[1]], 1)
+  comments <- styles_text(styles_read_parts(docx, "word/comments.xml", tempfile())[[1]])
+  expect_match(comments, "Secret note", fixed = TRUE)
+  above <- xml2::xml_find_all(document, "//w:tbl/preceding-sibling::*[1]")
+  expect_length(xml2::xml_find_all(above, ".//w:r/w:br"), 1)
+  md <- readLines(file.path(folder, "p.md"), encoding = "UTF-8")
+  at <- grep("A second line.", md, fixed = TRUE)
+  expect_match(md[at - 1], "\\\\$")
+})
+
+test_that("the title of a table leaves out moved, hidden and field text, and a table without a caption has none", {
+  run <- function(x, more = "") {
+    return(paste0("<w:r>", more, "<w:t xml:space=\"preserve\">", x, "</w:t></w:r>"))
+  }
+  caption <- paste0(
+    "<w:p><w:pPr><w:pStyle w:val=\"TableCaption\"/><w:tabs><w:tab w:val=\"left\" w:pos=\"1\"/></w:tabs></w:pPr>",
+    run("A &lt; \"b\""),
+    "<w:moveFrom w:id=\"1\" w:author=\"a\">",
+    run("moved"),
+    "</w:moveFrom>",
+    run("hidden", "<w:rPr><w:vanish/></w:rPr>"),
+    "<w:r><w:instrText>FIELD</w:instrText></w:r>",
+    "<w:r><w:tab/></w:r>",
+    run("c"),
+    "</w:p>"
+  )
+  table <- paste(
+    table_xml(table_parts(data.frame(A = "x"), NULL, NULL, NULL, NULL, NULL), 9026),
+    collapse = ""
+  )
+  body <- xml2::read_xml(paste0(
+    "<w:body xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">",
+    caption,
+    table,
+    w_par("Text"),
+    table,
+    "</w:body>"
+  ))
+  title_tables(body)
+  # xml2 finds the prefix of a new attribute only after it reads the file again.
+  body <- xml2::read_xml(as.character(body))
+  titles <- xml2::xml_find_first(xml2::xml_find_all(body, "w:tbl/w:tblPr"), "w:tblCaption")
+  expect_identical(xml2::xml_attr(titles, "val"), c("A < \"b\" c", NA))
+  expect_schema_order(body)
+})
+
+test_that("a table without a caption takes no title from the caption of a figure above it, and no title of Quarto stays", {
+  above <- function(style, text) {
+    return(paste0("<w:p><w:pPr><w:pStyle w:val=\"", style, "\"/></w:pPr><w:r><w:t>", text, "</w:t></w:r></w:p>"))
+  }
+  own <- "<w:tbl><w:tblPr><w:tblDescription w:val=\"writeit::word_table\"/></w:tblPr></w:tbl>"
+  body <- xml2::read_xml(paste0(
+    "<w:body xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">",
+    above("ImageCaption", "Figure 1. A curve."),
+    own,
+    above("ImageCaption", "Table 1. A picture of a table."),
+    own,
+    above("BodyText", "Table 2. A sentence."),
+    own,
+    above("TableCaption", "Table 3. Own."),
+    own,
+    "<w:tbl><w:tblPr><w:tblCaption w:val=\"Secret\"/></w:tblPr></w:tbl></w:body>"
+  ))
+  title_tables(body)
+  body <- xml2::read_xml(as.character(body))
+  titles <- xml2::xml_find_first(xml2::xml_find_all(body, "w:tbl/w:tblPr"), "w:tblCaption")
+  expect_identical(xml2::xml_attr(titles, "val"), c(NA, NA, NA, "Table 3. Own.", NA))
 })

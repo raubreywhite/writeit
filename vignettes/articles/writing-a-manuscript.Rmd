@@ -18,17 +18,19 @@ This is a complete `.qmd` file, with one number, one figure, one table and one r
 ```{r example, echo = FALSE, results = "asis"}
 cat(
   "````markdown",
-  readLines(system.file("example", "paper.qmd", package = "writeit")),
+  readLines(system.file("example", "manuscript.qmd", package = "writeit")),
   "````",
   sep = "\n"
 )
 ```
 
 - **The header.** Keep the lines `engine` and `format` as they are. The section "The layout of a project" gives the reasons.
+- **The name of the file.** The main file is `manuscript.qmd`. `render_built()` gives only `manuscript.docx` double line spacing and line numbers, and each other file single spacing and no line numbers.
+- **The first chunk** holds the paths of the values and of the blocks file. Its function `number()` gives one number of a block, so no other line repeats the paths.
 - **The headings.** `check_all()` fails a manuscript without "Methods". It also fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
 - **The number** is the block `slope`, the figure is that of the block `curve`, and the table `tab_1` is that of the block `weekly`. The next section declares the three blocks.
 - **The captions** start with "Figure 1." and "Table 1.". The text cites both.
-- **The reference** `@doe2020` is an entry of the file `references.bib`.
+- **The reference** `@doe2020` is an invented entry of the file `references.bib`. Delete the entry and its sentence when you add your first real reference.
 
 Copy both files into the first draft, and then write your own text:
 
@@ -36,7 +38,7 @@ Copy both files into the first draft, and then write your own text:
 resources <- "manuscript/built/v001_m01/resources"
 dir.create(resources, recursive = TRUE)
 file.copy(
-  system.file("example", c("paper.qmd", "references.bib"), package = "writeit"),
+  system.file("example", c("manuscript.qmd", "references.bib"), package = "writeit"),
   resources
 )
 ```
@@ -167,11 +169,20 @@ Some projects have only `blocks.qs2`, because the results file stays on a server
 
 The `.qmd` file of the section "One whole manuscript file" shows how a block goes into the text:
 
-- **A number.** `txt()`, in inline R code, formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
+- **A number.** The function `number()` of the first chunk, in inline R code, calls `txt()`. `txt()` formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
 - **A table.** `word_table()`, in an R chunk, takes the name of a `table_sheet()`, such as `"tab_1"`. The section "Tables" tells more.
 - **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft.
 
 Do not copy a figure into `resources/`, and do not read one from another draft. Such a copy stays old when the results change, so the rule `image_paths` fails each other image path. `render_built()` stops when an image is absent.
+
+A house formatter prints no unit, apart from `effect`. For a difference in percentage points, multiply the values by 100 in the function of the block. Then write the unit with a formatter of the project, here for `"−2.1 percentage points (95% CI −3.4 to −0.8)"`:
+
+```r
+points_ci <- function(x) {
+  text <- writeit::house_formatters()$ci(x)
+  return(sub(" (", " percentage points (", text, fixed = TRUE))
+}
+```
 
 ### Tables
 
@@ -184,15 +195,16 @@ writeit::word_table(
   note = "The odds ratios are adjusted for age.",
   group = "Set",
   spanners = list("6 weeks" = c("n (%)", "Odds ratio (95% CI)")),
-  path = "../../../../results/v001/blocks.qs2",
-  blocks_file = "../../../blocks.R"
+  path = values_file,
+  blocks_file = blocks_file
 )
 ```
 
 - **Groups.** The formatter returns the group of each row as a column, here `Set`. A total has `NA` there.
 - **A wide table** gets a page of its own with `landscape = TRUE`. Do not write `::: landscape` around it.
-- **Text in a cell** can have `**bold**`, `*italic*`, `^superscript^`, `~subscript~` and `<br>` for a new line.
+- **Text in a cell** can have `**bold**`, `*italic*`, `^superscript^`, `~subscript~`, `[highlight]{.mark}` and `<br>` for a new line.
 - **The side.** A column goes to the right when most of its cells are numbers or a word such as `Reference`. Another text in it, such as `Not estimable`, goes to the right too. The first column of a table with groups stays on the left.
+- **The widths.** The spare room goes first to the columns whose body cells wrap, then to those whose header wraps, and then to all columns equally.
 - **The font.** A number stays on one line in a font that is no wider than Arial, such as Calibri, Aptos or Times New Roman.
 - **The place.** Put the chunk directly in the text, not in a list or a callout. Do not give it a label that starts with `tbl-`.
 
@@ -279,7 +291,27 @@ Read the inputs in this order:
        text: "(b) Report category boundaries when continuous variables were categorized"
    ```
 
-   The rule `guidelines_covered` gives a WARN for each result item without a block and without this key. The WARN stays until a block names the item in `items`, or the item gets the key.
+   Each kind of item MAY have the key `not_applicable`: `result`, `prose` and `author`.
+
+   A prose or an author item gets the key `reported_in`, with the place in the paper as you want to print it. The checklist then has that text in the column Reported in, and no function compares it with the headings:
+
+   ```yaml
+     - item: "5"
+       section: "Methods"
+       topic: "Setting"
+       kind: prose
+       reported_in: "Methods, Setting"
+       text: "Describe the setting, locations, and relevant dates"
+   ```
+
+   Some checklists have entries for one design only. The key `designs` at the top of the file lists the designs. Pick one with the key `design` below it, and the items of the other designs go away:
+
+   ```yaml
+   designs: [cohort, case-control, cross-sectional]
+   design: cohort
+   ```
+
+   The rule `guidelines_covered` gives a WARN for each result item without a block and without the key `not_applicable`. The WARN stays until a block names the item in `items`, or the item gets the key `not_applicable`.
 3. **The design notes** of the section "Design notes", and the notes of the project when it has its own.
 4. **The results file and its specification version.** The specification is the file of settings that produced the results, such as the eligibility, the outcomes and the contrasts. Read it. Check that the results file holds the specification version that the paper reports.
 5. **The existing text.** Find the current manuscript, which a coauthor usually keeps as a `.docx`.
@@ -335,9 +367,9 @@ writeit::freeze_built(draft)
 
 Run `check_all()` before `freeze_built()`. Correct each FAIL and build the same draft again. After the freeze, each correction needs a new draft number.
 
-Before the build, put the `.qmd` files and `reference.docx` in `manuscript/built/v001_m01/resources/`. Name the `.qmd` of the supplement `<stem>_si.qmd`, such as `paper_si.qmd`. Its rendered `.md` is then `paper_si.md`, and the rule `no_list_lines` treats a file that ends in `_si.md` as the supplement. To use another pattern, set the parameter `supplement` of `no_list_lines` in `writeit.yml`.
+Before the build, put the `.qmd` files and `reference.docx` in `manuscript/built/v001_m01/resources/`. Name the `.qmd` of the supplement `<stem>_si.qmd`, such as `manuscript_si.qmd`. Its rendered `.md` is then `manuscript_si.md`, and the rule `no_list_lines` treats a file that ends in `_si.md` as the supplement. To use another pattern, set the parameter `supplement` of `no_list_lines` in `writeit.yml`.
 
-`reference.docx` is optional. Without it, Pandoc uses its own styles. Make `reference.docx` from the Word file of the coauthor with `make_styles_docx()`. For draft m01, that is `manuscript/manual/v001_m00_AB.docx`. In this example, the styles from the coauthor's edit of draft m01 go into the next draft, `v001_m02`:
+`reference.docx` is optional. Without it, Pandoc uses its own styles. `render_built()` gives the file to Quarto, so the header of the `.qmd` does not name it. Make `reference.docx` from the Word file of the coauthor with `make_styles_docx()`. For draft m01, that is `manuscript/manual/v001_m00_AB.docx`. In this example, the styles from the coauthor's edit of draft m01 go into the next draft, `v001_m02`:
 
 ```r
 writeit::make_styles_docx(
@@ -353,14 +385,14 @@ writeit::make_styles_docx(
 The three functions do these steps:
 
 1. `render_built()` copies each file at the top of `results/v001/output/` into the draft. It also deletes each file of the draft with an output name that the output folder no longer holds. Then it renders each `.qmd` file of `resources/` with Quarto. It moves each rendered `.docx` to the top of the draft. The rendered `.md` files stay in `resources/`. It deletes the Word file, the `.md` and the checklists of an earlier build first. It stops when a `.qmd` gives no `.docx` or no `.md`, and when a table does not come from `word_table()`. It also writes the record `resources/rendered.tsv` of what the draft shows.
-2. `make_checklists()` writes the filled-in table of each checklist file of `guidelines/`: `resources/checklist_<id>.md`, and `checklist_<id>.docx` at the top of the draft. A result item gets the status `numbers found` only when each formatted string of each of its blocks occurs in the text. A result item whose blocks have only figures gets `no number`, and a reader checks it. The column Reported in names the section with the caption of the figure or the table, and each section with a result of the item.
+2. `make_checklists()` writes the filled-in table of each checklist file of `guidelines/`: `resources/checklist_<id>.md`, and `checklist_<id>.docx` at the top of the draft. A result item gets the status `numbers found` only when each formatted string of each of its blocks occurs in the text. A result item whose blocks have only figures gets `no number`, and a reader checks it. The column Reported in names the section with the caption of the figure or the table, and each section with a result of the item. A journal gets the `.docx`, which names no file. The `.md` lists the sources, for the project.
 3. `freeze_built()` writes the manifest `built.frozen.md5` with the md5 of each file of the draft.
 
-A frozen draft MUST NOT change. A later draft takes the next number, such as `manuscript/built/v001_m02/`. A fix after `freeze_built()` goes into the next draft.
+**When a draft is old, render it again in the same folder.** When it is frozen, or a coauthor got it, build the next draft in a new folder, such as `manuscript/built/v001_m02/`. A frozen draft MUST NOT change.
 
-The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, an analysis file, a format, the name of a table, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. A new run of the analysis with the same values and the same code leaves the draft current. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. Then run `draw_blocks()` and build the next draft. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
+The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, an analysis file, a format, the name of a table, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. A new run of the analysis with the same values and the same code leaves the draft current. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
 
-When `draw_blocks()` wrote a new file, render the draft again. Until then, the copies in the draft differ from the output folder, and the rule `built_outputs_current` fails.
+After a FAIL, run `draw_blocks()` and then `render_built()`. When `draw_blocks()` wrote a new file and no render followed, the copies in the draft differ from the output folder, and the rule `built_outputs_current` fails.
 
 `render_built()`, `make_checklists()` and `freeze_built()` stop on a frozen draft. The rule `frozen_versions_unchanged` of `check_all()` fails when a file of a frozen draft changed.
 
@@ -499,7 +531,7 @@ In step 7 of "Check the draft", a fresh reader reads each sentence that we wrote
 
 The reader is not the writer, because a writer does not see their own patterns. The reader flags each sentence with its pattern and a plain rewrite, and edits nothing.
 
-The writer checks each flag and applies the flags that hold. Then the writer builds the next draft and runs steps 1 to 4 of "Check the draft" again.
+The writer checks each flag and applies the flags that hold. Then the writer renders the draft again and runs steps 1 to 4 of "Check the draft" again.
 
 The word list of `text_notes()` finds few of these patterns, because most patterns are sentence shapes. So a human or model reader MUST read each sentence.
 

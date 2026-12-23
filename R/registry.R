@@ -107,7 +107,13 @@
 #'   or without a percentage, such as `90% CrI`. With a dash, both numbers need a
 #'   decimal. A hyphen without spaces, such as that of the version `1.1-35.5`, makes an
 #'   interval only with a sign, a percent sign, a bracket or a label: `(1.1-3.5)`. So the rule misses `5%`, `0.04`, `12`,
-#'   and an interval of whole numbers, such as `12 (95% CI 8 to 16)`.
+#'   and an interval of whole numbers, such as `12 (95% CI 8 to 16)`. A footnote
+#'   mark such as `^a^` does not hide a result.
+#'
+#'   A string of a block that begins with a number and ends with the interval in brackets MAY
+#'   have one to four words between them, whatever they are: `12.3 years were lost (95% CI
+#'   10.1 to 14.5)`. With a whole number, the interval needs a label such as `95% CI`. A
+#'   string that begins with a word or has more than four words there is no result.
 #'
 #'   An absent `blocks_file` fails when a blocks file or a draft needs it.
 #' - `limitations_heading`: the Discussion section of each manuscript file

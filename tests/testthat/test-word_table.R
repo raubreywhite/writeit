@@ -314,7 +314,8 @@ test_that("the marks of a cell are bold, italic, superscript and subscript, and 
       text = c("a ", "b", " ", "c", " ", "d", " e", "f", " H", "2", "O"),
       bold = c(FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, rep(FALSE, 5)),
       italic = c(rep(FALSE, 3), TRUE, FALSE, TRUE, rep(FALSE, 5)),
-      script = c(rep("", 7), "superscript", "", "subscript", "")
+      script = c(rep("", 7), "superscript", "", "subscript", ""),
+      mark = rep(FALSE, 11)
     )
   )
   signs <- c(
@@ -943,7 +944,8 @@ test_that("the lines for Word hold the caption, the table with its mark, and the
     c("", "::: {custom-style=\"Table Note\"}", "One.", "", "Two.", ":::")
   )
   node <- tbl_node(lines)
-  expect_identical(word_attr(node, "w:tblPr/w:tblCaption"), "Table 1. A \"b\".")
+  # finish_docx() gives the title, from the visible caption.
+  expect_identical(word_attr(node, "w:tblPr/w:tblCaption"), character(0))
   expect_identical(
     word_attr(node, "w:tblPr/w:tblDescription"),
     "writeit::word_table"
@@ -1113,4 +1115,122 @@ test_that("a fixed set of tables keeps the schema and the widths, and Pandoc rea
     return(logical_cells(s$x, s$group, s$spanners))
   })
   expect_identical(pandoc_cells(docx), expected)
+})
+
+test_that("a line end of Windows is one of Unix in a note, two of them end a paragraph, and in a cell or a header it stops", {
+  x <- data.frame(A = "x")
+  lines <- or_message(as.character(word_table(x, note = "One\r\ntwo.")))
+  expect_identical(utils::tail(lines, 1), "One\ntwo.")
+  expect_identical(
+    or_message(word_table_docx(x, note = "One\r\ntwo.")),
+    word_table_docx(x, note = "One\ntwo.")
+  )
+  expect_error(word_table(x, caption = "One\r\n\r\nTwo"), "one paragraph", fixed = TRUE)
+  head <- stats::setNames(x, "A\r\nB")
+  for (bad in list(data.frame(A = "x\r\ny"), head)) {
+    expect_error(word_table(bad), "Write <br> for a new line.", fixed = TRUE)
+  }
+})
+
+# A highlight -----------------------------------------------------------------------
+
+# The highlighted text and the whole text of the cell `x`.
+highlight <- function(x) {
+  chars <- cell_chars(x)
+  return(c(paste(chars$char[chars$mark], collapse = ""), paste(chars$char, collapse = "")))
+}
+
+test_that("[text]{.mark} in a cell is a highlight, also with other marks inside and outside it", {
+  cases <- list(
+    "[XX%]{.mark}" = c("XX%", "XX%"),
+    "a [b]{.mark} c [d]{.mark}" = c("bd", "a b c d"),
+    "[a **b**^c^]{.mark}" = c("a bc", "a bc"),
+    "**a [b]{.mark}**" = c("b", "a b"),
+    "12^[a]{.mark}^" = c("a", "12a"),
+    "[a [b]{.mark} c]{.mark}" = c("a b c", "a b c"),
+    "[a [b]{.mark}" = c("b", "[a b"),
+    "[[XX]]{.mark}" = c("[XX]", "[XX]"),
+    # A sign without its partner is text.
+    "[a]" = c("", "[a]"),
+    "a]{.mark}" = c("", "a]{.mark}"),
+    "[a]{.other}" = c("", "[a]{.other}"),
+    "\\[a]{.mark}" = c("", "[a]{.mark}"),
+    "*a [b*]{.mark}" = c("b*", "*a b*"),
+    "^a[b^]{.mark}" = c("b^", "^ab^")
+  )
+  for (text in names(cases)) {
+    expect_identical(highlight(text), cases[[text]], info = text)
+  }
+  expect_identical(cell_plain(literal_cell("[a]{.mark}")), "[a]{.mark}")
+})
+
+test_that("a highlight is w:highlight in Word, in a cell, a header, a spanner and a group", {
+  x <- data.frame(G = "[g]{.mark}", A = "1 [XX%]{.mark}", B = "[**b**^c^]{.mark}")
+  names(x)[2] <- "[Head]{.mark} x"
+  node <- word_node(x, group = "G", spanners = list("[Over]{.mark}" = 2))
+  runs <- xml2::xml_find_all(node, ".//w:r[w:rPr/w:highlight]")
+  expect_identical(xml2::xml_text(runs), c("Over", "Head", "g", "XX%", "b", "c"))
+  expect_identical(unique(word_attr(node, ".//w:highlight")), "yellow")
+  expect_schema_order(node)
+})
+
+test_that("a highlight stays as it is in the Markdown copy", {
+  cases <- c(
+    "[XX%]{.mark}" = "[XX%]{.mark}",
+    "1 [XX (XX to XX)]{.mark}^a^" = "1 [XX (XX to XX)]{.mark}^a^",
+    "**a [b]{.mark}**" = "**a** [**b**]{.mark}",
+    "[a^b^ *c*]{.mark}" = "[a^b^ *c*]{.mark}",
+    "\\[c]{.mark}" = "\\[c\\]\\{.mark\\}"
+  )
+  for (text in names(cases)) {
+    expect_identical(cell_markdown(text), cases[[text]], info = text)
+  }
+  # Pandoc finds the same highlight in the copy.
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  for (text in c(names(cases), "[a [b]{.mark} c]{.mark}", "*a [b*]{.mark}", "[one<br>two]{.mark}")) {
+    md <- withr::local_tempfile(fileext = ".md")
+    html <- withr::local_tempfile(fileext = ".html")
+    writeLines(enc2utf8(cell_markdown(text)), md, useBytes = TRUE)
+    rmarkdown::pandoc_convert(normalizePath(md), to = "html", from = "markdown", output = html)
+    marks <- xml2::xml_find_all(xml2::read_html(html), "//mark")
+    got <- gsub("\\s", "", paste(xml2::xml_text(marks), collapse = ""))
+    expect_identical(got, gsub("[\\s\u2028]", "", highlight(text)[1], perl = TRUE), info = text)
+  }
+  x <- data.frame(A = "1 [XX%]{.mark}")
+  names(x) <- "[Head]{.mark}"
+  lines <- as.character(word_table(x))
+  expect_identical(lines[c(1, 3)], c("| [Head]{.mark} |", "| 1 [XX%]{.mark} |"))
+})
+
+# The caption -------------------------------------------------------------------------
+
+test_that("a hard line break in a caption stays, and another line end is a space", {
+  x <- data.frame(A = "x")
+  cases <- list(
+    "One\\\nTwo" = c("One\\", "Two"),
+    "One  \nTwo" = c("One\\", "Two"),
+    "One\\\n  Two\\\nThree" = c("One\\", "Two\\", "Three"),
+    "One\nTwo" = "One Two",
+    # The line ends of Windows and of an old Mac.
+    "One\\\r\nTwo" = c("One\\", "Two"),
+    "One  \r\nTwo" = c("One\\", "Two"),
+    "One\r\nTwo" = "One Two",
+    "One\\\rTwo" = c("One\\", "Two"),
+    # Two backslashes are one sign, and no line break.
+    "One\\\\\nTwo" = "One\\\\ Two"
+  )
+  for (caption in names(cases)) {
+    lines <- cases[[caption]]
+    expect_identical(
+      utils::head(or_message(as.character(word_table(x, caption = caption))), length(lines) + 1),
+      c(lines, ""),
+      info = caption
+    )
+    expect_identical(
+      or_message(word_table_docx(x, caption = caption))[seq_along(lines) + 1],
+      lines,
+      info = caption
+    )
+  }
+  expect_identical(table_label("**Table 1.** One\\\nTwo"), "The table \"Table 1. One Two\"")
 })

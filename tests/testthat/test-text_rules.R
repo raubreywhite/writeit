@@ -1194,3 +1194,99 @@ test_that("a .docx of Pandoc with numbered sections has its Methods section", {
     1
   )
 })
+
+# A unit or a footnote mark in a result --------------------------------------------
+
+# Expects is_result() to give `wanted` for each string of `x`, and names the string.
+expect_results <- function(x, wanted) {
+  for (one in x) {
+    expect_identical(is_result(one), wanted, info = one)
+  }
+}
+
+test_that("a string with a number, one to four words and an interval in brackets is a result", {
+  minus <- chr(0x2212)
+  results <- c(
+    paste0(minus, "20.5 percentage points (95% CI ", minus, "31.8 to ", minus, "9.2)"),
+    "12.3 years (95% CI 10.1 to 14.5)",
+    "12 weeks (95% CI 10.1 to 14.5)",
+    "12.3 years (10.1 to 14.5)",
+    "1.5 a b c d (0.4 to 1.2)",
+    "24.5 kg/m^2^ (95% CI 22.1 to 26.2)",
+    # The words MAY be a verb: a block reports an estimate with them.
+    "12.3 years were lost (95% CI 10.1 to 14.5)"
+  )
+  expect_results(results, TRUE)
+  expect_identical(strings_failed(results[-6]), results[-6])
+})
+
+test_that("a string that begins with a word, has five words between or goes on after the interval is no result", {
+  expect_results(
+    c(
+      "The loss was 12.3 years (95% CI 10.1 to 14.5)",
+      "Aged 18.5 (0.4 to 1.2)",
+      "12.3 years were lost in all (95% CI 10.1 to 14.5)",
+      "1.5 a b c d e (0.4 to 1.2)",
+      "12.3 years (95% CI 10.1 to 14.5) were lost",
+      "1.5 per 10 years (0.4 to 1.2)",
+      "12 weeks (0.4 to 1.2)"
+    ),
+    FALSE
+  )
+})
+
+test_that("a label, a version, a percentile and whole numbers are no result", {
+  expect_results(
+    c(
+      "Aged 18.5 to 24.9",
+      "18.5 to 24.9 years",
+      "12.3 years",
+      "10th percentile",
+      "18-64",
+      "2.1-0",
+      "1.1-35.5",
+      "12 weeks (95% CI 8 to 16)",
+      "12"
+    ),
+    FALSE
+  )
+})
+
+test_that("what the house formatter effect writes is an interval, with a unit and without one", {
+  x <- data.frame(est = -0.8, lo = -1.16, hi = -0.46, p = c(0.0001, 0.02))
+  x$unit <- c("percentage points", NA)
+  for (text in house_formatters()$effect(x)) {
+    expect_true(is_interval(plain_signs(text)), info = text)
+  }
+  # The form without a p-value is an interval by itself.
+  expect_results("(0.80 points, 95% CI 0.46 to 1.16)", TRUE)
+  expect_results("(week 2, 95% CI)", FALSE)
+})
+
+test_that("a footnote mark after a number or at the end does not hide a result", {
+  expect_results(
+    c(
+      "93.4^a^",
+      "93.4*",
+      paste0("93.4", chr(0x2020)),
+      "1,037 (68.7%)^a,b^",
+      "12.3^a^ (95% CI 10.1 to 14.5)",
+      "12.3 years^a^ (95% CI 10.1 to 14.5)",
+      "0.8 (0.4^a^ to 1.2)"
+    ),
+    TRUE
+  )
+  expect_results(
+    c("5%^a^", "18-64^a^", "12^a^", "Women^a^", "3*4.5", "10th percentile^a^", "2020^a^"),
+    FALSE
+  )
+})
+
+test_that("methods_no_results fails a result with a footnote mark in the Methods", {
+  home <- text_project()
+  write_lines(home, "manuscript/formatters.R", "pct <- function(x) return(\"93.4^a^\")")
+  write_manuscript(home, "md", list(list(1, "Methods"), "It was 93.4<sup>a</sup> then."))
+  found <- text_rows(rule_methods_no_results, home)
+  expect_identical(found$status, "FAIL")
+  expect_match(found$detail, "93.4^a^", fixed = TRUE)
+})

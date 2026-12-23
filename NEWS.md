@@ -7,6 +7,15 @@
 - `make_styles_docx()` gives the style `Table` no borders, and adds the style `Table Note`. Before, the style drew a grid.
 - `make_checklists()` and `methods_no_results` compare the visible text. Before, they did not find the cells `A|B`, `93^a^` and `H~2~O` of a table. An `NA` cell of a formatted table now counts as empty. Before, it gave `numbers missing: NA`.
 - The record of a draft now covers the names of the tables of the blocks. So `draft_current` fails each draft of an older version whose blocks declare a table: build it again with `render_built()`.
+- `render_built()` gives `manuscript.docx` double line spacing and line numbers. Each other file of a draft gets single spacing and no line numbers, whatever `reference.docx` has.
+- The example file is now `manuscript.qmd`. Before, it was `paper.qmd`. Its first chunk holds the two paths once, in the function `number()`.
+- `render_built()` gives `resources/reference.docx` to Quarto by itself. Before, a header without `reference-doc` lost the styles without a message. It stops when a header names another reference document or an absent one.
+- `render_built()` gives each section the header and the footer of `reference.docx`. Before, the pages up to the last landscape part had no page number.
+- The workbooks of `draw_blocks()` have a bold header that stays in view, and columns of 8 to 60 characters. `drawings_current` fails each older workbook: run `draw_blocks()` again.
+- `methods_no_results` and `make_checklists()` take an estimate with a unit for a result, such as `12.3 years (95% CI 10.1 to 14.5)`. A footnote mark, as in `93.4^a^`, no longer hides a result.
+- `make_styles_docx()` puts the text size of the style `Table` where the schema of Word wants it. Make an older `reference.docx` again.
+- The Word file of a checklist names no file and no folder. A heading of a second file has the stem of the file in front, such as `supplement: Methods`. `make_checklists()` stops when `reported_in` or `not_applicable` holds the name of a file of the draft.
+- The hidden texts of each Word file of a draft and of a checklist hold no word of a comment or of a tracked deletion, and no path that Quarto or Word wrote. The alternative text of a figure is its caption, or the `fig-alt` that an author wrote. The title in the properties is the visible title, and the keys of the header are gone.
 
 # writeit 2026.12.29
 

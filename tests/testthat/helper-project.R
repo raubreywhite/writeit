@@ -41,12 +41,12 @@ example_lines <- function(name) {
     encoding = "UTF-8"
   ))
 }
-path_qmd <- example_lines("paper.qmd")
+path_qmd <- example_lines("manuscript.qmd")
 
 # Writes the source of the draft `folder` of `home`: the example and its bibliography.
 write_path_draft <- function(home, folder = path_draft) {
   resources <- file.path(folder, "resources")
-  write_lines(home, file.path(resources, "paper.qmd"), path_qmd)
+  write_lines(home, file.path(resources, "manuscript.qmd"), path_qmd)
   write_lines(
     home,
     file.path(resources, "references.bib"),

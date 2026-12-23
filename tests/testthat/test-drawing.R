@@ -206,7 +206,7 @@ test_that("the files of fake values have the prefix fake_data_ from draw_blocks(
   expect_identical(drawing_files(home), fake_names)
   output <- file.path(home, drawing_output)
   expect_setequal(read_drawn(output)$name, fake_names)
-  write_lines(home, file.path(path_draft, "resources/paper.qmd"), fake_qmd)
+  write_lines(home, file.path(path_draft, "resources/manuscript.qmd"), fake_qmd)
   build_path_draft(home, render = knitr_render)
   copies <- top_files(file.path(home, path_draft))
   expect_true(all(fake_names %in% copies))
@@ -227,7 +227,7 @@ test_that("the files of fake values have the prefix fake_data_ from draw_blocks(
   fails <- path_fails(path_findings(home))
   expect_true(paste("real_values_used", path_draft) %in% fails)
   # The new render has the real image, and no copy with the prefix.
-  write_lines(home, file.path(path_draft, "resources/paper.qmd"), path_qmd)
+  write_lines(home, file.path(path_draft, "resources/manuscript.qmd"), path_qmd)
   build_path_draft(home, render = knitr_render)
   expect_false(any(startsWith(
     top_files(file.path(home, path_draft)),
@@ -370,11 +370,11 @@ scenario_project <- function(folders, code, given, env = parent.frame()) {
     write_blocks(values, file.path(home, scenario_file(f)), stamp)
   }
   qmd <- c(
-    path_qmd[1:9],
+    path_qmd[1:7],
     c("```{r}", "#| include: false", code, "```", ""),
     "A number: `r 1 + 1`."
   )
-  write_lines(home, file.path(path_draft, "resources/paper.qmd"), qmd)
+  write_lines(home, file.path(path_draft, "resources/manuscript.qmd"), qmd)
   dir.create(file.path(home, drawing_output))
   render_built_with(
     path_draft,
@@ -387,7 +387,7 @@ scenario_project <- function(folders, code, given, env = parent.frame()) {
     function(file, folder) {
       status <- knitr_render(file, folder)
       # The reader sees no mark.
-      md <- file.path(folder, "paper.md")
+      md <- file.path(folder, "manuscript.md")
       lines <- readLines(md)
       writeLines(lines[lines != "**FAKE DATA**"], md)
       return(status)
@@ -404,7 +404,7 @@ fake_rows <- function(home, rule) {
 test_that("real_values_used fails a draft on fake values as soon as real values of its version exist, and draft_is_real warns before, also when the text shows no mark", {
   home <- scenario_project("null", read_scenario("null"), "null")
   expect_identical(
-    grep("FAKE", readLines(file.path(home, path_draft, "resources/paper.md"))),
+    grep("FAKE", readLines(file.path(home, path_draft, "resources/manuscript.md"))),
     integer(0)
   )
   expect_identical(
@@ -450,7 +450,7 @@ other_values <- function(code) {
   found <- found[
     found$rule == "built_reads_own_version" & found$status == "FAIL",
   ]
-  return(sub("^.*paper[.]qmd:[0-9]+: \"([^\"]*)\".*$", "\\1", found$detail))
+  return(sub("^.*manuscript[.]qmd:[0-9]+: \"([^\"]*)\".*$", "\\1", found$detail))
 }
 null_values <- paste0("../../../../", scenario_file("null"))
 
@@ -694,4 +694,16 @@ test_that("the blocks file keeps NaN, Inf and -Inf", {
   path <- file.path(home, "blocks.qs2")
   write_blocks(list(curve = odd), path, fake_stamp())
   expect_identical(qs2::qs_read(path)$curve$surv, c(NA, NaN, Inf, -Inf, 0.5))
+})
+
+test_that("draw_blocks() gives both workbooks a frozen header", {
+  home <- drawing_project()
+  draw_path_blocks(home)
+  for (book in c("data_behind_figures.xlsx", "tables.xlsx")) {
+    folder <- withr::local_tempdir()
+    zip::unzip(file.path(home, drawing_output, book), exdir = folder)
+    sheet <- xml2::xml_ns_strip(xml2::read_xml(file.path(folder, "xl/worksheets/sheet1.xml")))
+    pane <- xml2::xml_find_first(sheet, "//pane")
+    expect_identical(xml2::xml_attr(pane, "state"), "frozen", info = book)
+  }
 })
