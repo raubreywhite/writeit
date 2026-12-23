@@ -116,10 +116,14 @@ MUST be next to each other.
 the page is A4 with margins of 2.54 cm. A value, such as
 `1.23 (0.98 to 1.54)`, `1 in 25` or `XX (XX to XX)`, stays on one line,
 and so does each word and each label such as `95% CI` and `(n = 1,509)`.
-This holds for a font that is no wider than Arial, such as Calibri,
-Aptos or Times New Roman. The spare room goes first to the columns whose
-body cells still wrap, then to those whose header still wraps, and then
-to all columns equally. So a long header wraps before a row does.
+In a cell with other text, write an interval with `to` and a negative
+number with the minus sign U+2212, as in `HR 1.21 (1.05 to 1.40)`. Then
+no line breaks inside the interval. After a dash or a hyphen, a line can
+break. All of this holds for a font that is no wider than Arial, such as
+Calibri, Aptos or Times New Roman. The spare room goes first to the
+columns whose body cells still wrap, then to those whose header still
+wraps, and then to all columns equally. So a long header wraps before a
+row does.
 
 The text has 9 pt. A table that does not fit gets 8 pt, and else
 `word_table()` stops and names the widest column.

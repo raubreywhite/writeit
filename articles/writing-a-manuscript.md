@@ -475,6 +475,10 @@ writeit::word_table(
   equally.
 - **The font.** A number stays on one line in a font that is no wider
   than Arial, such as Calibri, Aptos or Times New Roman.
+- **An interval beside other text.** In a cell such as
+  `HR 1.21 (1.05 to 1.40)`, write the interval with `to` and a negative
+  number with the minus sign −, not with a hyphen. Then no line breaks
+  inside the interval. After a dash or a hyphen, a line can break.
 - **The place.** Put the chunk directly in the text, not in a list or a
   callout. Do not give it a label that starts with `tbl-`.
 
