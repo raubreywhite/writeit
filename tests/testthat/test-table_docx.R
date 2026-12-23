@@ -51,7 +51,7 @@ test_that("finish_docx() gives each section the page of the reference document w
   last <- xml2::xml_find_all(got, "//w:body/w:sectPr/*")
   expect_identical(
     xml2::xml_name(last),
-    c("footnotePr", "pgSz", "pgMar", "cols")
+    c("footerReference", "footnotePr", "pgSz", "pgMar", "cols")
   )
   expect_identical(
     word_attr(got, "//w:sectPr/w:pgMar", "left"),
@@ -147,7 +147,8 @@ test_that("finish_docx() keeps a run of one space, each other part and the order
     got <- zip::zip_list(x)$filename
     return(got[!grepl("/$", got)])
   }
-  expect_identical(names(file.path(folder, "a.docx")), names(base))
+  # The footer with the page number is new.
+  expect_identical(names(file.path(folder, "a.docx")), c(names(base), "word/footer1.xml"))
 })
 
 test_that("the caption of a table of word_table() gets keepNext after its style", {

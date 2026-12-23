@@ -74,15 +74,14 @@ share_headers <- function(body) {
   last <- sections[[length(sections)]]
   path <- "w:headerReference | w:footerReference"
   shared <- xml2::xml_find_all(last, path)
-  if (length(shared) == 0) {
-    return(invisible(NULL))
-  }
   numbers <- xml2::xml_find_first(last, "w:pgNumType")
   bare <- vapply(
     sections,
     function(s) return(length(xml2::xml_find_all(s, path)) == 0),
     logical(1)
   )
+  # The last section keeps its own, also when it has none.
+  bare[length(bare)] <- FALSE
   for (i in which(bare)) {
     section <- sections[[i]]
     for (reference in rev(shared)) {

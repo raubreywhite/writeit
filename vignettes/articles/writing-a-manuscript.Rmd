@@ -25,7 +25,7 @@ cat(
 ```
 
 - **The header.** Keep the lines `engine` and `format` as they are. The section "The layout of a project" gives the reasons.
-- **The name of the file.** The main file is `manuscript.qmd`. `render_built()` gives only `manuscript.docx` double line spacing and line numbers, and each other file single spacing and no line numbers.
+- **The name of the file.** The main file is `manuscript.qmd`. `render_built()` gives only `manuscript.docx` double line spacing and line numbers, and each other file single spacing and no line numbers. Each page of each Word file gets its number in the footer, unless `reference.docx` has a page number.
 - **The first chunk** holds the paths of the values and of the blocks file. Its function `number()` gives one number of a block, so no other line repeats the paths.
 - **The headings.** `check_all()` fails a manuscript without "Methods". It also fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
 - **The number** is the block `slope`, the figure is that of the block `curve`, and the table `tab_1` is that of the block `weekly`. The next section declares the three blocks.

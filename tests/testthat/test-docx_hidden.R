@@ -181,7 +181,10 @@ test_that("with Quarto, a figure of a chunk, of a float and of a layout has its 
     "",
     "Text with ![](a.png) an image.",
     "",
-    "See @fig-a."
+    "See @fig-a.",
+    "",
+    # A file with a comment gives each figure its visible caption.
+    comment_span("Note", 1)
   )
   for (place in c("bottom", "top")) {
     header <- paste0("format: {docx: {fig-cap-location: ", place, "}, gfm: {wrap: none}}")
@@ -299,99 +302,83 @@ test_that("the new name of a bookmark is that of no other bookmark, in any case 
   expect_identical(word_attr(header, "//w:bookmarkStart", "name"), "Writeit_Heading_3")
 })
 
-test_that("a typed alternative text stays, unless it has a text of a comment or a deletion, or is the path beside the picture", {
-  gone <- list("Ask Jane", "old words", c("see", "Table"))
-  cases <- list(
-    "A rising curve" = "A rising curve",
-    # The whole caption counts as itself, with or without its label, and a part of it does not.
-    "Figure 1. The caption." = "Figure 1. The caption.",
-    "The caption." = "Figure 1. The caption.",
-    "The caption" = "The caption",
-    "caption" = "caption",
-    "Figure 1" = "Figure 1",
-    " " = "Figure 1. The caption.",
-    "The Ask Janecaption" = "Figure 1. The caption.",
-    "With OLD words" = "Figure 1. The caption.",
-    # Each run of a text counts, and one of them alone is no text of a comment.
-    "Now see x^2 in Table 3" = "Figure 1. The caption.",
-    "What we see" = "What we see",
-    # An author typed the name of a file, so nothing leaks.
-    "See resources/supplement.docx" = "See resources/supplement.docx",
-    "C:\\me\\a.png" = "C:\\me\\a.png",
-    "Rates and/or counts, e.g. 1.5" = "Rates and/or counts, e.g. 1.5"
-  )
-  for (given in names(cases)) {
-    expect_identical(alternative_text(given, "Figure 1. The caption.", gone), cases[[given]], info = given)
+test_that("an alternative text stays in a file without marks, and is the caption or empty in a file with one", {
+  texts <- c("Jane wears a mask", "The caption", "See data.csv and resources/supplement.docx", " Two  spaces ", "")
+  for (given in texts) {
+    expect_identical(alternative_text(given, "Figure 1. The caption.", FALSE), given, info = given)
+    expect_identical(alternative_text(given, "Figure 1. The caption.", TRUE), "Figure 1. The caption.", info = paste("marked", given))
+    expect_identical(alternative_text(given, "", TRUE), "", info = paste("no caption", given))
   }
-  expect_identical(alternative_text("A curve", "", list()), "A curve")
-  # Each label counts, and a number in the text of a caption is no label.
-  labels <- c("Figure 1: ", "Fig. 2. ", "Supplementary Figure S1. ", "Extended Data Fig. 4 | ", "(a) ")
-  for (label in labels) {
-    caption <- paste0(label, "Rates.")
-    expect_identical(alternative_text("Rates.", caption, list()), caption, info = label)
-  }
-  caption <- "Rates at week 3. The curve rises."
-  expect_identical(alternative_text("The curve rises.", caption, list()), "The curve rises.")
   # The path beside the picture is no text of an author. A text there can be a copy of it.
   path <- "C:\\me\\logo.png"
-  expect_identical(alternative_text(path, "", list(), path), "")
-  expect_identical(alternative_text(path, "Figure 1. A.", list(), path), "Figure 1. A.")
-  expect_identical(alternative_text("See a.png", "", list(), "a.png"), "See a.png")
-  expect_identical(alternative_text("The logo", "", list(), "The logo"), "The logo")
+  expect_identical(alternative_text(path, "", FALSE, path), "")
+  expect_identical(alternative_text(path, "Figure 1. A.", FALSE, path), "Figure 1. A.")
+  expect_identical(alternative_text("See a.png", "", FALSE, "a.png"), "See a.png")
+  expect_identical(alternative_text("The logo", "", FALSE, "The logo"), "The logo")
 })
 
-test_that("with Quarto, the fig-alt of an author stays beside a comment and a deletion, and one with their words does not", {
+test_that("with Quarto, a fig-alt stays in a file without a comment, and a mark in any part gives each figure its caption", {
   skip_without_quarto()
   folder <- withr::local_tempdir()
   write_image(folder, "a.png")
-  image <- function(caption, alt) return(c(paste0("![", caption, "](a.png){fig-alt=\"", alt, "\"}"), ""))
-  body <- c(
-    image(paste("Figure 1. A", comment_span("Ask **Jane** about $x^2$ soon", 1), "end."), "A typed text."),
-    image("Figure 2. B.", "It says about soon."),
-    image("Figure 3. C.", "It says, Ask someone."),
-    image("Figure 4. D.", "Nothing, really"),
-    # Pandoc makes this text from the caption, with the comment and its formula.
-    paste0("![Figure 5. E ", comment_span("Ask **Jane** about $x^2$ soon", 2), " end.](a.png)")
+  by <- "author=\"A\" date=\"2026-01-01T00:00:00Z\"}"
+  comment <- paste0("[Ask Jane]{.comment-start id=\"1\" ", by, "word[]{.comment-end id=\"1\"}")
+  figures <- c(
+    "![Figure 1. A.](a.png){fig-alt=\"Jane wears a mask\"}",
+    "",
+    "![Figure 2. B.](a.png){fig-alt=\"Drawn from data.csv\"}",
+    "",
+    "![](a.png){fig-alt=\"No caption\"}",
+    ""
   )
-  docx <- render_body(body, folder)
-  got <- alt_texts(docx_document(docx))$descr[c(TRUE, FALSE)]
-  expect_identical(
-    got,
-    c("A typed text.", "It says about soon.", "It says, Ask someone.", "Nothing, really", "Figure 5. E word end.")
+  typed <- c("Jane wears a mask", "Drawn from data.csv", "No caption")
+  captions <- c("Figure 1. A.", "Figure 2. B.", "")
+  cases <- list(
+    none = list("Text.", typed),
+    comment = list(comment, captions),
+    footnote = list(paste0("Text.^[A note with a ", comment, ".]"), captions),
+    insertion = list(paste0("Text [new]{.insertion ", by, "."), captions),
+    deletion = list(paste0("Text [old]{.deletion ", by, "."), captions)
   )
+  for (case in names(cases)) {
+    docx <- render_body(c(figures, cases[[case]][[1]]), folder)
+    got <- alt_texts(docx_document(docx))$descr[c(TRUE, FALSE)]
+    expect_identical(got, cases[[case]][[2]], info = case)
+  }
 })
 
-test_that("gone_texts() takes the runs of each paragraph of a comment, of a deletion and of moved text, and no lone sign", {
-  ns <- "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
-  run <- function(x, tag = "t") return(paste0("<w:r><w:", tag, ">", x, "</w:", tag, "></w:r>"))
-  body <- xml2::read_xml(paste0(
-    "<w:body ",
-    ns,
-    "><w:p>",
-    run("Text"),
-    "<w:del>",
-    run("cut words", "delText"),
-    "</w:del><w:del>",
-    run(",", "delText"),
-    "</w:del><w:moveFrom>",
-    run("moved"),
-    "</w:moveFrom></w:p></w:body>"
-  ))
-  comments <- xml2::read_xml(paste0(
-    "<w:comments ",
-    ns,
-    "><w:comment><w:p>",
-    run("Ask "),
-    run("about it soon"),
-    "</w:p><w:p>",
-    run("Second"),
-    "</w:p><w:p/></w:comment></w:comments>"
-  ))
-  expect_identical(
-    gone_texts(list(body), comments),
-    list("cut words", "moved", c("Ask", "about it soon"), "Second")
+test_that("has_marks() finds each kind of comment and tracked change, and no other element", {
+  inside <- function(x) {
+    ns <- "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
+    return(xml2::read_xml(paste0("<w:x ", ns, "><w:p>", x, "</w:p></w:x>")))
+  }
+  for (mark in c("comment", "commentReference", "commentRangeStart", "ins", "del", "moveFrom", "moveTo")) {
+    expect_true(has_marks(inside(paste0("<w:", mark, "/>"))), info = mark)
+  }
+  expect_false(has_marks(inside("<w:r><w:instrText>del</w:instrText><w:t>comment</w:t></w:r>")))
+})
+
+test_that("a mark in one part counts for the pictures of each part", {
+  ns <- paste(
+    "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"",
+    "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\""
   )
-  expect_identical(gone_texts(list(comments), NULL), list())
+  figure <- "<w:p><w:r><w:drawing><wp:inline><wp:docPr descr=\"Typed\"/></wp:inline></w:drawing></w:r></w:p>"
+  styles <- xml2::read_xml(paste0("<w:styles ", ns, "/>"))
+  marks <- c("none", "word/document.xml", "word/comments.xml", "word/footnotes.xml", "word/endnotes.xml", "word/header1.xml", "word/footer1.xml")
+  for (where in marks) {
+    part <- function(name) {
+      mark <- if (name == where) "<w:p><w:moveFrom/></w:p>" else ""
+      return(paste0("<w:x ", ns, ">", figure, mark, "</w:x>"))
+    }
+    body <- xml2::read_xml(part("word/document.xml"))
+    names <- setdiff(marks, c("none", "word/document.xml"))
+    parts <- lapply(stats::setNames(names, names), function(n) return(charToRaw(part(n))))
+    read <- c(list(body), lapply(hide_texts(parts, body, styles), xml2::read_xml))
+    got <- vapply(read, function(x) return(alt_texts(x)$descr), "")
+    wanted <- if (where == "none") "Typed" else ""
+    expect_identical(unname(got), rep(wanted, length(read)), info = where)
+  }
 })
 
 test_that("with Quarto, a logo and a link in the header and the footer of reference.docx lose the path and follow the heading", {
@@ -410,8 +397,8 @@ test_that("with Quarto, a logo and a link in the header and the footer of refere
   for (name in names) {
     part <- xml2::read_xml(unz(docx, name))
     kind <- xml2::xml_name(part)
-    alt <- c(hdr = "The logo", ftr = "")[[kind]]
-    expect_identical(alt_texts(part), list(descr = c(alt, "logo.png"), title = c(NA_character_, NA)), info = kind)
+    # The draft has a comment, so no text of a picture stays.
+    expect_identical(alt_texts(part), list(descr = c("", "logo.png"), title = c(NA_character_, NA)), info = kind)
     named <- xml2::xml_find_all(part, "//*[local-name()='docPr' or local-name()='cNvPr']")
     expect_identical(xml2::xml_attr(named, "name"), c("logo.png", "logo.png"), info = kind)
     expect_identical(word_attr(part, "//w:hyperlink", "anchor"), new, info = kind)
@@ -525,12 +512,12 @@ test_that("each kind of link to a renamed bookmark follows it in each part, also
   }
 })
 
-test_that("a picture keeps the name of its file, and a text beside it stays only without a folder and a text of a comment", {
+test_that("a picture keeps the name of its file, and a text beside it stays only without a folder", {
   place <- function(descr, name = "Picture") {
     x <- xml2::read_xml("<cNvPr/>")
     xml2::xml_set_attr(x, "descr", descr)
     xml2::xml_set_attr(x, "name", name)
-    hide_picture_path(x, list("secret"))
+    hide_picture_path(x)
     return(c(xml2::xml_attr(x, "descr"), xml2::xml_attr(x, "name")))
   }
   cases <- list(
@@ -539,8 +526,7 @@ test_that("a picture keeps the name of its file, and a text beside it stays only
     "../../v000/a.png" = c("a.png", "Picture"),
     "C:\\me\\a.png" = c("a.png", "Picture"),
     "The logo" = c("The logo", "Picture"),
-    "data:image/png;base64,AAAA" = c("", "Picture"),
-    "A Secret logo" = c("", "Picture")
+    "data:image/png;base64,AAAA" = c("", "Picture")
   )
   for (descr in names(cases)) {
     expect_identical(place(descr), cases[[descr]], info = descr)
@@ -565,8 +551,6 @@ test_that("with Quarto, an image without a caption and without a text has an emp
   )
   got <- alt_texts(docx_document(render_body(body, folder)))$descr
   is_figure <- seq_along(got) %% 2 == 1
-  # Quarto shows the label "Figure 1" below the one with a label.
-  shown <- gsub(chr(0xa0), " ", got[is_figure])
-  expect_identical(shown, c("", "", "Figure 1", "", ""))
+  expect_identical(got[is_figure], rep("", 5))
   expect_true(all(grepl("^[^/]+[.](png|pdf)$", got[!is_figure])))
 })

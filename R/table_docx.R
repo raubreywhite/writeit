@@ -459,6 +459,7 @@ new_groups <- function(groups, r) {
 # - the style Table Note is there.
 # - each section has the header and the footer of the last one, where it has none.
 # - the places that a reader does not see hold only visible text, see hide_texts().
+# - each page has its number, see number_pages().
 # - manuscript_docx has double spacing and line numbers, and each other file has neither.
 # Stops on a table that word_table() did not write, and on one whose place or width is wrong.
 # `name` is the file in a message.
@@ -474,6 +475,7 @@ finish_docx <- function(docx, reference, name = basename(docx)) {
   drop_empty_sections(body, page)
   fill_sections(body, page)
   share_headers(body)
+  parts <- number_pages(parts, body)
   check_tables(body, name)
   keep_captions(body)
   title_tables(body)

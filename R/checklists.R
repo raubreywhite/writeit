@@ -100,7 +100,7 @@
 #'   and `<folder>/checklist_<id>.docx`. Pandoc writes the `.docx` with the same text.
 #'   Its table is that of [word_table()], with each column on the left. Its styles and its page
 #'   are those of `<folder>/resources/reference.docx` when that file exists. A journal gets
-#'   this `.docx`: it names no file and no folder. The `.md` is for the project, and names its
+#'   this `.docx`: it names no file and no folder. Each page has its number, unless `reference.docx` has a page number in a header or a footer. The `.md` is for the project, and names its
 #'   sources above the table. Pandoc comes from [rmarkdown::pandoc_convert()] when
 #'   rmarkdown finds it, and else from `quarto pandoc`. It adds both files to
 #'   the record of [render_built()].

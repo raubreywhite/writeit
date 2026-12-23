@@ -146,7 +146,7 @@ other file.
 and \verb{<folder>/checklist_<id>.docx}. Pandoc writes the \code{.docx} with the same text.
 Its table is that of \code{\link[=word_table]{word_table()}}, with each column on the left. Its styles and its page
 are those of \verb{<folder>/resources/reference.docx} when that file exists. A journal gets
-this \code{.docx}: it names no file and no folder. The \code{.md} is for the project, and names its
+this \code{.docx}: it names no file and no folder. Each page has its number, unless \code{reference.docx} has a page number in a header or a footer. The \code{.md} is for the project, and names its
 sources above the table. Pandoc comes from \code{\link[rmarkdown:pandoc_convert]{rmarkdown::pandoc_convert()}} when
 rmarkdown finds it, and else from \verb{quarto pandoc}. It adds both files to
 the record of \code{\link[=render_built]{render_built()}}.

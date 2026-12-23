@@ -369,3 +369,88 @@ footer_reference <- function(file, more = "") {
   ))
   return(styles_write_docx(parts, file, tempfile()))
 }
+
+# The body of a draft with each kind of paragraph, and a landscape table.
+layout_body <- function() {
+  return(c(
+    "# Results {.unnumbered}",
+    "",
+    "First paragraph.",
+    "",
+    "Second paragraph.",
+    "",
+    "## Rates",
+    "",
+    "- Tight item",
+    "- Tight item",
+    "",
+    "Between.",
+    "",
+    "1. Loose item",
+    "",
+    "2. Loose item",
+    "",
+    "> A quote.",
+    "",
+    "![Figure 1. The curve.](a.png)",
+    "",
+    "Between.",
+    "",
+    # No caption, so this image has the style of the body text.
+    "![](a.png)",
+    "",
+    "::: {.callout-note}",
+    "Callout text.",
+    ":::",
+    "",
+    own_table("**Table 1.** Own.", ", note = 'A note.'"),
+    own_table("**Table 2.** Wide.", ", landscape = TRUE"),
+    "After the wide table [@doe].",
+    "",
+    "# References {.unnumbered}",
+    "",
+    "::: {#refs}",
+    ":::"
+  ))
+}
+
+# The file <stem>.docx of layout_body(), rendered in `folder`.
+render_layout <- function(stem, folder) {
+  write_image(folder, "a.png")
+  write_lines(
+    folder,
+    "r.bib",
+    "@article{doe, author = {Doe, Jane}, title = {A made-up study}, year = {2020}}"
+  )
+  write_lines(
+    folder,
+    "numbers.csl",
+    c(
+      "<style xmlns=\"http://purl.org/net/xbiblio/csl\" class=\"in-text\" version=\"1.0\">",
+      "<info><title>n</title><id>n</id><updated>2020-01-01T00:00:00Z</updated></info>",
+      "<citation><layout prefix=\"[\" suffix=\"]\"><text variable=\"citation-number\"/></layout></citation>",
+      "<bibliography><layout><text variable=\"citation-number\" suffix=\". \"/>",
+      "<names variable=\"author\"><name form=\"long\" name-as-sort-order=\"all\" ",
+      "sort-separator=\" \" initialize-with=\"\"/></names><text value=\".\"/>",
+      "</layout></bibliography></style>"
+    )
+  )
+  lines <- c(
+    "---",
+    "title: A title",
+    "author: An author",
+    "abstract: The abstract.",
+    "engine: knitr",
+    "format: {docx: default, gfm: {wrap: none}}",
+    "bibliography: r.bib",
+    "csl: numbers.csl",
+    "---",
+    "",
+    layout_body()
+  )
+  file <- paste0(stem, ".qmd")
+  write_lines(folder, file, lines)
+  utils::capture.output(status <- quarto_render(file, folder), type = "message")
+  expect_identical(status, 0L)
+  return(file.path(folder, paste0(stem, ".docx")))
+}

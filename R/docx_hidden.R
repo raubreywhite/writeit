@@ -14,36 +14,29 @@ hide_texts <- function(parts, body, styles) {
   )
   read <- lapply(parts[other], xml2::read_xml)
   nodes <- c(list(body), unname(read))
-  gone <- gone_texts(nodes, read[["word/comments.xml"]])
+  marked <- any(vapply(nodes, has_marks, logical(1)))
   names <- hide_bookmarks(nodes, styles)
   for (node in nodes) {
-    hide_pictures(node, gone)
+    hide_pictures(node, marked)
     follow_links(node, names)
   }
   parts[other] <- lapply(read, xml_bytes)
   return(parts)
 }
 
-# What a reader MUST NOT find in a hidden place: the text of each paragraph of a comment in
-# `comments`, and that of each tracked deletion and old place of moved text in `nodes`. A list
-# with the runs of each text. Pandoc writes a formula in another way elsewhere, and it is no
-# run. A run without a letter and a digit, such as a comma, does not count.
-gone_texts <- function(nodes, comments) {
-  runs <- function(place) {
-    text <- xml2::xml_text(xml2::xml_find_all(place, ".//w:t | .//w:delText"))
-    return(grep(
-      "[\\p{L}\\p{N}]",
-      squeeze_space(text),
-      value = TRUE,
-      perl = TRUE
-    ))
-  }
-  places <- lapply(nodes, xml2::xml_find_all, ".//w:del | .//w:moveFrom")
-  if (!is.null(comments)) {
-    places <- c(places, list(xml2::xml_find_all(comments, ".//w:p")))
-  }
-  texts <- do.call(c, lapply(places, function(x) return(lapply(x, runs))))
-  return(unique(Filter(length, texts)))
+# TRUE when `node` has a comment, a tracked insertion or deletion, or moved text.
+has_marks <- function(node) {
+  marks <- c(
+    "comment",
+    "commentReference",
+    "commentRangeStart",
+    "ins",
+    "del",
+    "moveFrom",
+    "moveTo"
+  )
+  path <- paste0(".//w:", marks, collapse = " | ")
+  return(length(xml2::xml_find_all(node, path)) > 0)
 }
 
 # The ids of the paragraph styles of `styles` whose name matches `pattern`, as style_key()
@@ -120,9 +113,9 @@ draft_image <- "Image of the draft"
 # The name of a file with an ending at the end of a text, with its folders in front.
 file_at_end <- "^(?:.*[/\\\\])?([^/\\\\]*[.][A-Za-z0-9]{2,5})$"
 
-# Gives each picture of `node` an alternative text without a word of `gone`, the value of
-# gone_texts(), no title, and the name of its file without the folder.
-hide_pictures <- function(node, gone) {
+# Gives each picture of `node` its alternative_text(), no title, and the name of its file
+# without the folder. `marked` is TRUE for a file with has_marks().
+hide_pictures <- function(node, marked) {
   picked <- function(name) {
     return(xml2::xml_find_all(node, paste0(".//*[local-name()='", name, "']")))
   }
@@ -131,7 +124,7 @@ hide_pictures <- function(node, gone) {
     given <- xml2::xml_attr(place, "descr", default = "")
     picture <- xml2::xml_find_first(place, "..//*[local-name()='cNvPr']")
     path <- xml2::xml_attr(picture, "descr", default = "")
-    text <- alternative_text(given, caption, gone, path)
+    text <- alternative_text(given, caption, marked, path)
     xml2::xml_set_attr(place, "descr", text)
     name <- xml2::xml_attr(place, "name", default = "")
     xml2::xml_set_attr(
@@ -142,49 +135,25 @@ hide_pictures <- function(node, gone) {
     xml2::xml_set_attr(place, "title", NULL)
   }
   for (place in picked("cNvPr")) {
-    hide_picture_path(place, gone)
+    hide_picture_path(place)
     xml2::xml_set_attr(place, "title", NULL)
   }
   return(invisible(NULL))
 }
 
-# The label in front of a visible caption: "Figure 1. ", "Supplementary Fig. S1 | ", that of
-# Quarto, "Figure 1: ", and that of a part of a figure, "(a) ".
-figure_label <- paste0(
-  "^(?:(?:(?:Supplement(?:ary|al)|Extended Data) )?(?:Figure|Fig[.]?) ",
-  "[A-Z]{0,2}[0-9]+(?:[.][0-9]+)*[A-Za-z]? ?[.:|] ?|[(][a-z0-9]{1,3}[)] )"
-)
-
-# The alternative text of a figure with the visible caption `caption`, "" for none. Pandoc
-# makes the text `given` from the caption, with or without its label. Word MAY copy `path`, the
-# path beside the picture. An author wrote any other one, so it stays, also with the name of a
-# file, unless it has a text of `gone`.
-alternative_text <- function(given, caption, gone, path = "") {
+# The alternative text of a figure with the text `given` and the visible caption `caption`, ""
+# for none. In a file with a comment or a tracked change, `marked` TRUE, it is the caption,
+# because Pandoc writes the words of both into `given`. In each other file there is no hidden
+# text, so `given` stays. Word MAY copy `path`, the path beside the picture, and that goes.
+alternative_text <- function(given, caption, marked, path = "") {
   is_path <- identical(given, path) && grepl(file_at_end, path, perl = TRUE)
-  given <- squeeze_space(given)
-  title <- sub(figure_label, "", caption, ignore.case = TRUE, perl = TRUE)
-  if (is_path || given %in% c("", caption, title) || has_gone(given, gone)) {
-    return(caption)
-  }
-  return(given)
-}
-
-# TRUE when the text `x` holds each run of a text of `gone`, in any case.
-has_gone <- function(x, gone) {
-  found <- vapply(
-    gone,
-    function(runs) {
-      return(all(vapply(tolower(runs), grepl, NA, tolower(x), fixed = TRUE)))
-    },
-    logical(1)
-  )
-  return(any(found))
+  return(if (marked || is_path) caption else given)
 }
 
 # Leaves in the element `place`, a pic:cNvPr, the name of the file without its folders. Pandoc
 # writes the path in descr. A logo of reference.docx can have a text there, which stays when it
-# has no folder and no text of `gone`.
-hide_picture_path <- function(place, gone) {
+# has no folder.
+hide_picture_path <- function(place) {
   path <- xml2::xml_attr(place, "descr", default = "")
   name <- xml2::xml_attr(place, "name", default = "")
   is_file <- grepl(file_at_end, path, perl = TRUE)
@@ -193,7 +162,7 @@ hide_picture_path <- function(place, gone) {
   }
   descr <- if (is_file) {
     sub(file_at_end, "\\1", path, perl = TRUE)
-  } else if (grepl("[/\\\\]", path) || has_gone(path, gone)) {
+  } else if (grepl("[/\\\\]", path)) {
     ""
   } else {
     path
@@ -283,18 +252,8 @@ follow_links <- function(node, names) {
     code <- followed_code(xml2::xml_attr(field, "instr"), names)
     xml2::xml_set_attr(field, "w:instr", code)
   }
-  runs <- xml2::xml_find_all(node, ".//w:instrText")
-  # The runs of one code have the same number of field signs before them.
-  field <- vapply(
-    runs,
-    function(run) {
-      return(xml2::xml_find_num(run, "count(preceding::w:fldChar)"))
-    },
-    numeric(1)
-  )
-  for (one in unique(field)) {
-    parts <- runs[field == one]
-    code <- paste(xml2::xml_text(parts), collapse = "")
+  for (parts in field_codes(node)) {
+    code <- field_text(parts)
     new <- followed_code(code, names)
     if (!identical(new, code)) {
       xml2::xml_text(parts) <- c(new, rep("", length(parts) - 1))
@@ -350,4 +309,23 @@ bookmark_word <- function(words) {
     return(which(is_target)[1])
   }
   return(if (any(is_target)) NA_integer_ else which(before == "\\l")[1])
+}
+
+# The runs w:instrText of each field code of `node`, a list with one element for each code.
+field_codes <- function(node) {
+  runs <- xml2::xml_find_all(node, ".//w:instrText")
+  # The runs of one code have the same number of field signs before them.
+  field <- vapply(
+    runs,
+    function(run) {
+      return(xml2::xml_find_num(run, "count(preceding::w:fldChar)"))
+    },
+    numeric(1)
+  )
+  return(lapply(unique(field), function(one) return(runs[field == one])))
+}
+
+# The field code in the runs `runs`.
+field_text <- function(runs) {
+  return(paste(xml2::xml_text(runs), collapse = ""))
 }
