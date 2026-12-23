@@ -73,6 +73,19 @@ the top. No other \code{.docx} file moves, such as the Word lock files \verb{~$*
 rendered \code{.md} files and the other outputs stay in \verb{resources/}. The option
 \code{--no-cache} turns the cache of knitr off, which can give old numbers.
 
+After each render, \code{render_built()} reads the tables of the \code{.docx}. Each one MUST come from
+\code{\link[=word_table]{word_table()}}, because the widths and the rules of another table do not hold in Word. A
+callout and a layout of figures of Quarto are tables in the file too, and they pass.
+\code{render_built()} does not read a table in a footnote. It then completes the file:
+\itemize{
+\item Each section without a page size or without margins gets those of
+\code{resources/reference.docx}, and else A4 with 2.54 cm. A landscape page of Quarto gets the
+same paper.
+\item An empty page of Quarto beside a landscape part goes.
+\item The caption of a table stays on the page of the table.
+\item The style \verb{Table Note} is there.
+}
+
 Each render MUST give both \verb{<stem>.docx} and \verb{<stem>.md}. So the YAML header of
 the \code{.qmd} file has the line \verb{format: \{docx: default, gfm: \{wrap: none\}\}}.
 \code{gfm: default} works too, and then Pandoc breaks each paragraph over lines, so
@@ -99,8 +112,8 @@ has another \code{.docx}.
 The record also has the path and the md5 of \code{blocks_values}, whether these values
 are fake, and a digest of the code that
 the draft shows. The digest covers each function and constant of \code{blocks_file}
-and of the project formatters. It also covers the \code{format} of each block, and
-each figure without its name and its \code{formats}. \code{draft_current} fails the draft
+and of the project formatters. It also covers the \code{format} of each block, the name of its
+\code{\link[=table_sheet]{table_sheet()}}, and each figure without its name and its \code{formats}. \code{draft_current} fails the draft
 when that md5 or that digest differs later. So a new number of a figure alone
 does not fail it. \code{\link[=draw_blocks]{draw_blocks()}} tells what no digest covers.
 
@@ -119,6 +132,10 @@ another shape than \code{\link[=blocks_stamp]{blocks_stamp()}} and \code{\link[=
 \code{reference.docx}.
 \item Pandoc does not find an image. It would leave the image out of the Word file, also
 in a part of the text that only one format shows. The message names the image.
+\item A table of the \code{.docx} does not come from \code{\link[=word_table]{word_table()}}. That is a Markdown table, also
+one without a header, or a table of \code{\link[knitr:kable]{knitr::kable()}} or of another package.
+\item A table of \code{\link[=word_table]{word_table()}} is in a list, a callout, a layout or a float.
+\item A table of \code{\link[=word_table]{word_table()}} is not as wide as the text of its page.
 \item A render ends with a status other than 0, or gives no \code{.docx} or no \code{.md}.
 The files after it do not render.
 \item A file that the record names changed or went away during the renders. An extra

@@ -26,7 +26,7 @@ cat(
 
 - **The header.** Keep the lines `engine` and `format` as they are. The section "The layout of a project" gives the reasons.
 - **The headings.** `check_all()` fails a manuscript without "Methods". It also fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
-- **The number** is the block `slope`, the figure is that of the block `curve`, and the table shows the block `weekly`. The next section declares the three blocks.
+- **The number** is the block `slope`, the figure is that of the block `curve`, and the table `tab_1` is that of the block `weekly`. The next section declares the three blocks.
 - **The captions** start with "Figure 1." and "Table 1.". The text cites both.
 - **The reference** `@doe2020` is an entry of the file `references.bib`.
 
@@ -132,7 +132,7 @@ flow = writeit::block(
 )
 ```
 
-`draw_blocks()` writes the note as `fig_2_flow_external.txt`, and copies the image as `fig_2_flow.png`. A table that you type in the `.qmd` has an `external()` with a name such as `tab_2_codes` and no `file`.
+`draw_blocks()` writes the note as `fig_2_flow_external.txt`, and copies the image as `fig_2_flow.png`. A table that you type in the `.qmd` has an `external()` with a name such as `tab_2_codes` and no `file`. Type it as a data.frame, and give that to `word_table()`.
 
 The formatter of a `table_sheet()` MUST return a data.frame. No house formatter does, so the project writes it in `manuscript/formatters.R`:
 
@@ -168,10 +168,35 @@ Some projects have only `blocks.qs2`, because the results file stays on a server
 The `.qmd` file of the section "One whole manuscript file" shows how a block goes into the text:
 
 - **A number.** `txt()`, in inline R code, formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
-- **A table.** An R chunk reads the values, calls the formatter and prints the table.
+- **A table.** `word_table()`, in an R chunk, takes the name of a `table_sheet()`, such as `"tab_1"`. The section "Tables" tells more.
 - **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft.
 
 Do not copy a figure into `resources/`, and do not read one from another draft. Such a copy stays old when the results change, so the rule `image_paths` fails each other image path. `render_built()` stops when an image is absent.
+
+### Tables
+
+Write each table with [`word_table()`](../reference/word_table.html), also a table that you type. `render_built()` stops on a Markdown table, on `knitr::kable()` and on a table of another package. This example has groups of rows, a header cell over two columns and a note:
+
+```r
+writeit::word_table(
+  "tab_2",
+  caption = "**Table 2.** Outcomes at 6 weeks.",
+  note = "The odds ratios are adjusted for age.",
+  group = "Set",
+  spanners = list("6 weeks" = c("n (%)", "Odds ratio (95% CI)")),
+  path = "../../../../results/v001/blocks.qs2",
+  blocks_file = "../../../blocks.R"
+)
+```
+
+- **Groups.** The formatter returns the group of each row as a column, here `Set`. A total has `NA` there.
+- **A wide table** gets a page of its own with `landscape = TRUE`. Do not write `::: landscape` around it.
+- **Text in a cell** can have `**bold**`, `*italic*`, `^superscript^`, `~subscript~` and `<br>` for a new line.
+- **The side.** A column goes to the right when most of its cells are numbers or a word such as `Reference`. Another text in it, such as `Not estimable`, goes to the right too. The first column of a table with groups stays on the left.
+- **The font.** A number stays on one line in a font that is no wider than Arial, such as Calibri, Aptos or Times New Roman.
+- **The place.** Put the chunk directly in the text, not in a list or a callout. Do not give it a label that starts with `tbl-`.
+
+### The header of the file
 
 The header has `format: {docx: default, gfm: {wrap: none}}`. `gfm` writes the rendered `.md` beside the `.docx`. `make_checklists()` and the text rules of `check_all()` read that `.md`. Without one of the two formats, `render_built()` stops.
 
@@ -321,19 +346,19 @@ writeit::make_styles_docx(
 )
 ```
 
-- **`make_styles_docx()` builds the Word styles from the coauthor's file.** It keeps the styles of that file, and its theme and font table when the file has them. A font table that embeds fonts becomes the font table of Pandoc. It adds the Pandoc styles that the file lacks, and the custom style `Note` in red.
+- **`make_styles_docx()` builds the Word styles from the coauthor's file.** It keeps the styles of that file, and its theme and font table when the file has them. A font table that embeds fonts becomes the font table of Pandoc. It adds the Pandoc styles that the file lacks, and the custom style `Note` in red. It also adds the style `Table Note` for the note below a table.
 - **Never pass the coauthor's file to Pandoc as `reference-doc`.** Pandoc copies the last section properties of that file, with any tracked layout change. The output is then invalid XML that Word does not open, and Pandoc reports no error. `make_styles_docx()` starts from the `reference.docx` of Pandoc, so it copies no section properties of the coauthor's file.
-- **The style `Table` MUST be in `reference.docx`.** Without it, Pandoc puts each table cell on its own line. `make_styles_docx()` adds the style `Table` when the coauthor's file lacks it. In both cases, it gives `Table` 9 pt text and thin black borders on each cell.
+- **The page.** `word_table()` and `render_built()` take the paper size and the margins of `reference.docx`. The file of `make_styles_docx()` gives none, so the page is then A4 with margins of 2.54 cm.
 
 The three functions do these steps:
 
-1. `render_built()` copies each file at the top of `results/v001/output/` into the draft. It also deletes each file of the draft with an output name that the output folder no longer holds. Then it renders each `.qmd` file of `resources/` with Quarto. It moves each rendered `.docx` to the top of the draft. The rendered `.md` files stay in `resources/`. It deletes the Word file, the `.md` and the checklists of an earlier build first. It stops when a `.qmd` gives no `.docx` or no `.md`. It also writes the record `resources/rendered.tsv` of what the draft shows.
+1. `render_built()` copies each file at the top of `results/v001/output/` into the draft. It also deletes each file of the draft with an output name that the output folder no longer holds. Then it renders each `.qmd` file of `resources/` with Quarto. It moves each rendered `.docx` to the top of the draft. The rendered `.md` files stay in `resources/`. It deletes the Word file, the `.md` and the checklists of an earlier build first. It stops when a `.qmd` gives no `.docx` or no `.md`, and when a table does not come from `word_table()`. It also writes the record `resources/rendered.tsv` of what the draft shows.
 2. `make_checklists()` writes the filled-in table of each checklist file of `guidelines/`: `resources/checklist_<id>.md`, and `checklist_<id>.docx` at the top of the draft. A result item gets the status `numbers found` only when each formatted string of each of its blocks occurs in the text. A result item whose blocks have only figures gets `no number`, and a reader checks it. The column Reported in names the section with the caption of the figure or the table, and each section with a result of the item.
 3. `freeze_built()` writes the manifest `built.frozen.md5` with the md5 of each file of the draft.
 
 A frozen draft MUST NOT change. A later draft takes the next number, such as `manuscript/built/v001_m02/`. A fix after `freeze_built()` goes into the next draft.
 
-The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, an analysis file, a format, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. A new run of the analysis with the same values and the same code leaves the draft current. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. Then run `draw_blocks()` and build the next draft. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
+The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, an analysis file, a format, the name of a table, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. A new run of the analysis with the same values and the same code leaves the draft current. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. Then run `draw_blocks()` and build the next draft. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
 
 When `draw_blocks()` wrote a new file, render the draft again. Until then, the copies in the draft differ from the output folder, and the rule `built_outputs_current` fails.
 
@@ -391,7 +416,7 @@ Keep the changelog in `CHANGELOG.md`. Each entry gives the finding, the edit and
 
 - **Commit the draft folder.** Then `git diff --no-index` between the rendered `.md` of two drafts shows which numbers changed.
 - **Check the `.docx` before you send it.** Unzip it and check that each `.xml` and `.rels` part parses.
-- **Look at the pages.** Convert the `.docx` to PDF, check the page count and look at each page with a table. A table with more than 7 columns goes in a landscape section.
+- **Look at the pages.** Convert the `.docx` to PDF, check the page count and look at each page with a table. A table with more than 7 columns gets `landscape = TRUE`.
 - **Make a redline against the coauthor's original** with the Compare function of Word. Our changes then show as tracked changes on the text of the coauthor. Never accept the tracked changes of the coauthor.
 - **Write a short note to the coauthor.** Say which sections changed and why, what is theirs to write, and which decisions are open. Send only the decisions that they must make.
 - **The `.qmd` is the source until the first submission.** After it, the `.docx` is the source, and nobody copies the tracked changes of a coauthor back into the `.qmd`. Record the date on which the `.qmd` stopped being the source.

@@ -80,7 +80,8 @@ The formatted strings of a block are its formatted value, as \code{\link[=txt]{t
 gives it: the raw value of \code{blocks_values}, through the formatter of the
 block. A formatter that returns a character vector gives each element. A
 formatter that returns a data.frame gives each cell of each row, row by
-row, with each cell as \code{as.character()} gives it. An \code{NA} string is never
+row, with each cell as \code{as.character()} gives it. An \code{NA} cell gives no string, because
+\code{\link[=word_table]{word_table()}} shows it as an empty cell. An \code{NA} in a character vector is never
 found. A block without a \code{format} gives no string.
 
 With \code{layout = "resources"}, the manuscript \code{.md} files are in
@@ -96,22 +97,24 @@ line, the contents of its \verb{<w:t>} runs joined with no space. A heading is
 a paragraph whose style \code{w:pStyle} starts with \code{Heading}. The text before
 the first heading of a file is under the name of the file.
 
-The search normalises the text and each string in 7 steps, in this
-order:
+The search compares the visible text. It reads each string as a cell of \code{\link[=word_table]{word_table()}}, so
+HTML in a string is text, apart from \verb{<br>}. It normalises the text of the manuscript in 7
+steps, in this order:
 \enumerate{
+\item It reads a Markdown backslash before a punctuation mark as that mark. The next steps
+do not take the mark for a tag or for emphasis.
+\item It removes the stars of \verb{**bold**} and \verb{*italic*}, as CommonMark reads them.
 \item It changes \verb{<br>}, \verb{<br/>} and \verb{<br />} to a space.
 \item It removes each other HTML tag: \code{<}, a letter, then letters and
 digits, and optional attributes after a space, then \code{>} or \verb{/>}.
 \item It decodes \verb{&lt;}, \verb{&gt;}, \verb{&nbsp;} and \verb{&amp;}.
-\item It removes the Markdown backslash before \code{*}, \code{<}, \code{>}, \verb{_}, \code{[} and
-\verb{]}.
-\item It changes U+00A0 and U+2009 to a space.
-\item It changes each run of white space to one space.
+\item It changes U+00A0 and U+2009 to a space, and each run of white space to one space.
 \item It trims the ends.
 }
 
 It keeps the minus sign U+2212 and the case of each letter. So the
-Markdown \verb{p \\< 0.001} matches the string \code{p < 0.001}.
+Markdown \verb{p \\< 0.001} matches the string \code{p < 0.001}, \verb{A\\|B} matches \code{A|B}, and
+\verb{H<sub>2</sub>O} matches \code{H~2~O}.
 
 A string is found when it occurs in the text of all files, joined line
 by line. A Word comment and a tracked deletion are no text. A number at its start or its end MUST be the whole number of the text:
@@ -136,9 +139,9 @@ For each checklist, \code{make_checklists()} writes the table
 \item With \code{layout = "flat"}, it writes \verb{<folder>/checklist_<id>.md}, and no
 other file.
 \item With \code{layout = "resources"}, it writes \verb{<folder>/resources/checklist_<id>.md}
-and \verb{<folder>/checklist_<id>.docx}. Pandoc writes the \code{.docx} from the
-\code{.md}, with the styles of \verb{<folder>/resources/reference.docx} when that
-file exists. Pandoc comes from \code{\link[rmarkdown:pandoc_convert]{rmarkdown::pandoc_convert()}} when
+and \verb{<folder>/checklist_<id>.docx}. Pandoc writes the \code{.docx} with the same text.
+Its table is that of \code{\link[=word_table]{word_table()}}, with each column on the left. Its styles and its page
+are those of \verb{<folder>/resources/reference.docx} when that file exists. Pandoc comes from \code{\link[rmarkdown:pandoc_convert]{rmarkdown::pandoc_convert()}} when
 rmarkdown finds it, and else from \verb{quarto pandoc}. It adds both files to
 the record of \code{\link[=render_built]{render_built()}}.
 }

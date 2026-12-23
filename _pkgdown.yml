@@ -51,6 +51,7 @@ reference:
       - read_blocks
       - draw_blocks
       - txt
+      - word_table
       - house_formatters
   - title: Figures
     contents:

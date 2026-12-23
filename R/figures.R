@@ -154,6 +154,7 @@ check_figure_formats <- function(formats) {
 #' ```
 #'
 #' The block then has `format = "weekly"`. [txt()] gives the shape of the file.
+#' `word_table("tab_1")` puts the same table into the draft, see [word_table()].
 #' @return An object of the class `writeit_table`: a list with `name`.
 #' @examples
 #' table_sheet("tab_1")$name
@@ -627,25 +628,32 @@ sheets_problem <- function(sheets) {
 }
 
 # The sheets of tables.xlsx: the formatted value of each block of `tables`,
-# named by sheet. Stops on a formatter that returns no data.frame.
+# named by sheet.
 table_sheets <- function(tables, values, formatters) {
   out <- lapply(names(tables), function(k) {
     b <- tables[[k]]
-    value <- format_block(k, b$format, values[[k]], formatters)
-    if (!is.data.frame(value)) {
-      stop(
-        "The table ",
-        b$table$name,
-        " of the block \"",
-        k,
-        "\" needs a formatter that returns a data.frame.",
-        call. = FALSE
-      )
-    }
-    return(as.data.frame(value))
+    return(table_value(k, b$table$name, b$format, values[[k]], formatters))
   })
   names(out) <- vapply(tables, function(b) return(b$table$name), character(1))
   return(out)
+}
+
+# The formatted data.frame of the block `block` with the table `table`, its format `format`
+# and its raw value `value`, for draw_blocks() and word_table(). Stops on a formatter that
+# returns no data.frame.
+table_value <- function(block, table, format, value, formatters) {
+  out <- format_block(block, format, value, formatters)
+  if (!is.data.frame(out)) {
+    stop(
+      "The table ",
+      table,
+      " of the block \"",
+      block,
+      "\" needs a formatter that returns a data.frame.",
+      call. = FALSE
+    )
+  }
+  return(as.data.frame(out))
 }
 
 # How write_book() writes an undefined value. drawn_items() puts it in the digest of

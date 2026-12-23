@@ -54,6 +54,17 @@ built_resources <- "resources"
 #' rendered `.md` files and the other outputs stay in `resources/`. The option
 #' `--no-cache` turns the cache of knitr off, which can give old numbers.
 #'
+#' After each render, `render_built()` reads the tables of the `.docx`. Each one MUST come from
+#' [word_table()], because the widths and the rules of another table do not hold in Word. A
+#' callout and a layout of figures of Quarto are tables in the file too, and they pass.
+#' `render_built()` does not read a table in a footnote. It then completes the file:
+#' - Each section without a page size or without margins gets those of
+#'   `resources/reference.docx`, and else A4 with 2.54 cm. A landscape page of Quarto gets the
+#'   same paper.
+#' - An empty page of Quarto beside a landscape part goes.
+#' - The caption of a table stays on the page of the table.
+#' - The style `Table Note` is there.
+#'
 #' Each render MUST give both `<stem>.docx` and `<stem>.md`. So the YAML header of
 #' the `.qmd` file has the line `format: {docx: default, gfm: {wrap: none}}`.
 #' `gfm: default` works too, and then Pandoc breaks each paragraph over lines, so
@@ -80,8 +91,8 @@ built_resources <- "resources"
 #' The record also has the path and the md5 of `blocks_values`, whether these values
 #' are fake, and a digest of the code that
 #' the draft shows. The digest covers each function and constant of `blocks_file`
-#' and of the project formatters. It also covers the `format` of each block, and
-#' each figure without its name and its `formats`. `draft_current` fails the draft
+#' and of the project formatters. It also covers the `format` of each block, the name of its
+#' [table_sheet()], and each figure without its name and its `formats`. `draft_current` fails the draft
 #' when that md5 or that digest differs later. So a new number of a figure alone
 #' does not fail it. [draw_blocks()] tells what no digest covers.
 #'
@@ -99,6 +110,10 @@ built_resources <- "resources"
 #'   `reference.docx`.
 #' - Pandoc does not find an image. It would leave the image out of the Word file, also
 #'   in a part of the text that only one format shows. The message names the image.
+#' - A table of the `.docx` does not come from [word_table()]. That is a Markdown table, also
+#'   one without a header, or a table of [knitr::kable()] or of another package.
+#' - A table of [word_table()] is in a list, a callout, a layout or a float.
+#' - A table of [word_table()] is not as wide as the text of its page.
 #' - A render ends with a status other than 0, or gives no `.docx` or no `.md`.
 #'   The files after it do not render.
 #' - A file that the record names changed or went away during the renders. An extra
@@ -382,8 +397,8 @@ stop_if_frozen <- function(folder, home, manifest) {
 # Renders the file `file` of the folder `folder` with `quarto render`, with
 # `folder` as the working directory, and returns its exit status. With a cache, a
 # chunk with a table of a block can give the old numbers, so --no-cache turns it
-# off. Stops when quarto is not on the PATH, and when a message of Pandoc says that an
-# image is absent.
+# off. Then finish_docx() completes the .docx and checks its tables. Stops when quarto is not
+# on the PATH, and when a message of Pandoc says that an image is absent.
 quarto_render <- function(file, folder) {
   quarto <- Sys.which("quarto")
   if (!nzchar(quarto)) {
@@ -420,6 +435,10 @@ quarto_render <- function(file, folder) {
       ".qmd file.",
       call. = FALSE
     )
+  }
+  docx <- file.path(folder, sub("\\.qmd$", ".docx", file, ignore.case = TRUE))
+  if (identical(as.integer(status), 0L) && file.exists(docx)) {
+    finish_docx(docx, file.path(folder, "reference.docx"))
   }
   return(as.integer(status))
 }

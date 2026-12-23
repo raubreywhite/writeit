@@ -10,23 +10,23 @@ styles_table_re <- paste0(
   "(?s)(<w:style\\b[^>]*w:styleId=\"Table\"[^>]*>)(.*?)(</w:style>)"
 )
 
-# The six borders of each table cell: single, size 4, colour 000000.
-styles_borders <- paste0(
-  "<w:tblBorders>",
-  paste0(
-    "<w:",
-    c("top", "left", "bottom", "right", "insideH", "insideV"),
-    " w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"000000\"/>",
-    collapse = ""
-  ),
-  "</w:tblBorders>"
-)
-
 # The character style Note: red text for an open note to a coauthor.
 styles_note <- paste0(
   "<w:style w:type=\"character\" w:customStyle=\"1\" w:styleId=\"Note\">",
   "<w:name w:val=\"Note\"/><w:rPr><w:color w:val=\"FF0000\"/></w:rPr>",
   "</w:style>"
+)
+
+# The paragraph style Table Note: the note below a table of word_table(), at 9 pt. It sets
+# each spacing and indent, because the text of a draft can have double spacing. There are
+# 6 pt before the note and after it, and none between two paragraphs of it.
+styles_table_note <- paste0(
+  "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"TableNote\">",
+  "<w:name w:val=\"Table Note\"/><w:basedOn w:val=\"Normal\"/><w:qFormat/>",
+  "<w:pPr><w:spacing w:before=\"120\" w:after=\"120\" w:line=\"240\" ",
+  "w:lineRule=\"auto\"/><w:ind w:left=\"0\" w:right=\"0\" w:firstLine=\"0\"/>",
+  "<w:contextualSpacing/><w:jc w:val=\"left\"/></w:pPr>",
+  "<w:rPr><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/></w:rPr></w:style>"
 )
 
 #' Write a Word reference file with a coauthor's styles
@@ -43,12 +43,11 @@ styles_note <- paste0(
 #'    `word/fontTable.xml` come from `coauthor` when it has them.
 #' 3. Each Pandoc style that `coauthor` lacks is added, such as `Table`,
 #'    `Compact` and the caption styles.
-#' 4. The text of the style `Table` is 9 pt. Each cell of the style `Table`
-#'    gets six thin black borders: top, left, bottom, right, inside
-#'    horizontal and inside vertical.
-#' 5. The character style `Note`, with red text, is added when `coauthor`
-#'    has no style `Note`. Write an open note to a coauthor as
-#'    `[NOTE: ...]{custom-style="Note"}`.
+#' 4. The text of the style `Table` is 9 pt, and the style has no table borders.
+#'    [word_table()] gives each table its rules.
+#' 5. Two styles are added when `coauthor` lacks them. The character style `Note` has red
+#'    text: write an open note to a coauthor as `[NOTE: ...]{custom-style="Note"}`. The
+#'    paragraph style `Table Note` has 9 pt: it is the style of the note of [word_table()].
 #' 6. A font table that embeds fonts is replaced by the font table of
 #'    Pandoc, because the relationships of the embedded fonts are not copied.
 #' 7. Each `.xml` and `.rels` part MUST parse as XML with no warning. Else
@@ -123,8 +122,8 @@ make_styles_docx <- function(coauthor, out) {
 
 # The coauthor's styles text `styles` with steps 3 to 5 of
 # make_styles_docx(): the styles of Pandoc's styles text `pandoc_styles`
-# that it lacks, the style Table at 9 pt with full borders, and the style
-# Note.
+# that it lacks, the style Table at 9 pt without borders, and the styles Note and
+# Table Note.
 styles_edit <- function(styles, pandoc_styles) {
   # Step 3: the Pandoc styles that the coauthor file lacks.
   have <- styles_ids(styles)
@@ -136,9 +135,9 @@ styles_edit <- function(styles, pandoc_styles) {
     "</w:styles>",
     paste0(paste(add, collapse = ""), "</w:styles>")
   )
-  # Step 4: the style Table, 9 pt with full borders.
+  # Step 4: the style Table, 9 pt without borders.
   styles <- styles_table(styles)
-  # Step 5: the style Note.
+  # Step 5: the styles Note and Table Note.
   if (!grepl("w:styleId=\"Note\"", styles, fixed = TRUE)) {
     styles <- styles_replace_all(
       styles,
@@ -146,7 +145,27 @@ styles_edit <- function(styles, pandoc_styles) {
       paste0(styles_note, "</w:styles>")
     )
   }
-  return(styles)
+  return(with_table_note(styles))
+}
+
+# The styles text `styles` with the style Table Note. Pandoc adds a style of this name with
+# no property when a document uses it and the reference document lacks it, so that one is
+# replaced.
+with_table_note <- function(styles) {
+  m <- gregexpr(styles_style_re, styles, perl = TRUE)
+  at <- match("TableNote", styles_ids_of(styles, m))
+  if (!is.na(at)) {
+    found <- regmatches(styles, m)[[1]][at]
+    if (grepl("<w:[pr]Pr\\b", found, perl = TRUE)) {
+      return(styles)
+    }
+    return(styles_replace_all(styles, found, styles_table_note))
+  }
+  return(styles_replace_all(
+    styles,
+    "</w:styles>",
+    paste0(styles_table_note, "</w:styles>")
+  ))
 }
 
 # Writes the parts `parts` (raw bytes, named by member) to the zip file
@@ -251,8 +270,7 @@ styles_splice <- function(x, start, end, new) {
   ))
 }
 
-# The styles text `x` with the style Table at 9 pt and with full borders,
-# as the source script edits it. Without a style Table, `x` is unchanged.
+# The styles text `x` with the style Table at 9 pt and without borders. Without a style Table, `x` is unchanged.
 styles_table <- function(x) {
   m <- regexpr(styles_table_re, x, perl = TRUE)
   if (m == -1) {
@@ -268,50 +286,8 @@ styles_table <- function(x) {
   } else {
     paste0(body, "<w:rPr>", size, "</w:rPr>")
   }
-  body <- styles_borders_in(body)
-  return(styles_splice(x, b_start, b_end, body))
-}
-
-# The body `body` of the style Table with its borders replaced by
-# styles_borders. They go in the first <w:tblPr>, before any shd,
-# tblLayout, tblCellMar or tblLook. Without a <w:tblPr>, a new one goes
-# after the first of qFormat, unhideWhenUsed or basedOn. With none of the
-# three, no borders are added, as in the source script.
-styles_borders_in <- function(body) {
   body <- gsub("(?s)<w:tblBorders>.*?</w:tblBorders>", "", body, perl = TRUE)
-  tp <- regexpr("(?s)<w:tblPr>(.*?)</w:tblPr>", body, perl = TRUE)
-  if (tp > 0) {
-    i_start <- attr(tp, "capture.start")[1, 1]
-    i_end <- i_start + attr(tp, "capture.length")[1, 1] - 1
-    inner <- substr(body, i_start, i_end)
-    later <- regexpr(
-      "<w:(shd|tblLayout|tblCellMar|tblLook)\\b",
-      inner,
-      perl = TRUE
-    )
-    cut <- if (later > 0) later - 1 else nchar(inner)
-    inner <- paste0(
-      substr(inner, 1, cut),
-      styles_borders,
-      substr(inner, cut + 1, nchar(inner))
-    )
-    return(styles_splice(body, i_start, i_end, inner))
-  }
-  a <- regexpr(
-    "(<w:qFormat\\s*/>|<w:unhideWhenUsed\\s*/>|<w:basedOn[^>]*/>)",
-    body,
-    perl = TRUE
-  )
-  if (a == -1) {
-    return(body)
-  }
-  end <- a + attr(a, "match.length") - 1
-  return(styles_splice(
-    body,
-    end + 1,
-    end,
-    paste0("<w:tblPr>", styles_borders, "</w:tblPr>")
-  ))
+  return(styles_splice(x, b_start, b_end, body))
 }
 
 # Stops with an error that names the part `name` when its raw bytes `bytes`

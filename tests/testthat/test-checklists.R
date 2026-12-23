@@ -224,7 +224,12 @@ test_that("a second run with one number absent still gives numbers missing: the 
 test_that("a result item that no block names gives no block", {
   home <- checklist_project()
   writeLines(
-    gsub(",\n    items = c(\"mini:2\")", "", paste(mini_blocks, collapse = "\n"), fixed = TRUE),
+    gsub(
+      ",\n    items = c(\"mini:2\")",
+      "",
+      paste(mini_blocks, collapse = "\n"),
+      fixed = TRUE
+    ),
     file.path(home, "v01_functions/blocks.R")
   )
   out <- make_mini(home)
@@ -509,7 +514,11 @@ test_that("make_checklists() stops on a blocks.R of another shape, also when no 
   write_lines(
     home,
     "guidelines/mini.yml",
-    sub("kind: result", "kind: prose", readLines(file.path(home, "guidelines/mini.yml")))
+    sub(
+      "kind: result",
+      "kind: prose",
+      readLines(file.path(home, "guidelines/mini.yml"))
+    )
   )
   expect_identical(unique(make_mini(home)$Status), "to fill")
   file <- file.path(home, "v01_functions/blocks.R")
@@ -621,7 +630,11 @@ test_that("Reported in names the section of the caption and of each result, and 
 })
 
 test_that("Reported in names the section of a caption that is far from its numbers, and of an image with a width", {
-  md <- sub("^!.*$", "<img src=\"../fig_1_a.png\" style=\"width:50.0%\"", labels_md)
+  md <- sub(
+    "^!.*$",
+    "<img src=\"../fig_1_a.png\" style=\"width:50.0%\"",
+    labels_md
+  )
   md <- sub("^a group.*$", "alt=\"Figure 1. The curve of a group\" />", md)
   caption <- grep("^[*]{2}Supp", md)
   md <- c(md[-caption], "", "# Legends", "", md[caption])
@@ -940,18 +953,33 @@ test_that("a folder a.qmd does not make a.md a rendered file", {
 test_that("string_found() finds a number only as a whole number of the text", {
   found <- function(x, text) return(string_found(x, norm_text(text)))
   passes <- list(
-    c("5%", "at 5% and"), c("1.23", "It was 1.23."), c("1.23", "(1.23, 4)"),
-    c("9%", "5\u20139%"), c("68.7", "68.7%"), c("1,037", "n = 1,037, of"),
-    c("\u22121.2", "was \u22121.2 points"), c("a (b)", "the a (b) c"), c("Week 1", "Week 1 is"),
-    c("p < 0.001", "p \\< 0.001"), c("2.5", "pre-2.5")
+    c("5%", "at 5% and"),
+    c("1.23", "It was 1.23."),
+    c("1.23", "(1.23, 4)"),
+    c("9%", "5\u20139%"),
+    c("68.7", "68.7%"),
+    c("1,037", "n = 1,037, of"),
+    c("\u22121.2", "was \u22121.2 points"),
+    c("a (b)", "the a (b) c"),
+    c("Week 1", "Week 1 is"),
+    c("p < 0.001", "p \\< 0.001"),
+    c("2.5", "pre-2.5")
   )
   for (x in passes) {
     expect_true(found(x[1], x[2]), info = paste(x, collapse = " in "))
   }
   fails <- list(
-    c("5%", "95%"), c("1.23", "11.23"), c("1.23", "1.234"), c("037", "1,037"),
-    c("4.6", "R 4.6.2"), c("6.2", "R 4.6.2"), c("1,037", "1,037,000"),
-    c("1.23", "was \u22121.23"), c("1.23", "(-1.23)"), c("\u22121.2", "0\u22121.2"), c("Week 1", "Week 12")
+    c("5%", "95%"),
+    c("1.23", "11.23"),
+    c("1.23", "1.234"),
+    c("037", "1,037"),
+    c("4.6", "R 4.6.2"),
+    c("6.2", "R 4.6.2"),
+    c("1,037", "1,037,000"),
+    c("1.23", "was \u22121.23"),
+    c("1.23", "(-1.23)"),
+    c("\u22121.2", "0\u22121.2"),
+    c("Week 1", "Week 12")
   )
   for (x in fails) {
     expect_false(found(x[1], x[2]), info = paste(x, collapse = " in "))
@@ -985,4 +1013,227 @@ test_that("string_found() takes a dash after a digit, a percent sign or a closin
   expect_true(found("12.5", "from (5)-12.5 of"))
   expect_true(found("-12.5%", "from 5% to -12.5% of"))
   expect_true(found("-12.5%", "a change (-12.5%)"))
+})
+
+# The visible text of a table --------------------------------------------------------
+
+# The formatted strings with markup of word_table(), and as Pandoc writes them into an .md.
+marked_cells <- c(
+  "A|B, p = 0.03" = "A\\|B, p = 0.03",
+  "93^a^, p = 0.04" = "93<sup>a</sup>, p = 0.04",
+  "H~2~O, p = 0.05" = "H<sub>2</sub>O, p = 0.05",
+  "**14.2*** (3.1)" = "**14.2\\*** (3.1)"
+)
+
+test_that("string_found() compares the visible text of a cell with that of the rendered Markdown", {
+  shown <- c(
+    "A|B" = "A\\|B",
+    "93^a^" = "93<sup>a</sup>",
+    "H~2~O" = "H<sub>2</sub>O",
+    marked_cells
+  )
+  for (x in names(shown)) {
+    line <- paste0("| x | ", shown[[x]], " | y |")
+    expect_true(string_found(x, norm_text(line)), info = x)
+    expect_false(string_found(x, norm_text("| x | 93 | HO | AB |")), info = x)
+  }
+  # A part of a cell can be bold in the text only.
+  expect_true(string_found("14.2 (3.1)", norm_text("| **14.2** (3.1) |")))
+  # In a cell, a tag is text.
+  expect_true(string_found("x<b> 3", norm_text("| x\\<b\\> 3 |")))
+  expect_false(string_found("x<b> 3", norm_text("| x 3 |")))
+  # Pandoc writes a lone "^" or "~" beside a tag as it is.
+  expect_true(string_found("^^x^^", norm_text("| ^<sup>x</sup>^ |")))
+  expect_false(string_found("^^x^^", norm_text("| x |")))
+  # A sign without a partner stays.
+  expect_identical(norm_text("14.2* (8.5*) | 3 * 4"), "14.2* (8.5*) | 3 * 4")
+})
+
+test_that("make_checklists() finds each of the cells A|B, 93^a^, H~2~O and *A in the rendered Markdown, and names it when it is absent", {
+  home <- checklist_project()
+  status <- function(cell, shown) {
+    write_lines(
+      home,
+      "v01_functions/formatters.R",
+      paste0("cells <- function(x) return(data.frame(A = \"", cell, "\"))")
+    )
+    table <- c("| A   |", "|:----|", paste("|", shown, "|"))
+    lines <- c("# Results", "", "1,037 (68.7%)", "", table)
+    write_lines(home, file.path(mini_draft, "paper.md"), lines)
+    return(statuses(make_mini(home))[["2"]])
+  }
+  # Each cell, and what Pandoc writes for it into the .md.
+  cells <- c(
+    "A|B" = "A\\|B",
+    "93^a^" = "93<sup>a</sup>",
+    "H~2~O" = "H<sub>2</sub>O",
+    "*A" = "\\*A"
+  )
+  for (cell in names(cells)) {
+    expect_identical(status(cell, cells[[cell]]), "numbers found", info = cell)
+    expect_identical(
+      status(cell, "A B, 93, HO"),
+      paste("numbers missing:", cell),
+      info = cell
+    )
+  }
+})
+
+test_that("the Word file shows each heading in Reported in as the text has it, and the marks of the key reported_in", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- resources_checklist_project()
+  effect <- "The effect was (0.80, 95% CI 0.46 to 1.16, p \\< 0.001)."
+  sample <- "Of the people, 1,037 (68.7%) took part."
+  table <- c(
+    "| Maternal age | 30.7 (4.8) |",
+    "|---|---|",
+    "| Body mass index | 24.1 (3.2) |"
+  )
+  write_lines(
+    home,
+    file.path(mini_draft, "resources/paper.md"),
+    c(
+      "# **Rates; counts**",
+      "",
+      effect,
+      "",
+      "# \\*Rate",
+      "",
+      effect,
+      "",
+      "# Mean\\*",
+      "",
+      effect,
+      sample,
+      "",
+      table
+    )
+  )
+  file <- file.path(home, "guidelines/mini.yml")
+  write(c("    reported_in: \"**Ages; years** and 3*\""), file, append = TRUE)
+  out <- make_mini(home, layout = "resources", rendered = TRUE)
+  expect_identical(
+    out$`Reported in`,
+    c("Rates; counts; *Rate; Mean*", "Mean*", "**Ages; years** and 3*")
+  )
+  expect_identical(
+    names(out),
+    c("Guideline", "Section", "Item", "Recommendation", "Reported in", "Status")
+  )
+  got <- docx_document(file.path(home, mini_draft, "checklist_mini.docx"))
+  cells <- word_cells(xml2::xml_find_first(got, "//w:tbl"))
+  expect_identical(
+    vapply(cells, function(row) return(row[4]), ""),
+    c(
+      "Reported in",
+      "Rates; counts; *Rate; Mean*",
+      "Mean*",
+      "Ages; years and 3*"
+    )
+  )
+  # The marks of the key are bold there.
+  bold <- xml2::xml_text(xml2::xml_find_all(
+    got,
+    "//w:tr[4]/w:tc[4]//w:r[w:rPr/w:b]"
+  ))
+  expect_identical(bold, "Ages; years")
+})
+
+test_that("literal_cell() gives a cell that shows its text", {
+  texts <- c("*a", "**a; b**", "a^b^ ~c~", "x<br>y", "a\\*b", "plain")
+  expect_identical(
+    vapply(literal_cell(texts), cell_plain, character(1), USE.NAMES = FALSE),
+    texts
+  )
+})
+
+test_that("norm_text() removes the stars of each cell of a table by itself", {
+  expect_identical(
+    norm_text("| 14.2* | *b* | **c** d* |"),
+    "| 14.2* | b | c d* |"
+  )
+  expect_identical(norm_text("a *b*\nc* *d"), "a b c* *d")
+  expect_identical(norm_text("| x*y | z*w |"), "| x*y | z*w |")
+  # "<" and ">" of a tag count beside a star.
+  expect_identical(norm_text("x<sup>c</sup>*'*"), "xc'")
+})
+
+test_that("make_checklists() finds A|B, 93^a^ and H~2~O of a table by word_table(), and gives no string for an NA cell", {
+  home <- checklist_project()
+  write_lines(
+    home,
+    "v01_functions/formatters.R",
+    c(
+      "cells <- function(x) {",
+      "  return(data.frame(",
+      "    variable = c(\"A|B\", \"H~2~O\"),",
+      "    value = c(\"93^a^\", NA)",
+      "  ))",
+      "}"
+    )
+  )
+  table <- data.frame(variable = c("A|B", "H~2~O"), value = c("93^a^", NA))
+  md <- file.path(home, "in.md")
+  writeLines(c("# Results", "", "1,037 (68.7%)", "", word_table(table)), md)
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  out <- file.path(home, mini_draft, "paper.md")
+  rmarkdown::pandoc_convert(md, to = "gfm", from = "markdown", output = out)
+  expect_true(any(grepl("<sup>a</sup>", readLines(out), fixed = TRUE)))
+  expect_identical(statuses(make_mini(home))[["2"]], "numbers found")
+  writeLines(sub("93", "94", readLines(out), fixed = TRUE), out)
+  expect_identical(statuses(make_mini(home))[["2"]], "numbers missing: 93^a^")
+})
+
+test_that("a checklist .docx has the table of word_table() on the left, with a new line for <br>, on both ways to Pandoc", {
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  home <- resources_checklist_project()
+  change_file(
+    home,
+    "guidelines/mini.yml",
+    "Discuss limitations",
+    "Discuss<br>limitations | all"
+  )
+  change_file(
+    home,
+    "guidelines/mini.yml",
+    "    section: Discussion",
+    "    section: \"7\""
+  )
+  reference <- file.path(home, mini_draft, "resources/reference.docx")
+  write_reference(
+    reference,
+    "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>"
+  )
+  check <- function() {
+    make_mini(home, layout = "resources", rendered = TRUE)
+    got <- docx_document(file.path(home, mini_draft, "checklist_mini.docx"))
+    table <- xml2::xml_find_first(got, "//w:tbl")
+    expect_identical(
+      word_attr(table, "w:tblPr/w:tblDescription"),
+      "writeit::word_table"
+    )
+    expect_identical(sum(grid_widths(table)), 9360L)
+    expect_identical(word_attr(got, "//w:sectPr/w:pgSz", "w"), "12240")
+    # The reference document gives no margins.
+    expect_identical(word_attr(got, "//w:sectPr/w:pgMar", "left"), "1440")
+    expect_identical(unique(word_attr(table, ".//w:jc")), "left")
+    expect_identical(
+      word_cells(table)[[1]],
+      c("Section", "Item", "Recommendation", "Reported in", "Status")
+    )
+    lines <- xml2::xml_find_all(table, "w:tr[4]/w:tc[3]/w:p")
+    expect_identical(xml2::xml_text(lines), c("Discuss", "limitations | all"))
+    md <- readLines(file.path(home, mini_draft, "resources/checklist_mini.md"))
+    expect_true(
+      "| 7 | 3 | Discuss<br>limitations \\| all |  | to fill |" %in% md
+    )
+    return(invisible(NULL))
+  }
+  check()
+  skip_if_not(nzchar(Sys.which("quarto")), "quarto is not on the PATH")
+  local_mocked_bindings(
+    pandoc_available = function(...) return(FALSE),
+    .package = "rmarkdown"
+  )
+  check()
 })

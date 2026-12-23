@@ -31,6 +31,7 @@ needs a project formatter, a function in \code{formatters.R} beside \code{blocks
 }\if{html}{\out{</div>}}
 
 The block then has \code{format = "weekly"}. \code{\link[=txt]{txt()}} gives the shape of the file.
+\code{word_table("tab_1")} puts the same table into the draft, see \code{\link[=word_table]{word_table()}}.
 }
 \examples{
 table_sheet("tab_1")$name
@@ -48,6 +49,7 @@ Other blocks:
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},
 \code{\link[=txt]{txt()}},
+\code{\link[=word_table]{word_table()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }
 \concept{blocks}

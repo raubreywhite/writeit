@@ -95,6 +95,7 @@ Other blocks:
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=txt]{txt()}},
+\code{\link[=word_table]{word_table()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }
 \concept{blocks}

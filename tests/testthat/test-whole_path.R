@@ -47,7 +47,15 @@ test_that("with Quarto, a long caption over lines gives no internal name, with g
   write_lines(
     folder,
     "paper.qmd",
-    c("---", "format: {gfm: default}", "---", "", image, "", paste0(image, "{width=50%}"))
+    c(
+      "---",
+      "format: {gfm: default}",
+      "---",
+      "",
+      image,
+      "",
+      paste0(image, "{width=50%}")
+    )
   )
   utils::capture.output(quarto_render("paper.qmd", folder), type = "message")
   file <- file.path(folder, "paper.md")
@@ -439,7 +447,8 @@ test_that("with Quarto, a draft with a figure, a bibliography and a reference.do
       file.path(home, path_draft, "paper.docx"),
       "word/document.xml"
     ))
-    return(xml2::xml_text(xml2::xml_find_all(xml, "//w:tbl//w:tc")))
+    text <- xml2::xml_text(xml2::xml_find_all(xml, "//w:tbl//w:tc"))
+    return(gsub(chr(0xa0), " ", text, fixed = TRUE))
   }
   for (i in 1:2) {
     build_path_draft(home, render = quarto_render)
@@ -630,7 +639,7 @@ test_that("with Quarto, the Word file holds each cell of the table of a block, a
   document <- xml2::read_xml(file.path(out, "word/document.xml"))
   cells <- xml2::xml_text(xml2::xml_find_all(document, "//w:tbl//w:tc"))
   expect_identical(
-    cells,
+    gsub(chr(0xa0), " ", cells, fixed = TRUE),
     c(
       "Week",
       "Mean",
@@ -683,7 +692,11 @@ test_that("a changed formatter fails the table, the figure and the draft", {
     path_fails(found),
     c(
       old_draft,
-      old_output(c("data_behind_figures.xlsx", "fig_1_curve.png", "tables.xlsx"))
+      old_output(c(
+        "data_behind_figures.xlsx",
+        "fig_1_curve.png",
+        "tables.xlsx"
+      ))
     )
   )
   expect_match(
@@ -860,7 +873,10 @@ test_that("a new run with the same values leaves each figure, each table and the
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- whole_project()$home
   at <- function(x) return(file.path(home, "results/v001", x))
-  files <- c(list.files(at("output"), full.names = TRUE), at("output.drawn.tsv"))
+  files <- c(
+    list.files(at("output"), full.names = TRUE),
+    at("output.drawn.tsv")
+  )
   drawn <- tools::md5sum(files)
   blocks <- tools::md5sum(at("blocks.qs2"))
   # A workbook written twice in one second has one md5, so the time tells a new write.
@@ -872,7 +888,9 @@ test_that("a new run with the same values leaves each figure, each table and the
   draw_path_blocks(home)
   expect_false(identical(tools::md5sum(at("blocks.qs2")), blocks))
   expect_identical(tools::md5sum(files), drawn)
-  expect_true(all(file.mtime(list.files(at("output"), full.names = TRUE)) == old))
+  expect_true(all(
+    file.mtime(list.files(at("output"), full.names = TRUE)) == old
+  ))
   expect_identical(path_fails(path_findings(home)), character(0))
 })
 
@@ -880,7 +898,12 @@ test_that("a changed analysis file and changed value code each make the draft ol
   skip_if_not(has_pandoc(), "Pandoc is not there")
   home <- whole_project()$home
   numbers <- function() {
-    return(rendered_record(home, "manuscript/blocks.R", "results/v001/blocks.qs2", NULL)[["numbers"]])
+    return(rendered_record(
+      home,
+      "manuscript/blocks.R",
+      "results/v001/blocks.qs2",
+      NULL
+    )[["numbers"]])
   }
   first <- numbers()
   write_lines(home, "R/run.R", c("ci <- c(0.4, 0.5)", "other <- 1"))
@@ -893,7 +916,12 @@ test_that("a changed analysis file and changed value code each make the draft ol
     "older than the values of results/v001/blocks.qs2 or their analysis files",
     fixed = TRUE
   )
-  change_file(home, "manuscript/blocks.R", "return(results$slope)", "return(as.data.frame(results$slope))")
+  change_file(
+    home,
+    "manuscript/blocks.R",
+    "return(results$slope)",
+    "return(as.data.frame(results$slope))"
+  )
   make_path_blocks(home)
   expect_false(numbers() == second)
 })

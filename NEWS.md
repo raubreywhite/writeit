@@ -1,3 +1,13 @@
+# writeit 2026.12.30
+
+- New `word_table()` writes a finished Word table, with groups of rows, header cells over several columns, a note and widths that fill the page. `word_table("tab_1", ...)` takes the table of a block. Another format than `.docx` gets a Markdown table of the same cells.
+- `render_built()` stops on each table of a draft that does not come from `word_table()`, such as a Markdown table or `knitr::kable()`. Write such a table with `word_table()`.
+- `render_built()` gives each section without a page size the paper of `reference.docx`, and else A4. Before, Word chose the paper. It also removes the empty page of Quarto between two landscape parts.
+- The Word file of `make_checklists()` has the table of `word_table()`, and `<br>` in an item gives a new line there.
+- `make_styles_docx()` gives the style `Table` no borders, and adds the style `Table Note`. Before, the style drew a grid.
+- `make_checklists()` and `methods_no_results` compare the visible text. Before, they did not find the cells `A|B`, `93^a^` and `H~2~O` of a table. An `NA` cell of a formatted table now counts as empty. Before, it gave `numbers missing: NA`.
+- The record of a draft now covers the names of the tables of the blocks. So `draft_current` fails each draft of an older version whose blocks declare a table: build it again with `render_built()`.
+
 # writeit 2026.12.29
 
 - `no_em_dash`, `no_list_lines`, `no_internal_names` and `text_notes()` read an image whose caption or tag goes over lines as one image. Before, `no_internal_names` failed the name of its file. They now read the text after an image on its line, and an image that does not close. Before, they left out each line that starts with `![`.

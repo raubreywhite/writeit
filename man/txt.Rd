@@ -122,6 +122,7 @@ Other blocks:
 \code{\link[=make_blocks]{make_blocks()}},
 \code{\link[=read_blocks]{read_blocks()}},
 \code{\link[=table_sheet]{table_sheet()}},
+\code{\link[=word_table]{word_table()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }
 \concept{blocks}

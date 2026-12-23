@@ -22,6 +22,7 @@ Blocks:
 - `draw_blocks()`: draw the figures and write the tables of the blocks.
 - `bin_counts()`: count the values of each bin.
 - `txt()`: give one formatted number of a block.
+- `word_table()`: write a finished Word table from a block or a data.frame.
 - `house_formatters()`: give the house formatters. A project adds its own in `formatters.R` beside `blocks.R`.
 
 Figures:

@@ -378,17 +378,49 @@ text_sections <- function(text, heading, first) {
   return(data.frame(heading = labels[sort(unique(group)) + 1], raw = raw))
 }
 
-# The text `x` normalised for the search of make_checklists(), in the 7
-# steps of ?make_checklists. Step 2 removes a real tag only, so "p \< 0.001 and x > y" keeps its text.
+# The visible text `x` normalised for the search of make_checklists(), in the 7
+# steps of ?make_checklists. A protected `<` starts no tag, so "p \\< 0.001 and x > y" keeps
+# its text.
 norm_text <- function(x) {
+  x <- protect_signs(enc2utf8(x), "\\\\[!-/:-@\\[-`{-~]")
+  # The stars go before the tags, because "<" and ">" count beside a star.
+  x <- without_stars(x)
   x <- gsub("<br\\s*/?>", " ", x, perl = TRUE)
   x <- gsub("</?[A-Za-z][A-Za-z0-9]*(\\s[^<>]*)?/?>", "", x, perl = TRUE)
   x <- gsub("&lt;", "<", x, fixed = TRUE)
   x <- gsub("&gt;", ">", x, fixed = TRUE)
   x <- gsub("&nbsp;", " ", x, fixed = TRUE)
   x <- gsub("&amp;", "&", x, fixed = TRUE)
-  x <- gsub("\\\\([*<>_\\[\\]])", "\\1", x, perl = TRUE)
-  x <- gsub("[\u00a0\u2009]", " ", x, perl = TRUE)
-  x <- gsub("\\s+", " ", x, perl = TRUE)
-  return(trimws(x))
+  return(squeeze_space(restore_signs(x)))
+}
+
+# The strings `x` of norm_text() without the stars that are marks for bold and italic. A mark
+# stays in one line, and in one cell of a table. In a rendered .md, "^" and "~" are signs:
+# Pandoc writes <sup> and <sub>.
+without_stars <- function(x) {
+  for (i in grep("*", x, fixed = TRUE)) {
+    # A sign with a backslash is protected here, so each "|" of a table ends a cell.
+    parts <- strsplit(x[i], "(?=\n)|(?<=\n)", perl = TRUE)[[1]]
+    parts <- unlist(lapply(parts, function(line) {
+      if (!startsWith(line, "|")) {
+        return(line)
+      }
+      return(strsplit(line, "(?<=[|])", perl = TRUE)[[1]])
+    }))
+    at <- grep("*", parts, fixed = TRUE)
+    parts[at] <- vapply(
+      strsplit(parts[at], ""),
+      function(chars) {
+        return(paste(chars[!star_marks(chars)$mark], collapse = ""))
+      },
+      character(1)
+    )
+    x[i] <- paste(parts, collapse = "")
+  }
+  return(x)
+}
+
+# The strings `x` with one space for each run of white space, and none at the ends.
+squeeze_space <- function(x) {
+  return(trimws(gsub("[\\s\u00a0\u2009]+", " ", x, perl = TRUE)))
 }

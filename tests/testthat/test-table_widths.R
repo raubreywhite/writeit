@@ -1,0 +1,439 @@
+# The page, the width of a text, the values, and the widths of the columns.
+
+# The least and the full width of the text `x` in a cell, in twips at 9 pt without the sides.
+need <- function(x, bold = FALSE) {
+  return(ceiling(cell_needs(list(cell_lines(x, bold = bold))) * 9))
+}
+
+widths_of <- function(x, room, ...) {
+  tab <- table_parts(x, NULL, NULL, NULL, NULL, NULL)
+  return(table_widths(tab, room, integer(nrow(x)), ...))
+}
+
+test_that("reference_page() gives A4 with 2.54 cm without a file, and without a value in the file", {
+  folder <- withr::local_tempdir()
+  file <- file.path(folder, "reference.docx")
+  expect_identical(page_room(reference_page(file)), 9026L)
+  expect_identical(page_room(reference_page(file), landscape = TRUE), 13958L)
+  write_docx_body(folder, "reference.docx", "<w:p/><w:sectPr/>")
+  expect_identical(reference_page(file), a4_page)
+})
+
+test_that("reference_page() takes the last section, and A4 for each value that it lacks", {
+  folder <- withr::local_tempdir()
+  write_docx_body(
+    folder,
+    "reference.docx",
+    paste0(
+      "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"5000\" w:h=\"5000\"/></w:sectPr></w:pPr></w:p>",
+      "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/>",
+      "<w:pgMar w:left=\"1000\" w:gutter=\"100\"/></w:sectPr>"
+    )
+  )
+  page <- reference_page(file.path(folder, "reference.docx"))
+  expect_identical(page$size, c(w = 12240, h = 15840))
+  expect_identical(page_room(page), 9700L)
+  expect_identical(page_room(page, landscape = TRUE), 13300L)
+  writeLines("x", file.path(folder, "text.docx"))
+  expect_error(
+    reference_page(file.path(folder, "text.docx")),
+    "text.docx is not a .docx file",
+    fixed = TRUE
+  )
+})
+
+test_that("DESCRIPTION imports graphics", {
+  imports <- utils::packageDescription("writeit")$Imports
+  expect_match(imports, "(^|[\\s,])graphics([\\s,]|$)", perl = TRUE)
+})
+
+test_that("text_inches() leaves the devices of the user as they were, also after an error", {
+  withr::defer(grDevices::graphics.off())
+  grDevices::graphics.off()
+  text_inches("a", FALSE, "")
+  expect_null(grDevices::dev.list())
+  # After dev.off(), R takes the next device, here the first. So the second one is current.
+  grDevices::pdf(NULL)
+  grDevices::pdf(NULL)
+  mine <- grDevices::dev.cur()
+  before <- grDevices::dev.list()
+  text_inches("a", FALSE, "")
+  expect_identical(grDevices::dev.cur(), mine)
+  expect_identical(grDevices::dev.list(), before)
+  local_mocked_bindings(
+    strwidth = function(...) stop("no width"),
+    .package = "graphics"
+  )
+  expect_error(text_inches("a", FALSE, ""), "no width")
+  expect_identical(grDevices::dev.cur(), mine)
+  expect_identical(grDevices::dev.list(), before)
+})
+
+test_that("a text has the width of Helvetica with 5% more, bold in bold, and a superscript at 65%", {
+  # The digit 0 has 556 thousandths of the size in Helvetica, also in bold.
+  expect_equal(
+    text_inches("0000", FALSE, ""),
+    1.05 * 4 * 0.556 / 72,
+    tolerance = 1e-6
+  )
+  expect_equal(
+    text_inches("0000", FALSE, "superscript"),
+    0.65 * text_inches("0000", FALSE, ""),
+    tolerance = 1e-6
+  )
+  # The letter a has 556, and k has 500 and 556 in bold.
+  expect_equal(
+    text_inches("kk", TRUE, ""),
+    1.05 * 2 * 0.556 / 72,
+    tolerance = 1e-6
+  )
+})
+
+test_that("each character outside ASCII has a stand-in that is at least as wide", {
+  # The widths in thousandths of the size are those of Arial.
+  wide <- c(584, 556, 549, 584, 333, 576, 556, 525, 556)
+  names(wide) <- vapply(
+    c(0x2212, 0x2013, 0x2265, 0xd7, 0xb2, 0x3b2, 0x2020, 0x3c7, 0xe9),
+    intToUtf8,
+    character(1)
+  )
+  got <- text_inches(names(wide), FALSE, "") * 72 / 1.05 * 1000
+  for (i in seq_along(wide)) {
+    expect_gte(
+      got[i],
+      wide[[i]] - 0.5,
+      label = sprintf("U+%04X", utf8ToInt(names(wide)[i]))
+    )
+  }
+  # A CJK letter has 1000 and no stand-in of its own.
+  expect_gt(text_inches(chr(0x4e2d), FALSE, "") * 72, 1)
+  # An accent that joins a letter has no width.
+  expect_identical(ascii_stand_ins(paste0("e", chr(0x301))), "e")
+  expect_true(all(
+    width_stand_ins %in% c(" ", strsplit(rawToChar(as.raw(33:126)), "")[[1]])
+  ))
+  expect_false(anyNA(names(width_stand_ins)))
+})
+
+test_that("the C locale and UTF-8 give equal widths and equal tables", {
+  local_writeit_library()
+  libs <- strsplit(Sys.getenv("R_LIBS"), .Platform$path.sep, fixed = TRUE)[[1]]
+  signs <- chr(0x2212, 0x2013, 0x2265, 0xd7, 0xb2, 0x3b2, 0x2020, 0x3c7, 0xe9)
+  x <- data.frame(
+    A = c(signs, "text"),
+    B = paste0(
+      chr(0x2212),
+      "1.0 (",
+      chr(0x2212),
+      "6.4",
+      chr(0x2013),
+      "4.6)",
+      c(chr(0x2020), "")
+    )
+  )
+  run <- function(locale) {
+    return(callr::r(
+      function(x) {
+        tab <- utils::getFromNamespace("table_parts", "writeit")(
+          x,
+          NULL,
+          NULL,
+          NULL,
+          NULL,
+          NULL
+        )
+        return(list(
+          Sys.getlocale("LC_CTYPE"),
+          utils::getFromNamespace("word_lines", "writeit")(tab, 9026),
+          as.character(writeit::word_table(x))
+        ))
+      },
+      list(x),
+      env = c(LC_ALL = locale),
+      libpath = unique(c(libs, .libPaths()))
+    ))
+  }
+  plain <- run("C")
+  expect_identical(plain[[1]], "C")
+  tab <- table_parts(x, NULL, NULL, NULL, NULL, NULL)
+  expect_identical(plain[[2]], word_lines(tab, 9026))
+  expect_identical(plain[[3]], as.character(word_table(x)))
+  expect_true(grepl(signs, plain[[3]][3], fixed = TRUE))
+})
+
+test_that("is_value() takes numbers, intervals, counts and p-values, and no label", {
+  en <- chr(0x2013)
+  minus <- chr(0x2212)
+  dagger <- chr(0x2020)
+  values <- c(
+    "123 (45.6%)",
+    "30.7 (4.8)",
+    "<0.001",
+    "p < 0.001",
+    paste0("1.23 (0.98", en, "1.54)", dagger),
+    "93/372 (25.0)",
+    "14.2* (8.5 to 19.9)",
+    "93% / 95%",
+    "12 of 40",
+    paste0("1.23 (0.98", en, "1.54), p = 0.07"),
+    paste0(minus, "0.4 [95% CrI ", minus, "1.2 to 0.4]"),
+    paste0(chr(0x2265), "3"),
+    paste0(chr(0x2248), "3"),
+    "~12",
+    "+1.2",
+    "3 per 100",
+    paste0("p ", chr(0x2264), " 0.05"),
+    "P=0.03"
+  )
+  expect_identical(values[!is_value(values)], character(0))
+  labels <- c(
+    "1a",
+    paste0("18", en, "29 years"),
+    "6 weeks",
+    "2 or more",
+    "Reference",
+    "-",
+    "",
+    "p-value",
+    "Total 12",
+    "(none)",
+    "(-)",
+    "/ 12",
+    "* 12"
+  )
+  expect_identical(labels[is_value(labels)], character(0))
+  # A letter is a mark only as a superscript.
+  expect_true(is_value(value_text(cell_lines("93^a^"))))
+  expect_false(is_value(value_text(cell_lines("93a"))))
+})
+
+test_that("a q-value is a value, alone and after an interval, and a line breaks before q only", {
+  both <- "1.2 (0.9 to 1.5), q = 0.04"
+  for (value in c("q = 0.03", "q < 0.001", "Q = 0.03", both)) {
+    expect_true(is_value(value), info = value)
+  }
+  expect_false(is_value("q-value 0.03"))
+  # The first part with its comma is the longest one that does not break.
+  expect_identical(need(both)$least, need("1.2 (0.9 to 1.5),")$full)
+  expect_lt(need(both)$least, need(both)$full)
+  line <- unbroken_line(cell_lines(both)[[1]], TRUE)
+  nb <- chr(0xa0)
+  expect_identical(
+    paste(line$text, collapse = ""),
+    paste0("1.2", nb, "(0.9", nb, "to", nb, "1.5), q", nb, "=", nb, "0.04")
+  )
+})
+
+test_that("a column is numeric with values, empty cells and the words for no estimate, and with one value at least", {
+  numeric <- function(...) return(numeric_columns(cbind(c(...))))
+  expect_true(numeric("1.2", "", "Reference", "Ref.", "NA", chr(0x2013), "-"))
+  # Each word counts by itself: two of three cells are more than half.
+  for (word in c("Reference", "Ref.", "NA", chr(0x2013), "-")) {
+    expect_true(numeric("1.2", word, "Too few"), info = word)
+  }
+  expect_false(numeric("Reference", "", "-"))
+  # More than half of the cells with text count, and an empty cell does not.
+  expect_true(numeric("1.2", "Reference", "Not estimable", ""))
+  expect_false(numeric("1.2", "Not estimable", "", ""))
+  expect_false(numeric("1.2", "Not estimable", "Too few", "Reference"))
+  expect_true(numeric("93^a^", "12"))
+})
+
+test_that("a value does not break, but after a comma or a semicolon before its p-value, and a text breaks at spaces only", {
+  value <- "1.23 (0.98 to 1.54)"
+  expect_identical(need(value)$least, need(value)$full)
+  both <- need(paste0(value, ", p = 0.07"))
+  expect_identical(both$least, need(paste0(value, ","))$full)
+  expect_lt(both$least, both$full)
+  expect_identical(
+    need(paste0(value, "; p = 0.07"))$least,
+    need(paste0(value, ";"))$full
+  )
+  # The longest word is the least width of a text, also with a hyphen in it.
+  expect_identical(need("a well-being score")$least, need("well-being")$full)
+  # A value in a text column stays whole too.
+  expect_gt(need(value)$least, need("Not estimable")$least)
+  # Each line of a cell counts by itself.
+  expect_identical(need("12<br>1,234")$full, need("1,234")$full)
+  expect_identical(
+    need("Rate<br>1.2 (0.9 to 1.4)")$least,
+    need("1.2 (0.9 to 1.4)")$full
+  )
+})
+
+test_that("95% CI, 90% CI and 95% CrI stay together with an opening bracket in a header and in a text", {
+  for (label in c("95% CI", "90% CI", "95% CrI", "[95% CI", "97.5% CI")) {
+    expect_identical(
+      need(paste0("Rate (", label, ")"))$least,
+      need(paste0("(", label, ")"))$full
+    )
+  }
+  expect_identical(need("Rate (95% **CI**)")$least, need("(95% **CI**)")$full)
+  # Another word after a percentage can go to the next line, and so can another CI.
+  expect_identical(need("Up 95% CIRCA")$least, need("CIRCA")$full)
+  expect_identical(need("The CI")$least, need("The")$full)
+  # The label is the least width of its column.
+  x <- data.frame(A = "0", B = "1")
+  names(x)[2] <- "O (95% CI)"
+  room <- need("A", TRUE)$least + need("(95% CI)", TRUE)$full + 4 * cell_side
+  expect_identical(widths_of(x, room)$size, 9)
+  expect_identical(widths_of(x, room - 1)$size, 8)
+})
+
+test_that("bold and superscripts count in the width of a cell", {
+  expect_gt(need("kkkk", bold = TRUE)$full, need("kkkk")$full)
+  expect_identical(need("**kkkk**")$full, need("kkkk", bold = TRUE)$full)
+  expect_lt(need("0^00^")$full, need("000")$full)
+  expect_gt(need("0^00^")$full, need("0")$full)
+})
+
+test_that("the widths fill the room exactly, with the rest first for the text that wraps, and then for all equally", {
+  long <- paste(rep("word", 40), collapse = " ")
+  x <- data.frame(A = long, B = "1.2 (0.9 to 1.4)", C = paste(long, long))
+  got <- widths_of(x, 9026)
+  expect_identical(sum(got$widths), 9026L)
+  expect_identical(got$size, 9)
+  side <- 2 * cell_side
+  expect_equal(got$widths[2], need(x$B)$least + side, tolerance = 1e-3)
+  # The two texts share the rest in proportion to what each lacks.
+  least <- need(x$A)$least
+  lack <- c(need(x$A)$full, need(x$C)$full) - least
+  more <- got$widths[c(1, 3)] - least - side
+  expect_equal(more[1] / more[2], lack[1] / lack[2], tolerance = 0.01)
+  # Without a text that wraps, each column gets the same.
+  y <- data.frame(A = "0", B = "00000")
+  wide <- widths_of(y, 9027)$widths
+  expect_identical(sum(wide), 9027L)
+  expect_lte(
+    abs((wide[1] - need("A", TRUE)$full) - (wide[2] - need("00000")$full)),
+    1
+  )
+  expect_identical(widths_of(data.frame(A = "x"), 9026)$widths, 9026L)
+})
+
+test_that("share_room() gives whole twips that add up and are at least the least widths", {
+  for (room in 1000:1010) {
+    got <- share_room(c(100, 200, 300), c(900, 250, 700), room)
+    expect_identical(sum(got), room)
+    expect_true(all(got >= c(100, 200, 300)))
+  }
+  # 50 twips are free, and the first column lacks 50.
+  expect_identical(share_room(c(100, 100), c(150, 100), 250), c(150L, 100L))
+  expect_identical(share_room(c(100, 100), c(150, 100), 270), c(160L, 110L))
+})
+
+test_that("the columns below a spanner get exactly what it lacks, so a table that fits exactly stays at 9 pt", {
+  expect_identical(
+    wide_enough(c(100, 100, 50), c(1L, 1L, 0L), 201),
+    c(101, 100, 50)
+  )
+  expect_identical(wide_enough(c(10, 20, 30), c(1L, 1L, 1L), 68), c(13, 23, 32))
+  expect_identical(wide_enough(c(100, 100), c(1L, 1L), 150), c(100, 100))
+  x <- data.frame(A = "1", B = "1", C = "1")
+  for (spanner in c(
+    "Incomprehensibility",
+    "Incomprehensibilities",
+    "Uncharacteristically"
+  )) {
+    tab <- table_parts(
+      x,
+      NULL,
+      NULL,
+      NULL,
+      stats::setNames(list(1:3), spanner),
+      NULL
+    )
+    room <- need(spanner, TRUE)$least + 2 * cell_side
+    expect_identical(table_widths(tab, room, 0L)$size, 9, info = spanner)
+    expect_identical(table_widths(tab, room - 1, 0L)$size, 8, info = spanner)
+  }
+})
+
+test_that("the columns below a spanner grow equally until its longest word fits, and a group row does not count", {
+  x <- data.frame(A = c("1", "2"), B = c("1", "2"), C = c("x", "y"))
+  spanner <- "Incomprehensibilities"
+  tab <- table_parts(
+    x,
+    NULL,
+    NULL,
+    NULL,
+    stats::setNames(list(c("A", "B")), spanner),
+    NULL
+  )
+  room <- need(spanner, TRUE)$least +
+    2 * cell_side +
+    need("C", TRUE)$least +
+    2 * cell_side
+  got <- table_widths(tab, room, c(0L, 0L))
+  expect_identical(got$size, 9)
+  expect_lte(abs(got$widths[1] - got$widths[2]), 1L)
+  expect_gte(sum(got$widths[1:2]), need(spanner, TRUE)$least + 2 * cell_side)
+  # The text of another column does not take the room of the spanner.
+  x$C <- paste(rep("word", 40), collapse = " ")
+  tab <- table_parts(
+    x,
+    NULL,
+    NULL,
+    NULL,
+    stats::setNames(list(1:2), spanner),
+    NULL
+  )
+  got <- table_widths(tab, room + need("word")$least, c(0L, 0L))
+  expect_identical(got$size, 9)
+  expect_gte(sum(got$widths[1:2]), need(spanner, TRUE)$least + 2 * cell_side)
+  # The same text as the name of a group wraps in the row, so the table needs no room for it.
+  y <- data.frame(G = "Incomprehensibilities", A = "1")
+  tab <- table_parts(y, NULL, NULL, "G", NULL, NULL)
+  expect_identical(table_widths(tab, need(y$G)$least - 50, 1L)$size, 9)
+  tab <- table_parts(
+    transform(y, G = strrep("W", 60)),
+    NULL,
+    NULL,
+    "G",
+    NULL,
+    NULL
+  )
+  expect_identical(table_widths(tab, 1000, 1L)$widths, 1000L)
+})
+
+test_that("the indent of a group is a part of the first column", {
+  x <- data.frame(G = "a", A = "Unbreakable", B = "1")
+  tab <- table_parts(x, NULL, NULL, "G", NULL, NULL)
+  room <- 2 * need("Unbreakable")$least
+  # Two levels take 18 pt, and the first column lacks nothing.
+  more <- table_widths(tab, room, 2L)$widths -
+    table_widths(tab, room, 0L)$widths
+  expect_equal(more, c(180, -180), tolerance = 0.01)
+})
+
+test_that("a table that is too wide gets 8 pt, and else stops with the column, the widths and the repairs", {
+  x <- data.frame(A = strrep("0", 40), Wide = strrep("0", 60))
+  nine <- need(x$A)$least + need(x$Wide)$least + 4 * cell_side
+  expect_identical(widths_of(x, nine)$size, 9)
+  expect_identical(widths_of(x, nine - 1)$size, 8)
+  tab <- table_parts(x, "**Table 4.** Rates. More.", NULL, NULL, NULL, NULL)
+  text <- expect_error(table_widths(tab, 6000, 0L))
+  for (part in c(
+    "The table \"Table 4. Rates\" is too wide: ",
+    "at 8 pt it needs 17.2 cm, ",
+    "and the page has 10.6 cm. ",
+    "Its widest column is \"Wide\", ",
+    "with 10.2 cm. ",
+    "Give landscape = TRUE, ",
+    "or make the text of a column shorter."
+  )) {
+    expect_match(conditionMessage(text), part, fixed = TRUE)
+  }
+  named <- table_parts(x, NULL, NULL, NULL, NULL, NULL, name = "tab_1")
+  expect_error(
+    table_widths(named, 6000, 0L),
+    "The table \"tab_1\" is too wide",
+    fixed = TRUE
+  )
+  wide <- expect_error(table_widths(tab, 6000, 0L, landscape = TRUE))
+  expect_match(
+    conditionMessage(wide),
+    "with 10.2 cm. Make the text of a column shorter.",
+    fixed = TRUE
+  )
+})

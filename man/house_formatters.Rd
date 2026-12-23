@@ -55,6 +55,7 @@ Other blocks:
 \code{\link[=read_blocks]{read_blocks()}},
 \code{\link[=table_sheet]{table_sheet()}},
 \code{\link[=txt]{txt()}},
+\code{\link[=word_table]{word_table()}},
 \code{\link[=write_blocks]{write_blocks()}}
 }
 \concept{blocks}

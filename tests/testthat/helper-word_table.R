@@ -1,0 +1,309 @@
+# The fixtures of word_table(): its Word lines as XML, and drafts that Quarto renders.
+
+# A character by its code point. In the C locale, R reads "−" in a test file as other
+# text.
+chr <- function(...) return(intToUtf8(c(...)))
+
+# The lines of word_table() for Word, from the working directory `wd`.
+word_table_docx <- function(..., wd = withr::local_tempdir()) {
+  testthat::local_mocked_bindings(
+    pandoc_to = function(...) return("docx"),
+    .package = "knitr"
+  )
+  withr::local_dir(wd)
+  return(unclass(word_table(...)))
+}
+
+# The table of the lines `lines` as a node w:tbl.
+tbl_node <- function(lines) {
+  at <- c(match("<w:tbl>", lines), match("</w:tbl>", lines))
+  return(xml2::xml_find_first(
+    xml2::read_xml(paste(
+      c(
+        "<w:body xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">",
+        lines[seq(at[1], at[2])],
+        "</w:body>"
+      ),
+      collapse = "\n"
+    )),
+    "w:tbl"
+  ))
+}
+
+# word_table() for Word as a node w:tbl.
+word_node <- function(...) return(tbl_node(word_table_docx(...)))
+
+# The attribute `attr` of each node that `path` finds in `node`.
+word_attr <- function(node, path, attr = "val") {
+  return(xml2::xml_attr(xml2::xml_find_all(node, path), attr))
+}
+
+# The text of each cell of each row of `node`, a list with one vector for each row. Each
+# no-break space is a space.
+word_cells <- function(node) {
+  return(lapply(xml2::xml_find_all(node, "w:tr"), function(row) {
+    text <- xml2::xml_text(xml2::xml_find_all(row, "w:tc"))
+    return(gsub(chr(0xa0), " ", text, fixed = TRUE))
+  }))
+}
+
+# The widths of the grid of `node`.
+grid_widths <- function(node) {
+  return(as.integer(word_attr(node, "w:tblGrid/w:gridCol", "w")))
+}
+
+# A small table with a group, a value column and a text column.
+small_table <- function() {
+  return(data.frame(
+    Set = c("Women", "Women", "Men", NA),
+    Outcome = c("Low mood", "Poor sleep", "Low mood", "All"),
+    N = c("12 (4.1)", "30 (10.2)", "9 (3.8)", "51 (6.1)"),
+    P = c("0.21", "<0.001", "Reference", NA)
+  ))
+}
+
+# A coauthor's reference document `file`: that of Pandoc with the section `section`, an
+# element w:sectPr.
+write_reference <- function(file, section) {
+  base <- tempfile(fileext = ".docx")
+  styles_pandoc_reference(base)
+  folder <- tempfile("reference")
+  names <- zip::zip_list(base)$filename
+  parts <- styles_read_parts(base, names[!grepl("/$", names)], folder)
+  xml <- styles_text(parts[["word/document.xml"]])
+  xml <- sub("(?s)<w:sectPr.*</w:sectPr>", section, xml, perl = TRUE)
+  parts[["word/document.xml"]] <- charToRaw(xml)
+  return(styles_write_docx(parts, file, paste0(folder, "_out")))
+}
+
+# The document of the .docx `file` as XML.
+docx_document <- function(file) {
+  return(xml2::read_xml(unz(file, "word/document.xml")))
+}
+
+# The file p.docx of a draft with the lines `body`, which quarto_render() makes in the folder
+# `folder`.
+render_body <- function(
+  body,
+  folder,
+  header = "format: {docx: default, gfm: {wrap: none}}"
+) {
+  lines <- c("---", "engine: knitr", header, "---", "", body)
+  write_lines(folder, "p.qmd", lines)
+  utils::capture.output(quarto_render("p.qmd", folder), type = "message")
+  return(file.path(folder, "p.docx"))
+}
+
+# A chunk of a draft with the code `code`.
+r_chunk <- function(code, options = character(0)) {
+  return(c(
+    "```{r}",
+    "#| echo: false",
+    paste0("#| ", options, recycle0 = TRUE),
+    code,
+    "```",
+    ""
+  ))
+}
+
+skip_without_quarto <- function() {
+  return(testthat::skip_if_not(
+    nzchar(Sys.which("quarto")),
+    "quarto is not on the PATH"
+  ))
+}
+
+# The order of the children in the schema of ECMA-376, wml.xsd.
+word_schema <- list(
+  tblPr = c(
+    "tblStyle",
+    "tblpPr",
+    "tblOverlap",
+    "bidiVisual",
+    "tblStyleRowBandSize",
+    "tblStyleColBandSize",
+    "tblW",
+    "jc",
+    "tblCellSpacing",
+    "tblInd",
+    "tblBorders",
+    "shd",
+    "tblLayout",
+    "tblCellMar",
+    "tblLook",
+    "tblCaption",
+    "tblDescription"
+  ),
+  tblCellMar = c("top", "left", "bottom", "right"),
+  trPr = c(
+    "cnfStyle",
+    "divId",
+    "gridBefore",
+    "gridAfter",
+    "wBefore",
+    "wAfter",
+    "cantSplit",
+    "trHeight",
+    "tblHeader",
+    "tblCellSpacing",
+    "jc",
+    "hidden"
+  ),
+  tcPr = c(
+    "cnfStyle",
+    "tcW",
+    "gridSpan",
+    "hMerge",
+    "vMerge",
+    "tcBorders",
+    "shd",
+    "noWrap",
+    "tcMar",
+    "textDirection",
+    "tcFitText",
+    "vAlign",
+    "hideMark"
+  ),
+  tcBorders = c(
+    "top",
+    "left",
+    "bottom",
+    "right",
+    "insideH",
+    "insideV",
+    "tl2br",
+    "tr2bl"
+  ),
+  pPr = c(
+    "pStyle",
+    "keepNext",
+    "keepLines",
+    "pageBreakBefore",
+    "framePr",
+    "widowControl",
+    "numPr",
+    "suppressLineNumbers",
+    "pBdr",
+    "shd",
+    "tabs",
+    "suppressAutoHyphens",
+    "kinsoku",
+    "wordWrap",
+    "overflowPunct",
+    "topLinePunct",
+    "autoSpaceDE",
+    "autoSpaceDN",
+    "bidi",
+    "adjustRightInd",
+    "snapToGrid",
+    "spacing",
+    "ind",
+    "contextualSpacing",
+    "mirrorIndents",
+    "suppressOverlap",
+    "jc",
+    "textDirection",
+    "textAlignment",
+    "textboxTightWrap",
+    "outlineLvl",
+    "divId",
+    "cnfStyle",
+    "rPr",
+    "sectPr",
+    "pPrChange"
+  ),
+  rPr = c(
+    "rStyle",
+    "rFonts",
+    "b",
+    "bCs",
+    "i",
+    "iCs",
+    "caps",
+    "smallCaps",
+    "strike",
+    "dstrike",
+    "outline",
+    "shadow",
+    "emboss",
+    "imprint",
+    "noProof",
+    "snapToGrid",
+    "vanish",
+    "webHidden",
+    "color",
+    "spacing",
+    "w",
+    "kern",
+    "position",
+    "sz",
+    "szCs",
+    "highlight",
+    "u",
+    "effect",
+    "bdr",
+    "shd",
+    "fitText",
+    "vertAlign"
+  )
+)
+
+# Expects the children of each property element of `nodes` in the order of word_schema.
+expect_schema_order <- function(nodes, info = NULL) {
+  bad <- character(0)
+  for (tag in names(word_schema)) {
+    for (one in xml2::xml_find_all(nodes, paste0(".//w:", tag))) {
+      children <- xml2::xml_name(xml2::xml_children(one))
+      if (!identical(children, intersect(word_schema[[tag]], children))) {
+        bad <- c(bad, paste(tag, paste(children, collapse = " ")))
+      }
+    }
+  }
+  return(expect_identical(bad, character(0), info = info))
+}
+
+# The text of each cell of each table with a header in the .docx `file`, as Pandoc reads it:
+# a list with one vector for each table.
+pandoc_cells <- function(file) {
+  html <- tempfile(fileext = ".html")
+  rmarkdown::pandoc_convert(
+    normalizePath(file),
+    to = "html",
+    from = "docx",
+    output = html
+  )
+  # The default option NOBLANKS drops the space between two marks.
+  page <- xml2::read_html(
+    html,
+    encoding = "UTF-8",
+    options = c("RECOVER", "NOERROR")
+  )
+  breaks <- xml2::xml_find_all(page, "//br")
+  xml2::xml_text(breaks) <- rep(" ", length(breaks))
+  tables <- xml2::xml_find_all(page, "//table[.//th]")
+  return(lapply(tables, function(table) {
+    text <- vapply(
+      xml2::xml_find_all(table, ".//th | .//td"),
+      function(cell) {
+        lines <- xml2::xml_find_all(cell, "p")
+        if (length(lines) == 0) {
+          return(xml2::xml_text(cell))
+        }
+        return(paste(xml2::xml_text(lines), collapse = " "))
+      },
+      character(1)
+    )
+    return(squeeze_space(text))
+  }))
+}
+
+# The message with which the render of the lines `body` stops, or "no error".
+render_message <- function(body, folder) {
+  return(tryCatch(
+    {
+      render_body(body, folder)
+      "no error"
+    },
+    error = conditionMessage
+  ))
+}

@@ -93,12 +93,37 @@ txt <- function(
   if (!is_count(row)) {
     stop("`row` must be one whole number of 1 or more.", call. = FALSE)
   }
+  got <- read_block(
+    name,
+    path,
+    blocks_file,
+    formatters_file,
+    results_file,
+    blocks_only
+  )
+  value <- format_block(name, got$format, got$value, got$formatters)
+  return(txt_cell(value, name, row, col))
+}
+
+# What txt() and word_table() read of the block `name`: a list with its `format`, its raw
+# `value` and the project `formatters`. The arguments are those of txt().
+read_block <- function(
+  name,
+  path,
+  blocks_file,
+  formatters_file,
+  results_file,
+  blocks_only
+) {
   format <- txt_format(name, blocks_file)
   formatters <- read_formatters(formatters_path(formatters_file, blocks_file))
   # read_blocks() stops unless the values have the names of `blocks`.
   values <- read_blocks(path, blocks_file, results_file, blocks_only)
-  value <- format_block(name, format, values[[name]], formatters)
-  return(txt_cell(value, name, row, col))
+  return(list(
+    format = format,
+    value = values[[name]],
+    formatters = formatters
+  ))
 }
 
 # The format of the block `name` of the file `file`, read without running

@@ -161,9 +161,10 @@ rendered_file <- "rendered.tsv"
 # What a draft of the project `home` shows now: `numbers`, the value of
 # numbers_digest() for `blocks_values`; `code`, the digest of the functions and the constants of
 # `blocks_file` and of the project formatters, of the format of each block and of
-# its figure; `values`, the path `blocks_values`; and `fake`, "TRUE" or "FALSE", that
-# element of the stamp of `blocks_values`. `numbers` and `code` do not change with the
-# number of a figure or a table. The paths are relative to `home`.
+# its figure, and of the name of its table; `values`, the path `blocks_values`; and `fake`,
+# "TRUE" or "FALSE", that element of the stamp of `blocks_values`. `numbers` and `code` do not
+# change with the number of a figure. `code` changes with the name of a table, because
+# word_table() finds the block of a table by this name. The paths are relative to `home`.
 rendered_record <- function(
   home,
   blocks_file,
@@ -210,10 +211,12 @@ rendered_record <- function(
   shape <- checked_shape(file.path(home, blocks_file))
   elements <- shape$elements
   formatters <- formatters_path(formatters_file, blocks_file, home)
+  tables <- declared_tables(elements)
   shown <- lapply(names(elements), function(k) {
     args <- elements[[k]]$args
     return(c(
       byte_token("block", k),
+      if (k %in% names(tables)) byte_token("table", tables[[k]]),
       code_tokens(args[["format"]]),
       code_tokens(unnumbered_figure(args[["figure"]]))
     ))

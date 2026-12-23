@@ -235,6 +235,36 @@ test_that("methods_no_results fails a block value in the Methods section, with t
   }
 })
 
+test_that("methods_no_results finds a cell with markup of word_table() by its visible text", {
+  cells <- c(
+    "A|B, p = 0.03" = "A\\|B, p = 0.03",
+    "93^a^, p = 0.04" = "93<sup>a</sup>, p = 0.04",
+    "H~2~O, p = 0.05" = "H<sub>2</sub>O, p = 0.05"
+  )
+  for (cell in names(cells)) {
+    home <- text_project()
+    write_lines(
+      home,
+      "manuscript/formatters.R",
+      paste0("pct <- function(x) return(\"", cell, "\")")
+    )
+    write_manuscript(home, "md", list(list(1, "Methods"), cells[[cell]]))
+    found <- text_rows(rule_methods_no_results, home)
+    expect_identical(found$status, "FAIL", info = cell)
+    expect_match(found$detail, cell, fixed = TRUE, info = cell)
+    write_manuscript(
+      home,
+      "md",
+      list(list(1, "Methods"), "A B, 93, HO, p = 0.06")
+    )
+    expect_identical(
+      nrow(text_rows(rule_methods_no_results, home)),
+      0L,
+      info = cell
+    )
+  }
+})
+
 test_that("methods_no_results passes the same value in the Results section", {
   for (format in formats) {
     home <- text_project()
@@ -358,21 +388,33 @@ test_that("methods_no_results skips a block with a figure and no format, and sti
 strings_found <- function(all, kind = "vector", env = parent.frame()) {
   home <- text_project(values = FALSE, env = env)
   shown <- paste(deparse(all), collapse = "")
-  write_lines(home, "manuscript/formatters.R", paste0(
-    "own <- function(x) return(",
-    if (kind == "table") paste0("data.frame(a = ", shown, ")") else shown,
-    ")"
-  ))
-  write_lines(home, "manuscript/blocks.R", "blocks <- list(arms = writeit::block(function(r) return(r$arms), \"own\"))")
+  write_lines(
+    home,
+    "manuscript/formatters.R",
+    paste0(
+      "own <- function(x) return(",
+      if (kind == "table") paste0("data.frame(a = ", shown, ")") else shown,
+      ")"
+    )
+  )
+  write_lines(
+    home,
+    "manuscript/blocks.R",
+    "blocks <- list(arms = writeit::block(function(r) return(r$arms), \"own\"))"
+  )
   write_stamped(
     list(arms = data.frame(i = seq_along(all))),
     file.path(home, "results", "v001", "blocks.qs2"),
     file.path(home, "manuscript/blocks.R")
   )
-  f <- write_manuscript(home, "md", list(
-    list(1, "Methods"),
-    paste0(paste(all, collapse = "; "), ".")
-  ))
+  f <- write_manuscript(
+    home,
+    "md",
+    list(
+      list(1, "Methods"),
+      paste0(paste(all, collapse = "; "), ".")
+    )
+  )
   return(list(rows = text_rows(rule_methods_no_results, home), file = f))
 }
 
@@ -406,18 +448,44 @@ test_that("methods_no_results passes each label and threshold of a design", {
 test_that("methods_no_results fails an interval, and passes a label with two numbers", {
   results <- c(
     c("0.80 (95% CI 0.46 to 1.16)", "95% CI 0.4 to 1.1", "CI 0.4 to 1.1"),
-    c("1.64 to 2.43", "1.5 - 3.5", "1.5\u20133.5", "0.4, 1.2", "0.4,1.2", "[1.5, 2]"),
-    c("\u22120.5 to \u22120.1", "(1 to 3.5)", "0.8 (0.4 to 1.2)", "5% to 9.5%", "1 to 2.5")
+    c(
+      "1.64 to 2.43",
+      "1.5 - 3.5",
+      "1.5\u20133.5",
+      "0.4, 1.2",
+      "0.4,1.2",
+      "[1.5, 2]"
+    ),
+    c(
+      "\u22120.5 to \u22120.1",
+      "(1 to 3.5)",
+      "0.8 (0.4 to 1.2)",
+      "5% to 9.5%",
+      "1 to 2.5"
+    )
   )
   expect_identical(strings_failed(results), results)
-  labels <- c("Aged 18.5 to 24.9", "18.5 to 24.9 years", "Week 1-3", "Effect (95% CI)", "0,5", "2026-12-22")
+  labels <- c(
+    "Aged 18.5 to 24.9",
+    "18.5 to 24.9 years",
+    "Week 1-3",
+    "Effect (95% CI)",
+    "0,5",
+    "2026-12-22"
+  )
   expect_identical(strings_failed(labels), character(0))
 })
 
 test_that("methods_no_results reads no Word comment and no tracked deletion, and reads an insertion", {
   home <- text_project()
   rows <- function(class) {
-    line <- paste0("The rate <span class=\"", class, "\" id=\"1\">", effect_text, "</span>rose.")
+    line <- paste0(
+      "The rate <span class=\"",
+      class,
+      "\" id=\"1\">",
+      effect_text,
+      "</span>rose."
+    )
     f <- write_manuscript(home, "md", list(list(1, "Methods"), line))
     return(list(found = text_rows(rule_methods_no_results, home), file = f))
   }
@@ -454,7 +522,10 @@ test_that("methods_no_results fails an interval with the label CI or CrI, with a
   expect_identical(strings_failed("CI 0.4 to 1.2"), "CI 0.4 to 1.2")
   expect_identical(strings_failed("90% CrI 0.4 to 1.2"), "90% CrI 0.4 to 1.2")
   expect_identical(strings_failed("CrI 0.4 to 1.2"), "CrI 0.4 to 1.2")
-  expect_identical(strings_failed("0.8 (95% CrI 0.4 to 1.2)"), "0.8 (95% CrI 0.4 to 1.2)")
+  expect_identical(
+    strings_failed("0.8 (95% CrI 0.4 to 1.2)"),
+    "0.8 (95% CrI 0.4 to 1.2)"
+  )
   expect_identical(strings_failed("95% PI 0.4 to 1.2"), character(0))
 })
 
@@ -495,14 +566,32 @@ test_that("methods_no_results fails a number with a number in brackets, and pass
 })
 
 test_that("methods_no_results fails a p-value in any case, and passes a word that ends with p", {
-  results <- c("p = 0.04", "P < 0.05", "p<0.001", "Trend, p = 0.2", "*p* = 0.03")
+  results <- c(
+    "p = 0.04",
+    "P < 0.05",
+    "p<0.001",
+    "Trend, p = 0.2",
+    "*p* = 0.03"
+  )
   expect_identical(strings_failed(results), results)
-  expect_identical(strings_failed(c("Group = 2", "p", "Step < 3")), character(0))
+  expect_identical(
+    strings_failed(c("Group = 2", "p", "Step < 3")),
+    character(0)
+  )
 })
 
 test_that("methods_no_results fails a number with three or more significant digits, and passes a whole number below 1,000 and a year", {
   results <- c(
-    c("0.123", "0.100", "12.5", "12.5%", "12.5 %", "+1.25", "\u22121.25", "100.0"),
+    c(
+      "0.123",
+      "0.100",
+      "12.5",
+      "12.5%",
+      "12.5 %",
+      "+1.25",
+      "\u22121.25",
+      "100.0"
+    ),
     c("1000", "1,037", "1 037", "1\u202f037", "1,950", "1899", "2101", " 1.25 ")
   )
   expect_identical(strings_failed(results), results)
@@ -517,17 +606,35 @@ test_that("methods_no_results passes a software version, and a value that is onl
   expect_identical(strings_failed(c("4.6.2", "0.7.3")), character(0))
   home <- text_project()
   # The value of the block share is 25.3%.
-  f <- write_manuscript(home, "md", list(list(1, "Methods"), "We used 125.3% and 25.35%."))
-  expect_identical(text_rows(rule_methods_no_results, home), no_rows("methods_no_results"))
-  write_manuscript(home, "md", list(list(1, "Methods"), "We used 125.3% and 25.3%."))
-  expect_identical(text_rows(rule_methods_no_results, home), methods_fail(f, "25.3%", "share"))
+  f <- write_manuscript(
+    home,
+    "md",
+    list(list(1, "Methods"), "We used 125.3% and 25.35%.")
+  )
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    no_rows("methods_no_results")
+  )
+  write_manuscript(
+    home,
+    "md",
+    list(list(1, "Methods"), "We used 125.3% and 25.3%.")
+  )
+  expect_identical(
+    text_rows(rule_methods_no_results, home),
+    methods_fail(f, "25.3%", "share")
+  )
 })
 
 test_that("methods_no_results reads the strings of a formatter that gives a table or a vector", {
   all <- c("Control", "5%", "1.5 to 3", "p < 0.001", "1,037")
   for (kind in c("table", "vector")) {
     got <- strings_found(all, kind)
-    expect_identical(got$rows, methods_fail(got$file, all[3:5], "arms"), info = kind)
+    expect_identical(
+      got$rows,
+      methods_fail(got$file, all[3:5], "arms"),
+      info = kind
+    )
   }
 })
 
@@ -780,7 +887,11 @@ test_that("methods_no_results fails values that do not belong to the results fil
 test_that("methods_no_results gives the message and the line of the parser for a blocks file that does not parse", {
   home <- text_project()
   write_manuscript(home, "md", list(list(1, "Methods"), "We counted."))
-  write_lines(home, "manuscript/blocks.R", c("f <- function(x) x", "blocks <- list(]"))
+  write_lines(
+    home,
+    "manuscript/blocks.R",
+    c("f <- function(x) x", "blocks <- list(]")
+  )
   expect_identical(
     text_rows(rule_methods_no_results, home),
     text_rows_of(
@@ -1009,12 +1120,16 @@ test_that("methods_no_results finds a Methods heading with a number, in .md and 
   for (format in formats) {
     for (n in numbers) {
       home <- text_project()
-      f <- write_manuscript(home, format, list(
-        list(1, paste0(n, "Methods")),
-        paste("The effect was", effect_text, "."),
-        list(1, "3. Results"),
-        "A share of 25.3% took part."
-      ))
+      f <- write_manuscript(
+        home,
+        format,
+        list(
+          list(1, paste0(n, "Methods")),
+          paste("The effect was", effect_text, "."),
+          list(1, "3. Results"),
+          "A share of 25.3% took part."
+        )
+      )
       expect_identical(
         text_rows(rule_methods_no_results, home),
         methods_fail(f, effect_text, "effect"),
@@ -1028,11 +1143,15 @@ test_that("limitations_heading finds a Discussion heading with a number, in .md 
   for (format in formats) {
     for (n in numbers) {
       home <- text_project()
-      f <- write_manuscript(home, format, list(
-        list(1, paste0(n, "Discussion")),
-        "We found a gap.",
-        list(2, "4.1 Strengths")
-      ))
+      f <- write_manuscript(
+        home,
+        format,
+        list(
+          list(1, paste0(n, "Discussion")),
+          "We found a gap.",
+          list(2, "4.1 Strengths")
+        )
+      )
       expect_identical(
         text_rows(rule_limitations_heading, home),
         limitations_fail(f),
@@ -1059,7 +1178,10 @@ test_that("a heading with a number and more words is not the section, in .md and
 test_that("a .docx of Pandoc with numbered sections has its Methods section", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   folder <- withr::local_tempdir()
-  writeLines(c("# Introduction", "", "x", "", "# Methods", "", "y"), file.path(folder, "a.md"))
+  writeLines(
+    c("# Introduction", "", "x", "", "# Methods", "", "y"),
+    file.path(folder, "a.md")
+  )
   rmarkdown::pandoc_convert(
     "a.md",
     to = "docx",
@@ -1067,5 +1189,8 @@ test_that("a .docx of Pandoc with numbered sections has its Methods section", {
     options = "--number-sections",
     wd = folder
   )
-  expect_length(section_starts(docx_lines(file.path(folder, "a.docx")), "Methods"), 1)
+  expect_length(
+    section_starts(docx_lines(file.path(folder, "a.docx")), "Methods"),
+    1
+  )
 })

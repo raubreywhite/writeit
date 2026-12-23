@@ -39,7 +39,8 @@
 #' gives it: the raw value of `blocks_values`, through the formatter of the
 #' block. A formatter that returns a character vector gives each element. A
 #' formatter that returns a data.frame gives each cell of each row, row by
-#' row, with each cell as `as.character()` gives it. An `NA` string is never
+#' row, with each cell as `as.character()` gives it. An `NA` cell gives no string, because
+#' [word_table()] shows it as an empty cell. An `NA` in a character vector is never
 #' found. A block without a `format` gives no string.
 #'
 #' With `layout = "resources"`, the manuscript `.md` files are in
@@ -55,20 +56,22 @@
 #' a paragraph whose style `w:pStyle` starts with `Heading`. The text before
 #' the first heading of a file is under the name of the file.
 #'
-#' The search normalises the text and each string in 7 steps, in this
-#' order:
-#' 1. It changes `<br>`, `<br/>` and `<br />` to a space.
-#' 2. It removes each other HTML tag: `<`, a letter, then letters and
+#' The search compares the visible text. It reads each string as a cell of [word_table()], so
+#' HTML in a string is text, apart from `<br>`. It normalises the text of the manuscript in 7
+#' steps, in this order:
+#' 1. It reads a Markdown backslash before a punctuation mark as that mark. The next steps
+#'    do not take the mark for a tag or for emphasis.
+#' 2. It removes the stars of `**bold**` and `*italic*`, as CommonMark reads them.
+#' 3. It changes `<br>`, `<br/>` and `<br />` to a space.
+#' 4. It removes each other HTML tag: `<`, a letter, then letters and
 #'    digits, and optional attributes after a space, then `>` or `/>`.
-#' 3. It decodes `&lt;`, `&gt;`, `&nbsp;` and `&amp;`.
-#' 4. It removes the Markdown backslash before `*`, `<`, `>`, `_`, `[` and
-#'    `]`.
-#' 5. It changes U+00A0 and U+2009 to a space.
-#' 6. It changes each run of white space to one space.
+#' 5. It decodes `&lt;`, `&gt;`, `&nbsp;` and `&amp;`.
+#' 6. It changes U+00A0 and U+2009 to a space, and each run of white space to one space.
 #' 7. It trims the ends.
 #'
 #' It keeps the minus sign U+2212 and the case of each letter. So the
-#' Markdown `p \< 0.001` matches the string `p < 0.001`.
+#' Markdown `p \< 0.001` matches the string `p < 0.001`, `A\|B` matches `A|B`, and
+#' `H<sub>2</sub>O` matches `H~2~O`.
 #'
 #' A string is found when it occurs in the text of all files, joined line
 #' by line. A Word comment and a tracked deletion are no text. A number at its start or its end MUST be the whole number of the text:
@@ -90,9 +93,9 @@
 #' - With `layout = "flat"`, it writes `<folder>/checklist_<id>.md`, and no
 #'   other file.
 #' - With `layout = "resources"`, it writes `<folder>/resources/checklist_<id>.md`
-#'   and `<folder>/checklist_<id>.docx`. Pandoc writes the `.docx` from the
-#'   `.md`, with the styles of `<folder>/resources/reference.docx` when that
-#'   file exists. Pandoc comes from [rmarkdown::pandoc_convert()] when
+#'   and `<folder>/checklist_<id>.docx`. Pandoc writes the `.docx` with the same text.
+#'   Its table is that of [word_table()], with each column on the left. Its styles and its page
+#'   are those of `<folder>/resources/reference.docx` when that file exists. Pandoc comes from [rmarkdown::pandoc_convert()] when
 #'   rmarkdown finds it, and else from `quarto pandoc`. It adds both files to
 #'   the record of [render_built()].
 #'
@@ -232,7 +235,9 @@ make_checklists <- function(
   shown <- tagged_displays(file.path(home, src$blocks_file))
   out <- checklist_rows(items, strings, shown, text)
   given <- !is.na(items[[guideline_reported_key]])
-  out$`Reported in`[given] <- items[[guideline_reported_key]][given]
+  for (column in c("Reported in", reported_cell)) {
+    out[[column]][given] <- items[[guideline_reported_key]][given]
+  }
   out$Status[given] <- "reported"
   if (nrow(items) > 0) {
     dir.create(
@@ -256,10 +261,11 @@ make_checklists <- function(
       useBytes = TRUE
     )
     if (docx) {
+      reference <- file.path(home, md_folder, "reference.docx")
       checklist_docx(
-        md,
+        checklist_word_lines(rows, first, files, home, src, reference),
         file.path(home, folder, paste0("checklist_", id, ".docx")),
-        file.path(home, md_folder, "reference.docx")
+        reference
       )
     }
   }
@@ -273,8 +279,12 @@ make_checklists <- function(
       )
     )
   }
+  out[[reported_cell]] <- NULL
   return(invisible(out))
 }
+
+# The column of checklist_rows() with Reported in as a cell text of word_table().
+reported_cell <- "reported_cell"
 
 # The sources of the block values of make_checklists(), checked: a list
 # with the arguments of the same names.
@@ -315,11 +325,14 @@ check_checklist_layout <- function(layout, rendered) {
   return(invisible(NULL))
 }
 
-# Writes the .docx `docx` from the checklist .md `md` with Pandoc, with the
-# styles of `reference` when that file exists. Pandoc comes from
-# rmarkdown::pandoc_convert() when rmarkdown finds it, as in RStudio, and
+# Writes the .docx `docx` from the lines `lines` of checklist_word_lines() with Pandoc, with
+# the styles of `reference` when that file exists, and completes it with finish_docx(). Pandoc
+# comes from rmarkdown::pandoc_convert() when rmarkdown finds it, as in RStudio, and
 # else from `quarto pandoc`. Stops when neither is there.
-checklist_docx <- function(md, docx, reference) {
+checklist_docx <- function(lines, docx, reference) {
+  md <- tempfile("checklist", fileext = ".md")
+  on.exit(unlink(md), add = TRUE)
+  writeLines(enc2utf8(lines), md, useBytes = TRUE)
   options <- if (file.exists(reference)) {
     paste0("--reference-doc=", normalizePath(reference, winslash = "/"))
   }
@@ -336,7 +349,7 @@ checklist_docx <- function(md, docx, reference) {
       output = out,
       options = options
     )
-    return(invisible(out))
+    return(finish_docx(out, reference))
   }
   quarto <- Sys.which("quarto")
   if (!nzchar(quarto)) {
@@ -353,7 +366,7 @@ checklist_docx <- function(md, docx, reference) {
   if (!identical(as.integer(status), 0L)) {
     stop("quarto pandoc failed to write ", docx, ".", call. = FALSE)
   }
-  return(invisible(out))
+  return(finish_docx(out, reference))
 }
 
 # The items of read_guidelines() for make_checklists(), with a column for
@@ -462,6 +475,16 @@ declared_key <- function(x, fn) {
   return(display_key(name))
 }
 
+# The names of the table_sheet() of the blocks `elements` of checked_shape(), such as "tab_1",
+# named by block. An external() is no table_sheet().
+declared_tables <- function(elements) {
+  keys <- lapply(elements, function(e) {
+    x <- e$args[["table"]]
+    return(if (!is.null(x) && !is_external(x)) declared_key(x, table_sheet))
+  })
+  return(unlist(keys))
+}
+
 # The formatted strings of the block `name` with the format `format` and the raw value
 # `value`. A block without a format has none.
 strings_of_block <- function(name, format, value, formatters) {
@@ -472,7 +495,7 @@ strings_of_block <- function(name, format, value, formatters) {
 }
 
 # Each string of the formatted value `value`: each element of a character
-# vector, or each cell of a data.frame, row by row.
+# vector, or each cell of a data.frame that is not NA, row by row.
 formatted_strings <- function(value) {
   if (!is.data.frame(value)) {
     return(as.character(value))
@@ -485,18 +508,21 @@ formatted_strings <- function(value) {
     function(j) return(as.character(value[[j]])),
     character(nrow(value))
   )
-  cells <- matrix(cells, nrow = nrow(value))
-  return(as.vector(t(cells)))
+  cells <- as.vector(t(matrix(cells, nrow = nrow(value))))
+  # An NA cell is an empty cell of the table, so there is nothing to find.
+  return(cells[!is.na(cells)])
 }
 
 # The rows of the table of make_checklists() for the items `items`, with the
 # formatted strings `strings` of tagged_strings(), the figures and tables `shown` of
 # tagged_displays() and the text `text` of manuscript_text(). Reported in names each
 # section with a caption of `shown` or with a string that is a result. A label such as
-# "a" is in every section, so it names none.
+# "a" is in every section, so it names none. The column reported_cell has the same headings
+# for Word: each one is visible text, so each sign in it is text.
 checklist_rows <- function(items, strings, shown, text) {
   n <- nrow(items)
   reported <- rep("", n)
+  cell <- rep("", n)
   status <- rep("to fill", n)
   for (i in seq_len(n)) {
     if (items$kind[i] != "result") {
@@ -524,9 +550,11 @@ checklist_rows <- function(items, strings, shown, text) {
     for (x in s[found & is_result(s)]) {
       hit <- hit | vapply(text$sections$text, string_found, logical(1), x = x)
     }
-    reported[i] <- paste(unique(text$sections$heading[hit]), collapse = "; ")
+    headings <- unique(text$sections$heading[hit])
+    reported[i] <- paste(headings, collapse = "; ")
+    cell[i] <- paste(literal_cell(headings), collapse = "; ")
   }
-  return(data.frame(
+  out <- data.frame(
     Guideline = items$id,
     Section = items$section,
     Item = items$item,
@@ -534,18 +562,20 @@ checklist_rows <- function(items, strings, shown, text) {
     `Reported in` = reported,
     Status = status,
     check.names = FALSE
-  ))
+  )
+  out[[reported_cell]] <- cell
+  return(out)
 }
 
-# TRUE when the string `x`, normalised, occurs in the normalised text
-# `text`. A number at the start or the end of `x` MUST be a whole number of the text, so
+# TRUE when the visible text of the string `x` occurs in the text `text` of norm_text(). `x`
+# is read as a cell of word_table(), where "<b>" is text. A number at the start or the end of `x` MUST be a whole number of the text, so
 # "5%" is not in "95%". A percent sign after it is a unit that the text MAY add. An NA
 # string is never found.
 string_found <- function(x, text) {
   if (is.na(x)) {
     return(FALSE)
   }
-  x <- norm_text(x)
+  x <- squeeze_space(cell_plain(x))
   pattern <- gsub("([][{}()+*^$|\\\\?.-])", "\\\\\\1", x, perl = TRUE)
   if (grepl("^[0-9.]", x)) {
     pattern <- paste0(number_before, pattern)
@@ -605,6 +635,16 @@ checklist_lines <- function(rows, first, files, home, src) {
     " |"
   )
   return(c(
+    checklist_head(first, files, home, src),
+    "| Section | Item | Recommendation | Reported in | Status |",
+    "|---|---|---|---|---|",
+    table
+  ))
+}
+
+# The lines above the table of a checklist, with the arguments of checklist_lines().
+checklist_head <- function(first, files, home, src) {
+  return(c(
     paste(
       "`numbers found` means that each formatted string of the blocks of",
       "the item occurs in the manuscript text. A reader confirms each item."
@@ -621,10 +661,32 @@ checklist_lines <- function(rows, first, files, home, src) {
       src$blocks_values,
       "."
     ),
-    "",
-    "| Section | Item | Recommendation | Reported in | Status |",
-    "|---|---|---|---|---|",
-    table
+    ""
+  ))
+}
+
+# The lines from which Pandoc writes checklist_<id>.docx: those of checklist_lines() with the
+# table as word_table() writes it, on the page of `reference`. Each column is on the left.
+# `rows` has the column reported_cell of checklist_rows().
+checklist_word_lines <- function(rows, first, files, home, src, reference) {
+  shown <- rows[c("Section", "Item", "Recommendation", "Reported in", "Status")]
+  shown$`Reported in` <- rows[[reported_cell]]
+  shown[] <- lapply(shown, function(x) {
+    x <- gsub("\r?\n", "<br>", as.character(x))
+    return(gsub(control_pattern, " ", enc2utf8(x), perl = TRUE))
+  })
+  tab <- table_parts(
+    shown,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    paste("Checklist", first$id)
+  )
+  return(c(
+    checklist_head(first, files, home, src),
+    word_lines(tab, page_room(reference_page(reference)), left = TRUE)
   ))
 }
 

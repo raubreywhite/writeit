@@ -21,9 +21,12 @@ The slope was `r writeit::txt("slope", path = "../../../../results/v001/blocks.q
 
 ```{r}
 #| echo: false
-source("../../../formatters.R")
-values <- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")
-knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")
+writeit::word_table(
+  "tab_1",
+  caption = "**Table 1.** The mean of each week.",
+  path = "../../../../results/v001/blocks.qs2",
+  blocks_file = "../../../blocks.R"
+)
 ```
 
 # Discussion

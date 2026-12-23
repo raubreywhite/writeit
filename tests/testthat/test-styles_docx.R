@@ -76,7 +76,7 @@ styles_out <- function(edit) {
 }
 
 # The style Table of the coauthor file has one border, "nil", which
-# make_styles_docx() replaces.
+# make_styles_docx() removes.
 table_with_nil_border <- function(parts) {
   parts[["word/styles.xml"]] <- sub(
     "(?s)(<w:style\\b[^>]*w:styleId=\"Table\"[^>]*>.*?<w:tblPr>)",
@@ -87,42 +87,53 @@ table_with_nil_border <- function(parts) {
   return(parts)
 }
 
-test_that("make_styles_docx() gives the style Table six single borders", {
+test_that("make_styles_docx() leaves the style Table without borders", {
   skip_without_pandoc()
   co <- coauthor_docx(table_with_nil_border)
+  before <- style_of(docx_parts(co)[["word/styles.xml"]], "Table")
+  expect_match(before, "<w:tblBorders>", fixed = TRUE)
   out <- file.path(withr::local_tempdir(), "sub", "reference.docx")
   make_styles_docx(co, out)
-  styles <- docx_parts(out)[["word/styles.xml"]]
-  table <- style_of(styles, "Table")
-  borders <- regmatches(
-    table,
-    gregexpr("(?s)<w:tblBorders>.*?</w:tblBorders>", table, perl = TRUE)
-  )[[1]]
-  edge <- "w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"000000\"/>"
+  table <- style_of(docx_parts(out)[["word/styles.xml"]], "Table")
+  expect_no_match(table, "<w:tblBorders>", fixed = TRUE)
+  expect_match(table, "<w:tblCellMar>", fixed = TRUE)
+})
+
+test_that("make_styles_docx() adds the paragraph style Table Note at 9 pt, and keeps that of the coauthor file", {
+  skip_without_pandoc()
   expect_identical(
-    borders,
-    paste0(
-      "<w:tblBorders>",
-      "<w:top ",
-      edge,
-      "<w:left ",
-      edge,
-      "<w:bottom ",
-      edge,
-      "<w:right ",
-      edge,
-      "<w:insideH ",
-      edge,
-      "<w:insideV ",
-      edge,
-      "</w:tblBorders>"
-    )
+    style_of(styles_out(identity), "TableNote"),
+    styles_table_note
   )
-  # The borders come before <w:tblCellMar>, in the order of the schema.
+  expect_match(styles_table_note, "<w:sz w:val=\"18\"/>", fixed = TRUE)
+  # There are 6 pt between the table and its note, and between the note and the text.
+  expect_match(styles_table_note, "w:before=\"120\"", fixed = TRUE)
+  expect_match(styles_table_note, "w:after=\"120\"", fixed = TRUE)
+  expect_match(
+    styles_table_note,
+    "w:line=\"240\" w:lineRule=\"auto\"",
+    fixed = TRUE
+  )
+  expect_match(styles_table_note, "w:firstLine=\"0\"", fixed = TRUE)
+  own <- sub("w:val=\"18\"", "w:val=\"16\"", styles_table_note, fixed = TRUE)
+  styles <- styles_out(function(p) {
+    p[["word/styles.xml"]] <- sub(
+      "</w:styles>",
+      paste0(own, "</w:styles>"),
+      p[["word/styles.xml"]],
+      fixed = TRUE
+    )
+    return(p)
+  })
+  expect_identical(style_of(styles, "TableNote"), own)
+  # Pandoc writes a style without a property for a name that the reference lacks.
+  empty <- paste0(
+    "<w:styles><w:style w:type=\"paragraph\" w:styleId=\"TableNote\">",
+    "<w:name w:val=\"Table Note\"/><w:basedOn w:val=\"BodyText\"/></w:style></w:styles>"
+  )
   expect_identical(
-    regexpr("<w:tblBorders>", table, fixed = TRUE) <
-      regexpr("<w:tblCellMar>", table, fixed = TRUE),
-    TRUE
+    with_table_note(empty),
+    paste0("<w:styles>", styles_table_note, "</w:styles>")
   )
 })
 

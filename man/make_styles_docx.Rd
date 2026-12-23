@@ -30,12 +30,11 @@ the member order of the base.
 \code{word/fontTable.xml} come from \code{coauthor} when it has them.
 \item Each Pandoc style that \code{coauthor} lacks is added, such as \code{Table},
 \code{Compact} and the caption styles.
-\item The text of the style \code{Table} is 9 pt. Each cell of the style \code{Table}
-gets six thin black borders: top, left, bottom, right, inside
-horizontal and inside vertical.
-\item The character style \code{Note}, with red text, is added when \code{coauthor}
-has no style \code{Note}. Write an open note to a coauthor as
-\verb{[NOTE: ...]\{custom-style="Note"\}}.
+\item The text of the style \code{Table} is 9 pt, and the style has no table borders.
+\code{\link[=word_table]{word_table()}} gives each table its rules.
+\item Two styles are added when \code{coauthor} lacks them. The character style \code{Note} has red
+text: write an open note to a coauthor as \verb{[NOTE: ...]\{custom-style="Note"\}}. The
+paragraph style \verb{Table Note} has 9 pt: it is the style of the note of \code{\link[=word_table]{word_table()}}.
 \item A font table that embeds fonts is replaced by the font table of
 Pandoc, because the relationships of the embedded fonts are not copied.
 \item Each \code{.xml} and \code{.rels} part MUST parse as XML with no warning. Else
