@@ -17,6 +17,79 @@ the paper shows. Stage 2 writes it, in the sections “Stage 2: write”,
 “Build a draft”, “Check the draft” and “Deliver the draft”. Do not write
 manuscript prose in stage 1.
 
+## One whole manuscript file
+
+This is a complete `.qmd` file, with one number, one figure, one table
+and one reference:
+
+```` markdown
+---
+title: A made-up paper
+engine: knitr
+format: {docx: default, gfm: {wrap: none}}
+bibliography: references.bib
+---
+
+# Introduction
+
+An earlier made-up study found a rise of the score [@doe2020].
+
+# Methods
+
+We fitted a linear model.
+
+# Results
+
+The slope was `r writeit::txt("slope", path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")` per week. Figure 1 shows the curve. Table 1 gives the weeks.
+
+![Figure 1. The curve.](../fig_1_curve.png)
+
+```{r}
+#| echo: false
+source("../../../formatters.R")
+values <- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")
+knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")
+```
+
+# Discussion
+
+The score rose.
+
+## Limitations
+
+The data are made up.
+
+# References
+
+::: {#refs}
+:::
+````
+
+- **The header.** Keep the lines `engine` and `format` as they are. The
+  section “The layout of a project” gives the reasons.
+- **The headings.**
+  [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+  fails a manuscript without “Methods”. It also fails one without
+  “Discussion”, or whose Discussion has no heading with the word
+  “limitation”.
+- **The number** is the block `slope`, the figure is that of the block
+  `curve`, and the table shows the block `weekly`. The next section
+  declares the three blocks.
+- **The captions** start with “Figure 1.” and “Table 1.”. The text cites
+  both.
+- **The reference** `@doe2020` is an entry of the file `references.bib`.
+
+Copy both files into the first draft, and then write your own text:
+
+``` r
+resources <- "manuscript/built/v001_m01/resources"
+dir.create(resources, recursive = TRUE)
+file.copy(
+  system.file("example", c("paper.qmd", "references.bib"), package = "writeit"),
+  resources
+)
+```
+
 ## The layout of a project
 
 These are the paths of a project with the analysis version `v001` and
@@ -143,12 +216,17 @@ A block with only a figure needs no `format`, and
 
 ``` r
 blocks <- list(
-  timing = writeit::block(
-    function(results) return(results$timing),
-    figure = writeit::figure("fig_2_timing", function(x) {
+  slope = writeit::block(
+    function(results) return(results$slope),
+    format = "ci",
+    items = "strobe:16a"
+  ),
+  curve = writeit::block(
+    function(results) return(results$curve),
+    figure = writeit::figure("fig_1_curve", function(x) {
       return(
-        ggplot2::ggplot(x, ggplot2::aes(x = week, y = est)) +
-          ggplot2::geom_point()
+        ggplot2::ggplot(x, ggplot2::aes(x = week, y = surv)) +
+          ggplot2::geom_step()
       )
     }, formats = "png")
   ),
@@ -180,7 +258,7 @@ block needs no function of the results, and it has no value:
 ``` r
 flow = writeit::block(
   figure = writeit::external(
-    "fig_1_flow",
+    "fig_2_flow",
     "The flow chart, drawn by the lead author.",
     file = "manuscript/images/flow.png"
   )
@@ -188,8 +266,8 @@ flow = writeit::block(
 ```
 
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
-writes the note as `fig_1_flow_external.txt`, and copies the image as
-`fig_1_flow.png`. A table that you type in the `.qmd` has an
+writes the note as `fig_2_flow_external.txt`, and copies the image as
+`fig_2_flow.png`. A table that you type in the `.qmd` has an
 [`external()`](https://www.rwhite.no/writeit/reference/external.md) with
 a name such as `tab_2_codes` and no `file`.
 
@@ -225,8 +303,8 @@ find the file beside `manuscript/blocks.R`. Give another path as
 
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 draws each figure from the values. For these blocks, it writes
-`fig_2_timing.png`, `data_behind_figures.xlsx` and `tables.xlsx` into
-the output folder:
+`fig_1_curve.png`, `data_behind_figures.xlsx` and `tables.xlsx` into the
+output folder:
 
 ``` r
 writeit::draw_blocks(
@@ -251,7 +329,7 @@ it. So the analysis MUST NOT write a workbook of the same name into that
 folder.
 
 **Give a block a name without a figure or a table number,** such as
-`timing`. To give the figure a new number, change only `fig_2_timing` in
+`curve`. To give the figure a new number, change only `fig_1_curve` in
 [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) and run
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 again. The values stay current, and
@@ -261,7 +339,7 @@ run of
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md).
 
 When the manifest has `fake = TRUE`, the name of each figure and
-workbook starts with `fake_data_`, such as `fake_data_fig_2_timing.png`.
+workbook starts with `fake_data_`, such as `fake_data_fig_1_curve.png`.
 The first
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 on real values removes these files. A draft that reads fake values gets
@@ -280,42 +358,21 @@ It sets `blocks_only: true` in `writeit.yml` for the rules
 `methods_no_results`. The value code is still compared, and
 `results_current` compares the source files with the stamp.
 
-The `.qmd` file gives each number with
-[`txt()`](https://www.rwhite.no/writeit/reference/txt.md), in inline R
-code. [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) formats
-the raw value of one block with its formatter and returns one cell as a
-string. The argument `row` picks the row, 1 by default. The argument
-`col` picks the column when the formatter returns a data.frame with more
-than one column.
+The `.qmd` file of the section “One whole manuscript file” shows how a
+block goes into the text:
 
-``` r
-writeit::txt(
-  "primary_effect",
-  path = "../../../../results/v001/blocks.qs2",
-  blocks_file = "../../../blocks.R"
-)
-```
-
-The table of a block goes into the text with an R chunk. Read the
-values, call the formatter and print the table:
-
-```` markdown
-```{r}
-#| echo: false
-source("../../../formatters.R")
-values <- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")
-knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")
-```
-````
-
-A figure goes into the text with an image line. Its path is `../` and
-the name of the file in the output folder, because
-[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
-copies that file to the top of the draft:
-
-``` markdown
-![Figure 2. The estimate of each week.](../fig_2_timing.png)
-```
+- **A number.**
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md), in inline R
+  code, formats the raw value of one block with its formatter and
+  returns one cell as a string. The argument `row` picks the row, 1 by
+  default. The argument `col` picks the column when the formatter
+  returns a data.frame with more than one column.
+- **A table.** An R chunk reads the values, calls the formatter and
+  prints the table.
+- **A figure.** The path of the image is `../` and the name of the file
+  in the output folder.
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  copies that file to the top of the draft.
 
 Do not copy a figure into `resources/`, and do not read one from another
 draft. Such a copy stays old when the results change, so the rule
@@ -323,21 +380,26 @@ draft. Such a copy stays old when the results change, so the rule
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 stops when an image is absent.
 
-The YAML header of the `.qmd` has these two lines:
-
-``` yaml
-engine: knitr
-format: {docx: default, gfm: default}
-```
-
-`gfm` writes the rendered `.md` beside the `.docx`.
+The header has `format: {docx: default, gfm: {wrap: none}}`. `gfm`
+writes the rendered `.md` beside the `.docx`.
 [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
 and the text rules of
 [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
 read that `.md`. Without one of the two formats,
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
-stops. Without `engine: knitr`, Quarto does not run the inline R code of
-a file that has no R chunk, and the render does not stop.
+stops.
+
+`wrap: none` keeps each paragraph and each caption on one line of the
+`.md`. Without it, Pandoc breaks them over lines.
+[`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+and
+[`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+read line by line, so they miss a pointer or a phrase that goes over a
+line break.
+
+The header also has `engine: knitr`. Without it, Quarto does not run the
+inline R code of a file that has no R chunk, and the render does not
+stop.
 
 Quarto renders the `.qmd` with `resources/` as the working directory, so
 the paths go up from `resources/` to `results/` and to `manuscript/`. A
@@ -504,6 +566,23 @@ Read the inputs in this order:
     other content. For another checklist, write the file yourself. No
     other function of writeit downloads a file.
 
+    Give an item that the paper does not need the key `not_applicable`,
+    with the reason. This is an entry of `guidelines/strobe.yml` with
+    the key:
+
+    ``` yaml
+      - item: "16b"
+        section: "Results"
+        topic: "Main results"
+        kind: result
+        not_applicable: "No continuous variable was categorized."
+        text: "(b) Report category boundaries when continuous variables were categorized"
+    ```
+
+    The rule `guidelines_covered` gives a WARN for each result item
+    without a block and without this key. The WARN stays until a block
+    names the item in `items`, or the item gets the key.
+
 3.  **The design notes** of the section “Design notes”, and the notes of
     the project when it has its own.
 
@@ -655,7 +734,9 @@ The three functions do these steps:
     of the draft. A result item gets the status `numbers found` only
     when each formatted string of each of its blocks occurs in the text.
     A result item whose blocks have only figures gets `no number`, and a
-    reader checks it.
+    reader checks it. The column Reported in names the section with the
+    caption of the figure or the table, and each section with a result
+    of the item.
 3.  [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
     writes the manifest `built.frozen.md5` with the md5 of each file of
     the draft.

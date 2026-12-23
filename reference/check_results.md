@@ -18,9 +18,9 @@ check_results(x, home = NULL)
 
 - home:
 
-  `NULL`, or the folder that holds the files that the manifest names.
-  The rule `results_current` compares each md5 in the manifest with the
-  file at `file.path(home, <name>)`. With `NULL`, it gives SKIP.
+  `NULL`, or the folder that holds the source files of the run. The rule
+  `results_current` compares each md5 of `source_md5` with the file at
+  `file.path(home, <name>)`. With `NULL`, it gives SKIP.
 
 ## Value
 
@@ -95,12 +95,15 @@ The 6 rules, in the order of the rows:
   of one or more md5 values, each 32 lower-case hex digits. Each name is
   there once and is not empty.
 
-- `results_current`: each md5 of `source_md5`, and each md5 of
-  `data_files` that is not `NA`, is the md5 of its file in `home`. The
-  rule gives FAIL and names each file that differs, and FAIL when a list
-  has no element `manifest`. With a manifest, it gives SKIP when `home`
-  is `NULL`, when a file is not in `home`, or when the manifest records
-  no md5. It gives PASS only when it compared each md5.
+- `results_current`: each md5 of `source_md5` is the md5 of its file in
+  `home`. The rule does not compare the data files of `data_files`,
+  because they are outside `home`. The package that reads them compares
+  them, as pbn does. The rule gives FAIL and names each file that
+  differs, and FAIL when a list has no element `manifest`. With a
+  manifest, it gives SKIP when `home` is `NULL` or when the manifest
+  records no md5 of a source file. It also gives SKIP when a source file
+  is not in `home` and no other source file differs. It gives PASS only
+  when it compared each md5.
 
 ## See also
 

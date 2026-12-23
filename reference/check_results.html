@@ -11,7 +11,7 @@ does not print or stop."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,8 +72,8 @@ does not print or stop.</p>
 
 
 <dt id="arg-home">home<a class="anchor" aria-label="anchor" href="#arg-home"></a></dt>
-<dd><p><code>NULL</code>, or the folder that holds the files that the manifest
-names. The rule <code>results_current</code> compares each md5 in the manifest with
+<dd><p><code>NULL</code>, or the folder that holds the source files of the run.
+The rule <code>results_current</code> compares each md5 of <code>source_md5</code> with
 the file at <code>file.path(home, &lt;name&gt;)</code>. With <code>NULL</code>, it gives SKIP.</p></dd>
 
 </dl></div>
@@ -126,12 +126,14 @@ data.frame with the columns <code>file</code>, <code>size</code> and <code>mtime
 <li><p><code>manifest_source</code>: <code>manifest$source_md5</code> is a named character vector of
 one or more md5 values, each 32 lower-case hex digits. Each name is
 there once and is not empty.</p></li>
-<li><p><code>results_current</code>: each md5 of <code>source_md5</code>, and each md5 of
-<code>data_files</code> that is not <code>NA</code>, is the md5 of its file in <code>home</code>. The
-rule gives FAIL and names each file that differs, and FAIL when a list
+<li><p><code>results_current</code>: each md5 of <code>source_md5</code> is the md5 of its file in
+<code>home</code>. The rule does not compare the data files of <code>data_files</code>, because
+they are outside <code>home</code>. The package that reads them compares them, as pbn
+does. The rule gives FAIL and names each file that differs, and FAIL when a list
 has no element <code>manifest</code>. With a manifest, it gives SKIP when
-<code>home</code> is <code>NULL</code>, when a file is not in <code>home</code>, or when the manifest
-records no md5. It gives PASS only when it compared each md5.</p></li>
+<code>home</code> is <code>NULL</code> or when the manifest records no md5 of a source file. It
+also gives SKIP when a source file is not in <code>home</code> and no other source
+file differs. It gives PASS only when it compared each md5.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

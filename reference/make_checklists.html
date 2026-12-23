@@ -13,7 +13,7 @@ that names it occurs in the manuscript text."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -194,9 +194,14 @@ by line. A Word comment and a tracked deletion are no text. A number at its star
 <code>5%</code> is not in <code>95%</code>, and <code>1.23</code> is not in <code>11.234</code> or in a negative number. A space
 before a group of three digits is a thousands separator, so <code>123.4</code> is not in
 <code>1 123.4</code>. A dash directly after a digit, <code>%</code> or a closing bracket is a range, so
-<code>-12.5%</code> is not in <code>5%-12.5%</code>, and <code>12.5%</code> is. The column Reported in names each heading whose section holds
-one of the strings of the item, joined by <code>; </code>.</p>
-<p>For each checklist, <code>make_checklists()</code> writes the table
+<code>-12.5%</code> is not in <code>5%-12.5%</code>, and <code>12.5%</code> is.</p>
+<p>The column Reported in names headings, joined by <code>; </code>. It names a heading when its
+section holds one of these:</p><ul><li><p>the caption of a numbered figure or table of a block of the item, such as
+"Table 1. Weekly rates." for <code>table_sheet("tab_1")</code>.</p></li>
+<li><p>a string of the item that is a result, as the rule <code>methods_no_results</code> of
+<code><a href="writeit_rules.html">writeit_rules()</a></code> tells it. Another string, such as the label "a" or the count
+"37", names no heading, because many sections can hold it.</p></li>
+</ul><p>For each checklist, <code>make_checklists()</code> writes the table
 <code>checklist_&lt;id&gt;.md</code>:</p><ul><li><p>With <code>layout = "flat"</code>, it writes <code>&lt;folder&gt;/checklist_&lt;id&gt;.md</code>, and no
 other file.</p></li>
 <li><p>With <code>layout = "resources"</code>, it writes <code>&lt;folder&gt;/resources/checklist_&lt;id&gt;.md</code>

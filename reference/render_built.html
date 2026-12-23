@@ -11,7 +11,7 @@ file that the render wrote to the top of folder."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -134,8 +134,10 @@ the top. No other <code>.docx</code> file moves, such as the Word lock files <co
 rendered <code>.md</code> files and the other outputs stay in <code>resources/</code>. The option
 <code>--no-cache</code> turns the cache of knitr off, which can give old numbers.</p>
 <p>Each render MUST give both <code>&lt;stem&gt;.docx</code> and <code>&lt;stem&gt;.md</code>. So the YAML header of
-the <code>.qmd</code> file has the line <code>format: {docx: default, gfm: default}</code>. Put a
-<code>.qmd</code> file that another one includes in a folder of <code>resources/</code>.</p>
+the <code>.qmd</code> file has the line <code>format: {docx: default, gfm: {wrap: none}}</code>.
+<code>gfm: default</code> works too, and then Pandoc breaks each paragraph over lines, so
+<code><a href="cross_references.html">cross_references()</a></code> can miss a pointer at a line break. Put a <code>.qmd</code> file that
+another one includes in a folder of <code>resources/</code>.</p>
 <p>On a draft that is not frozen, <code>render_built()</code> first deletes the old render.
 That is the record, the <code>.docx</code> and <code>.md</code> of each <code>.qmd</code> file, and the files of
 <code><a href="make_checklists.html">make_checklists()</a></code>. So a stop, for any reason, leaves no old Word file with a record.</p>
@@ -184,12 +186,11 @@ format in the header, such as <code>html</code>, does this in the second build.<
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># nzchar(Sys.which("quarto"))</span></span></span>
-<span class="r-in"><span><span class="va">home</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">home</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"draft"</span>, <span class="st">"resources"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">res</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"---"</span>, <span class="st">"format: {docx: default, gfm: default}"</span>, <span class="st">"---"</span>, <span class="st">""</span>, <span class="st">"A paper."</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"---"</span>, <span class="st">"format: {docx: default, gfm: {wrap: none}}"</span>, <span class="st">"---"</span>, <span class="st">""</span>, <span class="st">"A paper."</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">"paper.qmd"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span></span>
@@ -213,9 +214,30 @@ format in the header, such as <code>html</code>, does this in the second build.<
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"output"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"A note."</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"output"</span>, <span class="st">"nonum_note.txt"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">render_built</span><span class="op">(</span><span class="st">"draft"</span>, <span class="st">"blocks.R"</span>, <span class="st">"blocks.qs2"</span>, <span class="st">"output"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">pandoc --verbose</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   to: docx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   output-file: paper.docx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   default-image-extension: png</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Running filter /opt/quarto/share/filters/main.lua</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 54 ms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">pandoc --verbose</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   to: &gt;-</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   output-file: paper.md</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   standalone: true</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   default-image-extension: png</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   wrap: none</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Running filter /opt/quarto/share/filters/main.lua</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 53 ms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Output created: paper.docx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"draft"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "nonum_note.txt"         "paper.docx"             "resources/paper.md"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4] "resources/paper.qmd"    "resources/rendered.tsv"</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

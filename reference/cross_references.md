@@ -61,12 +61,14 @@ The rules for a pointer are:
 
 - A no-break space is a space.
 
-- An old-style caption line is not searched for pointers. A Nature-style
-  caption or heading line, and an old-style caption that is bold or has
-  "Supplementary" in front, is searched after its own label.
+- A plain old-style caption line, such as `Table S3. Title.`, is not
+  searched for pointers. Each other caption or heading line is searched
+  after its own label.
 
-- An old-style caption is the first line of its paragraph and has a
-  title.
+- A caption starts its paragraph and has a title after its label. It MAY
+  be the text of an image. The rule `display_numbering` and
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  read captions in the same way.
 
 - "Supplementary Figure 2" in full points to "Supplementary Fig. 2".
 
@@ -74,10 +76,9 @@ The rules for a pointer are:
 
 Where a label has two captions, such as a list of contents and the
 caption itself, the title is the one that comes last. The files come in
-the order of `files`. In each file, the old-style captions come first,
-then those that are bold or have "Supplementary" in front, then the
-Supplementary Methods headings, then the Nature-style captions, then the
-Nature-style headings.
+the order of `files`. In each file, the captions of tables and figures
+come first, then the Supplementary Methods headings, then the
+Supplementary Note headings.
 
 ## See also
 
@@ -97,9 +98,9 @@ writeLines(
   f
 )
 cross_references(f)
-#>                                 file line                target
-#> 1 /tmp/Rtmp3ku7qk/file1a4bb12398c.md    1                Fig. 1
-#> 2 /tmp/Rtmp3ku7qk/file1a4bb12398c.md    1 Supplementary Table 2
+#>                                  file line                target
+#> 1 /tmp/RtmpJt0ANX/file19c67e3e5500.md    1                Fig. 1
+#> 2 /tmp/RtmpJt0ANX/file19c67e3e5500.md    1 Supplementary Table 2
 #>              title                                         sentence found
 #> 1   Counts by week Fig. 1 and Supplementary Table 2 give the counts  TRUE
 #> 2 Counts by region      1 and Supplementary Table 2 give the counts  TRUE

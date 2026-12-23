@@ -28,10 +28,10 @@ file, then by kind in the order above, then by line.
 `text_notes()` reads each file as the rules `no_em_dash`,
 `no_list_lines` and `no_internal_names` of
 [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
-read it. An image line, an HTML comment and a display math block become
-blank lines, and each HTML tag and inline math span is removed. A Word
-comment and a tracked deletion are no text. A line keeps its number. The
-kinds of note are:
+read it. An image, also one whose caption goes over lines, an HTML
+comment and a display math block become blank lines, and each HTML tag
+and inline math span is removed. A Word comment and a tracked deletion
+are no text. A line keeps its number. The kinds of note are:
 
 - `"unfinished marker"`: the line holds `TODO`, `[VERIFY` or `NOTE: `.
 
@@ -56,8 +56,8 @@ writeLines(
 )
 text_notes(f)
 #>                                  file line                kind       match
-#> 1 /tmp/Rtmp3ku7qk/file1a4b378d01e6.md    1   unfinished marker        <NA>
-#> 2 /tmp/Rtmp3ku7qk/file1a4b378d01e6.md    1      mannered prose     Notably
-#> 3 /tmp/Rtmp3ku7qk/file1a4b378d01e6.md    2 corrective contrast rather than
+#> 1 /tmp/RtmpJt0ANX/file19c6105518e9.md    1   unfinished marker        <NA>
+#> 2 /tmp/RtmpJt0ANX/file19c6105518e9.md    1      mannered prose     Notably
+#> 3 /tmp/RtmpJt0ANX/file19c6105518e9.md    2 corrective contrast rather than
 unlink(f)
 ```

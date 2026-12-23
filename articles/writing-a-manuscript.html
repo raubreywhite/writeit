@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,6 +98,82 @@ write”, “Build a draft”, “Check the draft” and “Deliver the draft”
 not write manuscript prose in stage 1.</p>
 </div>
 <div class="section level2">
+<h2 id="one-whole-manuscript-file">One whole manuscript file<a class="anchor" aria-label="anchor" href="#one-whole-manuscript-file"></a>
+</h2>
+<p>This is a complete <code>.qmd</code> file, with one number, one
+figure, one table and one reference:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="an">title:</span><span class="co"> A made-up paper</span></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="an">engine:</span><span class="co"> knitr</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="an">format:</span><span class="co"> {docx: default, gfm: {wrap: none}}</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="an">bibliography:</span><span class="co"> references.bib</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="fu"># Introduction</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>An earlier made-up study found a rise of the score <span class="co">[</span><span class="ot">@doe2020</span><span class="co">]</span>.</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="fu"># Methods</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>We fitted a linear model.</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="fu"># Results</span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>The slope was <span class="in">`r writeit::txt("slope", path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")`</span> per week. Figure 1 shows the curve. Table 1 gives the weeks.</span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="al">![Figure 1. The curve.](../fig_1_curve.png)</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="in">#| echo: false</span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="in">source("../../../formatters.R")</span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="in">values &lt;- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")</span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="in">knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")</span></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="fu"># Discussion</span></span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a>The score rose.</span>
+<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" tabindex="-1"></a><span class="fu">## Limitations</span></span>
+<span id="cb1-34"><a href="#cb1-34" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" tabindex="-1"></a>The data are made up.</span>
+<span id="cb1-36"><a href="#cb1-36" tabindex="-1"></a></span>
+<span id="cb1-37"><a href="#cb1-37" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb1-38"><a href="#cb1-38" tabindex="-1"></a></span>
+<span id="cb1-39"><a href="#cb1-39" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb1-40"><a href="#cb1-40" tabindex="-1"></a>:::</span></code></pre></div>
+<ul>
+<li>
+<strong>The header.</strong> Keep the lines <code>engine</code> and
+<code>format</code> as they are. The section “The layout of a project”
+gives the reasons.</li>
+<li>
+<strong>The headings.</strong> <code><a href="../reference/check_all.html">check_all()</a></code> fails a
+manuscript without “Methods”. It also fails one without “Discussion”, or
+whose Discussion has no heading with the word “limitation”.</li>
+<li>
+<strong>The number</strong> is the block <code>slope</code>, the
+figure is that of the block <code>curve</code>, and the table shows the
+block <code>weekly</code>. The next section declares the three
+blocks.</li>
+<li>
+<strong>The captions</strong> start with “Figure 1.” and “Table 1.”.
+The text cites both.</li>
+<li>
+<strong>The reference</strong> <code>@doe2020</code> is an entry of
+the file <code>references.bib</code>.</li>
+</ul>
+<p>Copy both files into the first draft, and then write your own
+text:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">resources</span> <span class="op">&lt;-</span> <span class="st">"manuscript/built/v001_m01/resources"</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">resources</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"example"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"paper.qmd"</span>, <span class="st">"references.bib"</span><span class="op">)</span>, package <span class="op">=</span> <span class="st">"writeit"</span><span class="op">)</span>,</span>
+<span>  <span class="va">resources</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="the-layout-of-a-project">The layout of a project<a class="anchor" aria-label="anchor" href="#the-layout-of-a-project"></a>
 </h2>
 <p>These are the paths of a project with the analysis version
@@ -144,7 +220,7 @@ name MUST start with <code>draw_</code>.</p>
 <p><code><a href="../reference/make_blocks.html">make_blocks()</a></code> runs each block on the results file and
 writes the raw values to <code>results/v001/blocks.qs2</code>. It writes
 no file when a block gives an error or an invalid value.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_blocks.html">make_blocks</a></span><span class="op">(</span></span>
 <span>  <span class="st">"results/v001/results.qs2"</span>,</span>
 <span>  <span class="st">"manuscript/blocks.R"</span>,</span>
@@ -192,14 +268,19 @@ reader, and the message names the line. The help page of
 <p>A block can declare a <code><a href="../reference/figure.html">figure()</a></code> or a
 <code><a href="../reference/table_sheet.html">table_sheet()</a></code>. A block with only a figure needs no
 <code>format</code>, and <code><a href="../reference/txt.html">txt()</a></code> stops on it:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">blocks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  timing <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
-<span>    <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">timing</span><span class="op">)</span>,</span>
-<span>    figure <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/figure.html">figure</a></span><span class="op">(</span><span class="st">"fig_2_timing"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  slope <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
+<span>    <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">slope</span><span class="op">)</span>,</span>
+<span>    format <span class="op">=</span> <span class="st">"ci"</span>,</span>
+<span>    items <span class="op">=</span> <span class="st">"strobe:16a"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  curve <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
+<span>    <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">curve</span><span class="op">)</span>,</span>
+<span>    figure <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/figure.html">figure</a></span><span class="op">(</span><span class="st">"fig_1_curve"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>      <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span></span>
-<span>        <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">week</span>, y <span class="op">=</span> <span class="va">est</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>          <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>        <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">week</span>, y <span class="op">=</span> <span class="va">surv</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>          <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_step</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>      <span class="op">)</span></span>
 <span>    <span class="op">}</span>, formats <span class="op">=</span> <span class="st">"png"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span>,</span>
@@ -223,23 +304,23 @@ does not have.</p>
 <p>A figure or a table that a person made, such as a flow chart, has a
 block with an <code><a href="../reference/external.html">external()</a></code>. The block needs no function of
 the results, and it has no value:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">flow</span> <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
 <span>  figure <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/external.html">external</a></span><span class="op">(</span></span>
-<span>    <span class="st">"fig_1_flow"</span>,</span>
+<span>    <span class="st">"fig_2_flow"</span>,</span>
 <span>    <span class="st">"The flow chart, drawn by the lead author."</span>,</span>
 <span>    file <span class="op">=</span> <span class="st">"manuscript/images/flow.png"</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> writes the note as
-<code>fig_1_flow_external.txt</code>, and copies the image as
-<code>fig_1_flow.png</code>. A table that you type in the
+<code>fig_2_flow_external.txt</code>, and copies the image as
+<code>fig_2_flow.png</code>. A table that you type in the
 <code>.qmd</code> has an <code><a href="../reference/external.html">external()</a></code> with a name such as
 <code>tab_2_codes</code> and no <code>file</code>.</p>
 <p>The formatter of a <code><a href="../reference/table_sheet.html">table_sheet()</a></code> MUST return a
 data.frame. No house formatter does, so the project writes it in
 <code>manuscript/formatters.R</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">weekly</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    Week <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">week</span><span class="op">)</span>,</span>
@@ -260,10 +341,10 @@ formatter of the same name. <code><a href="../reference/txt.html">txt()</a></cod
 <code>manuscript/blocks.R</code>. Give another path as
 <code>formatters_file</code>.</p>
 <p><code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> draws each figure from the values. For
-these blocks, it writes <code>fig_2_timing.png</code>,
+these blocks, it writes <code>fig_1_curve.png</code>,
 <code>data_behind_figures.xlsx</code> and <code>tables.xlsx</code> into
 the output folder:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/draw_blocks.html">draw_blocks</a></span><span class="op">(</span></span>
 <span>  <span class="st">"results/v001/blocks.qs2"</span>,</span>
 <span>  <span class="st">"manuscript/blocks.R"</span>,</span>
@@ -282,14 +363,14 @@ block has. <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code
 write or remove is not as it wrote it. So the analysis MUST NOT write a
 workbook of the same name into that folder.</p>
 <p><strong>Give a block a name without a figure or a table
-number,</strong> such as <code>timing</code>. To give the figure a new
-number, change only <code>fig_2_timing</code> in <code><a href="../reference/figure.html">figure()</a></code>
+number,</strong> such as <code>curve</code>. To give the figure a new
+number, change only <code>fig_1_curve</code> in <code><a href="../reference/figure.html">figure()</a></code>
 and run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> again. The values stay current, and
 <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> removes its files with the old number. A new
 name of a block needs a new run of <code><a href="../reference/make_blocks.html">make_blocks()</a></code>.</p>
 <p>When the manifest has <code>fake = TRUE</code>, the name of each
 figure and workbook starts with <code>fake_data_</code>, such as
-<code>fake_data_fig_2_timing.png</code>. The first
+<code>fake_data_fig_1_curve.png</code>. The first
 <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> on real values removes these files. A draft
 that reads fake values gets a warning from the rule
 <code>draft_is_real</code>. It fails <code>real_values_used</code> as
@@ -304,44 +385,42 @@ file stays on a server. Such a project gives
 <code>check_blocks</code> and <code>methods_no_results</code>. The value
 code is still compared, and <code>results_current</code> compares the
 source files with the stamp.</p>
-<p>The <code>.qmd</code> file gives each number with <code><a href="../reference/txt.html">txt()</a></code>,
-in inline R code. <code><a href="../reference/txt.html">txt()</a></code> formats the raw value of one block
-with its formatter and returns one cell as a string. The argument
-<code>row</code> picks the row, 1 by default. The argument
-<code>col</code> picks the column when the formatter returns a
-data.frame with more than one column.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/txt.html">txt</a></span><span class="op">(</span></span>
-<span>  <span class="st">"primary_effect"</span>,</span>
-<span>  path <span class="op">=</span> <span class="st">"../../../../results/v001/blocks.qs2"</span>,</span>
-<span>  blocks_file <span class="op">=</span> <span class="st">"../../../blocks.R"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>The table of a block goes into the text with an R chunk. Read the
-values, call the formatter and print the table:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="in">#| echo: false</span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="in">source("../../../formatters.R")</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="in">values &lt;- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")</span></span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="in">knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")</span></span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="in">```</span></span></code></pre></div>
-<p>A figure goes into the text with an image line. Its path is
-<code>../</code> and the name of the file in the output folder, because
+<p>The <code>.qmd</code> file of the section “One whole manuscript file”
+shows how a block goes into the text:</p>
+<ul>
+<li>
+<strong>A number.</strong> <code><a href="../reference/txt.html">txt()</a></code>, in inline R code,
+formats the raw value of one block with its formatter and returns one
+cell as a string. The argument <code>row</code> picks the row, 1 by
+default. The argument <code>col</code> picks the column when the
+formatter returns a data.frame with more than one column.</li>
+<li>
+<strong>A table.</strong> An R chunk reads the values, calls the
+formatter and prints the table.</li>
+<li>
+<strong>A figure.</strong> The path of the image is <code>../</code>
+and the name of the file in the output folder.
 <code><a href="../reference/render_built.html">render_built()</a></code> copies that file to the top of the
-draft:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="al">![Figure 2. The estimate of each week.](../fig_2_timing.png)</span></span></code></pre></div>
+draft.</li>
+</ul>
 <p>Do not copy a figure into <code>resources/</code>, and do not read
 one from another draft. Such a copy stays old when the results change,
 so the rule <code>image_paths</code> fails each other image path.
 <code><a href="../reference/render_built.html">render_built()</a></code> stops when an image is absent.</p>
-<p>The YAML header of the <code>.qmd</code> has these two lines:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">engine</span><span class="kw">:</span><span class="at"> knitr</span></span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">format</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">docx</span><span class="kw">:</span><span class="at"> default</span><span class="kw">,</span><span class="at"> </span><span class="fu">gfm</span><span class="kw">:</span><span class="at"> default</span><span class="kw">}</span></span></code></pre></div>
-<p><code>gfm</code> writes the rendered <code>.md</code> beside the
+<p>The header has
+<code>format: {docx: default, gfm: {wrap: none}}</code>.
+<code>gfm</code> writes the rendered <code>.md</code> beside the
 <code>.docx</code>. <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and the text rules of
 <code><a href="../reference/check_all.html">check_all()</a></code> read that <code>.md</code>. Without one of the
-two formats, <code><a href="../reference/render_built.html">render_built()</a></code> stops. Without
-<code>engine: knitr</code>, Quarto does not run the inline R code of a
-file that has no R chunk, and the render does not stop.</p>
+two formats, <code><a href="../reference/render_built.html">render_built()</a></code> stops.</p>
+<p><code>wrap: none</code> keeps each paragraph and each caption on one
+line of the <code>.md</code>. Without it, Pandoc breaks them over lines.
+<code><a href="../reference/cross_references.html">cross_references()</a></code> and <code><a href="../reference/text_notes.html">text_notes()</a></code> read line
+by line, so they miss a pointer or a phrase that goes over a line
+break.</p>
+<p>The header also has <code>engine: knitr</code>. Without it, Quarto
+does not run the inline R code of a file that has no R chunk, and the
+render does not stop.</p>
 <p>Quarto renders the <code>.qmd</code> with <code>resources/</code> as
 the working directory, so the paths go up from <code>resources/</code>
 to <code>results/</code> and to <code>manuscript/</code>. A draft names
@@ -532,6 +611,18 @@ gives the keys of that file.</p>
 <code>guidelines/strobe.yml</code>, and stops when that file is there
 with other content. For another checklist, write the file yourself. No
 other function of writeit downloads a file.</p>
+<p>Give an item that the paper does not need the key
+<code>not_applicable</code>, with the reason. This is an entry of
+<code>guidelines/strobe.yml</code> with the key:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"16b"</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Results"</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main results"</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> result</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="at">    </span><span class="fu">not_applicable</span><span class="kw">:</span><span class="at"> </span><span class="st">"No continuous variable was categorized."</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"(b) Report category boundaries when continuous variables were categorized"</span></span></code></pre></div>
+<p>The rule <code>guidelines_covered</code> gives a WARN for each result
+item without a block and without this key. The WARN stays until a block
+names the item in <code>items</code>, or the item gets the key.</p>
 </li>
 <li><p><strong>The design notes</strong> of the section “Design notes”,
 and the notes of the project when it has its own.</p></li>
@@ -630,7 +721,7 @@ saved figure before you finish the draft.</p>
 </h2>
 <p>Run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> first when a block has a figure or a
 table. Then three functions build a draft, in this order:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">draft</span> <span class="op">&lt;-</span> <span class="st">"manuscript/built/v001_m01"</span></span>
 <span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/render_built.html">render_built</a></span><span class="op">(</span></span>
 <span>  <span class="va">draft</span>,</span>
@@ -663,7 +754,7 @@ coauthor with <code><a href="../reference/make_styles_docx.html">make_styles_doc
 <code>manuscript/manual/v001_m00_AB.docx</code>. In this example, the
 styles from the coauthor’s edit of draft m01 go into the next draft,
 <code>v001_m02</code>:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_styles_docx.html">make_styles_docx</a></span><span class="op">(</span></span>
 <span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
 <span>  <span class="st">"manuscript/built/v001_m02/resources/reference.docx"</span></span>
@@ -713,7 +804,9 @@ checklist file of <code>guidelines/</code>:
 item gets the status <code>numbers found</code> only when each formatted
 string of each of its blocks occurs in the text. A result item whose
 blocks have only figures gets <code>no number</code>, and a reader
-checks it.</li>
+checks it. The column Reported in names the section with the caption of
+the figure or the table, and each section with a result of the
+item.</li>
 <li>
 <code><a href="../reference/freeze_built.html">freeze_built()</a></code> writes the manifest
 <code>built.frozen.md5</code> with the md5 of each file of the
@@ -826,12 +919,12 @@ parameter <code>extra</code> of <code>no_internal_names</code> in
 such as “Key points”, MAY hold list lines. Put its level-1 or level-2
 heading in the parameter <code>lists_under</code> of
 <code>no_list_lines</code>:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
 <p>In step 6, verify each finding against its source before you act on
 it. Reject a finding that only asks for more detail or more caveats, by
 the proportion rule. Contest a wrong finding with its source.</p>

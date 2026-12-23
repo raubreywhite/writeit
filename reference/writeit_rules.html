@@ -13,7 +13,7 @@ The set writeit_2026_12_22 holds all 25 rules."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,8 +87,9 @@ paper:</p><ul><li><p><code>results_contract</code>: each results file passes the
 <code><a href="check_results.html">check_results()</a></code>. A results file without a manifest fails. So does a
 version of the manifest that is not the label of the folder, also <code>NA</code>. The
 rule set locks it.</p></li>
-<li><p><code>results_current</code>: the md5 values of the manifest of each results file
-match the files on the disk. <code>inert</code> names the files that the
+<li><p><code>results_current</code>: the md5 values of <code>source_md5</code> in the manifest of each
+results file match the files on the disk. The rule compares no data file,
+as <code><a href="check_results.html">check_results()</a></code> tells. <code>inert</code> names the files that the
 comparison leaves out. With <code>blocks_only: true</code>, the rule also compares
 <code>source_md5</code> of the stamp of each blocks file.</p></li>
 <li><p><code>blocks_list</code>: the file <code>blocks_file</code> has the shape of <code><a href="blocks_stamp.html">blocks_stamp()</a></code>:
@@ -214,7 +215,7 @@ The text that a comment is attached to counts, and so does a tracked insertion.<
 <p>The four rules <code>no_em_dash</code>, <code>no_list_lines</code>, <code>no_internal_names</code> and
 <code>cross_references_found</code> read the <code>.md</code> files that the selection of
 <code>methods_no_results</code> gives. Each gives one SKIP row when there is none.
-The three text rules do not read the text of an image line, an HTML
+The three text rules do not read an image, also one whose caption goes over lines, an HTML
 comment, an HTML tag or a math span. A line number is the line of the file. <code><a href="text_notes.html">text_notes()</a></code>
 gives the notes for the read of the same files.</p>
 <p>A project with Word files in <code>manuscript/manual/</code> and no draft folder gets SKIP

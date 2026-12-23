@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.28</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,18 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.29" id="writeit-20261229">writeit 2026.12.29<a class="anchor" aria-label="anchor" href="#writeit-20261229"></a></h2>
+<ul><li>
+<code>no_em_dash</code>, <code>no_list_lines</code>, <code>no_internal_names</code> and <code><a href="../reference/text_notes.html">text_notes()</a></code> read an image whose caption or tag goes over lines as one image. Before, <code>no_internal_names</code> failed the name of its file. They now read the text after an image on its line, and an image that does not close. Before, they left out each line that starts with <code>![</code>.</li>
+<li>
+<code><a href="../reference/cross_references.html">cross_references()</a></code>, <code>display_numbering</code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> read the same captions. A label without a title, such as “Supplementary Table 5.”, is no caption. New for <code>display_numbering</code> are headings, such as <code>## Supplementary Fig. 2. Rate</code>, <code>**Fig. 2 | Title.**</code> and an image with a width. New for <code><a href="../reference/cross_references.html">cross_references()</a></code> are “Table S1: Title”, a plain caption without a full stop at its end, and an image with a width.</li>
+<li>
+<code>results_current</code> and <code><a href="../reference/check_results.html">check_results()</a></code> compare only the source files of <code>source_md5</code>. Before, a recorded md5 of a data file, which is outside the project, gave SKIP. The package that reads the data files compares them.</li>
+<li>The messages of <code><a href="../reference/render_built.html">render_built()</a></code> give the header <code>format: {docx: default, gfm: {wrap: none}}</code>.</li>
+<li>The column Reported in of <code><a href="../reference/make_checklists.html">make_checklists()</a></code> names each section with a result of the item, or with the caption of its figure or table. Before, a short label such as “a” named each section. A string that is no result, such as the count “37”, now names none.</li>
+<li>The article “Writing a manuscript” shows one whole <code>.qmd</code> file, which <code>system.file("example", "paper.qmd", package = "writeit")</code> gives. It asks for <code>gfm: {wrap: none}</code>, and tells how to mark a checklist item as <code>not_applicable</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.28" id="writeit-20261228">writeit 2026.12.28<a class="anchor" aria-label="anchor" href="#writeit-20261228"></a></h2>
 <ul><li>New <code><a href="../reference/get_guideline.html">get_guideline()</a></code> lists the reporting checklists of <a href="https://www.rwhite.no/guidelines.html" class="external-link uri">https://www.rwhite.no/guidelines.html</a>. <code>get_guideline("strobe")</code> checks one and writes it to <code>guidelines/strobe.yml</code>. No other function of writeit uses the network.</li>

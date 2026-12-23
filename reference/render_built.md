@@ -101,8 +101,11 @@ knitr off, which can give old numbers.
 
 Each render MUST give both `<stem>.docx` and `<stem>.md`. So the YAML
 header of the `.qmd` file has the line
-`format: {docx: default, gfm: default}`. Put a `.qmd` file that another
-one includes in a folder of `resources/`.
+`format: {docx: default, gfm: {wrap: none}}`. `gfm: default` works too,
+and then Pandoc breaks each paragraph over lines, so
+[`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
+can miss a pointer at a line break. Put a `.qmd` file that another one
+includes in a folder of `resources/`.
 
 On a draft that is not frozen, `render_built()` first deletes the old
 render. That is the record, the `.docx` and `.md` of each `.qmd` file,
@@ -181,12 +184,11 @@ Other drafts:
 ## Examples
 
 ``` r
-if (FALSE) { # nzchar(Sys.which("quarto"))
 home <- tempfile()
 res <- file.path(home, "draft", "resources")
 dir.create(res, recursive = TRUE)
 writeLines(
-  c("---", "format: {docx: default, gfm: default}", "---", "", "A paper."),
+  c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "", "A paper."),
   file.path(res, "paper.qmd")
 )
 writeLines(
@@ -210,7 +212,28 @@ make_blocks(
 dir.create(file.path(home, "output"))
 writeLines("A note.", file.path(home, "output", "nonum_note.txt"))
 render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
+#> pandoc --verbose
+#>   to: docx
+#>   output-file: paper.docx
+#>   default-image-extension: png
+#>   
+#> [INFO] Running filter /opt/quarto/share/filters/main.lua
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 54 ms
+#> pandoc --verbose
+#>   to: >-
+#>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars
+#>   output-file: paper.md
+#>   standalone: true
+#>   default-image-extension: png
+#>   wrap: none
+#>   
+#> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown
+#> [INFO] Running filter /opt/quarto/share/filters/main.lua
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 53 ms
+#> Output created: paper.docx
+#> 
 list.files(file.path(home, "draft"), recursive = TRUE)
+#> [1] "nonum_note.txt"         "paper.docx"             "resources/paper.md"    
+#> [4] "resources/paper.qmd"    "resources/rendered.tsv"
 unlink(home, recursive = TRUE)
-}
 ```

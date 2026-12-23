@@ -41,10 +41,13 @@ paper:
   manifest that is not the label of the folder, also `NA`. The rule set
   locks it.
 
-- `results_current`: the md5 values of the manifest of each results file
-  match the files on the disk. `inert` names the files that the
-  comparison leaves out. With `blocks_only: true`, the rule also
-  compares `source_md5` of the stamp of each blocks file.
+- `results_current`: the md5 values of `source_md5` in the manifest of
+  each results file match the files on the disk. The rule compares no
+  data file, as
+  [`check_results()`](https://www.rwhite.no/writeit/reference/check_results.md)
+  tells. `inert` names the files that the comparison leaves out. With
+  `blocks_only: true`, the rule also compares `source_md5` of the stamp
+  of each blocks file.
 
 - `blocks_list`: the file `blocks_file` has the shape of
   [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md):
@@ -226,9 +229,9 @@ counts, and so does a tracked insertion.
 The four rules `no_em_dash`, `no_list_lines`, `no_internal_names` and
 `cross_references_found` read the `.md` files that the selection of
 `methods_no_results` gives. Each gives one SKIP row when there is none.
-The three text rules do not read the text of an image line, an HTML
-comment, an HTML tag or a math span. A line number is the line of the
-file.
+The three text rules do not read an image, also one whose caption goes
+over lines, an HTML comment, an HTML tag or a math span. A line number
+is the line of the file.
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
 gives the notes for the read of the same files.
 
