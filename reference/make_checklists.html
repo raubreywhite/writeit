@@ -13,7 +13,7 @@ that names it occurs in the manuscript text."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -208,7 +208,8 @@ section holds one of these:</p><ul><li><p>the caption of a numbered figure or ta
 <code><a href="writeit_rules.html">writeit_rules()</a></code> tells it. Another string, such as the label "a" or the count
 "37", names no heading, because many sections can hold it.</p></li>
 </ul><p>In the <code>.docx</code>, a heading of another file than the main one has the stem of its file in
-front, such as <code>supplement: Methods</code>. The main file is <code>manuscript.md</code>, or else the first
+front, such as <code>supplement: Methods</code>. A stem that ends in <code>_si</code>, such as <code>manuscript_si</code>,
+gives <code>supplement:</code> too. The main file is <code>manuscript.md</code>, or else the first
 file.</p>
 <p>For each checklist, <code>make_checklists()</code> writes the table
 <code>checklist_&lt;id&gt;.md</code>:</p><ul><li><p>With <code>layout = "flat"</code>, it writes <code>&lt;folder&gt;/checklist_&lt;id&gt;.md</code>, and no

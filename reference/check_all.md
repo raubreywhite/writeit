@@ -85,6 +85,7 @@ found <- check_manuscript(home)
 #> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
 #> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values
 #> SKIP  limitations_heading  there is no draft and no manuscript file, so there is no text to check
+#> PASS  document_sections  no document has a list of sections
 #> PASS  no_plot_title  no .R file gives a figure a title
 #> PASS  no_plot_subtitle  no .R file gives a figure a subtitle
 #> PASS  no_plot_caption  no .R file gives a figure a caption
@@ -104,10 +105,10 @@ found <- check_manuscript(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 15 PASS, 0 WARN, 0 FAIL, 18 SKIP, 0 OFF
+#> 16 PASS, 0 WARN, 0 FAIL, 18 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   15   18 
+#>   16   18 
 unlink(home, recursive = TRUE)
 ```

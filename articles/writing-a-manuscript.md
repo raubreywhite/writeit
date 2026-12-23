@@ -39,11 +39,21 @@ number <- function(name, ...) {
 }
 ```
 
+# Abstract
+
+A made-up score rose over three weeks.
+
 # Introduction
 
 An earlier made-up study found a rise of the score [@doe2020].
 
 # Methods
+
+## Study population
+
+We made up the scores of 100 people.
+
+## Statistical analysis
 
 We fitted a linear model.
 
@@ -67,7 +77,7 @@ writeit::word_table(
 
 The score rose.
 
-## Limitations
+## Strengths and limitations
 
 The data are made up.
 
@@ -88,9 +98,10 @@ The data are made up.
 - **The first chunk** holds the paths of the values and of the blocks
   file. Its function `number()` gives one number of a block, so no other
   line repeats the paths.
-- **The headings.**
+- **The headings** are the default list of a new pbn project. The
+  section “The sections and their limits” tells how to change the list.
   [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
-  fails a manuscript without “Methods”. It also fails one without
+  also fails a manuscript without “Methods”. It fails one without
   “Discussion”, or whose Discussion has no heading with the word
   “limitation”.
 - **The number** is the block `slope`, the figure is that of the block
@@ -404,8 +415,9 @@ block goes into the text:
   copies that file to the top of the draft. Describe the figure with
   `fig-alt` for a reader who cannot see it, as in
   `![Figure 1. The curve.](../fig_1_curve.png){fig-alt="The score rises each week."}`.
-  Without `fig-alt`, and in a draft with a comment or a tracked change,
-  the hidden description is the caption.
+  A `fig-alt` needs Quarto 1.11.7 or newer, because an older one leaves
+  it out of the Word file. Without `fig-alt`, and in a draft with a
+  comment or a tracked change, the hidden description is the caption.
 
 Do not copy a figure into `resources/`, and do not read one from another
 draft. Such a copy stays old when the results change, so the rule
@@ -919,8 +931,10 @@ Run these checks in this order. Fix each finding before the next check.
     [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
     checks none of the three points below, so the project MUST have its
     own script for them.
-3.  **The word count, by script.** Count the words of the main text by
-    the counting rule of the journal.
+3.  **The sections and the word count.** The rule `document_sections` of
+    [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+    checks both. “The sections and their limits” below shows it. When
+    the journal counts in another way, count by script.
 4.  **The text notes, with
     [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
     on the rendered `.md`.** It lists each line with an unfinished
@@ -934,6 +948,43 @@ Run these checks in this order. Fix each finding before the next check.
 8.  **The cross-reference sweep, with
     [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
     and the rule `cross_references_found`,** last.
+
+### The sections and their limits
+
+Give the headings of each document and their word limits in
+`writeit.yml`. `manuscript` is the name of the file `manuscript.qmd`:
+
+``` yaml
+extends: writeit_2026_12_22
+rules:
+  document_sections:
+    documents:
+      manuscript:
+        total: 5000
+        sections:
+          Abstract: {max: 250}
+          Methods:
+            max: 1000
+            sections:
+              Study population:
+              Statistical analysis: {max: 400}
+      sap:
+        sections:
+          Study design:
+```
+
+A heading without a limit MUST be there, with text.
+[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+fails a section that is missing, twice there, without text, out of order
+or too long. It prints the count of each named section, also when the
+rule passes. A section that is not in the list is allowed. `total` is
+the limit of the sum of the first sections of the list, here Abstract
+and Methods. So the list decides what it covers: name the keywords and
+the declarations only when they count. The reference page of
+[`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
+tells which words count.
+
+### The check script of the project
 
 The check script of step 2 finds these three problems:
 

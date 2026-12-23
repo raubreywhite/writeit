@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,18 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.1" id="writeit-202711">writeit 2027.1.1<a class="anchor" aria-label="anchor" href="#writeit-202711"></a></h2>
+<ul><li>New rule <code>document_sections</code>, in the set <code>writeit_2026_12_22</code>. <code>writeit.yml</code> lists the sections of each document, such as <code>manuscript</code>. The rule checks that each one is there, once, in order, with text and within its word limit. <code><a href="../reference/check_all.html">check_all()</a></code> prints the count of each named section. Without a list it finds nothing, so no project has to change.</li>
+<li>In a render, <code><a href="../reference/word_table.html">word_table()</a></code> puts an HTML comment around the caption and the note in the Markdown copy of a table. So <code>document_sections</code> does not count them. The note of a table in an older draft counts as text until <code><a href="../reference/render_built.html">render_built()</a></code> runs again.</li>
+<li>
+<code><a href="../reference/make_checklists.html">make_checklists()</a></code> names a file such as <code>manuscript_si.qmd</code> <code>supplement:</code> in the Word file. Before, it wrote <code>manuscript_si:</code>, the name of a file.</li>
+<li>When a render finds no image <code>../fig_1_curve.png</code> and the folder has <code>../fake_data_fig_1_curve.png</code>, the message of <code><a href="../reference/render_built.html">render_built()</a></code> names that file. The same holds the other way round.</li>
+<li>
+<code><a href="../reference/word_table.html">word_table()</a></code> keeps an estimate and its interval on one line also after a label, as in <code>HR 1.21 (1.05 to 1.40)</code>. The label can go on the line above.</li>
+<li>The example <code>manuscript.qmd</code> has the headings that a new pbn project asks for: Abstract, Introduction, Methods, Results and Discussion, with their subsections.</li>
+<li>The help of <code><a href="../reference/render_built.html">render_built()</a></code> and the article say that a typed <code>fig-alt</code> needs Quarto 1.11.7 or newer. An older one leaves the text out of the Word file, and the figure then has its caption. The package itself did not change for this.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.31" id="writeit-20261231">writeit 2026.12.31<a class="anchor" aria-label="anchor" href="#writeit-20261231"></a></h2>
 <ul><li>

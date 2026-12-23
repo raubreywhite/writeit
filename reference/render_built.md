@@ -128,10 +128,11 @@ leaves no word of a comment or of a tracked deletion there, and no path
 that Quarto or Word wrote:
 
 - A text that you write with `fig-alt` is in the file that a journal
-  gets, which has no comment and no tracked change. A figure without
-  such a text, and each figure of a draft with a comment or a tracked
-  change, has its visible caption there. Without a caption, it is then
-  empty.
+  gets, which has no comment and no tracked change. It needs Quarto
+  1.11.7 or newer, because an older one leaves this text out of the Word
+  file. A figure without such a text, and each figure of a draft with a
+  comment or a tracked change, has its visible caption there. Without a
+  caption, it is then empty.
 
 - Beside each picture is the name of its file, without the folder.
 
@@ -293,7 +294,7 @@ render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #>   default-image-extension: png
 #>   
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 55 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 50 ms
 #> pandoc --verbose
 #>   to: >-
 #>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars
@@ -304,7 +305,7 @@ render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #>   
 #> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 54 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 51 ms
 #> Output created: manuscript.docx
 #> 
 list.files(file.path(home, "draft"), recursive = TRUE)
