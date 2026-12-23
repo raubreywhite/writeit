@@ -34,6 +34,8 @@
   : Draw the figures and write the tables of the blocks
 - [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) : Give one
   formatted number of a block
+- [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  : Write a table for a manuscript
 - [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md)
   : The house formatters
 

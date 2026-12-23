@@ -39,13 +39,16 @@ The steps, in order:
 3.  Each Pandoc style that `coauthor` lacks is added, such as `Table`,
     `Compact` and the caption styles.
 
-4.  The text of the style `Table` is 9 pt. Each cell of the style
-    `Table` gets six thin black borders: top, left, bottom, right,
-    inside horizontal and inside vertical.
+4.  The text of the style `Table` is 9 pt, and the style has no table
+    borders.
+    [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+    gives each table its rules.
 
-5.  The character style `Note`, with red text, is added when `coauthor`
-    has no style `Note`. Write an open note to a coauthor as
-    `[NOTE: ...]{custom-style="Note"}`.
+5.  Two styles are added when `coauthor` lacks them. The character style
+    `Note` has red text: write an open note to a coauthor as
+    `[NOTE: ...]{custom-style="Note"}`. The paragraph style `Table Note`
+    has 9 pt: it is the style of the note of
+    [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
 
 6.  A font table that embeds fonts is replaced by the font table of
     Pandoc, because the relationships of the embedded fonts are not

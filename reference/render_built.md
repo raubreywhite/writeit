@@ -99,6 +99,58 @@ the Word lock files `~$*`. The rendered `.md` files and the other
 outputs stay in `resources/`. The option `--no-cache` turns the cache of
 knitr off, which can give old numbers.
 
+After each render, `render_built()` reads the tables of the `.docx`.
+Each one MUST come from
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
+because the widths and the rules of another table do not hold in Word. A
+callout and a layout of figures of Quarto are tables in the file too,
+and they pass. `render_built()` does not read a table in a footnote. It
+then completes the file:
+
+- Each section without a page size or without margins gets those of
+  `resources/reference.docx`, and else A4 with 2.54 cm. A landscape page
+  of Quarto gets the same paper.
+
+- An empty page of Quarto beside a landscape part goes.
+
+- The caption of a table stays on the page of the table.
+
+- The style `Table Note` is there.
+
+- Each section without a header and a footer gets those of
+  `resources/reference.docx`.
+
+- Each page gets its number in the middle of the footer, unless
+  `reference.docx` has a page number in a header or a footer.
+
+A Word file also has texts that a reader does not see. `render_built()`
+leaves no word of a comment or of a tracked deletion there, and no path
+that Quarto or Word wrote:
+
+- A text that you write with `fig-alt` is in the file that a journal
+  gets, which has no comment and no tracked change. A figure without
+  such a text, and each figure of a draft with a comment or a tracked
+  change, has its visible caption there. Without a caption, it is then
+  empty.
+
+- Beside each picture is the name of its file, without the folder.
+
+- The title of a table for a screen reader is its caption.
+
+- The properties of the file have the visible title and the author. The
+  other keys of the header are gone.
+
+- The bookmark of a heading with a comment or a tracked change has a
+  neutral name, and each link to it follows.
+
+The file `manuscript.docx`, from `manuscript.qmd`, gets double line
+spacing and line numbers through the whole document. Each other file,
+such as `supplement.docx`, gets single spacing and no line numbers,
+whatever `reference.docx` has.
+
+`render_built()` gives `resources/reference.docx` to Quarto when that
+file is there, so the header does not name it.
+
 Each render MUST give both `<stem>.docx` and `<stem>.md`. So the YAML
 header of the `.qmd` file has the line
 `format: {docx: default, gfm: {wrap: none}}`. `gfm: default` works too,
@@ -132,10 +184,12 @@ draft has another `.docx`.
 The record also has the path and the md5 of `blocks_values`, whether
 these values are fake, and a digest of the code that the draft shows.
 The digest covers each function and constant of `blocks_file` and of the
-project formatters. It also covers the `format` of each block, and each
-figure without its name and its `formats`. `draft_current` fails the
-draft when that md5 or that digest differs later. So a new number of a
-figure alone does not fail it.
+project formatters. It also covers the `format` of each block, the name
+of its
+[`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
+and each figure without its name and its `formats`. `draft_current`
+fails the draft when that md5 or that digest differs later. So a new
+number of a figure alone does not fail it.
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 tells what no digest covers.
 
@@ -163,9 +217,30 @@ then
 - `resources/` holds a `reference.qmd`, which would write over
   `reference.docx`.
 
+- The header of a `.qmd` file names a reference document other than
+  `resources/reference.docx`, or names that file and it is absent.
+
+- A header, a footer or another part of `reference.docx` has another XML
+  prefix than `w` for the elements of Word. Word and LibreOffice write
+  `w`.
+
 - Pandoc does not find an image. It would leave the image out of the
   Word file, also in a part of the text that only one format shows. The
   message names the image.
+
+- A table of the `.docx` does not come from
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
+  That is a Markdown table, also one without a header, or a table of
+  [`knitr::kable()`](https://rdrr.io/pkg/knitr/man/kable.html) or of
+  another package.
+
+- A table of
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  is in a list, a callout, a layout or a float.
+
+- A table of
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  is not as wide as the text of its page.
 
 - A render ends with a status other than 0, or gives no `.docx` or no
   `.md`. The files after it do not render.
@@ -189,7 +264,7 @@ res <- file.path(home, "draft", "resources")
 dir.create(res, recursive = TRUE)
 writeLines(
   c("---", "format: {docx: default, gfm: {wrap: none}}", "---", "", "A paper."),
-  file.path(res, "paper.qmd")
+  file.path(res, "manuscript.qmd")
 )
 writeLines(
   "blocks <- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))",
@@ -214,26 +289,27 @@ writeLines("A note.", file.path(home, "output", "nonum_note.txt"))
 render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #> pandoc --verbose
 #>   to: docx
-#>   output-file: paper.docx
+#>   output-file: manuscript.docx
 #>   default-image-extension: png
 #>   
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 54 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 55 ms
 #> pandoc --verbose
 #>   to: >-
 #>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars
-#>   output-file: paper.md
+#>   output-file: manuscript.md
 #>   standalone: true
 #>   default-image-extension: png
 #>   wrap: none
 #>   
 #> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 53 ms
-#> Output created: paper.docx
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 54 ms
+#> Output created: manuscript.docx
 #> 
 list.files(file.path(home, "draft"), recursive = TRUE)
-#> [1] "nonum_note.txt"         "paper.docx"             "resources/paper.md"    
-#> [4] "resources/paper.qmd"    "resources/rendered.tsv"
+#> [1] "manuscript.docx"          "nonum_note.txt"          
+#> [3] "resources/manuscript.md"  "resources/manuscript.qmd"
+#> [5] "resources/rendered.tsv"  
 unlink(home, recursive = TRUE)
 ```

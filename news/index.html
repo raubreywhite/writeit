@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,40 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.31" id="writeit-20261231">writeit 2026.12.31<a class="anchor" aria-label="anchor" href="#writeit-20261231"></a></h2>
+<ul><li>
+<code><a href="../reference/make_checklists.html">make_checklists()</a></code> and <code>methods_no_results</code> find a cell with the text <code>&amp;amp;</code>, <code>&amp;lt;</code> or <code>&amp;gt;</code> also with Pandoc before 3.9.0.2. Before, a checklist gave <code>numbers missing</code> for it.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2026.12.30" id="writeit-20261230">writeit 2026.12.30<a class="anchor" aria-label="anchor" href="#writeit-20261230"></a></h2>
+<ul><li>New <code><a href="../reference/word_table.html">word_table()</a></code> writes a finished Word table, with groups of rows, header cells over several columns, a note and widths that fill the page. <code>word_table("tab_1", ...)</code> takes the table of a block. Another format than <code>.docx</code> gets a Markdown table of the same cells.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> stops on each table of a draft that does not come from <code><a href="../reference/word_table.html">word_table()</a></code>, such as a Markdown table or <code><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">knitr::kable()</a></code>. Write such a table with <code><a href="../reference/word_table.html">word_table()</a></code>.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> gives each section without a page size the paper of <code>reference.docx</code>, and else A4. Before, Word chose the paper. It also removes the empty page of Quarto between two landscape parts.</li>
+<li>The Word file of <code><a href="../reference/make_checklists.html">make_checklists()</a></code> has the table of <code><a href="../reference/word_table.html">word_table()</a></code>, and <code>&lt;br&gt;</code> in an item gives a new line there.</li>
+<li>
+<code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> gives the style <code>Table</code> no borders, and adds the style <code>Table Note</code>. Before, the style drew a grid.</li>
+<li>
+<code><a href="../reference/make_checklists.html">make_checklists()</a></code> and <code>methods_no_results</code> compare the visible text. Before, they did not find the cells <code>A|B</code>, <code>93^a^</code> and <code>H~2~O</code> of a table. An <code>NA</code> cell of a formatted table now counts as empty. Before, it gave <code>numbers missing: NA</code>.</li>
+<li>The record of a draft now covers the names of the tables of the blocks. So <code>draft_current</code> fails each draft of an older version whose blocks declare a table: build it again with <code><a href="../reference/render_built.html">render_built()</a></code>.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> gives <code>manuscript.docx</code> double line spacing and line numbers. Each other file of a draft gets single spacing and no line numbers, whatever <code>reference.docx</code> has.</li>
+<li>The example file is now <code>manuscript.qmd</code>. Before, it was <code>paper.qmd</code>. Its first chunk holds the two paths once, in the function <code>number()</code>.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> gives <code>resources/reference.docx</code> to Quarto by itself. Before, a header without <code>reference-doc</code> lost the styles without a message. It stops when a header names another reference document or an absent one.</li>
+<li>
+<code><a href="../reference/render_built.html">render_built()</a></code> gives each section the header and the footer of <code>reference.docx</code>. Before, the pages up to the last landscape part had no page number.</li>
+<li>Each page of each Word file of a draft and of a checklist has its number in the footer, unless <code>reference.docx</code> has a page number already.</li>
+<li>The workbooks of <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> have a bold header that stays in view, and columns of 8 to 60 characters. <code>drawings_current</code> fails each older workbook: run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> again.</li>
+<li>
+<code>methods_no_results</code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code> take an estimate with a unit for a result, such as <code>12.3 years (95% CI 10.1 to 14.5)</code>. A footnote mark, as in <code>93.4^a^</code>, no longer hides a result.</li>
+<li>
+<code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code> puts the text size of the style <code>Table</code> where the schema of Word wants it. Make an older <code>reference.docx</code> again.</li>
+<li>The Word file of a checklist names no file and no folder. A heading of a second file has the stem of the file in front, such as <code>supplement: Methods</code>. <code><a href="../reference/make_checklists.html">make_checklists()</a></code> stops when <code>reported_in</code> or <code>not_applicable</code> holds the name of a file of the draft.</li>
+<li>The hidden texts of each Word file of a draft and of a checklist hold no word of a comment or of a tracked deletion, and no path that Quarto or Word wrote. In a file with a comment or a tracked change, the alternative text of each figure is its caption. In each other file a <code>fig-alt</code> stays, and a figure without one gets its caption. The title in the properties is the visible title, and the keys of the header are gone.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2026.12.29" id="writeit-20261229">writeit 2026.12.29<a class="anchor" aria-label="anchor" href="#writeit-20261229"></a></h2>
 <ul><li>

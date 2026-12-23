@@ -1,5 +1,92 @@
 # Changelog
 
+## writeit 2026.12.31
+
+- [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  and `methods_no_results` find a cell with the text `&amp;`, `&lt;` or
+  `&gt;` also with Pandoc before 3.9.0.2. Before, a checklist gave
+  `numbers missing` for it.
+
+## writeit 2026.12.30
+
+- New
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  writes a finished Word table, with groups of rows, header cells over
+  several columns, a note and widths that fill the page.
+  `word_table("tab_1", ...)` takes the table of a block. Another format
+  than `.docx` gets a Markdown table of the same cells.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  stops on each table of a draft that does not come from
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
+  such as a Markdown table or
+  [`knitr::kable()`](https://rdrr.io/pkg/knitr/man/kable.html). Write
+  such a table with
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  gives each section without a page size the paper of `reference.docx`,
+  and else A4. Before, Word chose the paper. It also removes the empty
+  page of Quarto between two landscape parts.
+- The Word file of
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  has the table of
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
+  and `<br>` in an item gives a new line there.
+- [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  gives the style `Table` no borders, and adds the style `Table Note`.
+  Before, the style drew a grid.
+- [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  and `methods_no_results` compare the visible text. Before, they did
+  not find the cells `A|B`, `93^a^` and `H~2~O` of a table. An `NA` cell
+  of a formatted table now counts as empty. Before, it gave
+  `numbers missing: NA`.
+- The record of a draft now covers the names of the tables of the
+  blocks. So `draft_current` fails each draft of an older version whose
+  blocks declare a table: build it again with
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md).
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  gives `manuscript.docx` double line spacing and line numbers. Each
+  other file of a draft gets single spacing and no line numbers,
+  whatever `reference.docx` has.
+- The example file is now `manuscript.qmd`. Before, it was `paper.qmd`.
+  Its first chunk holds the two paths once, in the function `number()`.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  gives `resources/reference.docx` to Quarto by itself. Before, a header
+  without `reference-doc` lost the styles without a message. It stops
+  when a header names another reference document or an absent one.
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  gives each section the header and the footer of `reference.docx`.
+  Before, the pages up to the last landscape part had no page number.
+- Each page of each Word file of a draft and of a checklist has its
+  number in the footer, unless `reference.docx` has a page number
+  already.
+- The workbooks of
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  have a bold header that stays in view, and columns of 8 to 60
+  characters. `drawings_current` fails each older workbook: run
+  [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+  again.
+- `methods_no_results` and
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  take an estimate with a unit for a result, such as
+  `12.3 years (95% CI 10.1 to 14.5)`. A footnote mark, as in `93.4^a^`,
+  no longer hides a result.
+- [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  puts the text size of the style `Table` where the schema of Word wants
+  it. Make an older `reference.docx` again.
+- The Word file of a checklist names no file and no folder. A heading of
+  a second file has the stem of the file in front, such as
+  `supplement: Methods`.
+  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+  stops when `reported_in` or `not_applicable` holds the name of a file
+  of the draft.
+- The hidden texts of each Word file of a draft and of a checklist hold
+  no word of a comment or of a tracked deletion, and no path that Quarto
+  or Word wrote. In a file with a comment or a tracked change, the
+  alternative text of each figure is its caption. In each other file a
+  `fig-alt` stays, and a figure without one gets its caption. The title
+  in the properties is the visible title, and the keys of the header are
+  gone.
+
 ## writeit 2026.12.29
 
 - `no_em_dash`, `no_list_lines`, `no_internal_names` and

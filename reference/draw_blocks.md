@@ -94,6 +94,10 @@ other definition is value code.
 Each PNG and PDF has a white background, also with
 [`ggplot2::theme_void()`](https://ggplot2.tidyverse.org/reference/ggtheme.html).
 
+In both workbooks, the header is bold and stays in view. Each column is
+as wide as its longest text, from 8 to 60 characters, and a longer text
+wraps.
+
 In both workbooks, `NA` and `NaN` give an empty cell, and `Inf` and
 `-Inf` give the text `Inf` and `-Inf`. The blocks file keeps the raw
 value.
@@ -184,6 +188,7 @@ Other blocks:
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
 [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
 [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
 
 ## Examples

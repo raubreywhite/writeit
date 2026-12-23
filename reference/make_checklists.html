@@ -13,7 +13,7 @@ that names it occurs in the manuscript text."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -164,7 +164,8 @@ argument <code>items</code> of its call <code><a href="block.html">writeit::bloc
 gives it: the raw value of <code>blocks_values</code>, through the formatter of the
 block. A formatter that returns a character vector gives each element. A
 formatter that returns a data.frame gives each cell of each row, row by
-row, with each cell as <code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> gives it. An <code>NA</code> string is never
+row, with each cell as <code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code> gives it. An <code>NA</code> cell gives no string, because
+<code><a href="word_table.html">word_table()</a></code> shows it as an empty cell. An <code>NA</code> in a character vector is never
 found. A block without a <code>format</code> gives no string.</p>
 <p>With <code>layout = "resources"</code>, the manuscript <code>.md</code> files are in
 <code>&lt;folder&gt;/resources/</code>, the layout of <code><a href="render_built.html">render_built()</a></code>. With
@@ -177,18 +178,23 @@ with 1 to 6 <code>#</code> and a space, outside a fenced code block. The text of
 line, the contents of its <code>&lt;w:t&gt;</code> runs joined with no space. A heading is
 a paragraph whose style <code>w:pStyle</code> starts with <code>Heading</code>. The text before
 the first heading of a file is under the name of the file.</p>
-<p>The search normalises the text and each string in 7 steps, in this
-order:</p><ol><li><p>It changes <code>&lt;br&gt;</code>, <code>&lt;br/&gt;</code> and <code>&lt;br /&gt;</code> to a space.</p></li>
+<p>The search compares the visible text. It reads each string as a cell of <code><a href="word_table.html">word_table()</a></code>, so
+HTML in a string is text, apart from <code>&lt;br&gt;</code>. It normalises the text of the manuscript in 7
+steps, in this order:</p><ol><li><p>It reads a Markdown backslash before a punctuation mark as that mark. The next steps
+do not take the mark for a tag or for emphasis.</p></li>
+<li><p>It removes the stars of <code>**bold**</code> and <code>*italic*</code>, as CommonMark reads them.</p></li>
+<li><p>It changes <code>&lt;br&gt;</code>, <code>&lt;br/&gt;</code> and <code>&lt;br /&gt;</code> to a space.</p></li>
 <li><p>It removes each other HTML tag: <code>&lt;</code>, a letter, then letters and
 digits, and optional attributes after a space, then <code>&gt;</code> or <code>/&gt;</code>.</p></li>
 <li><p>It decodes <code>&amp;lt;</code>, <code>&amp;gt;</code>, <code>&amp;nbsp;</code> and <code>&amp;amp;</code>.</p></li>
-<li><p>It removes the Markdown backslash before <code>*</code>, <code>&lt;</code>, <code>&gt;</code>, <code>_</code>, <code>[</code> and
-<code>]</code>.</p></li>
-<li><p>It changes U+00A0 and U+2009 to a space.</p></li>
-<li><p>It changes each run of white space to one space.</p></li>
+<li><p>It changes U+00A0 and U+2009 to a space, and each run of white space to one space.</p></li>
 <li><p>It trims the ends.</p></li>
-</ol><p>It keeps the minus sign U+2212 and the case of each letter. So the
-Markdown <code>p \&lt; 0.001</code> matches the string <code>p &lt; 0.001</code>.</p>
+</ol><p>Pandoc before 3.9.0.2 writes the text <code>&amp;amp;</code> of a cell without a backslash. So the search
+finds a string with one of the three codes <code>&amp;lt;</code>, <code>&amp;gt;</code> and <code>&amp;amp;</code> also when the text
+holds its sign. A cell with the text <code>&amp;nbsp;</code> MAY then count as missing.</p>
+<p>It keeps the minus sign U+2212 and the case of each letter. So the
+Markdown <code>p \&lt; 0.001</code> matches the string <code>p &lt; 0.001</code>, <code>A\|B</code> matches <code>A|B</code>, and
+<code>H&lt;sub&gt;2&lt;/sub&gt;O</code> matches <code>H~2~O</code>.</p>
 <p>A string is found when it occurs in the text of all files, joined line
 by line. A Word comment and a tracked deletion are no text. A number at its start or its end MUST be the whole number of the text:
 <code>5%</code> is not in <code>95%</code>, and <code>1.23</code> is not in <code>11.234</code> or in a negative number. A space
@@ -201,13 +207,18 @@ section holds one of these:</p><ul><li><p>the caption of a numbered figure or ta
 <li><p>a string of the item that is a result, as the rule <code>methods_no_results</code> of
 <code><a href="writeit_rules.html">writeit_rules()</a></code> tells it. Another string, such as the label "a" or the count
 "37", names no heading, because many sections can hold it.</p></li>
-</ul><p>For each checklist, <code>make_checklists()</code> writes the table
+</ul><p>In the <code>.docx</code>, a heading of another file than the main one has the stem of its file in
+front, such as <code>supplement: Methods</code>. The main file is <code>manuscript.md</code>, or else the first
+file.</p>
+<p>For each checklist, <code>make_checklists()</code> writes the table
 <code>checklist_&lt;id&gt;.md</code>:</p><ul><li><p>With <code>layout = "flat"</code>, it writes <code>&lt;folder&gt;/checklist_&lt;id&gt;.md</code>, and no
 other file.</p></li>
 <li><p>With <code>layout = "resources"</code>, it writes <code>&lt;folder&gt;/resources/checklist_&lt;id&gt;.md</code>
-and <code>&lt;folder&gt;/checklist_&lt;id&gt;.docx</code>. Pandoc writes the <code>.docx</code> from the
-<code>.md</code>, with the styles of <code>&lt;folder&gt;/resources/reference.docx</code> when that
-file exists. Pandoc comes from <code><a href="https://pkgs.rstudio.com/rmarkdown/reference/pandoc_convert.html" class="external-link">rmarkdown::pandoc_convert()</a></code> when
+and <code>&lt;folder&gt;/checklist_&lt;id&gt;.docx</code>. Pandoc writes the <code>.docx</code> with the same text.
+Its table is that of <code><a href="word_table.html">word_table()</a></code>, with each column on the left. Its styles and its page
+are those of <code>&lt;folder&gt;/resources/reference.docx</code> when that file exists. A journal gets
+this <code>.docx</code>: it names no file and no folder. Each page has its number, unless <code>reference.docx</code> has a page number in a header or a footer. The <code>.md</code> is for the project, and names its
+sources above the table. Pandoc comes from <code><a href="https://pkgs.rstudio.com/rmarkdown/reference/pandoc_convert.html" class="external-link">rmarkdown::pandoc_convert()</a></code> when
 rmarkdown finds it, and else from <code>quarto pandoc</code>. It adds both files to
 the record of <code><a href="render_built.html">render_built()</a></code>.</p></li>
 </ul><p>The table has the columns Section, Item, Recommendation, Reported in and
@@ -228,6 +239,8 @@ as a block with only a figure. A reader checks the item.</p></li>
 <li><p>a checklist file breaks the schema of <code><a href="read_guidelines.html">read_guidelines()</a></code>.</p></li>
 <li><p>an entry has a key <code>not_applicable</code> or <code>reported_in</code> that <code>keys</code> does
 not name.</p></li>
+<li><p>one of these two keys holds the name of a file of the draft, such as <code>supplement.docx</code>.
+A journal gets the text, so write <code>supplement: Methods</code>.</p></li>
 <li><p><code>blocks_file</code> does not have the shape of <code><a href="blocks_stamp.html">blocks_stamp()</a></code>. The message
 gives the line.</p></li>
 <li><p>a block names a result item, and <code><a href="read_blocks.html">read_blocks()</a></code> stops on

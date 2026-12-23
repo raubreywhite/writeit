@@ -118,7 +118,10 @@ formatter that returns a character vector gives each element. A
 formatter that returns a data.frame gives each cell of each row, row by
 row, with each cell as
 [`as.character()`](https://rdrr.io/r/base/character.html) gives it. An
-`NA` string is never found. A block without a `format` gives no string.
+`NA` cell gives no string, because
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+shows it as an empty cell. An `NA` in a character vector is never found.
+A block without a `format` gives no string.
 
 With `layout = "resources"`, the manuscript `.md` files are in
 `<folder>/resources/`, the layout of
@@ -135,27 +138,37 @@ line, the contents of its `<w:t>` runs joined with no space. A heading
 is a paragraph whose style `w:pStyle` starts with `Heading`. The text
 before the first heading of a file is under the name of the file.
 
-The search normalises the text and each string in 7 steps, in this
-order:
+The search compares the visible text. It reads each string as a cell of
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
+so HTML in a string is text, apart from `<br>`. It normalises the text
+of the manuscript in 7 steps, in this order:
 
-1.  It changes `<br>`, `<br/>` and `<br />` to a space.
+1.  It reads a Markdown backslash before a punctuation mark as that
+    mark. The next steps do not take the mark for a tag or for emphasis.
 
-2.  It removes each other HTML tag: `<`, a letter, then letters and
+2.  It removes the stars of `**bold**` and `*italic*`, as CommonMark
+    reads them.
+
+3.  It changes `<br>`, `<br/>` and `<br />` to a space.
+
+4.  It removes each other HTML tag: `<`, a letter, then letters and
     digits, and optional attributes after a space, then `>` or `/>`.
 
-3.  It decodes `&lt;`, `&gt;`, `&nbsp;` and `&amp;`.
+5.  It decodes `&lt;`, `&gt;`, `&nbsp;` and `&amp;`.
 
-4.  It removes the Markdown backslash before `*`, `<`, `>`, `_`, `[` and
-    `]`.
-
-5.  It changes U+00A0 and U+2009 to a space.
-
-6.  It changes each run of white space to one space.
+6.  It changes U+00A0 and U+2009 to a space, and each run of white space
+    to one space.
 
 7.  It trims the ends.
 
+Pandoc before 3.9.0.2 writes the text `&amp;` of a cell without a
+backslash. So the search finds a string with one of the three codes
+`&lt;`, `&gt;` and `&amp;` also when the text holds its sign. A cell
+with the text `&nbsp;` MAY then count as missing.
+
 It keeps the minus sign U+2212 and the case of each letter. So the
-Markdown `p \< 0.001` matches the string `p < 0.001`.
+Markdown `p \< 0.001` matches the string `p < 0.001`, `A\|B` matches
+`A|B`, and `H<sub>2</sub>O` matches `H~2~O`.
 
 A string is found when it occurs in the text of all files, joined line
 by line. A Word comment and a tracked deletion are no text. A number at
@@ -177,6 +190,10 @@ heading when its section holds one of these:
   tells it. Another string, such as the label "a" or the count "37",
   names no heading, because many sections can hold it.
 
+In the `.docx`, a heading of another file than the main one has the stem
+of its file in front, such as `supplement: Methods`. The main file is
+`manuscript.md`, or else the first file.
+
 For each checklist, `make_checklists()` writes the table
 `checklist_<id>.md`:
 
@@ -185,9 +202,15 @@ For each checklist, `make_checklists()` writes the table
 
 - With `layout = "resources"`, it writes
   `<folder>/resources/checklist_<id>.md` and
-  `<folder>/checklist_<id>.docx`. Pandoc writes the `.docx` from the
-  `.md`, with the styles of `<folder>/resources/reference.docx` when
-  that file exists. Pandoc comes from
+  `<folder>/checklist_<id>.docx`. Pandoc writes the `.docx` with the
+  same text. Its table is that of
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
+  with each column on the left. Its styles and its page are those of
+  `<folder>/resources/reference.docx` when that file exists. A journal
+  gets this `.docx`: it names no file and no folder. Each page has its
+  number, unless `reference.docx` has a page number in a header or a
+  footer. The `.md` is for the project, and names its sources above the
+  table. Pandoc comes from
   [`rmarkdown::pandoc_convert()`](https://pkgs.rstudio.com/rmarkdown/reference/pandoc_convert.html)
   when rmarkdown finds it, and else from `quarto pandoc`. It adds both
   files to the record of
@@ -225,6 +248,10 @@ Status. The Status is one of:
 
 - an entry has a key `not_applicable` or `reported_in` that `keys` does
   not name.
+
+- one of these two keys holds the name of a file of the draft, such as
+  `supplement.docx`. A journal gets the text, so write
+  `supplement: Methods`.
 
 - `blocks_file` does not have the shape of
   [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md).

@@ -203,6 +203,7 @@ Other blocks:
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
 [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
 [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
 
 ## Examples
@@ -233,7 +234,7 @@ write_results(
 str(blocks_stamp(results_file, blocks_file))
 #> List of 11
 #>  $ schema        : int 2
-#>  $ results_md5   : chr "e3c7642541f01a94771a368554055c2b"
+#>  $ results_md5   : chr "2a886e192a077bf25079b8512d326113"
 #>  $ results_file  : chr "results.qs2"
 #>  $ code_md5      : chr "7e8a14d7d15843b2fd24174f9ffe5822"
 #>  $ source_md5    : Named chr "fedcba9876543210fedcba9876543210"

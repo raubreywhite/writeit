@@ -38,7 +38,9 @@ a project formatter, a function in `formatters.R` beside `blocks.R`:
 
 The block then has `format = "weekly"`.
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) gives the
-shape of the file.
+shape of the file. `word_table("tab_1")` puts the same table into the
+draft, see
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
 
 ## See also
 
@@ -54,6 +56,7 @@ Other blocks:
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md),
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
 [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
 
 ## Examples

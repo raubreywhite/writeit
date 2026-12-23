@@ -30,6 +30,15 @@ format: {docx: default, gfm: {wrap: none}}
 bibliography: references.bib
 ---
 
+```{r}
+#| include: false
+values_file <- "../../../../results/v001/blocks.qs2"
+blocks_file <- "../../../blocks.R"
+number <- function(name, ...) {
+  return(writeit::txt(name, ..., path = values_file, blocks_file = blocks_file))
+}
+```
+
 # Introduction
 
 An earlier made-up study found a rise of the score [@doe2020].
@@ -40,15 +49,18 @@ We fitted a linear model.
 
 # Results
 
-The slope was `r writeit::txt("slope", path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")` per week. Figure 1 shows the curve. Table 1 gives the weeks.
+The slope was `r number("slope")` per week. Figure 1 shows the curve. Table 1 gives the weeks.
 
 ![Figure 1. The curve.](../fig_1_curve.png)
 
 ```{r}
 #| echo: false
-source("../../../formatters.R")
-values <- writeit::read_blocks(path = "../../../../results/v001/blocks.qs2", blocks_file = "../../../blocks.R")
-knitr::kable(weekly(values$weekly), caption = "Table 1. The mean of each week.")
+writeit::word_table(
+  "tab_1",
+  caption = "**Table 1.** The mean of each week.",
+  path = values_file,
+  blocks_file = blocks_file
+)
 ```
 
 # Discussion
@@ -67,17 +79,28 @@ The data are made up.
 
 - **The header.** Keep the lines `engine` and `format` as they are. The
   section “The layout of a project” gives the reasons.
+- **The name of the file.** The main file is `manuscript.qmd`.
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  gives only `manuscript.docx` double line spacing and line numbers, and
+  each other file single spacing and no line numbers. Each page of each
+  Word file gets its number in the footer, unless `reference.docx` has a
+  page number.
+- **The first chunk** holds the paths of the values and of the blocks
+  file. Its function `number()` gives one number of a block, so no other
+  line repeats the paths.
 - **The headings.**
   [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
   fails a manuscript without “Methods”. It also fails one without
   “Discussion”, or whose Discussion has no heading with the word
   “limitation”.
 - **The number** is the block `slope`, the figure is that of the block
-  `curve`, and the table shows the block `weekly`. The next section
-  declares the three blocks.
+  `curve`, and the table `tab_1` is that of the block `weekly`. The next
+  section declares the three blocks.
 - **The captions** start with “Figure 1.” and “Table 1.”. The text cites
   both.
-- **The reference** `@doe2020` is an entry of the file `references.bib`.
+- **The reference** `@doe2020` is an invented entry of the file
+  `references.bib`. Delete the entry and its sentence when you add your
+  first real reference.
 
 Copy both files into the first draft, and then write your own text:
 
@@ -85,7 +108,7 @@ Copy both files into the first draft, and then write your own text:
 resources <- "manuscript/built/v001_m01/resources"
 dir.create(resources, recursive = TRUE)
 file.copy(
-  system.file("example", c("paper.qmd", "references.bib"), package = "writeit"),
+  system.file("example", c("manuscript.qmd", "references.bib"), package = "writeit"),
   resources
 )
 ```
@@ -269,7 +292,9 @@ flow = writeit::block(
 writes the note as `fig_2_flow_external.txt`, and copies the image as
 `fig_2_flow.png`. A table that you type in the `.qmd` has an
 [`external()`](https://www.rwhite.no/writeit/reference/external.md) with
-a name such as `tab_2_codes` and no `file`.
+a name such as `tab_2_codes` and no `file`. Type it as a data.frame, and
+give that to
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
 
 The formatter of a
 [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md)
@@ -361,24 +386,87 @@ It sets `blocks_only: true` in `writeit.yml` for the rules
 The `.qmd` file of the section “One whole manuscript file” shows how a
 block goes into the text:
 
-- **A number.**
-  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md), in inline R
-  code, formats the raw value of one block with its formatter and
-  returns one cell as a string. The argument `row` picks the row, 1 by
-  default. The argument `col` picks the column when the formatter
-  returns a data.frame with more than one column.
-- **A table.** An R chunk reads the values, calls the formatter and
-  prints the table.
+- **A number.** The function `number()` of the first chunk, in inline R
+  code, calls [`txt()`](https://www.rwhite.no/writeit/reference/txt.md).
+  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) formats the
+  raw value of one block with its formatter and returns one cell as a
+  string. The argument `row` picks the row, 1 by default. The argument
+  `col` picks the column when the formatter returns a data.frame with
+  more than one column.
+- **A table.**
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
+  in an R chunk, takes the name of a
+  [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
+  such as `"tab_1"`. The section “Tables” tells more.
 - **A figure.** The path of the image is `../` and the name of the file
   in the output folder.
   [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
-  copies that file to the top of the draft.
+  copies that file to the top of the draft. Describe the figure with
+  `fig-alt` for a reader who cannot see it, as in
+  `![Figure 1. The curve.](../fig_1_curve.png){fig-alt="The score rises each week."}`.
+  Without `fig-alt`, and in a draft with a comment or a tracked change,
+  the hidden description is the caption.
 
 Do not copy a figure into `resources/`, and do not read one from another
 draft. Such a copy stays old when the results change, so the rule
 `image_paths` fails each other image path.
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
 stops when an image is absent.
+
+A house formatter prints no unit, apart from `effect`. For a difference
+in percentage points, multiply the values by 100 in the function of the
+block. Then write the unit with a formatter of the project, here for
+`"−2.1 percentage points (95% CI −3.4 to −0.8)"`:
+
+``` r
+points_ci <- function(x) {
+  text <- writeit::house_formatters()$ci(x)
+  return(sub(" (", " percentage points (", text, fixed = TRUE))
+}
+```
+
+### Tables
+
+Write each table with
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
+also a table that you type.
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+stops on a Markdown table, on
+[`knitr::kable()`](https://rdrr.io/pkg/knitr/man/kable.html) and on a
+table of another package. This example has groups of rows, a header cell
+over two columns and a note:
+
+``` r
+writeit::word_table(
+  "tab_2",
+  caption = "**Table 2.** Outcomes at 6 weeks.",
+  note = "The odds ratios are adjusted for age.",
+  group = "Set",
+  spanners = list("6 weeks" = c("n (%)", "Odds ratio (95% CI)")),
+  path = values_file,
+  blocks_file = blocks_file
+)
+```
+
+- **Groups.** The formatter returns the group of each row as a column,
+  here `Set`. A total has `NA` there.
+- **A wide table** gets a page of its own with `landscape = TRUE`. Do
+  not write `::: landscape` around it.
+- **Text in a cell** can have `**bold**`, `*italic*`, `^superscript^`,
+  `~subscript~`, `[highlight]{.mark}` and `<br>` for a new line.
+- **The side.** A column goes to the right when most of its cells are
+  numbers or a word such as `Reference`. Another text in it, such as
+  `Not estimable`, goes to the right too. The first column of a table
+  with groups stays on the left.
+- **The widths.** The spare room goes first to the columns whose body
+  cells wrap, then to those whose header wraps, and then to all columns
+  equally.
+- **The font.** A number stays on one line in a font that is no wider
+  than Arial, such as Calibri, Aptos or Times New Roman.
+- **The place.** Put the chunk directly in the text, not in a list or a
+  callout. Do not give it a label that starts with `tbl-`.
+
+### The header of the file
 
 The header has `format: {docx: default, gfm: {wrap: none}}`. `gfm`
 writes the rendered `.md` beside the `.docx`.
@@ -579,9 +667,36 @@ Read the inputs in this order:
         text: "(b) Report category boundaries when continuous variables were categorized"
     ```
 
+    Each kind of item MAY have the key `not_applicable`: `result`,
+    `prose` and `author`.
+
+    A prose or an author item gets the key `reported_in`, with the place
+    in the paper as you want to print it. The checklist then has that
+    text in the column Reported in, and no function compares it with the
+    headings:
+
+    ``` yaml
+      - item: "5"
+        section: "Methods"
+        topic: "Setting"
+        kind: prose
+        reported_in: "Methods, Setting"
+        text: "Describe the setting, locations, and relevant dates"
+    ```
+
+    Some checklists have entries for one design only. The key `designs`
+    at the top of the file lists the designs. Pick one with the key
+    `design` below it, and the items of the other designs go away:
+
+    ``` yaml
+    designs: [cohort, case-control, cross-sectional]
+    design: cohort
+    ```
+
     The rule `guidelines_covered` gives a WARN for each result item
-    without a block and without this key. The WARN stays until a block
-    names the item in `items`, or the item gets the key.
+    without a block and without the key `not_applicable`. The WARN stays
+    until a block names the item in `items`, or the item gets the key
+    `not_applicable`.
 
 3.  **The design notes** of the section “Design notes”, and the notes of
     the project when it has its own.
@@ -678,12 +793,14 @@ correction needs a new draft number.
 
 Before the build, put the `.qmd` files and `reference.docx` in
 `manuscript/built/v001_m01/resources/`. Name the `.qmd` of the
-supplement `<stem>_si.qmd`, such as `paper_si.qmd`. Its rendered `.md`
-is then `paper_si.md`, and the rule `no_list_lines` treats a file that
-ends in `_si.md` as the supplement. To use another pattern, set the
-parameter `supplement` of `no_list_lines` in `writeit.yml`.
+supplement `<stem>_si.qmd`, such as `manuscript_si.qmd`. Its rendered
+`.md` is then `manuscript_si.md`, and the rule `no_list_lines` treats a
+file that ends in `_si.md` as the supplement. To use another pattern,
+set the parameter `supplement` of `no_list_lines` in `writeit.yml`.
 
 `reference.docx` is optional. Without it, Pandoc uses its own styles.
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+gives the file to Quarto, so the header of the `.qmd` does not name it.
 Make `reference.docx` from the Word file of the coauthor with
 [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md).
 For draft m01, that is `manuscript/manual/v001_m00_AB.docx`. In this
@@ -702,7 +819,7 @@ writeit::make_styles_docx(
   of that file, and its theme and font table when the file has them. A
   font table that embeds fonts becomes the font table of Pandoc. It adds
   the Pandoc styles that the file lacks, and the custom style `Note` in
-  red.
+  red. It also adds the style `Table Note` for the note below a table.
 - **Never pass the coauthor’s file to Pandoc as `reference-doc`.**
   Pandoc copies the last section properties of that file, with any
   tracked layout change. The output is then invalid XML that Word does
@@ -710,11 +827,13 @@ writeit::make_styles_docx(
   [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
   starts from the `reference.docx` of Pandoc, so it copies no section
   properties of the coauthor’s file.
-- **The style `Table` MUST be in `reference.docx`.** Without it, Pandoc
-  puts each table cell on its own line.
+- **The page.**
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  and
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  take the paper size and the margins of `reference.docx`. The file of
   [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
-  adds the style `Table` when the coauthor’s file lacks it. In both
-  cases, it gives `Table` 9 pt text and thin black borders on each cell.
+  gives none, so the page is then A4 with margins of 2.54 cm.
 
 The three functions do these steps:
 
@@ -725,8 +844,10 @@ The three functions do these steps:
     file of `resources/` with Quarto. It moves each rendered `.docx` to
     the top of the draft. The rendered `.md` files stay in `resources/`.
     It deletes the Word file, the `.md` and the checklists of an earlier
-    build first. It stops when a `.qmd` gives no `.docx` or no `.md`. It
-    also writes the record `resources/rendered.tsv` of what the draft
+    build first. It stops when a `.qmd` gives no `.docx` or no `.md`,
+    and when a table does not come from
+    [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
+    It also writes the record `resources/rendered.tsv` of what the draft
     shows.
 2.  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
     writes the filled-in table of each checklist file of `guidelines/`:
@@ -736,34 +857,35 @@ The three functions do these steps:
     A result item whose blocks have only figures gets `no number`, and a
     reader checks it. The column Reported in names the section with the
     caption of the figure or the table, and each section with a result
-    of the item.
+    of the item. A journal gets the `.docx`, which names no file. The
+    `.md` lists the sources, for the project.
 3.  [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
     writes the manifest `built.frozen.md5` with the md5 of each file of
     the draft.
 
-A frozen draft MUST NOT change. A later draft takes the next number,
-such as `manuscript/built/v001_m02/`. A fix after
-[`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md)
-goes into the next draft.
+**When a draft is old, render it again in the same folder.** When it is
+frozen, or a coauthor got it, build the next draft in a new folder, such
+as `manuscript/built/v001_m02/`. A frozen draft MUST NOT change.
 
 The rule `draft_current` compares the record `resources/rendered.tsv`
-with the project. It fails when a value, an analysis file, a format,
-`manuscript/formatters.R` or the code of `manuscript/blocks.R` changed
-after the render. A new run of the analysis with the same values and the
-same code leaves the draft current. It also fails when a rendered file,
-a copied output or a file that was in `resources/` at the render
-changed. Then run
-[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
-and build the next draft. A new number of a figure alone does not fail
-this rule. The rule does not see a change of an R script outside
-`resources/` that a `.qmd` reads. So put each such script in
-`resources/`.
+with the project. It fails when a value, an analysis file, a format, the
+name of a table, `manuscript/formatters.R` or the code of
+`manuscript/blocks.R` changed after the render. A new run of the
+analysis with the same values and the same code leaves the draft
+current. It also fails when a rendered file, a copied output or a file
+that was in `resources/` at the render changed. A new number of a figure
+alone does not fail this rule. The rule does not see a change of an R
+script outside `resources/` that a `.qmd` reads. So put each such script
+in `resources/`.
 
+After a FAIL, run
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+and then
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md).
 When
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
-wrote a new file, render the draft again. Until then, the copies in the
-draft differ from the output folder, and the rule
-`built_outputs_current` fails.
+wrote a new file and no render followed, the copies in the draft differ
+from the output folder, and the rule `built_outputs_current` fails.
 
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
 [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
@@ -898,7 +1020,7 @@ edit and the evidence.
   `.xml` and `.rels` part parses.
 - **Look at the pages.** Convert the `.docx` to PDF, check the page
   count and look at each page with a table. A table with more than 7
-  columns goes in a landscape section.
+  columns gets `landscape = TRUE`.
 - **Make a redline against the coauthor’s original** with the Compare
   function of Word. Our changes then show as tracked changes on the text
   of the coauthor. Never accept the tracked changes of the coauthor.
@@ -1060,8 +1182,8 @@ patterns. The reader flags each sentence with its pattern and a plain
 rewrite, and edits nothing.
 
 The writer checks each flag and applies the flags that hold. Then the
-writer builds the next draft and runs steps 1 to 4 of “Check the draft”
-again.
+writer renders the draft again and runs steps 1 to 4 of “Check the
+draft” again.
 
 The word list of
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)

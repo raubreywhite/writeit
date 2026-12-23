@@ -52,6 +52,7 @@ Other blocks:
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md),
 [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
+[`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
 [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)
 
 ## Examples

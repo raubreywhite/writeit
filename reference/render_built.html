@@ -11,7 +11,7 @@ file that the render wrote to the top of folder."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.29</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2026.12.31</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -133,6 +133,34 @@ render of <code>&lt;stem&gt;.qmd</code>, <code>render_built()</code> moves <code
 the top. No other <code>.docx</code> file moves, such as the Word lock files <code>~$*</code>. The
 rendered <code>.md</code> files and the other outputs stay in <code>resources/</code>. The option
 <code>--no-cache</code> turns the cache of knitr off, which can give old numbers.</p>
+<p>After each render, <code>render_built()</code> reads the tables of the <code>.docx</code>. Each one MUST come from
+<code><a href="word_table.html">word_table()</a></code>, because the widths and the rules of another table do not hold in Word. A
+callout and a layout of figures of Quarto are tables in the file too, and they pass.
+<code>render_built()</code> does not read a table in a footnote. It then completes the file:</p><ul><li><p>Each section without a page size or without margins gets those of
+<code>resources/reference.docx</code>, and else A4 with 2.54 cm. A landscape page of Quarto gets the
+same paper.</p></li>
+<li><p>An empty page of Quarto beside a landscape part goes.</p></li>
+<li><p>The caption of a table stays on the page of the table.</p></li>
+<li><p>The style <code>Table Note</code> is there.</p></li>
+<li><p>Each section without a header and a footer gets those of <code>resources/reference.docx</code>.</p></li>
+<li><p>Each page gets its number in the middle of the footer, unless <code>reference.docx</code> has a page
+number in a header or a footer.</p></li>
+</ul><p>A Word file also has texts that a reader does not see. <code>render_built()</code> leaves no word of a
+comment or of a tracked deletion there, and no path that Quarto or Word wrote:</p><ul><li><p>A text that you write with <code>fig-alt</code> is in the file that a journal gets, which has no
+comment and no tracked change. A figure without such a text, and each figure of a draft
+with a comment or a tracked change, has its visible caption there. Without a caption, it
+is then empty.</p></li>
+<li><p>Beside each picture is the name of its file, without the folder.</p></li>
+<li><p>The title of a table for a screen reader is its caption.</p></li>
+<li><p>The properties of the file have the visible title and the author. The other keys of the
+header are gone.</p></li>
+<li><p>The bookmark of a heading with a comment or a tracked change has a neutral name, and
+each link to it follows.</p></li>
+</ul><p>The file <code>manuscript.docx</code>, from <code>manuscript.qmd</code>, gets double line spacing and line
+numbers through the whole document. Each other file, such as <code>supplement.docx</code>, gets single
+spacing and no line numbers, whatever <code>reference.docx</code> has.</p>
+<p><code>render_built()</code> gives <code>resources/reference.docx</code> to Quarto when that file is there, so the
+header does not name it.</p>
 <p>Each render MUST give both <code>&lt;stem&gt;.docx</code> and <code>&lt;stem&gt;.md</code>. So the YAML header of
 the <code>.qmd</code> file has the line <code>format: {docx: default, gfm: {wrap: none}}</code>.
 <code>gfm: default</code> works too, and then Pandoc breaks each paragraph over lines, so
@@ -155,8 +183,8 @@ has another <code>.docx</code>.</p>
 <p>The record also has the path and the md5 of <code>blocks_values</code>, whether these values
 are fake, and a digest of the code that
 the draft shows. The digest covers each function and constant of <code>blocks_file</code>
-and of the project formatters. It also covers the <code>format</code> of each block, and
-each figure without its name and its <code>formats</code>. <code>draft_current</code> fails the draft
+and of the project formatters. It also covers the <code>format</code> of each block, the name of its
+<code><a href="table_sheet.html">table_sheet()</a></code>, and each figure without its name and its <code>formats</code>. <code>draft_current</code> fails the draft
 when that md5 or that digest differs later. So a new number of a figure alone
 does not fail it. <code><a href="draw_blocks.html">draw_blocks()</a></code> tells what no digest covers.</p>
 <p>The order of a build is <code>render_built()</code>, then <code><a href="make_checklists.html">make_checklists()</a></code>, then
@@ -169,8 +197,16 @@ another shape than <code><a href="blocks_stamp.html">blocks_stamp()</a></code> a
 <li><p><code>quarto</code> is not on the <code>PATH</code>.</p></li>
 <li><p><code>resources/</code> holds a <code>reference.qmd</code>, which would write over
 <code>reference.docx</code>.</p></li>
+<li><p>The header of a <code>.qmd</code> file names a reference document other than
+<code>resources/reference.docx</code>, or names that file and it is absent.</p></li>
+<li><p>A header, a footer or another part of <code>reference.docx</code> has another XML prefix than <code>w</code> for
+the elements of Word. Word and LibreOffice write <code>w</code>.</p></li>
 <li><p>Pandoc does not find an image. It would leave the image out of the Word file, also
 in a part of the text that only one format shows. The message names the image.</p></li>
+<li><p>A table of the <code>.docx</code> does not come from <code><a href="word_table.html">word_table()</a></code>. That is a Markdown table, also
+one without a header, or a table of <code><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">knitr::kable()</a></code> or of another package.</p></li>
+<li><p>A table of <code><a href="word_table.html">word_table()</a></code> is in a list, a callout, a layout or a float.</p></li>
+<li><p>A table of <code><a href="word_table.html">word_table()</a></code> is not as wide as the text of its page.</p></li>
 <li><p>A render ends with a status other than 0, or gives no <code>.docx</code> or no <code>.md</code>.
 The files after it do not render.</p></li>
 <li><p>A file that the record names changed or went away during the renders. An extra
@@ -191,7 +227,7 @@ format in the header, such as <code>html</code>, does this in the second build.<
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">res</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"---"</span>, <span class="st">"format: {docx: default, gfm: {wrap: none}}"</span>, <span class="st">"---"</span>, <span class="st">""</span>, <span class="st">"A paper."</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">"paper.qmd"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">"manuscript.qmd"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="st">"blocks &lt;- list(n = writeit::block(function(r) return(r$n), \"n_pct\"))"</span>,</span></span>
@@ -216,27 +252,28 @@ format in the header, such as <code>html</code>, does this in the second build.<
 <span class="r-in"><span><span class="fu">render_built</span><span class="op">(</span><span class="st">"draft"</span>, <span class="st">"blocks.R"</span>, <span class="st">"blocks.qs2"</span>, <span class="st">"output"</span>, home <span class="op">=</span> <span class="va">home</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">pandoc --verbose</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   to: docx</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   output-file: paper.docx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   output-file: manuscript.docx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   default-image-extension: png</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Running filter /opt/quarto/share/filters/main.lua</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 54 ms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 55 ms</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">pandoc --verbose</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   to: &gt;-</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   output-file: paper.md</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   output-file: manuscript.md</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   standalone: true</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   default-image-extension: png</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   wrap: none</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Running filter /opt/quarto/share/filters/main.lua</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 53 ms</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Output created: paper.docx</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 54 ms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Output created: manuscript.docx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"draft"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "nonum_note.txt"         "paper.docx"             "resources/paper.md"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4] "resources/paper.qmd"    "resources/rendered.tsv"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "manuscript.docx"          "nonum_note.txt"          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3] "resources/manuscript.md"  "resources/manuscript.qmd"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [5] "resources/rendered.tsv"  </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">home</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>

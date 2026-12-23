@@ -41,6 +41,8 @@ Blocks:
   count the values of each bin.
 - [`txt()`](https://www.rwhite.no/writeit/reference/txt.md): give one
   formatted number of a block.
+- [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md):
+  write a finished Word table from a block or a data.frame.
 - [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md):
   give the house formatters. A project adds its own in `formatters.R`
   beside `blocks.R`.
@@ -167,6 +169,8 @@ pak::pak("raubreywhite/writeit")
   : Draw the figures and write the tables of the blocks
 - [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) : Give one
   formatted number of a block
+- [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  : Write a table for a manuscript
 - [`house_formatters()`](https://www.rwhite.no/writeit/reference/house_formatters.md)
   : The house formatters
 
