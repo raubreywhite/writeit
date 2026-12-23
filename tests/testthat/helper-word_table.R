@@ -71,7 +71,10 @@ write_reference <- function(file, section) {
   names <- zip::zip_list(base)$filename
   parts <- styles_read_parts(base, names[!grepl("/$", names)], folder)
   xml <- styles_text(parts[["word/document.xml"]])
-  xml <- sub("(?s)<w:sectPr.*</w:sectPr>", section, xml, perl = TRUE)
+  # The element is empty in the reference.docx of Pandoc 3.4 and older.
+  old <- "(?s)<w:sectPr\\s*/>|<w:sectPr.*</w:sectPr>"
+  stopifnot(grepl(old, xml, perl = TRUE))
+  xml <- sub(old, section, xml, perl = TRUE)
   parts[["word/document.xml"]] <- charToRaw(xml)
   return(styles_write_docx(parts, file, paste0(folder, "_out")))
 }

@@ -381,8 +381,8 @@ test_that("Pandoc reads the Markdown copy as the text and the marks of the cells
   xml2::xml_text(breaks) <- rep(" ", length(breaks))
   got <- xml2::xml_text(xml2::xml_find_all(html, "//tbody/tr/td"))
   expect_identical(
-    # Pandoc breaks a long line of HTML.
-    gsub(paste0("[\n", chr(0xa0), "]"), " ", got),
+    # Pandoc breaks a long line of HTML, on Windows with "\r\n".
+    gsub(paste0("\r?\n|", chr(0xa0)), " ", got),
     vapply(cells, cell_plain, character(1), USE.NAMES = FALSE)
   )
   marks <- function(tag) {

@@ -112,6 +112,10 @@ digits, and optional attributes after a space, then \code{>} or \verb{/>}.
 \item It trims the ends.
 }
 
+Pandoc before 3.9.0.2 writes the text \verb{&amp;} of a cell without a backslash. So the search
+finds a string with one of the three codes \verb{&lt;}, \verb{&gt;} and \verb{&amp;} also when the text
+holds its sign. A cell with the text \verb{&nbsp;} MAY then count as missing.
+
 It keeps the minus sign U+2212 and the case of each letter. So the
 Markdown \verb{p \\< 0.001} matches the string \code{p < 0.001}, \verb{A\\|B} matches \code{A|B}, and
 \verb{H<sub>2</sub>O} matches \code{H~2~O}.

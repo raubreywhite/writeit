@@ -1,3 +1,7 @@
+# writeit 2026.12.31
+
+- `make_checklists()` and `methods_no_results` find a cell with the text `&amp;`, `&lt;` or `&gt;` also with Pandoc before 3.9.0.2. Before, a checklist gave `numbers missing` for it.
+
 # writeit 2026.12.30
 
 - New `word_table()` writes a finished Word table, with groups of rows, header cells over several columns, a note and widths that fill the page. `word_table("tab_1", ...)` takes the table of a block. Another format than `.docx` gets a Markdown table of the same cells.

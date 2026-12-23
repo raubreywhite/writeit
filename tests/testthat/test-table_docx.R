@@ -483,7 +483,8 @@ test_that("with Quarto, the title of a table is the visible text of its caption,
   expect_length(xml2::xml_find_all(above, ".//w:r/w:br"), 1)
   md <- readLines(file.path(folder, "p.md"), encoding = "UTF-8")
   at <- grep("A second line.", md, fixed = TRUE)
-  expect_match(md[at - 1], "\\\\$")
+  # A hard line break is a backslash or two spaces, by the versions of Quarto and Pandoc.
+  expect_match(md[at - 1], "(\\\\|  )$")
 })
 
 test_that("the title of a table leaves out moved, hidden and field text, and a table without a caption has none", {

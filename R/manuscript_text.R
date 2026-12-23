@@ -405,11 +405,16 @@ norm_text <- function(x) {
   x <- without_stars(x)
   x <- gsub("<br\\s*/?>", " ", x, perl = TRUE)
   x <- gsub("</?[A-Za-z][A-Za-z0-9]*(\\s[^<>]*)?/?>", "", x, perl = TRUE)
+  x <- gsub("&nbsp;", " ", x, fixed = TRUE)
+  return(squeeze_space(restore_signs(decode_signs(x))))
+}
+
+# The strings `x` with the signs for "&lt;", "&gt;" and "&amp;". "&amp;" is last, so "&amp;lt;"
+# gives "&lt;" and not "<".
+decode_signs <- function(x) {
   x <- gsub("&lt;", "<", x, fixed = TRUE)
   x <- gsub("&gt;", ">", x, fixed = TRUE)
-  x <- gsub("&nbsp;", " ", x, fixed = TRUE)
-  x <- gsub("&amp;", "&", x, fixed = TRUE)
-  return(squeeze_space(restore_signs(x)))
+  return(gsub("&amp;", "&", x, fixed = TRUE))
 }
 
 # The strings `x` of norm_text() without the stars that are marks for bold and italic. A mark

@@ -69,6 +69,10 @@
 #' 6. It changes U+00A0 and U+2009 to a space, and each run of white space to one space.
 #' 7. It trims the ends.
 #'
+#' Pandoc before 3.9.0.2 writes the text `&amp;` of a cell without a backslash. So the search
+#' finds a string with one of the three codes `&lt;`, `&gt;` and `&amp;` also when the text
+#' holds its sign. A cell with the text `&nbsp;` MAY then count as missing.
+#'
 #' It keeps the minus sign U+2212 and the case of each letter. So the
 #' Markdown `p \< 0.001` matches the string `p < 0.001`, `A\|B` matches `A|B`, and
 #' `H<sub>2</sub>O` matches `H~2~O`.
@@ -645,6 +649,14 @@ string_found <- function(x, text) {
     return(FALSE)
   }
   x <- squeeze_space(cell_plain(x))
+  # Pandoc before 3.9.0.2 writes the text "&amp;" of a cell without a backslash, so norm_text()
+  # decodes it. "&nbsp;" is not decoded here: as a space, it would be lost at the ends of `x`.
+  return(occurs_whole(x, text) || occurs_whole(decode_signs(x), text))
+}
+
+# TRUE when the string `x` occurs in `text`, with a number at its start or its end as a whole
+# number.
+occurs_whole <- function(x, text) {
   pattern <- gsub("([][{}()+*^$|\\\\?.-])", "\\\\\\1", x, perl = TRUE)
   if (grepl("^[0-9.]", x)) {
     pattern <- paste0(number_before, pattern)

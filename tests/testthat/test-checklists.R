@@ -109,6 +109,7 @@ test_that("norm_text() gives the normalised text on the self-tests of the search
   expect_identical(norm_text("a<br/>b<br />c"), "a b c")
   expect_identical(norm_text("<td rowspan=\"2\">a</td>"), "a")
   expect_identical(norm_text("a &amp; b &lt;c&gt;&nbsp;d"), "a & b <c> d")
+  expect_identical(norm_text("a &amp;lt; b"), "a &lt; b")
   expect_identical(
     norm_text("13\\* \\_x\\_ \\[y\\] p \\< 1, q \\> 2"),
     "13* _x_ [y] p < 1, q > 2"
@@ -1042,6 +1043,31 @@ test_that("string_found() compares the visible text of a cell with that of the r
   # In a cell, a tag is text.
   expect_true(string_found("x<b> 3", norm_text("| x\\<b\\> 3 |")))
   expect_false(string_found("x<b> 3", norm_text("| x 3 |")))
+  # Pandoc before 3.9.0.2 writes the text "&amp;" without a backslash.
+  codes <- c(
+    "<i>x</i> &amp; a\\b" = "\\<i\\>x\\</i\\> &amp; a\\b",
+    "&lt; 5 &gt;" = "&lt; 5 &gt;",
+    "p &amp;lt; 1" = "p &amp;lt; 1"
+  )
+  for (x in names(codes)) {
+    old <- norm_text(paste("|", codes[[x]], "|"))
+    escaped <- gsub("&", "\\&", codes[[x]], fixed = TRUE)
+    new <- norm_text(paste("|", escaped, "|"))
+    expect_true(string_found(x, old), info = x)
+    expect_true(string_found(x, new), info = x)
+  }
+  # "&nbsp;" stays text. As a space at an end, it would leave a part of a word.
+  expect_false(string_found("&nbsp;positive", norm_text("nonpositive")))
+  expect_false(string_found("positive&nbsp;", norm_text("positively")))
+  expect_false(string_found("&nbsp;5&nbsp;", norm_text("| 5 |")))
+  ends <- c("", "&lt;", "&gt;", "&amp;", "&nbsp;", "&amp;nbsp;", "&amp;lt;")
+  decoded <- decode_signs(paste0(rep(ends, each = 7), "x", ends))
+  expect_identical(squeeze_space(decoded), decoded)
+  expect_true(all(nzchar(decode_signs(ends[-1]))))
+  # A number stays whole, and a sign does not match a code.
+  expect_false(string_found("5 &lt; 6", norm_text("| 95 &lt; 6 |")))
+  expect_false(string_found("a & b", norm_text("| a \\&amp; b |")))
+  expect_false(string_found("&nbsp;", norm_text("| x |")))
   # Pandoc writes a lone "^" or "~" beside a tag as it is.
   expect_true(string_found("^^x^^", norm_text("| ^<sup>x</sup>^ |")))
   expect_false(string_found("^^x^^", norm_text("| x |")))
