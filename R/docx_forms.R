@@ -30,26 +30,70 @@ read_word_part <- function(x, part) {
   return(node)
 }
 
-# The relationships of word/document.xml in the bytes or the file `x`: a data.frame with `id`,
-# `kind`, such as "footer", and `part`, the name in `names` of the part that it points to, or
-# NA. The kind says what a part is, because a footer can have any name. A target is relative to
-# word/, or starts at the top with a slash. The names of parts have no case.
-relations <- function(x, names) {
+# The text `x` with each percent code as its character, such as "%20". The codes of a slash and
+# of a backslash stay, because such a sign is no end of a folder.
+decoded <- function(x) {
+  codes <- gregexpr("(?:%(?!2F|5C)[0-9A-Fa-f]{2})+", x, TRUE, perl = TRUE)
+  regmatches(x, codes) <- lapply(regmatches(x, codes), function(found) {
+    return(vapply(found, utils::URLdecode, character(1)))
+  })
+  Encoding(x) <- "UTF-8"
+  # A code that is no text of UTF-8 names no part.
+  return(ifelse(validUTF8(x), x, NA_character_))
+}
+
+# The part that each target of `target` points to, from a part in the folder `folder`, as a
+# path from the top of the file without a slash in front. NA when it points to no part. The
+# steps are those of RFC 3986, and two slashes count as one, as on a disk:
+# - what stands after "#" or "?" is no part of the path.
+# - a path with a slash in front starts at the top, and each other one in `folder`.
+# - "." is the same folder and ".." the one above it. Above the top there is only the top.
+# - a path that ends with a slash, "." or ".." is a folder.
+resolved_target <- function(target, folder = "word") {
+  one <- function(path) {
+    if (is.na(path)) {
+      return(NA_character_)
+    }
+    path <- decoded(sub("[?#].*$", "", trimws(path)))
+    if (
+      is.na(path) || grepl("^$|(^|/)[.]{0,2}$|^[A-Za-z][A-Za-z0-9+.-]*:", path)
+    ) {
+      return(NA_character_)
+    }
+    if (!startsWith(path, "/")) {
+      path <- paste0(folder, "/", path)
+    }
+    out <- character(0)
+    for (step in strsplit(path, "/+")[[1]]) {
+      if (step == "..") {
+        out <- utils::head(out, -1)
+      } else if (!step %in% c("", ".")) {
+        out <- c(out, step)
+      }
+    }
+    return(paste(out, collapse = "/"))
+  }
+  return(vapply(as.character(target), one, character(1), USE.NAMES = FALSE))
+}
+
+# The relationships in the bytes or the file `x`, of a part in the folder `folder`: a
+# data.frame with `id`, `kind`, such as "footer", and `part`, the name in `names` of the part
+# that it points to, or NA. The kind says what a part is, because a footer can have any name.
+# The names of parts have no case. They MAY have a percent code too. A relationship with the
+# mode External points outside the file.
+relations <- function(x, names, folder = "word") {
   links <- if (!is.null(x)) xml2::xml_children(xml2::read_xml(x))
   attribute <- function(name) {
     return(as.character(if (!is.null(links)) xml2::xml_attr(links, name)))
   }
-  target <- attribute("Target")
-  target <- ifelse(
-    startsWith(target, "/"),
-    substring(target, 2),
-    paste0("word/", sub("^[.]/", "", target))
-  )
-  target <- sub("^word/[.][.]/", "", target)
+  target <- resolved_target(attribute("Target"), folder)
+  target[tolower(attribute("TargetMode")) %in% "external"] <- NA
+  names <- as.character(names)
+  at <- match(tolower(target), tolower(decoded(names)), incomparables = NA)
   return(data.frame(
     id = attribute("Id"),
     kind = basename(attribute("Type")),
-    part = as.character(names)[match(tolower(target), tolower(names))]
+    part = names[at]
   ))
 }
 

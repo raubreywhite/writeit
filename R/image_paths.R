@@ -148,12 +148,10 @@ part_media <- function(word, part) {
   if (!file.exists(rels)) {
     return(character(0))
   }
-  nodes <- xml2::xml_children(xml2::read_xml(rels))
-  target <- file.path(word, xml2::xml_attr(nodes, "Target"))
-  return(stats::setNames(
-    unname(tools::md5sum(target)),
-    xml2::xml_attr(nodes, "Id")
-  ))
+  top <- dirname(word)
+  links <- relations(rels, list.files(top, recursive = TRUE))
+  md5 <- unname(tools::md5sum(file.path(top, links$part)))
+  return(stats::setNames(md5, links$id))
 }
 
 # The paths of the images of the .md file `file` that Pandoc wrote: ![text](path),
