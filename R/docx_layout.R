@@ -208,21 +208,27 @@ double_spaced <- function(styles) {
   return(out)
 }
 
-# The values `own` of the paragraph styles `nodes`, named by the id of the style. NA takes the
-# value of the style that it is based on, and stays NA when none of them has one.
+# The values `own` of the styles `nodes`, all of one type, named by the id of the style. NA takes
+# the value of the style that it is based on, and stays NA when none of them has one.
 inherited <- function(own, nodes) {
-  id <- xml2::xml_attr(nodes, "styleId")
-  based_on <- xml2::xml_attr(xml2::xml_find_first(nodes, "w:basedOn"), "val")
-  parent <- match(based_on, id)
+  parent <- style_parents(nodes)
   # Each round reads the parent of the parent. No chain is longer than the number of styles.
-  for (i in seq_along(id)) {
+  for (i in seq_along(parent)) {
     open <- is.na(own) & !is.na(parent)
     if (!any(open)) {
       break
     }
     own[open] <- own[parent[open]]
   }
-  return(stats::setNames(own, id))
+  return(stats::setNames(own, xml2::xml_attr(nodes, "styleId")))
+}
+
+# The place in the styles `nodes` of the style that each one is based on, or NA. A style without
+# an id is the parent of none.
+style_parents <- function(nodes) {
+  based_on <- xml2::xml_attr(xml2::xml_find_first(nodes, "w:basedOn"), "val")
+  id <- xml2::xml_attr(nodes, "styleId")
+  return(match(based_on, id, incomparables = NA))
 }
 
 # Gives each paragraph style of `styles` its line spacing: double for those of

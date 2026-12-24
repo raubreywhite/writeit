@@ -1,3 +1,8 @@
+# writeit 2027.1.6
+
+- New `track_edits()` writes a copy of a coauthor's `.docx` file with the edits of a YAML file as tracked changes. It also writes the replies of that file to comments. The author and the date are arguments. The earlier tracked changes and comments stay. It writes nothing when one item does not fit the document.
+- New `check_tracked_edits()` compares that copy with the coauthor's file and the YAML file. It stops on each other change, and on an id that is there twice.
+
 # writeit 2027.1.5
 
 - `word_pages` starts LibreOffice and poppler-utils without the `LD_LIBRARY_PATH` of R. Before, the LibreOffice of an Ubuntu package ended with the status 127, and both rules on the pages gave SKIP.

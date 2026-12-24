@@ -69,6 +69,10 @@ reference:
       - make_checklists
       - freeze_built
       - make_styles_docx
+  - title: Coauthor files
+    contents:
+      - track_edits
+      - check_tracked_edits
   - title: Rules
     contents:
       - writeit_rules

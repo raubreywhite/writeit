@@ -14,7 +14,8 @@ word_spaces <- c(
 
 # The part `part` with the bytes `x`, as XML. Each path of this package has the prefix w, which
 # Word, LibreOffice and Pandoc write. With another prefix, no path finds a thing, so it stops.
-read_word_part <- function(x, part) {
+# `file` is the file in the message.
+read_word_part <- function(x, part, file = "reference.docx") {
   node <- xml2::read_xml(x)
   ns <- xml2::xml_ns(node)
   other <- names(ns)[ns %in% word_spaces]
@@ -22,8 +23,12 @@ read_word_part <- function(x, part) {
     stop(
       "The part ",
       part,
-      " of reference.docx has another prefix than w for the elements of Word. ",
-      "Open reference.docx in Word, and save it.",
+      " of ",
+      file,
+      " has another prefix than w for the elements of Word. ",
+      "Open ",
+      file,
+      " in Word, and save it.",
       call. = FALSE
     )
   }
@@ -114,4 +119,48 @@ switched_on <- function(elements) {
 # TRUE when `node` has a switch at `path` that is on.
 is_on <- function(node, path) {
   return(any(switched_on(xml2::xml_find_all(node, path))))
+}
+
+# The parts `parts` with the new part `x`, its relationship from word/document.xml and its
+# content type: a list with `parts`, `part`, its name, and `id`, that of the relationship.
+# `x` is the text of the part without the XML declaration. `pattern` is its name, with "%s"
+# for the number that makes it a new one, and `first` is tried before the numbers.
+add_word_part <- function(parts, pattern, x, type, content_type, first = NULL) {
+  free <- function(pattern, taken, first = NULL) {
+    names <- sprintf(pattern, c(first, seq_len(length(taken) + 1)))
+    return(names[!tolower(names) %in% tolower(taken)][1])
+  }
+  part <- free(pattern, names(parts), first)
+  head <- "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+  parts[[part]] <- charToRaw(enc2utf8(paste0(head, x)))
+  if (is.null(parts[[word_relations]])) {
+    parts[[word_relations]] <- charToRaw(paste0(
+      head,
+      "<Relationships xmlns=\"",
+      package_types,
+      "relationships\"/>"
+    ))
+  }
+  links <- xml2::read_xml(parts[[word_relations]])
+  id <- free("rId%s", xml2::xml_attr(xml2::xml_children(links), "Id"))
+  xml2::xml_add_child(
+    links,
+    "Relationship",
+    Id = id,
+    Type = type,
+    Target = basename(part)
+  )
+  parts[[word_relations]] <- xml_bytes(links)
+  types <- xml2::read_xml(parts[["[Content_Types].xml"]])
+  xml2::xml_add_child(
+    types,
+    "Override",
+    PartName = paste0("/", part),
+    ContentType = paste0(
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.",
+      content_type
+    )
+  )
+  parts[["[Content_Types].xml"]] <- xml_bytes(types)
+  return(list(parts = parts, part = part, id = id))
 }

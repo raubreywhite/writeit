@@ -54,6 +54,11 @@ Text:
 - `cross_references()`: list each pointer of `.md` files to a table, a figure or a supplementary item, beside the title of the item.
 - `make_styles_docx()`: write a Pandoc `reference.docx` with the styles, theme and fonts of a coauthor's `.docx` file.
 
+Coauthor files:
+
+- `track_edits()`: make tracked edits and replies to comments in a coauthor's `.docx` file, from a YAML file of edits.
+- `check_tracked_edits()`: check that the new file holds these edits and no other change.
+
 A build runs `render_built()`, then `make_checklists()`, then `freeze_built()`. After the freeze, each of the three stops on that draft.
 
 writeit assumes no folder layout. A project passes its own paths as arguments.

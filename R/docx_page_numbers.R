@@ -148,41 +148,12 @@ has_page_field <- function(x, part = "") {
 # The parts `parts` with a new footer that has the page number, its relationship and its
 # content type: a list with `parts` and `id`, that of the relationship.
 add_footer <- function(parts) {
-  free <- function(pattern, taken) {
-    names <- sprintf(pattern, seq_len(length(taken) + 1))
-    return(names[!tolower(names) %in% tolower(taken)][1])
-  }
-  part <- free("word/footer%d.xml", names(parts))
-  head <- "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
-  parts[[part]] <- charToRaw(paste0(head, footer_root, page_number, "</w:ftr>"))
-  if (is.null(parts[[word_relations]])) {
-    parts[[word_relations]] <- charToRaw(paste0(
-      head,
-      "<Relationships xmlns=\"",
-      package_types,
-      "relationships\"/>"
-    ))
-  }
-  links <- xml2::read_xml(parts[[word_relations]])
-  id <- free("rId%d", xml2::xml_attr(xml2::xml_children(links), "Id"))
-  xml2::xml_add_child(
-    links,
-    "Relationship",
-    Id = id,
-    Type = paste0(office_types, "/footer"),
-    Target = basename(part)
+  got <- add_word_part(
+    parts,
+    "word/footer%s.xml",
+    paste0(footer_root, page_number, "</w:ftr>"),
+    paste0(office_types, "/footer"),
+    "footer+xml"
   )
-  parts[[word_relations]] <- xml_bytes(links)
-  types <- xml2::read_xml(parts[["[Content_Types].xml"]])
-  xml2::xml_add_child(
-    types,
-    "Override",
-    PartName = paste0("/", part),
-    ContentType = paste0(
-      "application/vnd.openxmlformats-officedocument.",
-      "wordprocessingml.footer+xml"
-    )
-  )
-  parts[["[Content_Types].xml"]] <- xml_bytes(types)
-  return(list(parts = parts, id = id))
+  return(got[c("parts", "id")])
 }
