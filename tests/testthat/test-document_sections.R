@@ -70,7 +70,7 @@ some_words <- function(n) {
   return(paste(rep("nap", n), collapse = " "))
 }
 
-# By hand: Abstract 1 + 3, Keywords 1 + 1, Methods 1 + (2 + 3) + (1 + 3) + (2 + 4).
+# By hand, without the headings: Abstract 3, Keywords 1, Methods 3 + 3 + 4.
 naps <- c(
   "# Naps",
   "",
@@ -116,9 +116,9 @@ naps_yml <- c(
   "        Statistical analysis: {max: 400}"
 )
 naps_counts <- paste0(
-  "manuscript: Abstract 4 of 250, Methods 16 of 1000, ",
-  "Methods > Study population 5, ",
-  "Methods > Statistical analysis 6 of 400, total 20 of 100"
+  "manuscript: Abstract 3 of 250, Methods 10 of 1000, ",
+  "Methods > Study population 3, ",
+  "Methods > Statistical analysis 4 of 400, total 13 of 100"
 )
 
 # Point 1: the file ------------------------------------------------------------------
@@ -145,7 +145,7 @@ test_that("the rule reads resources/<name>.md of the newest draft, and the map d
   # The path of a finding is the file.
   sections_config(
     home,
-    c("manuscript:", "  total: 19", "  sections: {Abstract: , Methods: }")
+    c("manuscript:", "  total: 12", "  sections: {Abstract: , Methods: }")
   )
   found <- sections_found(home)
   checkit::expect_rule_red("document_sections", found)
@@ -223,10 +223,10 @@ test_that("the first sections are the highest headings without the title, and a 
 test_that("a section that the list does not name is allowed at each level, and its words count for the section above", {
   home <- sections_project(list(manuscript = naps), naps_yml)
   expect_identical(sections_rows(home), paste("PASS", naps_counts))
-  # Without Ethics, Methods has 4 words less.
+  # Without Ethics, Methods has 3 words less.
   md <- naps[-(17:20)]
   home <- sections_project(list(manuscript = md), naps_yml)
-  expect_match(sections_rows(home), "Methods 12 of 1000", fixed = TRUE)
+  expect_match(sections_rows(home), "Methods 7 of 1000", fixed = TRUE)
 })
 
 test_that("a named section that is missing fails, at each level", {
@@ -235,9 +235,9 @@ test_that("a named section that is missing fails, at each level", {
     sections_rows(home),
     paste0(
       "FAIL manuscript: Abstract 0 of 250 words, but the section is missing. ",
-      "The counts of manuscript: Methods 16 of 1000, ",
-      "Methods > Study population 5, ",
-      "Methods > Statistical analysis 6 of 400, total 16 of 100"
+      "The counts of manuscript: Methods 10 of 1000, ",
+      "Methods > Study population 3, ",
+      "Methods > Statistical analysis 4 of 400, total 10 of 100"
     )
   )
   home <- sections_project(list(manuscript = naps[-(21:24)]), naps_yml)
@@ -258,7 +258,7 @@ test_that("a named section that is there twice at its level fails, and the same 
   )
   expect_match(
     sections_rows(home),
-    "FAIL manuscript: Abstract 8 of 250 words, but the section is there 2 times",
+    "FAIL manuscript: Abstract 5 of 250 words, but the section is there 2 times",
     fixed = TRUE
   )
   md <- append(naps, c("### Abstract", "", "Naps."), 23)
@@ -280,7 +280,7 @@ test_that("a named section without text fails, and the text of its subsections c
     home <- sections_project(list(manuscript = md), naps_yml)
     expect_match(
       sections_rows(home),
-      "^FAIL manuscript: Abstract [12] of 250 words, but the section has no text"
+      "^FAIL manuscript: Abstract 0 of 250 words, but the section has no text"
     )
   }
   # The text of a reference list is the list.
@@ -299,37 +299,71 @@ test_that("a named section out of the order of the list fails", {
   expect_match(
     rows,
     paste(
-      "FAIL manuscript: Methods 16 of 1000 words, but the section stands before",
+      "FAIL manuscript: Methods 10 of 1000 words, but the section stands before",
       "Abstract, not after it"
     ),
     fixed = TRUE
   )
 })
 
-test_that("1,000 words pass and 1,001 fail, for a section, a subsection and the total", {
+test_that("words up to the limit pass and one more fails, for a section, a subsection and the total, and no heading counts", {
+  # `n` words and one more, below the title and three headings of the section.
   md <- function(n) {
-    return(c("# Naps", "", "# Methods", "", "## Model", "", some_words(n)))
+    return(c(
+      "# Naps",
+      "",
+      "# Methods",
+      "",
+      "## The model of the naps",
+      "",
+      some_words(n),
+      "",
+      "### A heading below it",
+      "",
+      "nap"
+    ))
   }
-  limits <- list(
-    "Methods 1001 of 1000" = c("  sections:", "    Methods: {max: 1000}"),
-    "Methods > Model 1000 of 999" = c(
-      "  sections:",
-      "    Methods: {sections: {Model: {max: 999}}}"
-    ),
-    "total 1001 of 1000" = c("  total: 1000", "  sections:", "    Methods:")
-  )
-  for (count in names(limits)) {
-    yml <- c("manuscript:", limits[[count]])
-    home <- sections_project(list(manuscript = md(998)), yml)
-    expect_match(sections_rows(home), "^PASS ", info = count)
-    home <- sections_project(list(manuscript = md(999)), yml)
-    expect_match(
-      sections_rows(home),
-      paste("FAIL manuscript:", count, "words, which is more than the limit"),
-      fixed = TRUE,
-      info = count
+  for (limit in c(250, 1000)) {
+    lists <- list(
+      "Methods %s of %s" = c("  sections:", "    Methods: {max: %s}"),
+      "Methods > The model of the naps %s of %s" = c(
+        "  sections:",
+        "    Methods: {sections: {The model of the naps: {max: %s}}}"
+      ),
+      "total %s of %s" = c("  total: %s", "  sections:", "    Methods:")
     )
+    for (count in names(lists)) {
+      yml <- c("manuscript:", sub("%s", limit, lists[[count]], fixed = TRUE))
+      # The last word stands below the last heading.
+      home <- sections_project(list(manuscript = md(limit - 1)), yml)
+      rows <- sections_rows(home)
+      expect_match(rows, "^PASS ", info = count)
+      expect_match(rows, sprintf(count, limit, limit), fixed = TRUE)
+      home <- sections_project(list(manuscript = md(limit)), yml)
+      expect_match(
+        sections_rows(home),
+        paste(
+          "FAIL manuscript:",
+          sprintf(count, limit + 1, limit),
+          "words, which is more than the limit"
+        ),
+        fixed = TRUE,
+        info = count
+      )
+    }
   }
+})
+
+test_that("an abstract of exactly 250 words passes max: 250, and one of 251 fails", {
+  abstract <- function(n) {
+    home <- sections_project(
+      list(manuscript = c("# Naps", "", "# Abstract", "", some_words(n))),
+      c("manuscript:", "  sections:", "    Abstract: {max: 250}")
+    )
+    return(sections_rows(home))
+  }
+  expect_identical(abstract(250), "PASS manuscript: Abstract 250 of 250")
+  expect_match(abstract(251), "^FAIL manuscript: Abstract 251 of 250 words")
 })
 
 methods_yml <- c("manuscript:", "  sections:", "    Methods: {max: 5}")
@@ -387,14 +421,14 @@ for (what in names(no_headings)) {
       c(
         paste(
           "FAIL manuscript: Results 0 words, but the section is missing. The",
-          "counts of manuscript: Methods 5 of 5"
+          "counts of manuscript: Methods 4 of 5"
         )
       )
     )
   })
 }
 
-test_that("a heading with the form of a caption is a heading, for the words too", {
+test_that("a heading with the form of a caption ends a section, and its words do not count", {
   md <- c(
     "# Naps",
     "",
@@ -412,7 +446,7 @@ test_that("a heading with the form of a caption is a heading, for the words too"
   )
   expect_identical(
     sections_rows(home),
-    "PASS manuscript: Methods 3 of 5, Table S1. Rates 5"
+    "PASS manuscript: Methods 2 of 5, Table S1. Rates 2"
   )
 })
 
@@ -421,7 +455,7 @@ test_that("the reference list is no text of a section above it", {
   home <- sections_project(list(manuscript = md), methods_yml)
   expect_match(
     sections_rows(home),
-    "FAIL manuscript: Methods 1 of 5 words, but the section has no text",
+    "FAIL manuscript: Methods 0 of 5 words, but the section has no text",
     fixed = TRUE
   )
 })
@@ -473,7 +507,7 @@ for (what in names(titles)) {
       )
       expect_identical(
         sections_rows(home),
-        "PASS manuscript: Methods 3, Results 4",
+        "PASS manuscript: Methods 2, Results 3",
         info = level
       )
     }
@@ -486,7 +520,7 @@ test_that("a typed title that the list names is a section", {
   write_lines(home, file.path(sections_res, "manuscript.qmd"), "x")
   expect_identical(
     sections_rows(home),
-    "FAIL manuscript: Methods 6 of 5 words, which is more than the limit. The counts of manuscript: Methods 6 of 5"
+    "PASS manuscript: Methods 4 of 5"
   )
 })
 
@@ -501,10 +535,10 @@ test_that("a footnote on a heading does not change the heading, and it is text o
     "[^1]: Only adults."
   )
   home <- sections_project(list(manuscript = md), methods_yml)
-  expect_identical(sections_rows(home), "PASS manuscript: Methods 5 of 5")
+  expect_identical(sections_rows(home), "PASS manuscript: Methods 4 of 5")
   # A section with only that footnote.
   home <- sections_project(list(manuscript = md[-(5:6)]), methods_yml)
-  expect_identical(sections_rows(home), "PASS manuscript: Methods 3 of 5")
+  expect_identical(sections_rows(home), "PASS manuscript: Methods 2 of 5")
 })
 
 test_that("the title of the header is no section, also when the list has the same words", {
@@ -530,7 +564,7 @@ test_that("the title of the header is no section, also when the list has the sam
   }
   missing <- paste(
     "FAIL manuscript: Methods 0 words, but the section is missing. The counts of",
-    "manuscript: Results 3"
+    "manuscript: Results 2"
   )
   # Quarto writes each of these as the first heading.
   qmd("title: Methods # words")
@@ -538,7 +572,7 @@ test_that("the title of the header is no section, also when the list has the sam
   qmd("format:", "  gfm:", "    title: Methods")
   expect_identical(sections_rows(home), missing)
   # Quarto writes none of these.
-  none <- "PASS manuscript: Methods 4, Results 3"
+  none <- "PASS manuscript: Methods 3, Results 2"
   for (header in list(
     "author: A. Doe",
     "title: \"\"",
@@ -623,11 +657,16 @@ test_that("a footnote of a text that does not count does not count", {
   )
 })
 
-test_that("a heading and the headings below it count, and a mark of a heading does not", {
-  expect_identical(
-    count_md(c("# 2.1 Data {#sec-data}", "", "## The naps ##")),
-    4L
-  )
+test_that("a heading at each level has no words, and the text below it and a footnote on it have", {
+  for (level in 1:6) {
+    mark <- strrep("#", level)
+    expect_identical(count_md(paste(mark, "2.1 Data on naps {#sec-data}")), 0L)
+    expect_identical(count_md(c(paste(mark, "Data"), "Two words")), 2L)
+    expect_identical(
+      count_md(c(paste0(mark, " Data[^1]"), "", "[^1]: Two words")),
+      2L
+    )
+  }
 })
 
 # Each text has the 2 words "Two words" that count, and other text that does not.
@@ -752,12 +791,12 @@ test_that("the text of a footnote counts in the section of its mark", {
   )
   expect_identical(
     sections_rows(home),
-    "PASS manuscript: Methods 8, Results 3"
+    "PASS manuscript: Methods 7, Results 2"
   )
 })
 
 test_that("a heading with the word preferences is no reference list", {
-  expect_identical(count_md(c("# Patient preferences", "", "Two words")), 4L)
+  expect_identical(count_md(c("# Patient preferences", "", "Two words")), 2L)
 })
 
 test_that("the total is the sum of the named first sections that are there", {
@@ -770,13 +809,13 @@ test_that("the total is the sum of the named first sections that are there", {
   }
   # A named subsection counts once, in its section.
   methods <- "Methods: {sections: {Study population: }}"
-  expect_identical(total(c("Abstract:", methods)), "20 of 100")
+  expect_identical(total(c("Abstract:", methods)), "13 of 100")
   # The keywords count only when they are named.
-  expect_identical(total(c("Abstract:", "Keywords:", methods)), "22 of 100")
+  expect_identical(total(c("Abstract:", "Keywords:", methods)), "14 of 100")
   # The reference list has no words.
-  expect_identical(total(c("Abstract:", "References:")), "4 of 100")
+  expect_identical(total(c("Abstract:", "References:")), "3 of 100")
   # The total of a document without the Abstract is that of the Methods.
-  expect_identical(total(c("Abstract:", methods), naps[-(3:6)]), "16 of 100")
+  expect_identical(total(c("Abstract:", methods), naps[-(3:6)]), "10 of 100")
 })
 
 test_that("the caption and the note of word_table() in a render do not count", {
@@ -795,7 +834,7 @@ test_that("the caption and the note of word_table() in a render do not count", {
 # Point 4: the output ----------------------------------------------------------------
 
 test_that("each fault is one row with the document, the path of headings, the count and the limit", {
-  md <- sub("We fitted a model.", some_words(400), naps, fixed = TRUE)
+  md <- sub("We fitted a model.", some_words(401), naps, fixed = TRUE)
   md <- md[-(3:6)]
   home <- sections_project(
     list(manuscript = md, sap = c("# Plan", "", "# Design", "", "A nap.")),
@@ -808,16 +847,16 @@ test_that("each fault is one row with the document, the path of headings, the co
     c(
       paste0(
         "FAIL manuscript: Abstract 0 of 250 words, but the section is missing. ",
-        "The counts of manuscript: Methods 412 of 1000, ",
-        "Methods > Study population 5, ",
-        "Methods > Statistical analysis 402 of 400, total 412 of 100"
+        "The counts of manuscript: Methods 407 of 1000, ",
+        "Methods > Study population 3, ",
+        "Methods > Statistical analysis 401 of 400, total 407 of 100"
       ),
       paste(
-        "FAIL manuscript: Methods > Statistical analysis 402 of 400 words,",
+        "FAIL manuscript: Methods > Statistical analysis 401 of 400 words,",
         "which is more than the limit"
       ),
-      "FAIL manuscript: total 412 of 100 words, which is more than the limit",
-      "PASS sap: Design 3"
+      "FAIL manuscript: total 407 of 100 words, which is more than the limit",
+      "PASS sap: Design 2"
     )
   )
   expect_match(

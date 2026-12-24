@@ -214,11 +214,12 @@
 #' name is allowed, and its words count for the section above it.
 #'
 #' A word is a run of characters without white space that holds a letter or a digit. So
-#' "95% CI 0.98 to 1.54" is 5 words. The count of a section holds its heading and its
-#' subsections. The text of a footnote counts where its mark is, and a formula in the text is
+#' "95% CI 0.98 to 1.54" is 5 words. The count of a section holds its
+#' subsections. So with `max: 250`, 250 words below the heading "Abstract" pass. The text of a footnote counts where its mark is, and a formula in the text is
 #' one word. These do not count:
+#' - headings: that of the section, and those of its subsections.
 #' - tables, images, code blocks, display formulas and footnote marks.
-#' - captions, and the notes of [word_table()]. A heading such as "Table S1. Rates" counts.
+#' - captions, and the notes of [word_table()].
 #' - the reference list: a section with a heading such as "References", to the next heading.
 #' - comments, tracked deletions and open notes: text in the style `Note`, `[NOTE: ...]` and
 #'   `[VERIFY]`.

@@ -173,12 +173,11 @@ section_faults <- function(x, sections, inside, above) {
     n <- sum(x$words[mine & !x$ref])
     total <- total + n
     text <- count_text(name, n, rules$max)
-    is_text <- mine & is.na(x$level)
     # The reference list is the text of its own section, and of no other one.
     own_ref <- any(x$ref[at])
     wrong <- section_wrong(
       at,
-      sum(x$text[mine & (!x$ref | own_ref)]),
+      sum(x$words[mine & (!x$ref | own_ref)]),
       last,
       length(rules$max) > 0 && n > rules$max
     )
@@ -202,8 +201,8 @@ section_faults <- function(x, sections, inside, above) {
 }
 
 # What is wrong with a section whose headings are on the lines `at`. `n_text` is its number of
-# words that are no words of a heading. `last` is the last section that is in order, with its
-# `line` and its `name`. `over` is TRUE for a section over its limit.
+# words, also those of its own reference list. `last` is the last section that is in order,
+# with its `line` and its `name`. `over` is TRUE for a section over its limit.
 section_wrong <- function(at, n_text, last, over) {
   if (length(at) == 0) {
     return("but the section is missing")

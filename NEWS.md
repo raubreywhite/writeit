@@ -1,3 +1,8 @@
+# writeit 2027.1.2
+
+- `document_sections` no longer counts the words of a heading, neither for the section and its subsections nor for `total`. An abstract of exactly 250 words now passes `max: 250`. Before, its heading made it 251. The text of a footnote on a heading still counts.
+- The help of `word_table()` and the article say how to write an interval that no line breaks: with `to`, and with the minus sign − for a negative number.
+
 # writeit 2027.1.1
 
 - New rule `document_sections`, in the set `writeit_2026_12_22`. `writeit.yml` lists the sections of each document, such as `manuscript`. The rule checks that each one is there, once, in order, with text and within its word limit. `check_all()` prints the count of each named section. Without a list it finds nothing, so no project has to change.

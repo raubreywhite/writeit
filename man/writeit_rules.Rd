@@ -237,12 +237,13 @@ with or without a number in front ("2.1 Data") and emphasis. A section that the 
 name is allowed, and its words count for the section above it.
 
 A word is a run of characters without white space that holds a letter or a digit. So
-"95\% CI 0.98 to 1.54" is 5 words. The count of a section holds its heading and its
-subsections. The text of a footnote counts where its mark is, and a formula in the text is
+"95\% CI 0.98 to 1.54" is 5 words. The count of a section holds its
+subsections. So with \code{max: 250}, 250 words below the heading "Abstract" pass. The text of a footnote counts where its mark is, and a formula in the text is
 one word. These do not count:
 \itemize{
+\item headings: that of the section, and those of its subsections.
 \item tables, images, code blocks, display formulas and footnote marks.
-\item captions, and the notes of \code{\link[=word_table]{word_table()}}. A heading such as "Table S1. Rates" counts.
+\item captions, and the notes of \code{\link[=word_table]{word_table()}}.
 \item the reference list: a section with a heading such as "References", to the next heading.
 \item comments, tracked deletions and open notes: text in the style \code{Note}, \verb{[NOTE: ...]} and
 \verb{[VERIFY]}.

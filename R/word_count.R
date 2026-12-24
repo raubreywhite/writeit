@@ -12,15 +12,14 @@ reference_headings <- paste0(
 #   does not count.
 # - raw_level: the level as md_lines() gives it, also of a line without text. The title of a
 #   draft is found by it, because the title can be only an open note.
-# - words: the counted words, also those of the reference list.
-# - text: the words that are no words of a heading. A footnote on a heading is text.
+# - words: the counted words, also those of the reference list. The words of a heading do not
+#   count, and those of a footnote on it do.
 # - ref: TRUE for each line of the reference list, which runs from its heading to the
 #   next heading, or is the <div id="refs"> of Pandoc.
 #
 # These have no words: a caption, a table, a note of word_table(), an image, a code block, a
 # comment, a display formula and an open note of the author. The text of a footnote
-# counts on the line of its mark, so it is in the section that a reader finds it in. A
-# heading with the form of a caption is a heading.
+# counts on the line of its mark, so it is in the section that a reader finds it in.
 counted_lines <- function(file) {
   md <- md_lines(file)
   x <- gsub("\u00a0", " ", md$text, fixed = TRUE)
@@ -39,18 +38,17 @@ counted_lines <- function(file) {
   x <- notes$x
   is_heading <- !is.na(md$level) & !refs & nzchar(heading_text(x))
   heading <- ifelse(is_heading, heading_text(x), NA_character_)
-  x[in_caption(x) & !is_heading] <- ""
+  marked <- grepl(heading_mark, x)
+  x[in_caption(x)] <- ""
+  x[marked] <- notes$below[marked]
   key <- heading_key(heading)
   first <- cummax(ifelse(is_heading, seq_along(key), 0L))
   under <- first > 0 & grepl(reference_headings, key[pmax(first, 1L)])
-  words <- word_counts(x)
-  below <- word_counts(notes$below)
   return(list(
     heading = heading,
     level = ifelse(is_heading, md$level, NA_integer_),
     raw_level = md$level,
-    words = words + below,
-    text = ifelse(is_heading, 0L, words) + below,
+    words = word_counts(x),
     ref = refs | under
   ))
 }
@@ -193,12 +191,10 @@ blank_elements <- function(x, attribute) {
 }
 
 # The number of words of each line of `x`. A word is a run of characters without white space
-# that holds a letter or a digit. The mark of a heading or of a list is no word, a link
-# counts with its text, and a formula is one word.
+# that holds a letter or a digit. The mark of a list is no word, a link counts with its text,
+# and a formula is one word.
 word_counts <- function(x) {
-  is_heading <- grepl(heading_mark, x)
-  x[!is_heading] <- sub("^(\\s*([-*+]|[0-9]+[.)]|>)\\s+)+", "", x[!is_heading])
-  x[is_heading] <- heading_text(x[is_heading])
+  x <- sub("^(\\s*([-*+]|[0-9]+[.)]|>)\\s+)+", "", x)
   x <- gsub(link_pattern, "\\1", x, perl = TRUE)
   x <- gsub(inline_math, "x", x, perl = TRUE)
   # A superscript that stands alone is the mark of a note.
