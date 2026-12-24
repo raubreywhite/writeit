@@ -169,10 +169,10 @@ test_that("two columns can have one name under different spanners, by number, an
 
 # A table of a block --------------------------------------------------------------
 
-# word_table() on the table tab_1 of the project `home`.
+# word_table() on the table tab_1_weekly of the project `home`.
 project_table <- function(home, ...) {
   return(word_table(
-    "tab_1",
+    "tab_1_weekly",
     path = file.path(home, "results/v001/blocks.qs2"),
     blocks_file = file.path(home, "manuscript/blocks.R"),
     ...
@@ -192,7 +192,7 @@ test_that("a table by name is that of its block and formatter, and stops as txt(
   change_file(home, "manuscript/formatters.R", "as.character(x$week)", "x$week")
   expect_error(
     project_table(home),
-    "The table \"tab_1\": the column \"Week\"",
+    "The table \"tab_1_weekly\": the column \"Week\"",
     fixed = TRUE
   )
   write_path_results(home, est = 0.5)
@@ -215,13 +215,13 @@ test_that("a table by name needs path and blocks_file, a block with this table, 
   file <- file.path(home, "manuscript/blocks.R")
   path <- file.path(home, "results/v001/blocks.qs2")
   expect_error(
-    word_table("tab_1"),
+    word_table("tab_1_weekly"),
     "needs `path` and `blocks_file`",
     fixed = TRUE
   )
   expect_error(
-    word_table("tab_2", path = path, blocks_file = file),
-    "No block has the table \"tab_2\" in ",
+    word_table("tab_2_weekly", path = path, blocks_file = file),
+    "No block has the table \"tab_2_weekly\" in ",
     fixed = TRUE
   )
   change_file(
@@ -243,7 +243,7 @@ test_that("a table by name is the one of its block, when two blocks have a table
   other <- c(
     "blocks <- list(",
     "  first = writeit::block(function(results) return(results$weekly[3:2, ]),",
-    "    format = \"weekly\", table = writeit::table_sheet(\"tab_2\")),"
+    "    format = \"weekly\", table = writeit::table_sheet(\"tab_2_weekly\")),"
   )
   write_lines(home, "manuscript/blocks.R", c(other, path_blocks[-1]))
   write_path_results(home)
@@ -259,8 +259,8 @@ test_that("a table by name is the one of its block, when two blocks have a table
   row <- function(week) {
     return(sprintf("| %d | %d.00 (95%% CI 0.50 to 3.50) |", week, week))
   }
-  expect_identical(weeks("tab_1"), row(1:3))
-  expect_identical(weeks("tab_2"), row(3:2))
+  expect_identical(weeks("tab_1_weekly"), row(1:3))
+  expect_identical(weeks("tab_2_weekly"), row(3:2))
 })
 
 test_that("two blocks that swap their table names make a draft old", {
@@ -297,11 +297,79 @@ test_that("two blocks that swap their table names make a draft old", {
       NULL
     ))
   }
-  now <- digest("tab_1", "tab_2")
-  swapped <- digest("tab_2", "tab_1")
+  now <- digest("tab_1_weekly", "tab_2_weekly")
+  swapped <- digest("tab_2_weekly", "tab_1_weekly")
   expect_false(now[["code"]] == swapped[["code"]])
   expect_identical(now[["numbers"]], swapped[["numbers"]])
-  expect_identical(digest("tab_1", "tab_2"), now)
+  expect_identical(digest("tab_1_weekly", "tab_2_weekly"), now)
+})
+
+test_that("two tables swap their numbers, and each old word_table() call stops", {
+  home <- withr::local_tempdir()
+  write_path_sources(home)
+  code <- function(first, second) {
+    one <- function(name, rows, table) {
+      return(paste0(
+        name,
+        " = writeit::block(function(results) return(results$weekly[",
+        rows,
+        ", ]), format = \"weekly\", table = writeit::table_sheet(\"",
+        table,
+        "\"))"
+      ))
+    }
+    return(paste0(
+      "blocks <- list(",
+      one("a", "1:2", first),
+      ", ",
+      one("b", "3", second),
+      ")"
+    ))
+  }
+  weeks <- function(name) {
+    got <- word_table(
+      name,
+      path = file.path(home, "results/v001/blocks.qs2"),
+      blocks_file = file.path(home, "manuscript/blocks.R")
+    )
+    return(length(got) - 2L)
+  }
+  write_lines(home, "manuscript/blocks.R", code("tab_1_early", "tab_2_late"))
+  write_path_results(home)
+  make_path_blocks(home)
+  expect_identical(weeks("tab_1_early"), 2L)
+  expect_identical(weeks("tab_2_late"), 1L)
+  # The swap needs no new values.
+  write_lines(home, "manuscript/blocks.R", code("tab_2_early", "tab_1_late"))
+  for (old in c("tab_1_early", "tab_2_late")) {
+    expect_error_full(
+      weeks(old),
+      paste0(
+        "No block has the table \"",
+        old,
+        "\" in ",
+        file.path(home, "manuscript/blocks.R"),
+        ". Its tables are \"tab_2_early\", \"tab_1_late\". A block declares one ",
+        "with table = writeit::table_sheet()."
+      )
+    )
+  }
+  expect_identical(weeks("tab_2_early"), 2L)
+  # A number alone names no table, in a call and in blocks.R.
+  form <- paste(
+    "must be tab_N_<name>, tab_sN_<name> or tab_edN_<name>, such as",
+    "tab_1_weekly, with lower-case letters, digits and _ only"
+  )
+  expect_error_full(weeks("tab_1"), paste0("The table \"tab_1\" ", form, "."))
+  write_lines(home, "manuscript/blocks.R", code("tab_1", "tab_2_late"))
+  expect_error(
+    weeks("tab_2_late"),
+    paste0(
+      "blocks.R:1: the element \"a\" of blocks: the name of its table ",
+      form
+    ),
+    fixed = TRUE
+  )
 })
 
 # The text of the cells -----------------------------------------------------------
@@ -486,7 +554,11 @@ test_that("outside a render, word_table() gives the caption, one line for each r
     word_table(small_table(), landscape = TRUE),
     word_table(small_table())
   )
-  marked <- word_table(small_table(), caption = "Rates.", note = c("One.", "Two."))
+  marked <- word_table(
+    small_table(),
+    caption = "Rates.",
+    note = c("One.", "Two.")
+  )
   expect_identical(
     grep("^[|]", as.character(marked), value = TRUE, invert = TRUE),
     c(
@@ -1145,7 +1217,11 @@ test_that("a line end of Windows is one of Unix in a note, two of them end a par
     or_message(word_table_docx(x, note = "One\r\ntwo.")),
     word_table_docx(x, note = "One\ntwo.")
   )
-  expect_error(word_table(x, caption = "One\r\n\r\nTwo"), "one paragraph", fixed = TRUE)
+  expect_error(
+    word_table(x, caption = "One\r\n\r\nTwo"),
+    "one paragraph",
+    fixed = TRUE
+  )
   head <- stats::setNames(x, "A\r\nB")
   for (bad in list(data.frame(A = "x\r\ny"), head)) {
     expect_error(word_table(bad), "Write <br> for a new line.", fixed = TRUE)
@@ -1157,7 +1233,10 @@ test_that("a line end of Windows is one of Unix in a note, two of them end a par
 # The highlighted text and the whole text of the cell `x`.
 highlight <- function(x) {
   chars <- cell_chars(x)
-  return(c(paste(chars$char[chars$mark], collapse = ""), paste(chars$char, collapse = "")))
+  return(c(
+    paste(chars$char[chars$mark], collapse = ""),
+    paste(chars$char, collapse = "")
+  ))
 }
 
 test_that("[text]{.mark} in a cell is a highlight, also with other marks inside and outside it", {
@@ -1185,11 +1264,18 @@ test_that("[text]{.mark} in a cell is a highlight, also with other marks inside 
 })
 
 test_that("a highlight is w:highlight in Word, in a cell, a header, a spanner and a group", {
-  x <- data.frame(G = "[g]{.mark}", A = "1 [XX%]{.mark}", B = "[**b**^c^]{.mark}")
+  x <- data.frame(
+    G = "[g]{.mark}",
+    A = "1 [XX%]{.mark}",
+    B = "[**b**^c^]{.mark}"
+  )
   names(x)[2] <- "[Head]{.mark} x"
   node <- word_node(x, group = "G", spanners = list("[Over]{.mark}" = 2))
   runs <- xml2::xml_find_all(node, ".//w:r[w:rPr/w:highlight]")
-  expect_identical(xml2::xml_text(runs), c("Over", "Head", "g", "XX%", "b", "c"))
+  expect_identical(
+    xml2::xml_text(runs),
+    c("Over", "Head", "g", "XX%", "b", "c")
+  )
   expect_identical(unique(word_attr(node, ".//w:highlight")), "yellow")
   expect_schema_order(node)
 })
@@ -1207,14 +1293,28 @@ test_that("a highlight stays as it is in the Markdown copy", {
   }
   # Pandoc finds the same highlight in the copy.
   skip_if_not(has_pandoc(), "Pandoc is not there")
-  for (text in c(names(cases), "[a [b]{.mark} c]{.mark}", "*a [b*]{.mark}", "[one<br>two]{.mark}")) {
+  for (text in c(
+    names(cases),
+    "[a [b]{.mark} c]{.mark}",
+    "*a [b*]{.mark}",
+    "[one<br>two]{.mark}"
+  )) {
     md <- withr::local_tempfile(fileext = ".md")
     html <- withr::local_tempfile(fileext = ".html")
     writeLines(enc2utf8(cell_markdown(text)), md, useBytes = TRUE)
-    rmarkdown::pandoc_convert(normalizePath(md), to = "html", from = "markdown", output = html)
+    rmarkdown::pandoc_convert(
+      normalizePath(md),
+      to = "html",
+      from = "markdown",
+      output = html
+    )
     marks <- xml2::xml_find_all(xml2::read_html(html), "//mark")
     got <- gsub("\\s", "", paste(xml2::xml_text(marks), collapse = ""))
-    expect_identical(got, gsub("[\\s\u2028]", "", highlight(text)[1], perl = TRUE), info = text)
+    expect_identical(
+      got,
+      gsub("[\\s\u2028]", "", highlight(text)[1], perl = TRUE),
+      info = text
+    )
   }
   x <- data.frame(A = "1 [XX%]{.mark}")
   names(x) <- "[Head]{.mark}"
@@ -1242,7 +1342,10 @@ test_that("a hard line break in a caption stays, and another line end is a space
   for (caption in names(cases)) {
     lines <- cases[[caption]]
     expect_identical(
-      utils::head(or_message(as.character(word_table(x, caption = caption))), length(lines) + 1),
+      utils::head(
+        or_message(as.character(word_table(x, caption = caption))),
+        length(lines) + 1
+      ),
       c(lines, ""),
       info = caption
     )
@@ -1252,5 +1355,8 @@ test_that("a hard line break in a caption stays, and another line end is a space
       info = caption
     )
   }
-  expect_identical(table_label("**Table 1.** One\\\nTwo"), "The table \"Table 1. One Two\"")
+  expect_identical(
+    table_label("**Table 1.** One\\\nTwo"),
+    "The table \"Table 1. One Two\""
+  )
 })

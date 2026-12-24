@@ -18,7 +18,8 @@
 #' - `path` is absent, or its values have no stamp or a stamp that is not
 #'   valid.
 #' - The names of the values are not the names of the blocks with a `fn` in
-#'   `blocks_file`, in order. A block with only an [external()] has no value.
+#'   `blocks_file`. A block with only an [external()] has no value. The order does not count,
+#'   so a block MAY move in the list `blocks`.
 #' - The digest of the value code in `blocks_file` is not `code_md5`.
 #' - The md5 of `results_file` is not `results_md5`.
 #' - `results_file` is absent, and `blocks_only` is `FALSE`.
@@ -134,8 +135,9 @@ read_blocks <- function(
 #' written again with the same bytes has the same md5.
 #'
 #' `code_md5` is one digest for all values, from the parsed `blocks_file`. It
-#' covers the value code, and the arguments `fn` and `digits` of each block, in
-#' the order of the file. It does not cover the drawing code, the names of the
+#' covers the value code, and the arguments `fn`, `digits` and `parts` of each block, in
+#' the order of the file. A reader takes the blocks in the order of the values, so a block that
+#' moved needs no new values. It does not cover the drawing code, the names of the
 #' blocks, `format`, `items`, `figure`, `table`, the comments and the line breaks.
 #' So a new figure number or a new theme needs no new values. [read_blocks()]
 #' compares the names of the blocks apart from the digest.
@@ -170,7 +172,7 @@ read_blocks <- function(
 #' - `format` is one string. A block with a `figure` or an [external()], and
 #'   no [table_sheet()], MAY leave it out.
 #' - `items` is one string, or `c()` of one or more strings. `digits` is a
-#'   number.
+#'   number. `parts` is a call `list()` of constants, of `c()` of constants and of such lists.
 #' - `figure` is a call `writeit::figure()` and `table` is a call
 #'   `writeit::table_sheet()`. Each MAY be a call `writeit::external()`. Their arguments are constants or `c()` of
 #'   constants. The `fn` of a figure is `function(...)`, or the name of a function
@@ -458,7 +460,7 @@ values_fault <- function(
     return(code$fault)
   }
   have <- as.character(names(values))
-  if (!identical(have, code$names)) {
+  if (!setequal(have, code$names)) {
     return(paste0(
       "the names of the values are ",
       names_text(have),
@@ -469,7 +471,8 @@ values_fault <- function(
       again
     ))
   }
-  if (!identical(code$md5, stamp[["code_md5"]])) {
+  # The stamp has the order of the blocks when the values were made.
+  if (!identical(ordered_md5(code, have), stamp[["code_md5"]])) {
     return(paste0(
       "the code of the values in ",
       blocks_file,
@@ -522,8 +525,8 @@ results_fault <- function(stamp, results_file, blocks_only, folder) {
 }
 
 # The code of the blocks of the file `file`, read without running it, as
-# list(names, md5, shape, fault): the names of the blocks with a fn in order, code_md5 of
-# blocks_stamp(), and the value of blocks_shape(). `fault` is NULL, or the first fault of blocks_shape() with its
+# list(names, md5, tokens, shape, fault): the names of the blocks with a fn in order, code_md5 of
+# blocks_stamp(), its tokens as list(values, blocks), and the value of blocks_shape(). `fault` is NULL, or the first fault of blocks_shape() with its
 # line, and then there is no digest. A block without a fn has no value, so nothing of
 # it is in the names or in the digest. The session keeps the value, as
 # blocks_shape() does.
@@ -551,15 +554,30 @@ code_of_shape <- function(file) {
     return(c(
       "block",
       code_tokens(e$args[["fn"]]),
-      code_tokens(e$args[["digits"]])
+      code_tokens(e$args[["digits"]]),
+      # A block without parts keeps the digest that it had before block() took them.
+      if (!is.null(e$args[["parts"]])) {
+        c("parts", code_tokens(e$args[["parts"]]))
+      }
     ))
   })
   return(list(
     names = as.character(names(with_fn)),
     md5 = tokens_md5(all_tokens(c(values, blocks))),
+    tokens = list(values = values, blocks = blocks),
     shape = shape,
     fault = NULL
   ))
+}
+
+# code_md5 of the value `code` of blocks_code() with its blocks in the order `names`, the
+# names of all of them.
+ordered_md5 <- function(code, names) {
+  if (identical(names, code$names)) {
+    return(code$md5)
+  }
+  tokens <- c(code$tokens$values, code$tokens$blocks[names])
+  return(tokens_md5(all_tokens(tokens)))
 }
 
 # The parsed code `x` as a character vector, one token for each name,

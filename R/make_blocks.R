@@ -36,7 +36,8 @@
 #' 5. It stops at the first block that gives an error or an invalid value. A
 #'    block MUST return a data.frame. A block with a [figure()] MAY return a named
 #'    list of data.frames. No character or factor cell holds a formatted number,
-#'    such as `"1.2"`, `"5%"` or `"p < 0.05"`. The message gives the number and
+#'    such as `"1.2"`, `"5%"` or `"p < 0.05"`. The counts of a block with `parts` add up to
+#'    their total, see [block()]. The message gives the number and
 #'    the name of the block.
 #' 6. It calls [write_blocks()] with a list of the raw values, named as
 #'    `blocks` and in its order. A block with only an [external()] has no value.
@@ -219,8 +220,20 @@ block_value <- function(b, results, skipped) {
   if (!is.null(problem)) {
     return(list(value = NULL, error = paste0("it ", problem)))
   }
+  raw <- value
   if (!is.null(b[["digits"]])) {
     value <- round_doubles(value, b[["digits"]])
+  }
+  if (!is.null(b[["parts"]])) {
+    # A rounded count is always whole, so the counts are checked before digits. The paper
+    # shows the rounded ones, and they add up too.
+    problem <- c(
+      parts_value_problem(raw, b[["parts"]]),
+      parts_value_problem(value, b[["parts"]])
+    )
+    if (length(problem) > 0) {
+      return(list(value = NULL, error = paste0("it ", problem[1])))
+    }
   }
   return(list(value = value, error = NULL))
 }

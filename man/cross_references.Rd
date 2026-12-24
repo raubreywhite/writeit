@@ -48,6 +48,7 @@ old-style range expands only with " to ", such as "Figures S1 to S6".
 "Supplementary Figures 1 and S2", has no target. Nor has a range such as
 "Figures 1-S2". It gives one row with \code{found} \code{FALSE}. Write each supplementary number
 with its S.
+\item "Fig. 1" and "Figure 1" are the same figure of the main text.
 \item A panel letter, such as "Fig. 3c", points to its figure.
 \item A no-break space is a space.
 \item A plain old-style caption line, such as \verb{Table S3. Title.}, is not searched for

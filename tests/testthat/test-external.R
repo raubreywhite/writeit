@@ -106,7 +106,7 @@ test_that("block() and the shape of blocks.R take an external() without fn, and 
   expect_error(block(), no_fn, fixed = TRUE)
   expect_error(block(figure = figure("fig_1_x", fn)), no_fn, fixed = TRUE)
   expect_error(
-    block(figure = fig, table = table_sheet("tab_1")),
+    block(figure = fig, table = table_sheet("tab_1_x")),
     no_fn,
     fixed = TRUE
   )
@@ -127,7 +127,7 @@ test_that("block() and the shape of blocks.R take an external() without fn, and 
     "figure = writeit::figure(\"fig_1_x\", function(x) x)",
     paste0("format = \"ci\", figure = ", one),
     paste0("digits = 2, figure = ", one),
-    paste0("table = writeit::table_sheet(\"tab_1\"), figure = ", one)
+    paste0("table = writeit::table_sheet(\"tab_1_x\"), figure = ", one)
   )) {
     expect_match(fault(args), " has no fn, so it has no value", fixed = TRUE)
   }

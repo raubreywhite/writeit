@@ -443,7 +443,7 @@ test_that("pbn: blocks_list passes writeit::block() with a string format and lit
       " has no format and no figure. Give it one of them"
     ),
     table_without_format = c(
-      "writeit::block(function(results) 1, table = writeit::table_sheet(\"tab_1\"))",
+      "writeit::block(function(results) 1, table = writeit::table_sheet(\"tab_1_x\"))",
       " has a table and no format. A formatter makes the table"
     ),
     figure_name_variable = c(

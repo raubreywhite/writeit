@@ -5,7 +5,7 @@
 # The lines of blocks.R with the block est and its figure `figure`, the block
 # rows with no figure, and the block tab with the table `table`. `extra` are
 # more arguments of the figure, as code.
-draw_lines <- function(figure = "fig_1_est", table = "tab_1", extra = "") {
+draw_lines <- function(figure = "fig_1_est", table = "tab_1_est", extra = "") {
   return(c(
     "blocks <- list(",
     "  est = writeit::block(",
@@ -49,7 +49,11 @@ draw_models <- data.frame(term = c("a", "b"), est = c(0.126, 0.5))
 
 # A project with the blocks `lines`: the paths of blocks.R, results.qs2,
 # blocks.qs2 and the output folder. `...` are manifest fields.
-local_draw_project <- function(lines = draw_lines(), ..., env = parent.frame()) {
+local_draw_project <- function(
+  lines = draw_lines(),
+  ...,
+  env = parent.frame()
+) {
   # figure() draws a PDF by default.
   skip_without_cairo()
   home <- withr::local_tempdir(.local_envir = env)
@@ -69,7 +73,12 @@ local_draw_project <- function(lines = draw_lines(), ..., env = parent.frame()) 
 
 # draw_blocks() on the project `p`, and the names of the files that it wrote.
 draw_on <- function(p) {
-  return(basename(draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$path))))
+  return(basename(draw_blocks(
+    p$path,
+    p$blocks_file,
+    p$output,
+    home = dirname(p$path)
+  )))
 }
 
 # The names of the files in the output folder of `p`, hidden files too.
@@ -86,7 +95,10 @@ read_book <- function(file) {
 
 # The md5 of each file in the output folder of `p` and of the record.
 state_of <- function(p) {
-  files <- c(list.files(p$output, full.names = TRUE, all.files = TRUE, no.. = TRUE), p$record)
+  files <- c(
+    list.files(p$output, full.names = TRUE, all.files = TRUE, no.. = TRUE),
+    p$record
+  )
   return(tools::md5sum(files[file.exists(files)]))
 }
 
@@ -105,8 +117,15 @@ test_that("figure() returns a writeit_figure, and stops on a bad name, fn, size 
   expect_s3_class(figure("fig_s2_a_b", fn), "writeit_figure")
   expect_s3_class(figure("fig_ed3_x", fn), "writeit_figure")
   bad <- list(
-    "figure_1", "fig_0_x", "fig_1_X", "fig_1_", "fig_1-x", "fig_x",
-    c("fig_1_a", "fig_2_b"), NA_character_, 1
+    "figure_1",
+    "fig_0_x",
+    "fig_1_X",
+    "fig_1_",
+    "fig_1-x",
+    "fig_x",
+    c("fig_1_a", "fig_2_b"),
+    NA_character_,
+    1
   )
   for (name in bad) {
     expect_error_full(
@@ -144,21 +163,57 @@ test_that("figure() returns a writeit_figure, and stops on a bad name, fn, size 
 
 test_that("table_sheet() returns a writeit_table, and stops on a bad name", {
   expect_identical(
-    table_sheet("tab_s2"),
-    structure(list(name = "tab_s2"), class = "writeit_table")
+    table_sheet("tab_s2_est"),
+    structure(list(name = "tab_s2_est"), class = "writeit_table")
   )
-  for (name in list("tab_1_x", "fig_1", "tab_0", NA_character_)) {
-    expect_error_full(
-      table_sheet(name),
-      "`name` must be one sheet name tab_N, tab_sN or tab_edN."
-    )
+  form <- paste(
+    "`name` must be tab_N_<name>, tab_sN_<name> or tab_edN_<name>, such as",
+    "tab_1_weekly, with lower-case letters, digits and _ only."
+  )
+  bad <- list(
+    "tab_1",
+    "tab_s2",
+    "tab_1_",
+    "tab_1_A",
+    "fig_1_x",
+    "tab_0_x",
+    NA_character_
+  )
+  for (name in bad) {
+    expect_error_full(table_sheet(name), form)
   }
+  long <- paste0("tab_1_", strrep("a", 25))
+  expect_identical(table_sheet(long)$name, long)
+  expect_error_full(
+    table_sheet(paste0(long, "a")),
+    paste(
+      "`name` has 32 characters. It is the name of a sheet of tables.xlsx, and",
+      "Excel allows at most 31."
+    )
+  )
+})
+
+test_that("draw_blocks() stops on two tables with one number", {
+  p <- local_draw_project()
+  lines <- draw_lines(table = "tab_1_est")
+  at <- grep("rows = nrow", lines)
+  lines[
+    at + 1
+  ] <- "    format = \"wide\", table = writeit::table_sheet(\"tab_1_rows\")"
+  writeLines(lines, p$blocks_file)
+  expect_error_full(
+    draw_on(p),
+    paste(
+      "More than one table has the number of tab_1: tab_1_rows and tab_1_est.",
+      "Give each table a number of its own."
+    )
+  )
 })
 
 test_that("block() takes a figure, digits and a table, and stops on another object", {
   fn <- function(results) return(results$x)
   f <- figure("fig_1_x", function(x) return(NULL))
-  s <- table_sheet("tab_1")
+  s <- table_sheet("tab_1_est")
   b <- block(fn, "ci", figure = f, digits = 3, table = s)
   expect_identical(
     names(b),
@@ -172,7 +227,7 @@ test_that("block() takes a figure, digits and a table, and stops on another obje
     "`figure` must be a writeit::figure(), a writeit::external() or NULL."
   )
   expect_error_full(
-    block(fn, "ci", table = "tab_1"),
+    block(fn, "ci", table = "tab_1_est"),
     "`table` must be a writeit::table_sheet(), a writeit::external() or NULL."
   )
   for (digits in list(0, 2.5, "3", c(1, 2))) {
@@ -185,7 +240,12 @@ test_that("block() takes a figure, digits and a table, and stops on another obje
 
 test_that("draw_blocks() draws each figure, writes its raw value as a sheet, and writes the formatted value of each table as a sheet", {
   p <- local_draw_project()
-  expect_invisible(draw_blocks(p$path, p$blocks_file, p$output, home = dirname(p$path)))
+  expect_invisible(draw_blocks(
+    p$path,
+    p$blocks_file,
+    p$output,
+    home = dirname(p$path)
+  ))
   expect_identical(output_of(p), c(figure_book, "fig_1_est.pdf", "tables.xlsx"))
   # The raw numbers, not rounded.
   expect_equal(
@@ -194,7 +254,9 @@ test_that("draw_blocks() draws each figure, writes its raw value as a sheet, and
   )
   expect_equal(
     read_book(file.path(p$output, "tables.xlsx")),
-    list(tab_1 = data.frame(term = c("a", "b"), estimate = c("0.13", "0.50")))
+    list(
+      tab_1_est = data.frame(term = c("a", "b"), estimate = c("0.13", "0.50"))
+    )
   )
   expect_identical(
     rawToChar(readBin(file.path(p$output, "fig_1_est.pdf"), "raw", 4)),
@@ -237,7 +299,7 @@ test_that("draw_blocks() writes again the files whose digest changed and an abse
   every <- c(figure_book, "fig_1_est.pdf", "tables.xlsx")
   expect_identical(drawn_again(p), every)
   expect_identical(
-    read_book(file.path(p$output, "tables.xlsx"))$tab_1$estimate,
+    read_book(file.path(p$output, "tables.xlsx"))$tab_1_est$estimate,
     c("0.1", "0.5")
   )
   # Another figure function changes the figure and its workbook only.
@@ -311,7 +373,7 @@ test_that("a redraw removes the files and the sheets with an old number, and no 
     writeLines("mine", file.path(p$output, f))
   }
   draw_on(p)
-  writeLines(draw_lines("fig_2_est", "tab_2"), p$blocks_file)
+  writeLines(draw_lines("fig_2_est", "tab_2_est"), p$blocks_file)
   draw_on(p)
   expect_setequal(
     output_of(p),
@@ -320,8 +382,14 @@ test_that("a redraw removes the files and the sheets with an old number, and no 
   for (f in mine) {
     expect_identical(readLines(file.path(p$output, f)), "mine")
   }
-  expect_identical(names(read_book(file.path(p$output, figure_book))), "fig_2_est")
-  expect_identical(names(read_book(file.path(p$output, "tables.xlsx"))), "tab_2")
+  expect_identical(
+    names(read_book(file.path(p$output, figure_book))),
+    "fig_2_est"
+  )
+  expect_identical(
+    names(read_book(file.path(p$output, "tables.xlsx"))),
+    "tab_2_est"
+  )
   # Without a figure and a table, only the files of the analysis stay.
   writeLines(draw_lines(NULL, NULL), p$blocks_file)
   expect_identical(draw_on(p), character(0))
@@ -348,7 +416,7 @@ test_that("the record beside the output folder names each file with its md5, and
       paste(
         files,
         unname(tools::md5sum(file.path(p$output, files))),
-        c("fig_1_est", "fig_1_est", "tab_1"),
+        c("fig_1_est", "fig_1_est", "tab_1_est"),
         drawn_items(
           read_blocks(p$path, p$blocks_file),
           p$blocks_file,
@@ -359,7 +427,12 @@ test_that("the record beside the output folder names each file with its md5, and
     )
   )
   # A folder with a slash at its end has the same record.
-  draw_blocks(p$path, p$blocks_file, paste0(p$output, "/"), home = dirname(p$path))
+  draw_blocks(
+    p$path,
+    p$blocks_file,
+    paste0(p$output, "/"),
+    home = dirname(p$path)
+  )
   expect_identical(output_of(p), files)
   outside <- file.path(dirname(p$output), "mine.txt")
   writeLines("mine", outside)
@@ -387,7 +460,7 @@ test_that("the record beside the output folder names each file with its md5, and
 test_that("draw_blocks() stops on a figure or a workbook that something else replaced, names it, and changes no file", {
   replace <- list(
     fig_1_est.pdf = function(file) return(writeLines("mine", file)),
-    tables.xlsx = function(file) return(analysis_book(file, "tab_1")),
+    tables.xlsx = function(file) return(analysis_book(file, "tab_1_est")),
     data_behind_figures.xlsx = function(file) {
       return(analysis_book(file, "fig_1_est"))
     }
@@ -428,7 +501,7 @@ test_that("draw_blocks() stops on a file that it did not write, also on a workbo
   for (name in c("fig_1_est.pdf", "tables.xlsx", figure_book)) {
     p <- local_draw_project()
     dir.create(p$output)
-    file <- analysis_book(file.path(p$output, name), "tab_9")
+    file <- analysis_book(file.path(p$output, name), "tab_9_est")
     before <- state_of(p)
     expect_error_full(
       draw_on(p),
@@ -445,7 +518,7 @@ test_that("draw_blocks() stops on a file that it did not write, also on a workbo
   # A workbook that no block needs stays.
   p <- local_draw_project(draw_lines(table = NULL))
   dir.create(p$output)
-  file <- analysis_book(file.path(p$output, "tables.xlsx"), "tab_9")
+  file <- analysis_book(file.path(p$output, "tables.xlsx"), "tab_9_est")
   before <- tools::md5sum(file)
   draw_on(p)
   expect_identical(tools::md5sum(file), before)
@@ -517,7 +590,7 @@ test_that("draw_blocks() stops on a table whose formatter returns a vector", {
       draw_on(p)
     },
     paste(
-      "The table tab_1 of the block \"tab\" needs a formatter that returns a",
+      "The table tab_1_est of the block \"tab\" needs a formatter that returns a",
       "data.frame."
     )
   )
@@ -549,12 +622,12 @@ test_that("draw_blocks() stops on two blocks with one figure name", {
 test_that("draw_blocks() stops on two blocks with one table name", {
   p <- local_draw_project()
   writeLines(
-    rows_with("table = writeit::table_sheet(\"tab_1\")"),
+    rows_with("table = writeit::table_sheet(\"tab_1_est\")"),
     p$blocks_file
   )
   expect_error_full(
     draw_on(p),
-    "More than one block has the table tab_1. Give each table a name of its own."
+    "More than one block has the table tab_1_est. Give each table a name of its own."
   )
 })
 
@@ -626,7 +699,10 @@ book_parts <- function(file, sheet = 1) {
   read <- function(name) {
     return(xml2::xml_ns_strip(xml2::read_xml(file.path(folder, "xl", name))))
   }
-  shared <- xml2::xml_text(xml2::xml_find_all(read("sharedStrings.xml"), "//si"))
+  shared <- xml2::xml_text(xml2::xml_find_all(
+    read("sharedStrings.xml"),
+    "//si"
+  ))
   return(list(
     sheet = read(paste0("worksheets/sheet", sheet, ".xml")),
     styles = read("styles.xml"),
@@ -645,7 +721,10 @@ book_cell_values <- function(parts) {
     at = xml2::xml_attr(cells, "r"),
     type = type,
     value = value,
-    format = xml2::xml_attr(xml2::xml_find_all(parts$styles, "//cellXfs/xf"), "numFmtId")[
+    format = xml2::xml_attr(
+      xml2::xml_find_all(parts$styles, "//cellXfs/xf"),
+      "numFmtId"
+    )[
       cell_style(cells)
     ]
   ))
@@ -684,8 +763,16 @@ test_that("write_book() writes each value and each type as the old writer did", 
     expect_identical(new, old)
   }
   expect_identical(
-    openxlsx::read.xlsx(file.path(folder, "new.xlsx"), "one", detectDates = TRUE),
-    openxlsx::read.xlsx(file.path(folder, "old.xlsx"), "one", detectDates = TRUE)
+    openxlsx::read.xlsx(
+      file.path(folder, "new.xlsx"),
+      "one",
+      detectDates = TRUE
+    ),
+    openxlsx::read.xlsx(
+      file.path(folder, "old.xlsx"),
+      "one",
+      detectDates = TRUE
+    )
   )
 })
 
@@ -693,7 +780,10 @@ test_that("a column of a workbook has the width of its longest line and its head
   folder <- withr::local_tempdir()
   write_book(list(one = mixed_sheet()), "new.xlsx", folder)
   parts <- book_parts(file.path(folder, "new.xlsx"))
-  width <- as.numeric(xml2::xml_attr(xml2::xml_find_all(parts$sheet, "//col"), "width"))
+  width <- as.numeric(xml2::xml_attr(
+    xml2::xml_find_all(parts$sheet, "//col"),
+    "width"
+  ))
   # The day has 10 characters, the longest line of text 11 and middle 20.
   expect_equal(width, c(8, 8, 8, 11, 12, 60, 8, 60, 21))
 })
@@ -709,10 +799,18 @@ test_that("a workbook has a bold header that wraps and stays in view, and only a
   at <- xml2::xml_attr(cells, "r")
   xf <- xml2::xml_find_all(parts$styles, "//cellXfs/xf")
   style <- cell_style(cells)
-  wraps <- xml2::xml_attr(xml2::xml_find_first(xf, "alignment"), "wrapText") %in% "1"
+  wraps <- xml2::xml_attr(
+    xml2::xml_find_first(xf, "alignment"),
+    "wrapText"
+  ) %in%
+    "1"
   wraps <- wraps[style]
   fonts <- xml2::xml_find_all(parts$styles, "//fonts/font")
-  is_bold <- vapply(fonts, function(f) return(length(xml2::xml_find_all(f, "b")) > 0), NA)
+  is_bold <- vapply(
+    fonts,
+    function(f) return(length(xml2::xml_find_all(f, "b")) > 0),
+    NA
+  )
   bold <- is_bold[as.integer(xml2::xml_attr(xf, "fontId")) + 1][style]
   header <- paste0(LETTERS[1:9], 1)
   expect_setequal(at[bold], header)

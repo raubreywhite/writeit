@@ -1,3 +1,16 @@
+# writeit 2027.1.3
+
+- `display_numbering`, in the set `writeit_2026_12_22`, fails captions of one series that are out of order in a file, such as Table S1, S4, S3. Before, it read the order of the citations only.
+- `display_numbering` fails a workbook and a sheet whose name starts with `nonum_`, because it belongs to no display. A text file and an image MAY have such a name. Move the workbook out of the output folder.
+- New rule `display_names`. `writeit.yml` lists sets of names in their order, such as the groups of a comparison. The rule fails a header or a row of `tables.xlsx` that is out of that order. Without a list it finds nothing.
+- New rule `pointers_kept`. It fails a pointer, such as "Table S2", that names another display than in the same sentence of the draft before. With one draft it gives SKIP.
+- `block()` gets the argument `parts`. `make_blocks()` then stops when the counts of an exhaustive category do not add up to their total. It also stops on an absent part and on a masked or missing count.
+- `table_sheet()` takes a name after the number, such as `tab_1_weekly`, and `tab_1` stops. So after two tables swap their numbers, an old `word_table("tab_1_weekly")` stops too, and does not show the other table. Give each table a name in `blocks.R` and in the `.qmd` files. Then run `draw_blocks()` and `render_built()`; the values stay.
+- `draw_blocks()` stops when two tables have one number.
+- A block can move in the list `blocks`, and its values stay current. Before, each reader stopped, and a project with imported values could not make them again. A new, a removed and a renamed block still need new values.
+- `draft_current` fails a file of `resources/` that reads code from outside that folder, such as `source("../../../../R/helper.R")`, because no record shows a change of it. Move the file into `resources/`.
+- `cross_references()` and `cross_references_found` read the last item of "Tables S1, S2, and S3". For a pointer "Fig. 1", `cross_references()` gives the title of the caption "Figure 1", and the other way round.
+
 # writeit 2027.1.2
 
 - `document_sections` no longer counts the words of a heading, neither for the section and its subsections nor for `total`. An abstract of exactly 250 words now passes `max: 250`. Before, its heading made it 251. The text of a footnote on a heading still counts.

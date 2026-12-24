@@ -459,3 +459,17 @@ test_that("a number that counts something is not in the run of a supplementary w
     expect_identical(xref_mixed(x), character(0), info = x)
   }
 })
+
+test_that("the last item of a list with a comma before and is a target, and Fig. 1 has the title of Figure 1", {
+  x <- cross_references(xref_files(
+    c("Tables S1, S2, and S3 and Fig. 1 show it.", "", "**Figure 1.** Counts."),
+    "A text."
+  ))
+  expect_identical(
+    x$target,
+    c("Table S1", "Table S2", "Table S3", "Fig. 1")
+  )
+  expect_identical(x$title, c(NA, NA, NA, "Counts"))
+  x <- cross_references(xref_files(c("See Figure 1.", "", "**Fig. 1 | Counts.**")))
+  expect_identical(x$title, "Counts")
+})

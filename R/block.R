@@ -25,6 +25,8 @@
 #'   `blocks.R`, it MUST be a number in the call.
 #' @param table A [table_sheet()], an [external()], or `NULL` for a block without a
 #'   table.
+#' @param parts `NULL`, or a list that names the counts that MUST add up to their total. The
+#'   section "Parts and their total" gives its fields.
 #' @details
 #' [draw_blocks()] draws `figure` from the raw value of the block, and writes
 #' the formatted value of the block as the sheet `table`.
@@ -35,9 +37,44 @@
 #' Give a block a name without a figure or a table number, such as `timing`.
 #' A new number then changes only `figure` or `table`, and the values stay
 #' current.
+#' @section Parts and their total:
+#' The parts of an exhaustive category, such as the levels of education and the persons with
+#' missing data, add up to the number of persons. Declare it, and [make_blocks()] checks it:
+#'
+#' ```r
+#' cohort = writeit::block(
+#'   function(results) return(results$cohort),
+#'   format = "cohort",
+#'   table = writeit::table_sheet("tab_1_cohort"),
+#'   parts = list(
+#'     n = "n",
+#'     total = "total",
+#'     by = "variable",
+#'     part = "level",
+#'     levels = list(education = c("Low", "High", "Missing"))
+#'   )
+#' )
+#' ```
+#'
+#' The fields of `parts` are:
+#' - `n` and `total`: the columns of the raw value with the count of each part and with the
+#'   total. The total stands in each row.
+#' - `by`: one or more columns. The rows with the same values in them are one group. Without
+#'   `by`, all rows are one group.
+#' - `levels` and `part`: the parts that MUST be there, and the column that holds their names.
+#'   `levels` is a character vector for each group. It MAY also be a list with one vector for
+#'   each value of the first column of `by`.
+#'
+#' `make_blocks()` stops when the sum of `n` in a group is not `total`, or when a group has more
+#' than one total. A part with the count 0 does not change the sum, so only `levels` finds that it
+#' is absent. A list in `levels` also finds an absent group.
+#'
+#' Each count MUST be a whole number of 0 or more. `make_blocks()` stops on `NA`, on a masked
+#' count such as `"<5"` and on a negative number, and never counts one as 0. The check reads the
+#' value before `digits` and after it, and not the text that the formatter makes from it.
 #' @return A list with the elements `fn`, `format` and `items`, of the class
 #'   `writeit_block`. `items` has no names. The list also holds `figure`,
-#'   `digits` and `table` when they are given. `format` MAY be `NULL`.
+#'   `digits`, `table` and `parts` when they are given. `format` MAY be `NULL`.
 #' @examples
 #' b <- block(
 #'   function(results) return(results$estimates),
@@ -53,7 +90,8 @@ block <- function(
   items = character(0),
   figure = NULL,
   digits = NULL,
-  table = NULL
+  table = NULL,
+  parts = NULL
 ) {
   if (!is.null(fn) && !is.function(fn)) {
     stop("`fn` must be a function of results.", call. = FALSE)
@@ -66,14 +104,11 @@ block <- function(
   }
   figure <- check_shown(figure, "figure")
   table <- check_shown(table, "table")
-  problem <- block_parts_problem(fn, format, digits, figure, table)
-  if (!is.null(problem)) {
-    stop("The block", problem, ".", call. = FALSE)
-  }
-  problem <- items_problem(items)
-  if (!is.null(problem)) {
-    stop("`items` ", problem, ".", call. = FALSE)
-  }
+  stop_on_problem(
+    "The block",
+    block_arguments_problem(fn, format, digits, figure, table, parts)
+  )
+  stop_on_problem("`items` ", items_problem(items))
   out <- list(fn = fn, format = format, items = unname(items))
   out$figure <- figure
   if (!is.null(digits)) {
@@ -86,14 +121,29 @@ block <- function(
     out$digits <- as.integer(digits)
   }
   out$table <- table
+  if (!is.null(parts)) {
+    stop_on_problem("`parts` ", parts_problem(parts))
+    out$parts <- parts
+  }
   return(structure(out, class = "writeit_block"))
+}
+
+# Stops with the sentence that `start` and `problem` make, unless `problem` is NULL.
+stop_on_problem <- function(start, problem) {
+  if (!is.null(problem)) {
+    stop(start, problem, ".", call. = FALSE)
+  }
+  return(invisible(NULL))
 }
 
 # What is wrong with the arguments of a block together, as the end of a sentence
 # that starts with the block, or NULL. Each is an argument of block(), or its code. A
 # NULL is an absent argument.
-block_parts_problem <- function(fn, format, digits, figure, table) {
+block_arguments_problem <- function(fn, format, digits, figure, table, parts) {
   if (is.null(fn)) {
+    if (!is.null(parts)) {
+      return(" has parts and no fn, so it has no value with counts")
+    }
     return(no_fn_problem(format, digits, figure, table))
   }
   if (!is.null(format)) {
@@ -108,7 +158,7 @@ block_parts_problem <- function(fn, format, digits, figure, table) {
   return(NULL)
 }
 
-# block_parts_problem() for a block without fn. It has no value, so nothing else of
+# block_arguments_problem() for a block without fn. It has no value, so nothing else of
 # it can need one.
 no_fn_problem <- function(format, digits, figure, table) {
   shown <- Filter(Negate(is.null), list(figure, table))

@@ -374,11 +374,12 @@ rule_draft_current <- function(
   if (is.null(file_or_null(file.path(path, at$formatters)))) {
     at$formatters <- NULL
   }
-  return(rows_or_error(
-    "draft_current",
-    path,
-    draft$folder,
-    old_draft_rows(path, draft$folder, at)
+  check <- function(rows) {
+    return(rows_or_error("draft_current", path, draft$folder, rows))
+  }
+  return(rbind(
+    check(old_draft_rows(path, draft$folder, at)),
+    check(outside_code_rows(path, draft$folder))
   ))
 }
 

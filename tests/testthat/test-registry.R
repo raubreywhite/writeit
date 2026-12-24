@@ -17,6 +17,7 @@ m_rules <- c(
   "built_reads_own_version",
   "draft_names",
   "display_numbering",
+  "display_names",
   "guidelines_valid",
   "guidelines_covered",
   "methods_no_results",
@@ -28,7 +29,8 @@ m_rules <- c(
   "no_em_dash",
   "no_list_lines",
   "no_internal_names",
-  "cross_references_found"
+  "cross_references_found",
+  "pointers_kept"
 )
 
 # The entries of the rule set writeit_2026_12_22, as YAML reads them.
@@ -38,7 +40,7 @@ checkit_set_entries <- function() {
   ))
 }
 
-test_that("writeit_rules gives the 4 H rules, then the 22 M rules", {
+test_that("writeit_rules gives the 4 H rules, then the 24 M rules", {
   expect_identical(names(writeit_rules()), c(h_rules, m_rules))
   expect_identical(names(writeit_rules("H")), h_rules)
   expect_identical(names(writeit_rules("M")), m_rules)
@@ -80,6 +82,7 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     built_reads_own_version = rule_built_reads_own_version,
     draft_names = rule_draft_names,
     display_numbering = rule_display_numbering,
+    display_names = rule_display_names,
     guidelines_valid = rule_guidelines_valid,
     guidelines_covered = rule_guidelines_covered,
     methods_no_results = rule_methods_no_results,
@@ -91,10 +94,11 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     no_em_dash = rule_no_em_dash,
     no_list_lines = rule_no_list_lines,
     no_internal_names = rule_no_internal_names,
-    cross_references_found = rule_cross_references_found
+    cross_references_found = rule_cross_references_found,
+    pointers_kept = rule_pointers_kept
   )
   expect_identical(names(fns), names(rules))
-  # Fourteen rules take a YAML map, an empty sequence or a boolean word, and
+  # Sixteen rules take a YAML map, an empty sequence or a boolean word, and
   # their function holds the rule function.
   from_yaml <- c(
     "results_contract",
@@ -102,6 +106,7 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     "check_blocks",
     "real_values_used",
     "display_numbering",
+    "display_names",
     "guidelines_valid",
     "guidelines_covered",
     "methods_no_results",
@@ -110,7 +115,8 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     "no_em_dash",
     "no_list_lines",
     "no_internal_names",
-    "cross_references_found"
+    "cross_references_found",
+    "pointers_kept"
   )
   for (name in names(rules)) {
     fn <- rules[[name]]$fn
@@ -158,7 +164,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       draft_is_real = "the newest draft has no fake values",
       built_reads_own_version = "each .qs2 file that the sources of the newest draft folder manuscript/built/{version} name is the blocks file of its record",
       draft_names = "each folder of manuscript/built and each .docx file of manuscript/manual has a name that matches its pattern",
-      display_numbering = "every output name and sheet name has a number or nonum_, and the manuscript cites each series in the order 1, 2, 3",
+      display_numbering = "every output name has a number or is a nonum_ file that is no workbook, every sheet name has a number, and the manuscript cites each series in the order 1, 2, 3",
+      display_names = "the names of each set have one order in each table",
       guidelines_valid = "each guidelines/*.yml follows the checklist schema",
       guidelines_covered = "each result item of guidelines/*.yml has a block, and each item of a block is in guidelines/*.yml",
       methods_no_results = "the Methods section of the manuscript holds no interval, no p-value, no number with three or more significant digits and no number with a number in brackets of a block",
@@ -170,7 +177,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       no_em_dash = "no line of the .md files of the newest draft holds an em dash",
       no_list_lines = "no line of the main text of the .md files of the newest draft is a list line, outside the sections of lists_under",
       no_internal_names = "no line of the .md files of the newest draft, outside the reference section, holds an internal name",
-      cross_references_found = "each pointer of the .md files of the newest draft names an item with a caption or a heading"
+      cross_references_found = "each pointer of the .md files of the newest draft names an item with a caption or a heading",
+      pointers_kept = "each pointer names the same display as in the draft before"
     )
   )
   expect_identical(
@@ -189,7 +197,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       draft_is_real = "make the real values, and render the draft again with them",
       built_reads_own_version = "write the whole path of that blocks file, relative to resources/, in a file at the top of resources/, or render the draft again with the blocks file that it reads as blocks_values of writeit::render_built()",
       draft_names = "rename it to that pattern",
-      display_numbering = "rename the output file or the sheet by the scheme of ?writeit::writeit_rules, or renumber the figures and the tables of the outputs and of the manuscript in the order of their first citation",
+      display_numbering = "rename the output file or the sheet by the scheme of ?writeit::writeit_rules, or renumber the figures and the tables of the outputs and of the manuscript in the order of their first citation, and put the displays in that order",
+      display_names = "give the formatter of the table the order of the set, or correct the set in the config file",
       guidelines_valid = "correct the file to the checklist schema of ?writeit::read_guidelines",
       guidelines_covered = "name the item in items of a writeit::block() in the blocks file, or correct the item of the block to one of the checklist files",
       methods_no_results = "move the value to the Results section, or write the sentence without it",
@@ -201,7 +210,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       no_em_dash = "write a colon, a comma or a full stop in place of the em dash",
       no_list_lines = "write the list as sentences, or name its section in lists_under in the config file",
       no_internal_names = "write the name in words that a reader of the paper knows",
-      cross_references_found = "correct the pointer, or add the caption or the heading of the item"
+      cross_references_found = "correct the pointer, or add the caption or the heading of the item",
+      pointers_kept = "give the pointer the number that its display has now"
     )
   )
 })
@@ -238,7 +248,13 @@ test_that("with a draft and no finding, the PASS row of each draft rule is its p
   write_lines(
     home,
     "manuscript/built/v001_m01/resources/rendered.tsv",
-    c("name\tmd5", "numbers\tx", "code\tx", "values\tresults/v001/blocks.qs2", "fake\tFALSE")
+    c(
+      "name\tmd5",
+      "numbers\tx",
+      "code\tx",
+      "values\tresults/v001/blocks.qs2",
+      "fake\tFALSE"
+    )
   )
   scope <- checkit::default_scope(home)
   rules <- writeit_rules("M")

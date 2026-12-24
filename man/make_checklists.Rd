@@ -131,7 +131,7 @@ The column Reported in names headings, joined by \verb{; }. It names a heading w
 section holds one of these:
 \itemize{
 \item the caption of a numbered figure or table of a block of the item, such as
-"Table 1. Weekly rates." for \code{table_sheet("tab_1")}.
+"Table 1. Weekly rates." for \code{table_sheet("tab_1_weekly")}.
 \item a string of the item that is a result, as the rule \code{methods_no_results} of
 \code{\link[=writeit_rules]{writeit_rules()}} tells it. Another string, such as the label "a" or the count
 "37", names no heading, because many sections can hold it.

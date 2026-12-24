@@ -137,8 +137,9 @@ check_figure_formats <- function(formats) {
 #' `table_sheet()` declares that the formatted value of one [block()] is a
 #' table of the manuscript. Give it as the argument `table` of [block()].
 #'
-#' @param name The name of the sheet of `tables.xlsx`: `tab_N`, `tab_sN` or
-#'   `tab_edN`, such as `tab_1`.
+#' @param name The name of the sheet of `tables.xlsx`: `tab_N_<name>`, `tab_sN_<name>` or
+#'   `tab_edN_<name>`, such as `tab_1_weekly`. It holds lower-case letters, digits and `_`
+#'   only, and at most 31 characters.
 #' @details
 #' [draw_blocks()] writes the sheet. The formatter of the block MUST return a
 #' data.frame, and each house formatter returns a character vector. So the block
@@ -154,18 +155,19 @@ check_figure_formats <- function(formats) {
 #' ```
 #'
 #' The block then has `format = "weekly"`. [txt()] gives the shape of the file.
-#' `word_table("tab_1")` puts the same table into the draft, see [word_table()].
+#' `word_table("tab_1_weekly")` puts the same table into the draft, see [word_table()].
+#'
+#' The name after the number belongs to the table. When `tab_1_weekly` becomes `tab_2_weekly`,
+#' an old call `word_table("tab_1_weekly")` stops, and does not take the new Table 1.
 #' @return An object of the class `writeit_table`: a list with `name`.
 #' @examples
-#' table_sheet("tab_1")$name
+#' table_sheet("tab_1_weekly")$name
 #' @family blocks
 #' @export
 table_sheet <- function(name) {
-  if (!is_one_string(name) || !grepl(display_table_sheet_pattern, name)) {
-    stop(
-      "`name` must be one sheet name tab_N, tab_sN or tab_edN.",
-      call. = FALSE
-    )
+  problem <- table_name_problem(name)
+  if (!is.null(problem)) {
+    stop("`name` ", problem, ".", call. = FALSE)
   }
   return(structure(list(name = name), class = "writeit_table"))
 }
@@ -200,7 +202,7 @@ table_sheet <- function(name) {
 #'   figure, as the sheet `<name>`. A list gives one sheet `<name>.<element>` for
 #'   each data.frame.
 #' - `tables.xlsx`, with the formatted value of each block with a table, as
-#'   the sheet `tab_N`.
+#'   the sheet `tab_N_<name>`.
 #' - `<name>_external.txt` for each [external()], and its image when it has one.
 #'
 #' Each PNG and PDF has a white background, also with `ggplot2::theme_void()`.
@@ -332,6 +334,7 @@ draw_blocks <- function(
   )
   figures <- drawn_only(figures, "figure")
   tables <- drawn_only(tables, "table")
+  check_table_numbers(tables)
   wanted <- drawn_items(values, blocks_file, formatters_file, home)
   record <- read_drawn(output)
   files <- unique(wanted$name)
@@ -376,6 +379,45 @@ draw_blocks <- function(
   remove_files(file.path(output, setdiff(record$name, files)))
   write_drawn(output, now)
   return(invisible(file.path(output, files)))
+}
+
+# What is wrong with the name `name` of a table_sheet(), as the end of a sentence that starts
+# with the name, or NULL.
+table_name_problem <- function(name) {
+  if (!is_one_string(name) || !grepl(display_table_sheet_pattern, name)) {
+    return(paste(
+      "must be tab_N_<name>, tab_sN_<name> or tab_edN_<name>, such as",
+      "tab_1_weekly, with lower-case letters, digits and _ only"
+    ))
+  }
+  if (nchar(name) > figure_name_chars) {
+    return(paste0(
+      "has ",
+      nchar(name),
+      " characters. It is the name of a sheet of tables.xlsx, and Excel allows ",
+      "at most ",
+      figure_name_chars
+    ))
+  }
+  return(NULL)
+}
+
+# Stops when two of the blocks `tables` with a table_sheet() have one number.
+check_table_numbers <- function(tables) {
+  names <- vapply(tables, function(b) return(b$table$name), character(1))
+  key <- display_key(names)
+  twice <- key[duplicated(key)]
+  if (length(twice) > 0) {
+    stop(
+      "More than one table has the number of ",
+      twice[1],
+      ": ",
+      paste(names[key == twice[1]], collapse = " and "),
+      ". Give each table a number of its own.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
 }
 
 # The blocks of `blocks` with the element `what`, "figure" or "table". Stops

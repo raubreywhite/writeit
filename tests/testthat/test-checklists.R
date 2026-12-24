@@ -564,7 +564,7 @@ labels_project <- function(md, env = parent.frame()) {
       "  groups = writeit::block(",
       "    function(results) results$groups,",
       "    format = \"groups\",",
-      "    table = writeit::table_sheet(\"tab_s2\"),",
+      "    table = writeit::table_sheet(\"tab_s2_x\"),",
       "    items = \"mini:2\"",
       "  )",
       ")"
@@ -660,7 +660,7 @@ test_that("declared_key() gives the number of a figure, a table and an external 
     "fig_12"
   )
   expect_identical(
-    declared_key(quote(writeit::table_sheet("tab_ed3")), table_sheet),
+    declared_key(quote(writeit::table_sheet("tab_ed3_x")), table_sheet),
     "tab_ed3"
   )
   expect_identical(
@@ -672,7 +672,7 @@ test_that("declared_key() gives the number of a figure, a table and an external 
   )
   # The blocks file MAY hold c() of one string.
   expect_identical(
-    declared_key(quote(writeit::table_sheet(c("tab_1"))), table_sheet),
+    declared_key(quote(writeit::table_sheet(c("tab_1_x"))), table_sheet),
     "tab_1"
   )
   expect_null(declared_key(quote(writeit::figure("nonum_a", f)), figure))

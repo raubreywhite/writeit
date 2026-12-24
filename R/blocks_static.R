@@ -783,11 +783,14 @@ block_problem <- function(e, functions) {
   if (is.null(problem) && !is.null(digits) && !is_count(digits)) {
     problem <- " has digits that are not one whole number of 1 or more"
   }
+  if (is.null(problem)) {
+    problem <- parts_code_problem(e$args[["parts"]])
+  }
   return(problem)
 }
 
 # What is wrong with the format, the figure and the table of the element `e`, as
-# block_problem() gives it. block_parts_problem() is the check of block() too.
+# block_problem() gives it. block_arguments_problem() is the check of block() too.
 block_shown_problem <- function(e, functions) {
   format <- e$args[["format"]]
   if (!is.null(format) && is.null(e$format)) {
@@ -807,12 +810,19 @@ block_shown_problem <- function(e, functions) {
       "assigns before blocks"
     ))
   }
-  return(block_parts_problem(
+  if (!is.null(table) && !is_external(table)) {
+    problem <- table_name_problem(declared_name(table, table_sheet))
+    if (!is.null(problem)) {
+      return(paste0(": the name of its table ", problem))
+    }
+  }
+  return(block_arguments_problem(
     e$args[["fn"]],
     format,
     e$args[["digits"]],
     figure,
-    table
+    table,
+    e$args[["parts"]]
   ))
 }
 
@@ -882,7 +892,7 @@ block_formats_problem <- function(elements, own, file) {
 # end of a sentence that starts with the element, or NULL. `functions` are
 # the functions that the blocks file assigns before blocks. A function of
 # another file or after blocks does not count, because code_md5 would not show
-# its change. block_parts_problem() tells which block needs no fn.
+# its change. block_arguments_problem() tells which block needs no fn.
 block_call_problem <- function(e, functions) {
   if (!e$is_block) {
     return(" is not a call writeit::block(fn, format, items)")

@@ -41,7 +41,7 @@ The slope was `r number("slope")` per week. Figure 1 shows the curve. Table 1 gi
 ```{r}
 #| echo: false
 writeit::word_table(
-  "tab_1",
+  "tab_1_weekly",
   caption = "**Table 1.** The mean of each week.",
   path = values_file,
   blocks_file = blocks_file

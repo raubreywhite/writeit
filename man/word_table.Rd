@@ -21,7 +21,7 @@ word_table(
 }
 \arguments{
 \item{x}{A data.frame with text in each column, or the name of the \code{\link[=table_sheet]{table_sheet()}} of a
-block, such as \code{"tab_1"}.}
+block, such as \code{"tab_1_weekly"}.}
 
 \item{caption}{\code{NULL}, or one string: the caption above the table, such as
 \code{"**Table 1.** Weekly rates."}.}

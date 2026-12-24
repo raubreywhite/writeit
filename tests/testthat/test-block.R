@@ -64,7 +64,7 @@ test_that("block() takes no format for a block with a figure, and stops on a blo
     "The block has no format and no figure. Give it one of them."
   )
   expect_error_full(
-    block(fn, figure = f, table = table_sheet("tab_1")),
+    block(fn, figure = f, table = table_sheet("tab_1_x")),
     "The block has a table and no format. A formatter makes the table."
   )
 })

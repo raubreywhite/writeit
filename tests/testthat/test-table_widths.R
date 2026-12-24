@@ -612,10 +612,10 @@ test_that("a table that is too wide gets 8 pt, and else stops with the column, t
   )) {
     expect_match(conditionMessage(text), part, fixed = TRUE)
   }
-  named <- table_parts(x, NULL, NULL, NULL, NULL, NULL, name = "tab_1")
+  named <- table_parts(x, NULL, NULL, NULL, NULL, NULL, name = "tab_1_x")
   expect_error(
     table_widths(named, 6000, 0L),
-    "The table \"tab_1\" is too wide",
+    "The table \"tab_1_x\" is too wide",
     fixed = TRUE
   )
   wide <- expect_error(table_widths(tab, 6000, 0L, landscape = TRUE))

@@ -12,13 +12,13 @@ The rules of \code{"H"} come first, whatever the order of \code{stage}.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
-\code{"H"}, then 22 rules of stage \code{"M"}, each of the selected stages.
+\code{"H"}, then 24 rules of stage \code{"M"}, each of the selected stages.
 }
 \description{
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
 \code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
-The set \code{writeit_2026_12_22} holds all 26 rules.
+The set \code{writeit_2026_12_22} holds all 28 rules.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
@@ -78,7 +78,13 @@ draft whose output folder is absent fails.
 the blocks. It compares the record of \code{\link[=render_built]{render_built()}} with the files as they
 are now. A draft without its record fails, and so does a draft whose record has a
 field that is \code{NA} in \code{\link[=read_rendered]{read_rendered()}}. So does a file of the draft that
-changed after the render, and a \code{.docx} that the last build did not write.
+changed after the render, and a \code{.docx} that the last build did not write. A \code{.qmd}, \code{.Rmd}
+or \code{.R} file of \verb{resources/} that reads code from outside that folder fails too, because
+the record does not cover such code. The rule finds \code{source()}, \code{sys.source()},
+\code{knitr::read_chunk()}, \code{knitr::knit_child()}, the chunk options \code{child} and \code{file}, and
+\verb{\{\{< include >\}\}}. Each MUST name its file as one string. The path starts at \verb{resources/},
+also in a file of a folder below it, because the render runs there. A script that
+\code{source()} runs with \code{chdir = TRUE} starts at its own folder.
 \item \code{drawings_current}: each figure and each table of \code{\link[=draw_blocks]{draw_blocks()}} is not older
 than the values, the code and the external image of its block. A file of the
 output folder whose name starts with \code{fig_} or \code{tab_} fails when no block has it.
@@ -106,14 +112,20 @@ each such piece fails.
 \code{.docx} file of \code{manual} matches \code{manual_pattern}. It gives SKIP when
 there is no such folder and no such file.
 \item \code{display_numbering}: each output name and sheet name has a number, such
-as \code{fig_1}, \code{fig_s1}, \code{fig_ed1}, \code{tab_1}, \code{tab_s1} or \code{tab_ed1}, or
-starts with \code{nonum_}. The manuscript cites each series in the order 1,
-2, 3, and matches the outputs of its own version. A citation is \code{Figure}, \code{Fig.} or
+as \code{fig_1}, \code{fig_s1}, \code{fig_ed1}, \code{tab_1}, \code{tab_s1} or \code{tab_ed1}, and then a name, such as
+\code{fig_1_curve} and \code{tab_1_weekly}. The name of a text file
+or an image MAY start with \code{nonum_}. A workbook or a sheet with such a name fails, because it
+belongs to no display. The manuscript cites each series in the order 1,
+2, 3, and matches the outputs of its own version. In each file, such as the supplement, the
+captions of each series have the order 1, 2, 3 too. A caption that comes again, such as that
+of a continued table, is no fault. A citation is \code{Figure}, \code{Fig.} or
 \code{Table} and its number. Small letters count after a capital qualifier, such as
 \verb{Supplementary table 2}, or inside a bracket. A number before \verb{(limit}, and a plural
 in small letters with one number, such as \verb{tables 4}, are counts. An absent output folder fails when a blocks file, a draft or a
 manuscript file needs it. The rule gives SKIP when there is no output
 file and no manuscript file.
+\item \code{display_names}: the names of each set of \code{names}, such as the groups of a comparison,
+have one order in each table. The section "The order of names" below tells more.
 \item \code{guidelines_valid}: each checklist file follows the schema of
 \code{\link[=read_guidelines]{read_guidelines()}}. It gives SKIP when there is no checklist file.
 \item \code{guidelines_covered}: each result item of a checklist file has a block,
@@ -167,14 +179,16 @@ or a Supplementary Methods section. A main-text "Table N", "Figure N" or
 "Fig. N" needs no caption. A list such as "Supplementary Figures 1 and S2" fails,
 because each supplementary number needs its S. \code{\link[=cross_references]{cross_references()}} lists each pointer
 beside its item.
+\item \code{pointers_kept}: a pointer names the same display as in the draft before. The section
+"Pointers after a new numbering" below tells more.
 }
 
 Each rule that reads the text of a manuscript leaves out a Word comment and a tracked
 deletion. Pandoc writes them as spans of the classes \code{comment-start} and \code{deletion}.
 The text that a comment is attached to counts, and so does a tracked insertion.
 
-The four rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names} and
-\code{cross_references_found} read the \code{.md} files that the selection of
+The five rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names},
+\code{cross_references_found} and \code{pointers_kept} read the \code{.md} files that the selection of
 \code{methods_no_results} gives. Each gives one SKIP row when there is none.
 The three text rules do not read an image, also one whose caption goes over lines, an HTML
 comment, an HTML tag or a math span. A line number is the line of the file. \code{\link[=text_notes]{text_notes()}}
@@ -258,6 +272,72 @@ The PASS line holds each named section with its count and its limit, such as
 line holds them. A listed document that is not in the draft is no fault, and the line says
 "no sap in the draft". Without a list the rule gives PASS, and without a draft SKIP.
 \code{check_all()} stops on a wrong list, with a message that names the place.
+}
+
+\section{The order of names}{
+
+\code{names} of the rule \code{display_names} is a map in \code{writeit.yml}. Each set has two or more names
+in the order that each table has:
+
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{rules:
+  display_names:
+    names:
+      groups: [Unexposed, Exposed before, Exposed during]
+}\if{html}{\out{</div>}}
+
+The rule reads each sheet of \code{tables.xlsx}. It gives one FAIL for each of these places where
+the names of a set are out of order:
+\itemize{
+\item the headers.
+\item the first column. When rows next to each other have the same text there, that column names a
+group. The rule then also reads the next column inside each group. It reads two levels of groups
+at most, as \code{\link[=word_table]{word_table()}} has them. Write the group in each of its rows.
+}
+
+The names can start again in each group, such as Unexposed, Exposed, Unexposed, Exposed. A name
+MAY be absent, and a text that is in no set does not count. When one name has more columns, such
+as \code{Exposed: n} and \verb{Exposed: \%}, they MUST stand next to each other. So \code{Unexposed: n},
+\code{Exposed: n}, \verb{Unexposed: \%}, \verb{Exposed: \%} fails.
+
+A cell has a name when its text is the name in the same capitals. A bracket, a colon, a comma, a
+semicolon or \verb{n =} MAY follow it, as in \code{Exposed (n = 120)}. Bold, italic and a footnote mark do not
+count.
+
+Without a list the rule gives PASS, and the PASS line says so. The line also names each set that
+no table has. Without a workbook it gives SKIP. The rule does not find two columns whose values
+changed places below correct headers, and it does not read the image of an \code{\link[=external]{external()}}.
+}
+
+\section{Pointers after a new numbering}{
+
+The rule \code{pointers_kept} compares the newest draft with the draft before it. It reads each
+sentence with a pointer that is in both, in a file of the same name. The numbers of the pointers
+MAY differ, and another number, such as a year, MUST be the same. "Fig. 1" and "Figure 1" are one
+figure. A pointer to another title fails in two cases:
+\itemize{
+\item Its old title has another number now.
+\item Its new title had another number before.
+}
+
+So a pointer that kept its number while the displays got new ones fails. A new numbering
+that changes the pointers and the displays together passes.
+
+The rule does not compare these:
+\itemize{
+\item A sentence with other words or other results. A sentence that starts with a number is read
+together with the one before it.
+\item A sentence that a draft has more than once with different targets, such as "See Table S1." and
+"See Table S2.".
+\item A list or a range with another number of items.
+\item A pointer or a list with a display that has no title in one of the drafts.
+\item A pointer or a list with a display whose title one of the drafts has twice.
+\item The order in a list, such as "Tables S1 and S2", also with the word "respectively".
+}
+
+When the old title is gone and the new title is new, the display can be the same one with other
+words in its title. When both displays kept their numbers, the author gave the pointer another
+display. Both are no fault, and the PASS line names the pointer for a reader. The rule
+does not find a pointer that was wrong in the draft before. With one draft it gives SKIP.
 }
 
 \examples{

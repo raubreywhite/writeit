@@ -28,7 +28,7 @@ cat(
 - **The name of the file.** The main file is `manuscript.qmd`. `render_built()` gives only `manuscript.docx` double line spacing and line numbers, and each other file single spacing and no line numbers. Each page of each Word file gets its number in the footer, unless `reference.docx` has a page number.
 - **The first chunk** holds the paths of the values and of the blocks file. Its function `number()` gives one number of a block, so no other line repeats the paths.
 - **The headings** are the default list of a new pbn project. The section "The sections and their limits" tells how to change the list. `check_all()` also fails a manuscript without "Methods". It fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
-- **The number** is the block `slope`, the figure is that of the block `curve`, and the table `tab_1` is that of the block `weekly`. The next section declares the three blocks.
+- **The number** is the block `slope`, the figure is that of the block `curve`, and the table `tab_1_weekly` is that of the block `weekly`. The next section declares the three blocks.
 - **The captions** start with "Figure 1." and "Table 1.". The text cites both.
 - **The reference** `@doe2020` is an invented entry of the file `references.bib`. Delete the entry and its sentence when you add your first real reference.
 
@@ -113,14 +113,14 @@ blocks <- list(
   weekly = writeit::block(
     function(results) return(results$weekly),
     format = "weekly",
-    table = writeit::table_sheet("tab_1")
+    table = writeit::table_sheet("tab_1_weekly")
   )
 )
 ```
 
 Give a figure of a Word file `formats = "png"`. The default is a PDF, which Quarto puts into the `.docx` as a PDF, and not as an image format of Word. A PDF embeds its fonts, and needs an R with cairo. The function of a figure returns a ggplot, a patchwork or a grob, such as a gtable.
 
-**Each numbered figure and table that the text cites needs its own block.** A table has a block with a `table_sheet()`, also a table of the supplement, such as `table_sheet("tab_s1")` for Supplementary Table 1. The rule `display_numbering` fails a cited item that the output folder does not have.
+**Each numbered figure and table that the text cites needs its own block.** A table has a block with a `table_sheet()`, also a table of the supplement, such as `table_sheet("tab_s1_codes")` for Supplementary Table 1. The rule `display_numbering` fails a cited item that the output folder does not have.
 
 A figure or a table that a person made, such as a flow chart, has a block with an `external()`. The block needs no function of the results, and it has no value:
 
@@ -135,6 +135,25 @@ flow = writeit::block(
 ```
 
 `draw_blocks()` writes the note as `fig_2_flow_external.txt`, and copies the image as `fig_2_flow.png`. A table that you type in the `.qmd` has an `external()` with a name such as `tab_2_codes` and no `file`. Type it as a data.frame, and give that to `word_table()`.
+
+**A category whose parts add up to a total declares them with `parts`.** `make_blocks()` stops when the counts do not add up, or when a part of `levels` is absent:
+
+```r
+cohort = writeit::block(
+  function(results) return(results$cohort),
+  format = "cohort",
+  table = writeit::table_sheet("tab_2_cohort"),
+  parts = list(
+    n = "n",
+    total = "total",
+    by = "variable",
+    part = "level",
+    levels = list(education = c("Low", "High", "Missing"))
+  )
+)
+```
+
+Each value of `n`, `total`, `by` and `part` is a column of the data.frame that the function returns. Give a part without persons the count 0, and give missing data a part of their own. `make_blocks()` also stops on a masked count such as `<5`. The help page of `block()` describes each field.
 
 The formatter of a `table_sheet()` MUST return a data.frame. No house formatter does, so the project writes it in `manuscript/formatters.R`:
 
@@ -170,7 +189,7 @@ Some projects have only `blocks.qs2`, because the results file stays on a server
 The `.qmd` file of the section "One whole manuscript file" shows how a block goes into the text:
 
 - **A number.** The function `number()` of the first chunk, in inline R code, calls `txt()`. `txt()` formats the raw value of one block with its formatter and returns one cell as a string. The argument `row` picks the row, 1 by default. The argument `col` picks the column when the formatter returns a data.frame with more than one column.
-- **A table.** `word_table()`, in an R chunk, takes the name of a `table_sheet()`, such as `"tab_1"`. The section "Tables" tells more.
+- **A table.** `word_table()`, in an R chunk, takes the name of a `table_sheet()`, such as `"tab_1_weekly"`. The section "Tables" tells more.
 - **A figure.** The path of the image is `../` and the name of the file in the output folder. `render_built()` copies that file to the top of the draft. Describe the figure with `fig-alt` for a reader who cannot see it, as in `![Figure 1. The curve.](../fig_1_curve.png){fig-alt="The score rises each week."}`. A `fig-alt` needs Quarto 1.11.7 or newer, because an older one leaves it out of the Word file. Without `fig-alt`, and in a draft with a comment or a tracked change, the hidden description is the caption.
 
 Do not copy a figure into `resources/`, and do not read one from another draft. Such a copy stays old when the results change, so the rule `image_paths` fails each other image path. `render_built()` stops when an image is absent.
@@ -190,7 +209,7 @@ Write each table with [`word_table()`](../reference/word_table.html), also a tab
 
 ```r
 writeit::word_table(
-  "tab_2",
+  "tab_2_outcomes",
   caption = "**Table 2.** Outcomes at 6 weeks.",
   note = "The odds ratios are adjusted for age.",
   group = "Set",
@@ -391,7 +410,9 @@ The three functions do these steps:
 
 **When a draft is old, render it again in the same folder.** When it is frozen, or a coauthor got it, build the next draft in a new folder, such as `manuscript/built/v001_m02/`. A frozen draft MUST NOT change.
 
-The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, an analysis file, a format, the name of a table, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. A new run of the analysis with the same values and the same code leaves the draft current. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. A new number of a figure alone does not fail this rule. The rule does not see a change of an R script outside `resources/` that a `.qmd` reads. So put each such script in `resources/`.
+The rule `draft_current` compares the record `resources/rendered.tsv` with the project. It fails when a value, an analysis file, a format, the name of a table, `manuscript/formatters.R` or the code of `manuscript/blocks.R` changed after the render. A new run of the analysis with the same values and the same code leaves the draft current. It also fails when a rendered file, a copied output or a file that was in `resources/` at the render changed. A new number of a figure alone does not fail this rule. Put each R script and each part that a `.qmd` reads in `resources/`. The rule fails a file that reads code from outside that folder with `source()`, `sys.source()`, `knitr::read_chunk()`, `child` or `{{< include >}}`.
+
+**To give a figure or a table a new number,** change the number in its name in `manuscript/blocks.R`, such as `tab_1_weekly` to `tab_2_weekly`. Run `draw_blocks()`, correct the names, the captions and the pointers in the `.qmd` files, and render. The analysis does not run again. An old `word_table("tab_1_weekly")` or an old image path stops the render. A block can also move in the list `blocks`.
 
 After a FAIL, run `draw_blocks()` and then `render_built()`. When `draw_blocks()` wrote a new file and no render followed, the copies in the draft differ from the output folder, and the rule `built_outputs_current` fails.
 
@@ -435,6 +456,22 @@ rules:
 
 A heading without a limit MUST be there, with text. `check_all()` fails a section that is missing, twice there, without text, out of order or too long. It prints the count of each named section, also when the rule passes. A section that is not in the list is allowed. `total` is the limit of the sum of the first sections of the list, here Abstract and Methods. So the list decides what it covers: name the keywords and the declarations only when they count. No heading counts, so an abstract of 250 words below its heading passes `max: 250`. The reference page of `writeit_rules()` tells which words count.
 
+### The order of the displays and of their names
+
+The rule `display_numbering` fails a file whose captions of one series are out of order, such as Table S1, S3, S2 in the supplement. It also fails a workbook or a sheet with the name `nonum_`.
+
+Give the names that each table has in one order, such as the groups of a comparison, in `writeit.yml`:
+
+```yaml
+extends: writeit_2026_12_22
+rules:
+  display_names:
+    names:
+      groups: [Unexposed, Exposed before, Exposed during]
+```
+
+`check_all()` then fails a sheet of `tables.xlsx` whose headers or first column have these names in another order. When a name has more columns, such as "Exposed: n" and "Exposed: %", they stand next to each other. The rule does not find two columns of values that changed places below correct headers. The reference page of `writeit_rules()` tells how a cell matches a name.
+
 ### The check script of the project
 
 The check script of step 2 finds these three problems:
@@ -468,7 +505,9 @@ The prose read of step 7 comes after steps 5 and 6, because their fixes add sent
 
 The cross-reference sweep of step 8 comes last, because each earlier edit can renumber a display or move a sentence. `cross_references()` lists each pointer of the rendered `.md` files to a table, a figure or a supplementary item, beside the title of the item. Give `cross_references()` the main text and the supplement together, because a pointer can point to the other file. Then run `check_all()` again. Its rule `cross_references_found` fails on each pointer to an item with no caption or heading. A main-text "Table N", "Figure N" or "Fig. N" needs no caption.
 
-A pointer to the wrong item still passes the sweep. So read each line, and ask whether the item holds what the sentence says.
+From the second draft on, the rule `pointers_kept` compares each pointer with the same sentence of the draft before. It fails a pointer that names another display now. When a display only has a new title, the PASS line names the pointer.
+
+A pointer that was wrong in the first draft still passes, and so does one in a new sentence. So read each line, and ask whether the item holds what the sentence says.
 
 Keep the changelog in `CHANGELOG.md`. Each entry gives the finding, the edit and the evidence.
 

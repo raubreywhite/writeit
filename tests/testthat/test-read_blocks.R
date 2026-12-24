@@ -171,7 +171,11 @@ test_that("read_blocks stops when two blocks swap their names, also when the dig
   lines <- function(a, b) {
     return(c(
       "blocks <- list(",
-      paste0("  ", a, " = writeit::block(function(results) results$x, \"ci\"),"),
+      paste0(
+        "  ",
+        a,
+        " = writeit::block(function(results) results$x, \"ci\"),"
+      ),
       paste0("  ", b, " = writeit::block(function(results) results$y, \"ci\")"),
       ")"
     ))
@@ -189,7 +193,7 @@ test_that("read_blocks stops when two blocks swap their names, also when the dig
   expect_identical(blocks_code(file)$md5, md5)
   expect_error(
     read_blocks(path, file),
-    "the names of the values are \"low\", \"high\", and the names of the blocks of",
+    "changed after the values were made",
     fixed = TRUE
   )
 })
@@ -228,4 +232,78 @@ test_that("read_blocks stops on an absent path, a results_file that is no string
       ": `results_file` must be one string, the path of the results file."
     )
   )
+})
+
+test_that("a block that moves in blocks needs no new values, and a new, a removed, a renamed and a changed block does", {
+  dir <- withr::local_tempdir()
+  file <- file.path(dir, "blocks.R")
+  path <- file.path(dir, "blocks.qs2")
+  results <- file.path(dir, "results.qs2")
+  one <- function(name, what) {
+    return(paste0(
+      name,
+      " = writeit::block(function(results) results$",
+      what,
+      ", \"ci\")"
+    ))
+  }
+  write_blocks_file <- function(...) {
+    return(writeLines(
+      c(
+        "times <- 2",
+        paste0("blocks <- list(", paste(c(...), collapse = ", "), ")")
+      ),
+      file
+    ))
+  }
+  a <- one("a", "x")
+  b <- one("b", "y")
+  d <- one("d", "z")
+  write_blocks_file(a, b, d)
+  write_test_results(
+    results,
+    list(
+      x = data.frame(est = 1),
+      y = data.frame(est = 2),
+      z = data.frame(est = 3)
+    )
+  )
+  make_blocks(results, file, path, home = dir)
+  md5 <- tools::md5sum(path)
+  values <- read_blocks(path, file)
+  # The values come from a server, so there is no results file.
+  unlink(results)
+  read <- function() {
+    return(tryCatch(
+      {
+        expect_identical(read_blocks(path, file, blocks_only = TRUE), values)
+        "current"
+      },
+      error = function(e) return(sub("^.*qs2: ", "", conditionMessage(e)))
+    ))
+  }
+  note <- "n = writeit::block(figure = writeit::external(\"fig_1_n\", \"A note.\"))"
+  good <- list(c(a, b, d), c(b, a, d), c(d, b, a), c(d, a, b), c(d, note, a, b))
+  for (blocks in good) {
+    write_blocks_file(blocks)
+    expect_identical(read(), "current")
+  }
+  expect_identical(tools::md5sum(path), md5)
+  bad <- list(
+    new = c(b, a, d, one("e", "x")),
+    removed = c(b, a),
+    renamed = c(b, a, one("e", "z"))
+  )
+  for (name in names(bad)) {
+    write_blocks_file(bad[[name]])
+    expect_match(read(), "^the names of the values are", info = name)
+  }
+  changed <- list(
+    "another value" = c(b, a, one("d", "x")),
+    "two names swapped" = c(one("b", "x"), one("a", "y"), d)
+  )
+  for (name in names(changed)) {
+    write_blocks_file(changed[[name]])
+    expect_match(read(), "changed after the values were made", info = name)
+  }
 })

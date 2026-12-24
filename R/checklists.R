@@ -87,7 +87,7 @@
 #' The column Reported in names headings, joined by `; `. It names a heading when its
 #' section holds one of these:
 #' - the caption of a numbered figure or table of a block of the item, such as
-#'   "Table 1. Weekly rates." for `table_sheet("tab_1")`.
+#'   "Table 1. Weekly rates." for `table_sheet("tab_1_weekly")`.
 #' - a string of the item that is a result, as the rule `methods_no_results` of
 #'   [writeit_rules()] tells it. Another string, such as the label "a" or the count
 #'   "37", names no heading, because many sections can hold it.
@@ -531,9 +531,19 @@ tagged_displays <- function(file) {
   return(out)
 }
 
-# The key of the name in the call `x` of the function `fn`, figure() or table_sheet(), or
-# of external(). NULL without a call or for a name without a number.
+# The key of the name declared_name() of `x`. NULL without a call or for a name without a
+# number.
 declared_key <- function(x, fn) {
+  name <- declared_name(x, fn)
+  if (!is_one_string(name) || !grepl("^(fig|tab)_(s|ed)?[1-9]", name)) {
+    return(NULL)
+  }
+  return(display_key(name))
+}
+
+# The name in the call `x` of the function `fn`, figure() or table_sheet(), or of external().
+# NULL without a call.
+declared_name <- function(x, fn) {
   if (is.null(x)) {
     return(NULL)
   }
@@ -542,20 +552,17 @@ declared_key <- function(x, fn) {
     # c() of constants, which the blocks file MAY hold.
     name <- eval(name, baseenv())
   }
-  if (!is_one_string(name) || !grepl("^(fig|tab)_(s|ed)?[1-9]", name)) {
-    return(NULL)
-  }
-  return(display_key(name))
+  return(name)
 }
 
-# The names of the table_sheet() of the blocks `elements` of checked_shape(), such as "tab_1",
-# named by block. An external() is no table_sheet().
+# The names of the table_sheet() of the blocks `elements` of checked_shape(), such as
+# "tab_1_weekly", named by block. An external() is no table_sheet().
 declared_tables <- function(elements) {
-  keys <- lapply(elements, function(e) {
+  names <- lapply(elements, function(e) {
     x <- e$args[["table"]]
-    return(if (!is.null(x) && !is_external(x)) declared_key(x, table_sheet))
+    return(if (!is.null(x) && !is_external(x)) declared_name(x, table_sheet))
   })
-  return(unlist(keys))
+  return(unlist(names))
 }
 
 # The formatted strings of the block `name` with the format `format` and the raw value

@@ -7,7 +7,7 @@
 #' For each other format, and at the console, it writes a Markdown table of the same cells.
 #'
 #' @param x A data.frame with text in each column, or the name of the [table_sheet()] of a
-#'   block, such as `"tab_1"`.
+#'   block, such as `"tab_1_weekly"`.
 #' @param caption `NULL`, or one string: the caption above the table, such as
 #'   `"**Table 1.** Weekly rates."`.
 #' @param note `NULL`, or a character vector: the paragraphs below the table.
@@ -149,6 +149,10 @@ named_table <- function(
   results_file,
   blocks_only
 ) {
+  problem <- table_name_problem(name)
+  if (!is.null(problem)) {
+    stop("The table \"", name, "\" ", problem, ".", call. = FALSE)
+  }
   tables <- declared_tables(checked_shape(blocks_file)$elements)
   block <- names(tables)[tables == name]
   if (length(block) != 1) {
@@ -158,9 +162,9 @@ named_table <- function(
       name,
       "\" in ",
       blocks_file,
-      ". A block declares it with table = writeit::table_sheet(\"",
-      name,
-      "\").",
+      ". Its tables are ",
+      names_text(unname(tables)),
+      ". A block declares one with table = writeit::table_sheet().",
       call. = FALSE
     )
   }

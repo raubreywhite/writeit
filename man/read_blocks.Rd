@@ -35,7 +35,8 @@ with the files on the disk. It stops in each of these cases:
 \item \code{path} is absent, or its values have no stamp or a stamp that is not
 valid.
 \item The names of the values are not the names of the blocks with a \code{fn} in
-\code{blocks_file}, in order. A block with only an \code{\link[=external]{external()}} has no value.
+\code{blocks_file}. A block with only an \code{\link[=external]{external()}} has no value. The order does not count,
+so a block MAY move in the list \code{blocks}.
 \item The digest of the value code in \code{blocks_file} is not \code{code_md5}.
 \item The md5 of \code{results_file} is not \code{results_md5}.
 \item \code{results_file} is absent, and \code{blocks_only} is \code{FALSE}.

@@ -217,7 +217,7 @@ test_that("the files of fake values have the prefix fake_data_ from draw_blocks(
   checkit::expect_rule_green("drawings_current", found)
   expect_identical(
     paste(found$rule, found$status)[!found$status == "PASS"],
-    "draft_is_real WARN"
+    c("draft_is_real WARN", "pointers_kept SKIP")
   )
   # Real values.
   write_path_results(home)
@@ -234,7 +234,7 @@ test_that("the files of fake values have the prefix fake_data_ from draw_blocks(
     "fake_data_"
   )))
   found <- path_findings(home)
-  expect_identical(unique(found$status), "PASS")
+  expect_identical(found$rule[found$status != "PASS"], "pointers_kept")
   checkit::expect_rule_green("draft_is_real", found)
   checkit::expect_rule_green("real_values_used", found)
 })
@@ -287,7 +287,12 @@ test_that("drawings_current fails the workbook of a removed table when the recor
     expect_identical(basename(draw_path_blocks(home)), book)
     unlink(file.path(home, "results/v001/output.drawn.tsv"))
     without <- lines[!grepl("table_sheet", lines, fixed = TRUE)]
-    without <- sub("format = \"weekly\",", "format = \"weekly\"", without, fixed = TRUE)
+    without <- sub(
+      "format = \"weekly\",",
+      "format = \"weekly\"",
+      without,
+      fixed = TRUE
+    )
     write_lines(home, "manuscript/blocks.R", without)
     make_path_blocks(home)
     expect_identical(draw_path_blocks(home), character(0))
@@ -404,7 +409,10 @@ fake_rows <- function(home, rule) {
 test_that("real_values_used fails a draft on fake values as soon as real values of its version exist, and draft_is_real warns before, also when the text shows no mark", {
   home <- scenario_project("null", read_scenario("null"), "null")
   expect_identical(
-    grep("FAKE", readLines(file.path(home, path_draft, "resources/manuscript.md"))),
+    grep(
+      "FAKE",
+      readLines(file.path(home, path_draft, "resources/manuscript.md"))
+    ),
     integer(0)
   )
   expect_identical(
@@ -450,7 +458,11 @@ other_values <- function(code) {
   found <- found[
     found$rule == "built_reads_own_version" & found$status == "FAIL",
   ]
-  return(sub("^.*manuscript[.]qmd:[0-9]+: \"([^\"]*)\".*$", "\\1", found$detail))
+  return(sub(
+    "^.*manuscript[.]qmd:[0-9]+: \"([^\"]*)\".*$",
+    "\\1",
+    found$detail
+  ))
 }
 null_values <- paste0("../../../../", scenario_file("null"))
 
@@ -596,14 +608,32 @@ test_that("first_pixel() reads grey, RGB and a palette, each with and without al
   expect_equal(first_pixel(write_pixel(0, 1, 128)), c(255, 255, 255, 255))
   expect_equal(first_pixel(write_pixel(0, 2, 64)), c(85, 85, 85, 255))
   expect_equal(first_pixel(write_pixel(0, 4, 0x3f)), c(51, 51, 51, 255))
-  expect_equal(first_pixel(write_pixel(0, 8, 51, tRNS = c(0, 51))), c(51, 51, 51, 0))
+  expect_equal(
+    first_pixel(write_pixel(0, 8, 51, tRNS = c(0, 51))),
+    c(51, 51, 51, 0)
+  )
   expect_equal(first_pixel(write_pixel(2, 8, c(1, 2, 3))), c(1, 2, 3, 255))
-  expect_equal(first_pixel(write_pixel(2, 8, 1:3, tRNS = c(0, 1, 0, 2, 0, 3))), c(1, 2, 3, 0))
+  expect_equal(
+    first_pixel(write_pixel(2, 8, 1:3, tRNS = c(0, 1, 0, 2, 0, 3))),
+    c(1, 2, 3, 0)
+  )
   colours <- c(9, 9, 9, 1, 2, 3, 7, 8, 9)
-  expect_equal(first_pixel(write_pixel(3, 8, 1, PLTE = colours)), c(1, 2, 3, 255))
-  expect_equal(first_pixel(write_pixel(3, 2, 128, PLTE = colours)), c(7, 8, 9, 255))
-  expect_equal(first_pixel(write_pixel(3, 8, 1, PLTE = colours, tRNS = c(255, 40))), c(1, 2, 3, 40))
-  expect_equal(first_pixel(write_pixel(3, 8, 2, PLTE = colours, tRNS = c(255, 40))), c(7, 8, 9, 255))
+  expect_equal(
+    first_pixel(write_pixel(3, 8, 1, PLTE = colours)),
+    c(1, 2, 3, 255)
+  )
+  expect_equal(
+    first_pixel(write_pixel(3, 2, 128, PLTE = colours)),
+    c(7, 8, 9, 255)
+  )
+  expect_equal(
+    first_pixel(write_pixel(3, 8, 1, PLTE = colours, tRNS = c(255, 40))),
+    c(1, 2, 3, 40)
+  )
+  expect_equal(
+    first_pixel(write_pixel(3, 8, 2, PLTE = colours, tRNS = c(255, 40))),
+    c(7, 8, 9, 255)
+  )
   expect_equal(first_pixel(write_pixel(4, 8, c(51, 40))), c(51, 51, 51, 40))
   expect_equal(first_pixel(write_pixel(6, 8, c(1, 2, 3, 40))), c(1, 2, 3, 40))
 })
@@ -618,7 +648,11 @@ test_that("a PNG has a white background under theme_void() and plot_dag(), also 
     for (fake in c(FALSE, TRUE)) {
       home <- drawing_project(void_code[[name]], fake = fake)
       draw_path_blocks(home)
-      file <- file.path(home, drawing_output, value_file("fig_1_curve.png", fake))
+      file <- file.path(
+        home,
+        drawing_output,
+        value_file("fig_1_curve.png", fake)
+      )
       expect_true(all(first_pixel(file) == 255L), info = paste(name, fake))
     }
   }
@@ -646,7 +680,10 @@ test_that("a figure and a workbook of an earlier rule are old, and draw_blocks()
   draw_path_blocks(home)
   expect_identical(old(), character(0))
   draw(book_cells = "earlier")
-  expect_identical(old(), old_output(c("data_behind_figures.xlsx", "tables.xlsx")))
+  expect_identical(
+    old(),
+    old_output(c("data_behind_figures.xlsx", "tables.xlsx"))
+  )
   draw_path_blocks(home)
   expect_identical(old(), character(0))
 })
@@ -655,27 +692,45 @@ test_that("a figure and a workbook of an earlier rule are old, and draw_blocks()
 
 test_that("each workbook has an empty cell for NA and NaN and the text Inf and -Inf, and the blocks file keeps the raw values", {
   home <- drawing_project()
-  write_lines(home, "manuscript/formatters.R", "weekly <- function(x) return(x)")
+  write_lines(
+    home,
+    "manuscript/formatters.R",
+    "weekly <- function(x) return(x)"
+  )
   odd <- data.frame(week = 0:4, surv = c(NA, NaN, Inf, -Inf, 0.5))
   write_results(
-    list(slope = data.frame(est = 1, lo = 0, hi = 2), curve = odd, weekly = odd),
+    list(
+      slope = data.frame(est = 1, lo = 0, hi = 2),
+      curve = odd,
+      weekly = odd
+    ),
     file.path(home, "results/v001/results.qs2"),
     version = "v001",
-    source_md5 = c("R/run.R" = unname(tools::md5sum(file.path(home, "R/run.R"))))
+    source_md5 = c(
+      "R/run.R" = unname(tools::md5sum(file.path(home, "R/run.R")))
+    )
   )
   make_path_blocks(home)
   suppressWarnings(draw_path_blocks(home))
   for (book in c("data_behind_figures.xlsx", "tables.xlsx")) {
     folder <- withr::local_tempdir()
     zip::unzip(file.path(home, drawing_output, book), exdir = folder)
-    part <- function(x) return(paste(readLines(file.path(folder, "xl", x), warn = FALSE), collapse = ""))
+    part <- function(x) {
+      return(paste(
+        readLines(file.path(folder, "xl", x), warn = FALSE),
+        collapse = ""
+      ))
+    }
     sheet <- xml2::read_xml(part("worksheets/sheet1.xml"))
     shared <- xml2::xml_text(xml2::xml_find_all(
       xml2::read_xml(part("sharedStrings.xml")),
       "//*[local-name()='si']"
     ))
     cell <- function(ref) {
-      node <- xml2::xml_find_first(sheet, paste0("//*[local-name()='c'][@r='", ref, "']"))
+      node <- xml2::xml_find_first(
+        sheet,
+        paste0("//*[local-name()='c'][@r='", ref, "']")
+      )
       text <- xml2::xml_text(node)
       type <- xml2::xml_attr(node, "t")
       return(if (type %in% "s") shared[as.integer(text) + 1] else text)
@@ -702,7 +757,10 @@ test_that("draw_blocks() gives both workbooks a frozen header", {
   for (book in c("data_behind_figures.xlsx", "tables.xlsx")) {
     folder <- withr::local_tempdir()
     zip::unzip(file.path(home, drawing_output, book), exdir = folder)
-    sheet <- xml2::xml_ns_strip(xml2::read_xml(file.path(folder, "xl/worksheets/sheet1.xml")))
+    sheet <- xml2::xml_ns_strip(xml2::read_xml(file.path(
+      folder,
+      "xl/worksheets/sheet1.xml"
+    )))
     pane <- xml2::xml_find_first(sheet, "//pane")
     expect_identical(xml2::xml_attr(pane, "state"), "frozen", info = book)
   }

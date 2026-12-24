@@ -282,7 +282,7 @@ test_that("check_blocks gives a SKIP without the values file, a FAIL when the na
   values <- list(effect = data.frame(est = 1), counts = data.frame(n = 2))
   path <- file.path(home, "results/v001/blocks.qs2")
   blocks_file <- file.path(home, "manuscript/blocks.R")
-  write_stamped(rev(values), path, blocks_file)
+  write_stamped(values["counts"], path, blocks_file)
   expect_identical(
     rule_check_blocks(home, list()),
     handover_expect(
@@ -291,7 +291,7 @@ test_that("check_blocks gives a SKIP without the values file, a FAIL when the na
       "results/v001/blocks.qs2",
       paste0(
         "results/v001/blocks.qs2: the names of the values are \"counts\", ",
-        "\"effect\", and the names of the blocks of manuscript/blocks.R are ",
+        "and the names of the blocks of manuscript/blocks.R are ",
         "\"effect\", \"counts\". Make the values again with ",
         "writeit::make_blocks()"
       )

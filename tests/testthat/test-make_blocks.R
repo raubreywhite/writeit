@@ -340,7 +340,7 @@ test_that("code_md5 does not change with a comment, a line break, a format, item
     ),
     table = changed_lines(
       "format = \"ci\"",
-      "format = \"ci\", table = writeit::table_sheet(\"tab_1\")"
+      "format = \"ci\", table = writeit::table_sheet(\"tab_1_x\")"
     ),
     name = changed_lines("  est = ", "  estimate = ")
   )
@@ -855,7 +855,7 @@ test_that("blocks.R holds functions, comments and blocks, and make_blocks runs n
     shape_own,
     "blocks <- list(",
     "  a = writeit::block(f, \"ci\", figure = writeit::figure(\"fig_1_a\", draw_f, formats = c(\"pdf\", \"png\"))),",
-    "  b = writeit::block(function(results) return(helper(f(results))), \"ci\", table = writeit::table_sheet(\"tab_1\"))",
+    "  b = writeit::block(function(results) return(helper(f(results))), \"ci\", table = writeit::table_sheet(\"tab_1_x\"))",
     ")",
     "later <- function(x) return(x)"
   )

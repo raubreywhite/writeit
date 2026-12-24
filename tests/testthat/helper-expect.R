@@ -14,7 +14,12 @@ expect_error_full <- function(expr, message) {
 # src/gnuwin32/sys-win32.c): a ~ without a letter after it gives the home folder,
 # a backslash is a separator, and dirname() gives slashes.
 windows_expand <- function(path) {
-  return(sub("^~(?![A-Za-z])", "C:\\\\Users\\\\a\\\\Documents", path, perl = TRUE))
+  return(sub(
+    "^~(?![A-Za-z])",
+    "C:\\\\Users\\\\a\\\\Documents",
+    path,
+    perl = TRUE
+  ))
 }
 
 windows_basename <- function(path) {
@@ -33,4 +38,12 @@ as_on_windows <- function(fn) {
     parent = environment(fn)
   )
   return(fn)
+}
+
+# Expects that `fails` gives FALSE for each element of `good` and TRUE for each of `bad`.
+expect_split <- function(good, bad, fails) {
+  got <- function(x) return(vapply(x, fails, logical(1)))
+  expect_identical(names(good)[got(good)], character(0))
+  expect_identical(names(bad)[!got(bad)], character(0))
+  return(invisible(NULL))
 }

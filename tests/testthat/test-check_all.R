@@ -118,7 +118,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   expect_identical(
     run$out[length(run$out)],
-    "17 PASS, 0 WARN, 10 FAIL, 12 SKIP, 0 OFF"
+    "18 PASS, 0 WARN, 10 FAIL, 13 SKIP, 0 OFF"
   )
 })
 
@@ -251,6 +251,7 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
       built_reads_own_version = "fail",
       draft_names = "fail",
       display_numbering = "fail",
+      display_names = "fail",
       guidelines_valid = "fail",
       guidelines_covered = "warn",
       methods_no_results = "fail",
@@ -262,7 +263,8 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
       no_em_dash = "fail",
       no_list_lines = "fail",
       no_internal_names = "fail",
-      cross_references_found = "fail"
+      cross_references_found = "fail",
+      pointers_kept = "fail"
     )
   )
   locked <- names(set)[vapply(
@@ -321,7 +323,12 @@ test_that("the rule set holds each parameter of each rule of writeit, with the d
   )]
   expect_identical(
     has,
-    c("results_contract", "results_current", "check_blocks", "methods_no_results")
+    c(
+      "results_contract",
+      "results_current",
+      "check_blocks",
+      "methods_no_results"
+    )
   )
 })
 
@@ -354,7 +361,12 @@ test_that("there is one rule set", {
 
 test_that("each of the four text rules gives one SKIP row on a draft with no .md file", {
   found <- run_check(check_all, local_check_project())$found
-  text <- utils::tail(names(writeit_rules()), 4)
+  text <- c(
+    "no_em_dash",
+    "no_list_lines",
+    "no_internal_names",
+    "cross_references_found"
+  )
   rows <- found[found$rule %in% text, ]
   rownames(rows) <- NULL
   expect_identical(
@@ -372,9 +384,10 @@ test_that("each of the four text rules gives one SKIP row on a draft with no .md
 })
 
 test_that("an empty project gives a SKIP for each rule of writeit that checks a file", {
-  # The three rules that look for forbidden code keep PASS, and so does the rule without a
-  # list of sections.
+  # The three rules that look for forbidden code keep PASS, and so do the two rules without a
+  # list in writeit.yml.
   forbidden <- c(
+    "display_names",
     "document_sections",
     "no_plot_title",
     "no_plot_subtitle",
@@ -439,7 +452,10 @@ test_that("blocks_only: true in writeit.yml exempts an absent results file throu
     status("true"),
     stats::setNames(c("SKIP", "SKIP", "PASS", "PASS"), rules)
   )
-  writeLines(sub("results$d", "100 * results$d", lines, fixed = TRUE), blocks_file)
+  writeLines(
+    sub("results$d", "100 * results$d", lines, fixed = TRUE),
+    blocks_file
+  )
   expect_identical(
     status("true"),
     stats::setNames(c("SKIP", "SKIP", "FAIL", "FAIL"), rules)

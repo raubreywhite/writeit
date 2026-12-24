@@ -7,8 +7,9 @@
 table_sheet(name)
 }
 \arguments{
-\item{name}{The name of the sheet of \code{tables.xlsx}: \code{tab_N}, \code{tab_sN} or
-\code{tab_edN}, such as \code{tab_1}.}
+\item{name}{The name of the sheet of \code{tables.xlsx}: \verb{tab_N_<name>}, \verb{tab_sN_<name>} or
+\verb{tab_edN_<name>}, such as \code{tab_1_weekly}. It holds lower-case letters, digits and \verb{_}
+only, and at most 31 characters.}
 }
 \value{
 An object of the class \code{writeit_table}: a list with \code{name}.
@@ -31,10 +32,13 @@ needs a project formatter, a function in \code{formatters.R} beside \code{blocks
 }\if{html}{\out{</div>}}
 
 The block then has \code{format = "weekly"}. \code{\link[=txt]{txt()}} gives the shape of the file.
-\code{word_table("tab_1")} puts the same table into the draft, see \code{\link[=word_table]{word_table()}}.
+\code{word_table("tab_1_weekly")} puts the same table into the draft, see \code{\link[=word_table]{word_table()}}.
+
+The name after the number belongs to the table. When \code{tab_1_weekly} becomes \code{tab_2_weekly},
+an old call \code{word_table("tab_1_weekly")} stops, and does not take the new Table 1.
 }
 \examples{
-table_sheet("tab_1")$name
+table_sheet("tab_1_weekly")$name
 }
 \seealso{
 Other blocks:

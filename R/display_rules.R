@@ -8,7 +8,7 @@
 # the output names and display_kind() are in copy_outputs.R.
 
 # The names of a sheet of tables.xlsx and of data_behind_figures.xlsx.
-display_table_sheet_pattern <- "^tab_(s|ed)?[1-9][0-9]*$"
+display_table_sheet_pattern <- "^tab_(s|ed)?[1-9][0-9]*_[a-z0-9_]*[a-z0-9]$"
 display_figure_sheet_pattern <- "^fig_(s|ed)?[1-9][0-9]*_"
 
 # A citation: an optional "Supplementary" or "Extended Data", the word, and
@@ -56,6 +56,10 @@ display_cite_pattern <- paste0(
   display_item,
   ")\\b"
 )
+# The extensions of a workbook. A workbook holds the tables or the data of the figures, so
+# each one has its own name.
+display_book_pattern <- "\\.(xls[xmb]?|xlt[xm]?|ods)$"
+
 # The rule display_numbering. It checks the names of the outputs of the
 # newest label, of each label of handover_needs() and of the analysis version
 # of the manuscript. It checks the manuscript of the newest draft when there
@@ -162,6 +166,7 @@ rule_display_numbering <- function(
       list(
         text$rows,
         display_order_rows(text$cites),
+        display_caption_order_rows(text$captions),
         display_caption_rows(text$cites, text$captions),
         display_match_rows(path, outs, text, manuscript[1], folder)
       )
@@ -219,12 +224,15 @@ display_absent_rows <- function(path, needs, outputs, manuscript, folder) {
 # The PASS row. It names the output folder that the manuscript matched, or
 # says that there is no manuscript.
 display_row_pass <- function(has_manuscript, folder) {
-  names <- "every output name and sheet name has a number or nonum_"
+  names <- paste(
+    "every output name has a number or is a nonum_ file that is no workbook,",
+    "every sheet name has a number"
+  )
   detail <- if (has_manuscript) {
     paste0(
       names,
-      ", the manuscript cites each series in the order 1, 2, 3, and its ",
-      "items are the numbered items of ",
+      ", the manuscript cites each series in the order 1, 2, 3, the captions ",
+      "of each file have that order, and its items are the numbered items of ",
       folder
     )
   } else {
@@ -332,13 +340,24 @@ display_name_rows <- function(outputs) {
     (kind == "table_image" & !is_external_image(outputs))
   table_file <- outputs$file[is_table]
   unknown <- outputs$file[kind == "unknown"]
+  is_book <- grepl(display_book_pattern, outputs$name, ignore.case = TRUE)
+  book <- outputs$file[kind == "nonum" & is_book]
   return(rbind(
+    display_row(
+      book,
+      paste0(
+        book,
+        ": a workbook MUST be tables.xlsx or data_behind_figures.xlsx, and a ",
+        "workbook nonum_ belongs to no figure and no table",
+        recycle0 = TRUE
+      )
+    ),
     display_row(
       table_file,
       paste0(
         table_file,
-        ": a numbered table MUST be a sheet tab_N, tab_sN or tab_edN of ",
-        "tables.xlsx, or an item tab_N_<name>_external.txt",
+        ": a numbered table MUST be a sheet tab_N_<name>, tab_sN_<name> or ",
+        "tab_edN_<name> of tables.xlsx, or an item tab_N_<name>_external.txt",
         recycle0 = TRUE
       )
     ),
@@ -424,10 +443,7 @@ display_workbook_rows <- function(path, outputs) {
   good <- vapply(
     seq_len(nrow(s)),
     function(i) {
-      return(
-        grepl(wanted[i], s$sheet[i]) ||
-          grepl(display_nonum_pattern, s$sheet[i])
-      )
+      return(grepl(wanted[i], s$sheet[i]))
     },
     logical(1)
   )
@@ -451,10 +467,9 @@ display_workbook_rows <- function(path, outputs) {
         "\" MUST be named ",
         ifelse(
           bad$kind == "tables",
-          "tab_N, tab_sN or tab_edN",
+          "tab_N_<name>, tab_sN_<name> or tab_edN_<name>",
           "fig_N_<name>, fig_sN_<name> or fig_edN_<name>"
         ),
-        " or nonum_<name>",
         recycle0 = TRUE
       )
     )
@@ -709,6 +724,86 @@ display_label <- function(key) {
   return(paste0(word, toupper(number)))
 }
 
+# In each file, the captions of each series come in the order 1, 2, 3, ... A caption that comes
+# again right after itself is that of a continued display. A list of captions MAY stand beside
+# the displays, and wrong_captions() reads both apart.
+#
+# A gap is no fault here, because a figure of the main text needs no caption. The rows of the
+# citations and of the outputs find a display that is not there.
+display_caption_order_rows <- function(captions) {
+  series <- sub("[0-9]+$", "", captions$key)
+  place <- paste(captions$file, series, sep = "\r")
+  rows <- lapply(unique(place), function(p) {
+    file <- captions$file[place == p][1]
+    s <- series[place == p][1]
+    n <- wrong_captions(
+      as.integer(sub("^.*_(s|ed)?", "", captions$key[place == p]))
+    )
+    if (is.null(n)) {
+      return(display_row(character(0), character(0)))
+    }
+    at <- which(n != sort(n))[1]
+    return(display_row(
+      file,
+      paste0(
+        file,
+        ": the captions of ",
+        display_series_name(s),
+        " come in the order ",
+        paste(display_label(paste0(s, n)), collapse = ", "),
+        ". They MUST come in the order 1, 2, 3, ..., and ",
+        display_label(paste0(s, n[at])),
+        " stands in the place of ",
+        display_label(paste0(s, sort(n)[at]))
+      )
+    ))
+  })
+  return(display_bind(rows))
+}
+
+# The numbers of the captions of one series that are out of order, or NULL. `n` holds the
+# number of each caption of a file.
+wrong_captions <- function(n) {
+  if (is.unsorted(unique(n))) {
+    return(unique(n))
+  }
+  if (captions_in_order(n)) {
+    return(NULL)
+  }
+  every <- seq_along(unique(n))
+  if (identical(n[every], unique(sort(n)))) {
+    return(wrong_captions(n[-every]))
+  }
+  rest <- unique(n[-seq_len(rising_length(n))])
+  return(if (is.unsorted(rest)) rest else n[c(TRUE, diff(n) != 0)])
+}
+
+# TRUE when the captions `n` are those of the displays in order, with a list of captions
+# beside them or without one. The displays go up, and a continued display has its number
+# again. A list has each number once and goes up. A list with every number can stand before
+# or after the displays, and one with some of them only before.
+captions_in_order <- function(n) {
+  if (!is.unsorted(n)) {
+    return(TRUE)
+  }
+  if (is.unsorted(unique(n))) {
+    return(FALSE)
+  }
+  all <- unique(sort(n))
+  before <- seq_len(length(n) - length(all))
+  return(
+    (identical(n[seq_along(all)], all) &&
+      captions_in_order(n[-seq_along(all)])) ||
+      (identical(n[-before], all) && captions_in_order(n[before])) ||
+      !is.unsorted(n[-seq_len(rising_length(n))])
+  )
+}
+
+# The number of elements at the start of `n` that each are larger than the one before.
+rising_length <- function(n) {
+  return(c(which(diff(n) <= 0), length(n))[1])
+}
+
 # In each series, the first citations come in the order 1, 2, 3, ... with
 # no gap.
 display_order_rows <- function(cites) {
@@ -782,7 +877,7 @@ display_output_items <- function(path, outputs, folder) {
   ]
   return(rbind(
     data.frame(file = numbered$file, key = display_key(numbered$name)),
-    data.frame(file = s$file, key = s$sheet)
+    data.frame(file = s$file, key = display_key(s$sheet))
   ))
 }
 
@@ -832,7 +927,7 @@ display_item_names <- function(key) {
     paste0(
       "sheet ",
       key,
-      " of tables.xlsx or file ",
+      "_<name> of tables.xlsx or file ",
       key,
       "_<name>_external.txt"
     )

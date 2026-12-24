@@ -10,7 +10,8 @@ block(
   items = character(0),
   figure = NULL,
   digits = NULL,
-  table = NULL
+  table = NULL,
+  parts = NULL
 )
 }
 \arguments{
@@ -40,11 +41,14 @@ value, a whole number of 1 or more, or \code{NULL} for no rounding. In
 
 \item{table}{A \code{\link[=table_sheet]{table_sheet()}}, an \code{\link[=external]{external()}}, or \code{NULL} for a block without a
 table.}
+
+\item{parts}{\code{NULL}, or a list that names the counts that MUST add up to their total. The
+section "Parts and their total" gives its fields.}
 }
 \value{
 A list with the elements \code{fn}, \code{format} and \code{items}, of the class
 \code{writeit_block}. \code{items} has no names. The list also holds \code{figure},
-\code{digits} and \code{table} when they are given. \code{format} MAY be \code{NULL}.
+\code{digits}, \code{table} and \code{parts} when they are given. \code{format} MAY be \code{NULL}.
 }
 \description{
 \code{block()} joins a function of the results object to the formatter, the
@@ -62,6 +66,45 @@ Give a block a name without a figure or a table number, such as \code{timing}.
 A new number then changes only \code{figure} or \code{table}, and the values stay
 current.
 }
+\section{Parts and their total}{
+
+The parts of an exhaustive category, such as the levels of education and the persons with
+missing data, add up to the number of persons. Declare it, and \code{\link[=make_blocks]{make_blocks()}} checks it:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{cohort = writeit::block(
+  function(results) return(results$cohort),
+  format = "cohort",
+  table = writeit::table_sheet("tab_1_cohort"),
+  parts = list(
+    n = "n",
+    total = "total",
+    by = "variable",
+    part = "level",
+    levels = list(education = c("Low", "High", "Missing"))
+  )
+)
+}\if{html}{\out{</div>}}
+
+The fields of \code{parts} are:
+\itemize{
+\item \code{n} and \code{total}: the columns of the raw value with the count of each part and with the
+total. The total stands in each row.
+\item \code{by}: one or more columns. The rows with the same values in them are one group. Without
+\code{by}, all rows are one group.
+\item \code{levels} and \code{part}: the parts that MUST be there, and the column that holds their names.
+\code{levels} is a character vector for each group. It MAY also be a list with one vector for
+each value of the first column of \code{by}.
+}
+
+\code{make_blocks()} stops when the sum of \code{n} in a group is not \code{total}, or when a group has more
+than one total. A part with the count 0 does not change the sum, so only \code{levels} finds that it
+is absent. A list in \code{levels} also finds an absent group.
+
+Each count MUST be a whole number of 0 or more. \code{make_blocks()} stops on \code{NA}, on a masked
+count such as \code{"<5"} and on a negative number, and never counts one as 0. The check reads the
+value before \code{digits} and after it, and not the text that the formatter makes from it.
+}
+
 \examples{
 b <- block(
   function(results) return(results$estimates),

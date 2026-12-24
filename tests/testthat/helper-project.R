@@ -20,7 +20,7 @@ path_blocks <- c(
   "  weekly = writeit::block(",
   "    function(results) return(results$weekly),",
   "    format = \"weekly\",",
-  "    table = writeit::table_sheet(\"tab_1\")",
+  "    table = writeit::table_sheet(\"tab_1_weekly\")",
   "  )",
   ")"
 )

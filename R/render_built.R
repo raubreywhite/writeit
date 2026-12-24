@@ -40,7 +40,8 @@ built_resources <- "resources"
 #'   same with `s` or `ed` before `N`: an external item, see [external()].
 #' - `tab_N_<name>.<extension>` with the extension of an image: the image of an
 #'   external table.
-#' - `nonum_<name>`: an item with no number.
+#' - `nonum_<name>`: a text file or an image with no number. The rule `display_numbering`
+#'   fails a workbook with such a name.
 #' - Each of these names after `fake_data_`: a file of fake values.
 #'
 #' `N` is a whole number of 1 or more.
@@ -106,8 +107,9 @@ built_resources <- "resources"
 #' and `*_cache/`, and the lock files `~$*` of Word, Excel
 #' and PowerPoint.
 #'
-#' The record does not cover another file outside `resources/` that a `.qmd` reads,
-#' such as an R script. So put each such file in `resources/`.
+#' The record does not cover a file outside `resources/` that a `.qmd` reads. So put each such
+#' file in `resources/`. `draft_current` fails a file that reads code from outside that folder.
+#' It does not find data that the code reads there.
 #' [make_checklists()] adds its files. The rule `draft_current` of [check_all()]
 #' fails when one of them changes later. It also fails when the top of the draft
 #' has another `.docx`.

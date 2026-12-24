@@ -62,8 +62,9 @@ value code.
 written again with the same bytes has the same md5.
 
 \code{code_md5} is one digest for all values, from the parsed \code{blocks_file}. It
-covers the value code, and the arguments \code{fn} and \code{digits} of each block, in
-the order of the file. It does not cover the drawing code, the names of the
+covers the value code, and the arguments \code{fn}, \code{digits} and \code{parts} of each block, in
+the order of the file. A reader takes the blocks in the order of the values, so a block that
+moved needs no new values. It does not cover the drawing code, the names of the
 blocks, \code{format}, \code{items}, \code{figure}, \code{table}, the comments and the line breaks.
 So a new figure number or a new theme needs no new values. \code{\link[=read_blocks]{read_blocks()}}
 compares the names of the blocks apart from the digest.
@@ -104,7 +105,7 @@ before \code{blocks}. A block with only an \code{\link[=external]{external()}} h
 \item \code{format} is one string. A block with a \code{figure} or an \code{\link[=external]{external()}}, and
 no \code{\link[=table_sheet]{table_sheet()}}, MAY leave it out.
 \item \code{items} is one string, or \code{c()} of one or more strings. \code{digits} is a
-number.
+number. \code{parts} is a call \code{list()} of constants, of \code{c()} of constants and of such lists.
 \item \code{figure} is a call \code{writeit::figure()} and \code{table} is a call
 \code{writeit::table_sheet()}. Each MAY be a call \code{writeit::external()}. Their arguments are constants or \code{c()} of
 constants. The \code{fn} of a figure is \verb{function(...)}, or the name of a function

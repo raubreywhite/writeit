@@ -56,7 +56,7 @@ value code.
 figure, as the sheet \verb{<name>}. A list gives one sheet \verb{<name>.<element>} for
 each data.frame.
 \item \code{tables.xlsx}, with the formatted value of each block with a table, as
-the sheet \code{tab_N}.
+the sheet \verb{tab_N_<name>}.
 \item \verb{<name>_external.txt} for each \code{\link[=external]{external()}}, and its image when it has one.
 }
 

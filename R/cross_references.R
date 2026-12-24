@@ -32,7 +32,7 @@ xref_ptr_re <- paste(
     xref_rng
   ),
   paste0(
-    "(Tables?|Figures?) (S?[0-9]+)((?: to | and |, )S?[0-9]+)*|",
+    "(Tables?|Figures?) (S?[0-9]+)((?: to |,? and |, )S?[0-9]+)*|",
     "Supplementary Methods [0-9]+( (to|and) [0-9]+)?"
   ),
   sep = "|"
@@ -223,13 +223,24 @@ xref_hit <- function(name, i, h, y, title) {
         file = name,
         line = i,
         target = t,
-        title = if (has_title) title[[t]] else NA_character_,
+        title = xref_title(t, title),
         sentence = s,
         found = has_title || main
       )
     }
   }
   return(list(rows = rows, miss = miss))
+}
+
+# The title of the target `t` in the titles `title`, or NA. "Fig. 1" and "Figure 1" are one
+# figure of the main text.
+xref_title <- function(t, title) {
+  other <- c(
+    sub("^Fig\\. ([0-9]+)$", "Figure \\1", t),
+    sub("^Figure ([0-9]+)$", "Fig. \\1", t)
+  )
+  at <- match(c(t, other), names(title))
+  return(unname(title[at[!is.na(at)][1]]))
 }
 
 # The row of cross_references() for the list `h` of xref_mixed(), as xref_hit() gives one
@@ -352,6 +363,7 @@ xref_empty <- function() {
 #'   "Supplementary Figures 1 and S2", has no target. Nor has a range such as
 #'   "Figures 1-S2". It gives one row with `found` `FALSE`. Write each supplementary number
 #'   with its S.
+#' - "Fig. 1" and "Figure 1" are the same figure of the main text.
 #' - A panel letter, such as "Fig. 3c", points to its figure.
 #' - A no-break space is a space.
 #' - A plain old-style caption line, such as `Table S3. Title.`, is not searched for

@@ -8,8 +8,10 @@ test_that("a project that follows the article passes check_all() with 0 FAIL, wi
   p <- whole_project()
   found <- path_findings(p$home)
   expect_identical(path_fails(found), character(0))
-  # Each rule that reads the project ran, and none gave a SKIP or a WARN.
-  expect_identical(unique(found$status), "PASS")
+  # Each rule that reads the project ran, and none gave a WARN. Only pointers_kept needs a
+  # second draft.
+  expect_identical(found$rule[found$status != "PASS"], "pointers_kept")
+  expect_identical(found$status[found$rule == "pointers_kept"], "SKIP")
   checkit::expect_rule_green("draft_current", found)
   expect_identical(p$checklist$Status, "numbers found")
   md <- readLines(file.path(p$home, path_draft, "resources/manuscript.md"))
@@ -111,18 +113,26 @@ test_that("the keys of a checklist file work as the article shows them, on each 
   reported <- article_block("topic: \"Setting\"")
   gone <- article_block("not_applicable: \"No continuous")
   other <- sub("16b", "x", gone, fixed = TRUE)
-  lines <- sub("^   ", "", c(
-    design,
-    "   items:",
-    reported,
-    gone,
-    sub("kind: result", "kind: prose", sub("\"x\"", "\"x1\"", other)),
-    sub("kind: result", "kind: author", sub("\"x\"", "\"x2\"", other)),
-    sub("\"5\"", "\"6\"", reported),
-    "       designs: [case-control]"
-  ))
+  lines <- sub(
+    "^   ",
+    "",
+    c(
+      design,
+      "   items:",
+      reported,
+      gone,
+      sub("kind: result", "kind: prose", sub("\"x\"", "\"x1\"", other)),
+      sub("kind: result", "kind: author", sub("\"x\"", "\"x2\"", other)),
+      sub("\"5\"", "\"6\"", reported),
+      "       designs: [case-control]"
+    )
+  )
   home <- withr::local_tempdir()
-  write_lines(home, "guidelines/strobe.yml", c("id: strobe", "title: STROBE", lines))
+  write_lines(
+    home,
+    "guidelines/strobe.yml",
+    c("id: strobe", "title: STROBE", lines)
+  )
   write_lines(home, "blocks.R", path_blocks)
   write_lines(home, "draft/paper.md", "# Methods")
   got <- make_checklists(
@@ -140,7 +150,10 @@ test_that("the keys of a checklist file work as the article shows them, on each 
 })
 
 test_that("the formatter points_ci of the article gives the text that the article shows, which is a result", {
-  points_ci <- eval(parse(text = article_block("points_ci <- function(x)")), new.env())
+  points_ci <- eval(
+    parse(text = article_block("points_ci <- function(x)")),
+    new.env()
+  )
   text <- points_ci(data.frame(est = -2.1, lo = -3.4, hi = -0.8, digits = 1))
   article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")
   lines <- readLines(article, encoding = "UTF-8")
@@ -166,7 +179,10 @@ test_that("with Quarto, a long caption over lines gives no internal name, with g
       paste0(image, "{width=50%}")
     )
   )
-  utils::capture.output(quarto_render("manuscript.qmd", folder), type = "message")
+  utils::capture.output(
+    quarto_render("manuscript.qmd", folder),
+    type = "message"
+  )
   file <- file.path(folder, "manuscript.md")
   md <- readLines(file)
   # Quarto breaks the caption of the first image and the tag of the second.
@@ -283,13 +299,21 @@ test_that("draft_current fails each file of the draft that is not as the render 
   cases <- list(
     "the .qmd changed" = list(
       function() {
-        return(cat("More.\n", file = at("resources/manuscript.qmd"), append = TRUE))
+        return(cat(
+          "More.\n",
+          file = at("resources/manuscript.qmd"),
+          append = TRUE
+        ))
       },
       "resources/manuscript.qmd"
     ),
     "the .md changed" = list(
       function() {
-        return(cat("More.\n", file = at("resources/manuscript.md"), append = TRUE))
+        return(cat(
+          "More.\n",
+          file = at("resources/manuscript.md"),
+          append = TRUE
+        ))
       },
       "resources/manuscript.md"
     ),
@@ -346,7 +370,11 @@ test_that("each stop of render_built() leaves no record, no Word file and no .md
   make_path_blocks(home)
   draw_path_blocks(home)
   built <- file.path(home, path_draft)
-  left <- c("manuscript.docx", "resources/manuscript.md", "resources/rendered.tsv")
+  left <- c(
+    "manuscript.docx",
+    "resources/manuscript.md",
+    "resources/rendered.tsv"
+  )
   # render_built_with() with the arguments of the project, or those of `...`.
   render <- function(...) {
     args <- list(
@@ -516,7 +544,10 @@ test_that("draft_current fails a file that is absent, also when the record holds
   render_path_draft(home, knitr_render)
   record <- file.path(home, path_draft, "resources", rendered_file)
   lines <- readLines(record)
-  writeLines(sub("^manuscript[.]docx\t.*$", "manuscript.docx\tNA", lines), record)
+  writeLines(
+    sub("^manuscript[.]docx\t.*$", "manuscript.docx\tNA", lines),
+    record
+  )
   fails <- paste0(old_draft, "/manuscript.docx")
   expect_identical(path_fails(rule_draft_current(home, list())), fails)
   unlink(file.path(home, path_draft, "manuscript.docx"))
@@ -629,7 +660,10 @@ test_that("draft_current passes a draft whose text files got the line ends CR LF
   built <- file.path(home, path_draft)
   write_lines(home, file.path(path_draft, "resources/helper.R"), c("a", "b"))
   build_path_draft(home)
-  for (file in paste0("resources/", c("manuscript.qmd", "manuscript.md", "helper.R"))) {
+  for (file in paste0(
+    "resources/",
+    c("manuscript.qmd", "manuscript.md", "helper.R")
+  )) {
     lines <- readLines(file.path(built, file))
     writeBin(
       charToRaw(paste0(lines, "\r\n", collapse = "")),

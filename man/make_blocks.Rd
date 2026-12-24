@@ -53,7 +53,8 @@ block.
 \item It stops at the first block that gives an error or an invalid value. A
 block MUST return a data.frame. A block with a \code{\link[=figure]{figure()}} MAY return a named
 list of data.frames. No character or factor cell holds a formatted number,
-such as \code{"1.2"}, \code{"5\%"} or \code{"p < 0.05"}. The message gives the number and
+such as \code{"1.2"}, \code{"5\%"} or \code{"p < 0.05"}. The counts of a block with \code{parts} add up to
+their total, see \code{\link[=block]{block()}}. The message gives the number and
 the name of the block.
 \item It calls \code{\link[=write_blocks]{write_blocks()}} with a list of the raw values, named as
 \code{blocks} and in its order. A block with only an \code{\link[=external]{external()}} has no value.

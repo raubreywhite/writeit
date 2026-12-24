@@ -59,7 +59,8 @@ output name is one of these names:
 same with \code{s} or \code{ed} before \code{N}: an external item, see \code{\link[=external]{external()}}.
 \item \verb{tab_N_<name>.<extension>} with the extension of an image: the image of an
 external table.
-\item \verb{nonum_<name>}: an item with no number.
+\item \verb{nonum_<name>}: a text file or an image with no number. The rule \code{display_numbering}
+fails a workbook with such a name.
 \item Each of these names after \code{fake_data_}: a file of fake values.
 }
 
@@ -129,8 +130,9 @@ at any depth. It leaves out only the folders \verb{.quarto/}, \verb{_freeze/}, \
 and \verb{*_cache/}, and the lock files \verb{~$*} of Word, Excel
 and PowerPoint.
 
-The record does not cover another file outside \verb{resources/} that a \code{.qmd} reads,
-such as an R script. So put each such file in \verb{resources/}.
+The record does not cover a file outside \verb{resources/} that a \code{.qmd} reads. So put each such
+file in \verb{resources/}. \code{draft_current} fails a file that reads code from outside that folder.
+It does not find data that the code reads there.
 \code{\link[=make_checklists]{make_checklists()}} adds its files. The rule \code{draft_current} of \code{\link[=check_all]{check_all()}}
 fails when one of them changes later. It also fails when the top of the draft
 has another \code{.docx}.

@@ -29,7 +29,7 @@ digest_blocks <- c(
   "  tab = writeit::block(",
   "    function(results) return(results$models),",
   "    format = \"wide\",",
-  "    table = writeit::table_sheet(\"tab_1\")",
+  "    table = writeit::table_sheet(\"tab_1_x\")",
   "  )",
   ")"
 )
