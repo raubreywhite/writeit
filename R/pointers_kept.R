@@ -200,14 +200,14 @@ sentence_pointers <- function(s, file, line) {
 # A sentence that a draft has more than once is compared when each of its copies in that draft
 # has the same targets. Else nothing tells which one is which. Not compared is also a list or
 # a range with another number of targets, because its author changed it. Nor is a pointer to a
-# display without a title in one draft, or with a title that one draft has twice.
+# display without a title in one draft, or with a title that one draft has twice in the same
+# series. A figure and a table can have the same title.
 moved_pointers <- function(old, new, old_key) {
-  twice <- c(
-    old$titles[duplicated(old$titles)],
-    new$titles[duplicated(new$titles)]
-  )
-  old$titles <- old$titles[!old$titles %in% twice]
-  new$titles <- new$titles[!new$titles %in% twice]
+  was <- series_titles(old$titles)
+  now <- series_titles(new$titles)
+  twice <- c(was[duplicated(was)], now[duplicated(now)])
+  was <- was[!was %in% twice]
+  now <- now[!now %in% twice]
   a <- old$pointers
   b <- new$pointers
   at <- match(b$place, a$place)
@@ -217,8 +217,8 @@ moved_pointers <- function(old, new, old_key) {
     both,
     function(i) {
       return(
-        all(a$targets[[at[i]]] %in% names(old$titles)) &&
-          all(b$targets[[i]] %in% names(new$titles))
+        all(a$targets[[at[i]]] %in% names(was)) &&
+          all(b$targets[[i]] %in% names(now))
       )
     },
     logical(1)
@@ -226,13 +226,8 @@ moved_pointers <- function(old, new, old_key) {
   both <- both[titled]
   detail <- file <- fresh <- character(0)
   for (i in both) {
-    pairs <- changed_targets(
-      a$targets[[at[i]]],
-      b$targets[[i]],
-      old$titles,
-      new$titles
-    )
-    moved <- is_moved(pairs, old$titles, new$titles)
+    pairs <- changed_targets(a$targets[[at[i]]], b$targets[[i]], was, now)
+    moved <- is_moved(pairs, was, now)
     fresh <- c(fresh, target_label(pairs$now[!moved]))
     pairs <- pairs[moved, , drop = FALSE]
     file <- c(file, rep(b$file[i], nrow(pairs)))
@@ -262,6 +257,13 @@ moved_pointers <- function(old, new, old_key) {
   ))
 }
 
+# The titles `titles` of draft_pointers(), each with its series, such as "tab", in front. So the
+# title of a figure is never equal to that of a table.
+series_titles <- function(titles) {
+  series <- sub("(_| [0-9]).*$", "", names(titles))
+  return(stats::setNames(paste(series, titles), names(titles)))
+}
+
 # The places of the pointers `x` of draft_pointers() whose copies all have the same targets,
 # in any order.
 one_target <- function(x) {
@@ -275,8 +277,8 @@ one_target <- function(x) {
 }
 
 # The targets of one pointer whose title changed: a data.frame with the key `was` of the draft
-# before, one of `a`, and the key `now`, one of `b`. `old` and `new` are the titles of the two
-# drafts. A list is a set of displays, so a title that both have does not count, whatever its
+# before, one of `a`, and the key `now`, one of `b`. `old` and `new` are the values of
+# series_titles() for the two drafts. A list is a set of displays, so a title that both have does not count, whatever its
 # place in the list.
 changed_targets <- function(a, b, old, new) {
   return(data.frame(

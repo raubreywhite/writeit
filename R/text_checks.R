@@ -42,6 +42,46 @@ text_contrast <- paste0(
   "\\brather than\\b|\\binstead of\\b"
 )
 
+# Quoted text, in double or in curly quotation marks. A straight single quote is an apostrophe.
+text_quoted <- paste(
+  c(
+    "\"[^\"]*\"",
+    "\u201c[^\u201d]*\u201d",
+    "\u2018[^\u2019]*\u2019"
+  ),
+  collapse = "|"
+)
+
+# A reader instruction of text_notes(), a line that tells how to read the paper or where its
+# files are:
+# - quoted text and a web address, which are skipped
+# - a question: the text from the start of its sentence to the question mark
+# - "Reading the results", "Read this table" and "how to read"
+# - "This section describes"
+# - a workbook, and a sheet or a file that the reader has to see or open. "Supplementary File 1"
+#   is the label of a publication.
+text_instruction <- paste(
+  c(
+    paste0("(?i)(?:", text_quoted, "|https?://\\S+)(*SKIP)(*F)"),
+    paste0("[\\p{L}(](?:", text_quoted, "|[^.!?|\"\u201c\u201d\u2018])*+\\?"),
+    paste0(
+      "\\bread(?:ing)? (?:the|this|these|each) (?:\\w+ ){0,2}",
+      "(?:tables?|figures?|results?|supplement|appendix|panels?|plots?|rows?|columns?)\\b"
+    ),
+    "\\bhow to read\\b",
+    paste0(
+      "\\b(?:this|the (?:next|following)) (?:section|supplement|appendix|document) ",
+      "(?:describes|covers|explains|presents|shows|lists|contains|holds|gives)\\b"
+    ),
+    "\\bwork(?:book|sheet)s?\\b",
+    paste0(
+      "\\b(?:see|open)\\b(?!-)[^.!?]{0,40}?",
+      "(?<!supplementary )(?<!supplemental )(?<!additional )\\b(?:sheet|file)s?\\b"
+    )
+  ),
+  collapse = "|"
+)
+
 # The unfinished markers of text_notes().
 text_unfinished <- "TODO|\\[VERIFY|NOTE: "
 
@@ -195,7 +235,8 @@ rule_no_em_dash <- function(
 
 # The rule no_list_lines: one FAIL row for each list line of each .md
 # file of the newest draft whose basename does not match `supplement`,
-# outside a section of `lists_under`. One SKIP row when there is no .md
+# outside a section of `lists_under`. The default of `supplement` names the supplement and
+# the statistical analysis plan, sap.md. One SKIP row when there is no .md
 # file.
 rule_no_list_lines <- function(
   path,
@@ -206,7 +247,7 @@ rule_no_list_lines <- function(
   built_md = text_built_md,
   rendered = TRUE,
   lists_under = character(0),
-  supplement = "_si\\.md$"
+  supplement = "(_si|^sap)\\.md$"
 ) {
   select <- list(manual, manual_pattern, si_pattern, built_md, rendered)
   check <- function(f) {
@@ -259,7 +300,8 @@ rule_no_internal_names <- function(
 #' List the notes for the read of a manuscript text
 #'
 #' `text_notes()` gives each unfinished marker, each word that often marks
-#' mannered prose and each corrective contrast of the `.md` files `files`.
+#' mannered prose, each corrective contrast and each reader instruction of the
+#' `.md` files `files`.
 #' A note is a candidate for a human read: it is not a rule finding.
 #'
 #' `text_notes()` reads each file as the rules `no_em_dash`,
@@ -273,6 +315,13 @@ rule_no_internal_names <- function(
 #'   "robust" or "highlight", in any case.
 #' - `"corrective contrast"`: the line holds ", not", "not only",
 #'   "not X but", "rather than" or "instead of", in any case.
+#' - `"reader instruction"`: the line tells how to read the paper or where its
+#'   files are. It holds a question, "Reading the results", "Read the table",
+#'   "how to read", "This section describes", "workbook", or "see" or "open"
+#'   near "sheet" or "file". Text in quotation marks, such as an item of a
+#'   questionnaire, and a reference section do not count. Only double quotes
+#'   and curly quotes are quotation marks here. A scientific question
+#'   gives a note too, and the reader drops it.
 #'
 #' @param files The paths of the `.md` files.
 #' @return A data.frame with one row for each note. Its columns are `file`,
@@ -292,7 +341,8 @@ rule_no_internal_names <- function(
 text_notes <- function(files) {
   out <- list(notes_rows(character(0), integer(0), character(0), character(0)))
   for (f in files) {
-    x <- text_clean_file(f)$text
+    clean <- text_clean_file(f)
+    x <- clean$text
     i <- which(grepl(text_unfinished, x, perl = TRUE))
     out[[length(out) + 1]] <- notes_rows(
       f,
@@ -305,6 +355,13 @@ text_notes <- function(files) {
       i <- which(grepl(re, x, perl = TRUE))
       out[[length(out) + 1]] <- notes_rows(f, i, kind, first_match(x[i], re))
     }
+    i <- which(grepl(text_instruction, x, perl = TRUE) & !clean$ref)
+    out[[length(out) + 1]] <- notes_rows(
+      f,
+      i,
+      "reader instruction",
+      first_match(x[i], text_instruction)
+    )
   }
   return(do.call(rbind, out))
 }

@@ -63,7 +63,19 @@ built_resources <- "resources"
 #'   `resources/reference.docx`, and else A4 with 2.54 cm. A landscape page of Quarto gets the
 #'   same paper.
 #' - An empty page of Quarto beside a landscape part goes.
-#' - The caption of a table stays on the page of the table.
+#' - The caption of a table or a figure stays on its page, and so does the note. Images without a
+#'   caption between them are one figure with the caption below them.
+#' - A table or a figure that directly follows another one starts on a new page. Only the caption,
+#'   the note and paragraphs with only white space stand between the two. These paragraphs go. A
+#'   page break or a section break that is there already is enough.
+#' - A caption can be a text such as "Figure 1. The curve." The caption of a figure is never that of
+#'   a table, and the other way round. An image counts as a table when its file is one of a table,
+#'   such as `tab_1_flow.png`. A table or a figure takes the caption directly above
+#'   it, unless the one before took it, and else the caption directly below it. So a text between
+#'   two tables without a caption is the caption of the first one. The argument `caption` of
+#'   [word_table()] and the text of an image, `![Figure 1. ...](...)`, leave no doubt.
+#'   A text below the note of a table is not joined to the table as its caption, so use `caption =`
+#'   there.
 #' - The style `Table Note` is there.
 #' - Each section without a header and a footer gets those of `resources/reference.docx`.
 #' - Each page gets its number in the middle of the footer, unless `reference.docx` has a page

@@ -73,9 +73,9 @@ test_that("the caption of a table gets keepNext, also when it is off there", {
       ns_w,
       "><w:p><w:pPr><w:pStyle w:val=\"TableCaption\"/>",
       element,
-      "</w:pPr></w:p><w:tbl><w:tblPr><w:tblDescription w:val=\"writeit::word_table\"/></w:tblPr></w:tbl></w:body>"
+      "</w:pPr><w:r><w:t>Made up.</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblDescription w:val=\"writeit::word_table\"/></w:tblPr></w:tbl></w:body>"
     ))
-    keep_captions(x)
+    arrange_displays(x, xml2::read_xml(no_styles))
     found <- xml2::xml_find_all(x, "//w:keepNext")
     expect_identical(switched_on(found), TRUE, info = element)
   })

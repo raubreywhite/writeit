@@ -118,7 +118,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   expect_identical(
     run$out[length(run$out)],
-    "18 PASS, 0 WARN, 10 FAIL, 13 SKIP, 0 OFF"
+    "18 PASS, 0 WARN, 10 FAIL, 15 SKIP, 0 OFF"
   )
 })
 
@@ -246,6 +246,8 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
       draft_current = "fail",
       drawings_current = "fail",
       image_paths = "fail",
+      word_pages = "fail",
+      word_pages_font = "warn",
       real_values_used = "fail",
       draft_is_real = "warn",
       built_reads_own_version = "fail",

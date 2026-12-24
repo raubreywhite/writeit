@@ -12,13 +12,13 @@ The rules of \code{"H"} come first, whatever the order of \code{stage}.}
 }
 \value{
 A named list of \code{\link[checkit:rule]{checkit::rule()}} entries: 4 rules of stage
-\code{"H"}, then 24 rules of stage \code{"M"}, each of the selected stages.
+\code{"H"}, then 26 rules of stage \code{"M"}, each of the selected stages.
 }
 \description{
 \code{writeit_rules()} gives the rules of writeit as a registry of checkit: a
 named list of \code{\link[checkit:rule]{checkit::rule()}} entries. \code{\link[=check_all]{check_all()}} and
 \code{\link[=check_manuscript]{check_manuscript()}} run it with the rule set that \code{writeit.yml} names.
-The set \code{writeit_2026_12_22} holds all 28 rules.
+The set \code{writeit_2026_12_22} holds all 30 rules.
 }
 \details{
 The rules of stage \code{"H"} check the handover from the analysis to the
@@ -94,6 +94,11 @@ there are no block values and no such file.
 \item \code{image_paths}: each image of the newest draft has the path \verb{../<name>} of a file
 at the top of the draft. The \code{.docx} holds the bytes of that file. The rule
 reads the rendered \code{.docx} and \code{.md} of each \code{.qmd} file.
+\item \code{word_pages}: the pages of each Word file of the newest draft, as LibreOffice shows them,
+have no fault that Word would show too. The section "The pages of a Word file" below tells
+more.
+\item \code{word_pages_font}: the findings of \code{word_pages} that can come from the font that LibreOffice
+took for a missing one. The rule set gives it the level \code{warn}.
 \item \code{real_values_used}: the newest draft has no fake values when a file of
 \code{real_values} has real values of its version. The record of \code{\link[=render_built]{render_built()}}
 tells whether the values of the draft are fake. A draft whose record has a field
@@ -165,8 +170,8 @@ figure belongs in the manuscript.
 em dash.
 \item \code{no_list_lines}: no line of the \code{.md} files of the newest draft is a
 list line, such as \code{- item} or \verb{1. item}. A file whose name matches
-\code{supplement} MAY hold list lines. So MAY a section whose level-1 or
-level-2 heading is one of \code{lists_under}, in any case.
+\code{supplement} MAY hold list lines. By default, that is \code{sap.md} and a file
+that ends in \verb{_si.md}. So MAY a section whose level-1 or level-2 heading is one of \code{lists_under}, in any case.
 \item \code{no_internal_names}: no line of the \code{.md} files of the newest draft
 matches one of \code{patterns} or \code{extra}, outside the reference section.
 \code{patterns} find a version such as \code{v001}, a file name such as
@@ -196,8 +201,8 @@ gives the notes for the read of the same files.
 
 A project with Word files in \verb{manuscript/manual/} and no draft folder gets SKIP
 from the rules on the draft folder: \code{built_layout}, \code{built_outputs_current},
-\code{built_reads_own_version}, \code{draft_current}, \code{image_paths}, \code{real_values_used} and
-\code{draft_is_real}. The rules that read a manuscript, such as \code{display_numbering},
+\code{built_reads_own_version}, \code{draft_current}, \code{image_paths}, \code{word_pages}, \code{word_pages_font},
+\code{real_values_used} and \code{draft_is_real}. The rules that read a manuscript, such as \code{display_numbering},
 read the Word files.
 
 With a draft and no finding, \code{built_layout}, \code{built_outputs_current} and
@@ -330,7 +335,8 @@ together with the one before it.
 "See Table S2.".
 \item A list or a range with another number of items.
 \item A pointer or a list with a display that has no title in one of the drafts.
-\item A pointer or a list with a display whose title one of the drafts has twice.
+\item A pointer or a list with a display whose title one of the drafts has twice in the figures, or
+twice in the tables.
 \item The order in a list, such as "Tables S1 and S2", also with the word "respectively".
 }
 
@@ -338,6 +344,54 @@ When the old title is gone and the new title is new, the display can be the same
 words in its title. When both displays kept their numbers, the author gave the pointer another
 display. Both are no fault, and the PASS line names the pointer for a reader. The rule
 does not find a pointer that was wrong in the draft before. With one draft it gives SKIP.
+}
+
+\section{The pages of a Word file}{
+
+The rule \code{word_pages} reads each Word file of \code{\link[=render_built]{render_built()}} and \code{\link[=make_checklists]{make_checklists()}} in the
+newest draft. It does not read the Word file of a coauthor. LibreOffice converts a copy to a
+PDF, so the file does not change. The rule gives one FAIL for each of these faults, with the
+file and the page:
+\itemize{
+\item A number of a table is split over lines. The line names the table and the column.
+\item A word is outside the margins of its page. In a table, the line names the column too.
+\item A page is blank.
+\item A table or a figure is on the page of the one that it directly follows. \code{\link[=render_built]{render_built()}}
+starts a new page between them, so render an older draft again.
+}
+
+The rule needs the program \code{soffice} of LibreOffice. It also needs \code{pdftotext}, \code{pdffonts} and
+\code{pdftoppm} of poppler-utils. Each MUST be on the \code{PATH}. Without one of them, the rule gives
+SKIP and names it. It also gives SKIP, with the reason, for a file whose pages were not all
+read:
+\itemize{
+\item A program ends with an error, or needs more than \code{seconds} seconds. The default is 120.
+\item A page has no image, or the programs do not agree on the number of pages.
+\item More than half of the cells of a table, or of the other text, are on no page. When fewer
+cells are missing, each line on the file names the table.
+}
+
+The first line of each of the two rules also names each other file with such a reason or such a
+table.
+
+A computer without the font of a text gives LibreOffice another font. The lines can then
+break at other places than in Word. The rule \code{word_pages_font} has the findings that can come
+from this, at the level \code{warn}:
+\itemize{
+\item A split number or a word outside the margins, when the font of its table or its paragraph is
+missing.
+\item A blank page, when the font of the body text is missing.
+}
+
+Look at that page in Word. A font with the same widths, such as Liberation Sans for Arial, does not change the lines,
+so the fault stays a FAIL. The line names both fonts. When a font of the PDF
+can be there for more than one reason, the line says "probably with" and names all fonts of the
+PDF.
+
+A number with a no-break space or a thin space between groups of three digits is one number.
+The rule finds a figure by its caption, so it does not check a figure without one for a shared
+page. \code{\link[=render_built]{render_built()}} gives such a figure a page of its own. The rule does not find an interval
+that breaks between its two numbers. LibreOffice is not Word, so a page can still differ there.
 }
 
 \examples{

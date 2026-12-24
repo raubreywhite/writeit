@@ -454,8 +454,9 @@ new_groups <- function(groups, r) {
 
 # Completes the .docx `docx` in its place, and checks its tables:
 # - each section gets the page of `reference`, a reference document, where it gives none.
-# - each caption of a table of word_table() stays with it, and its visible text is the title of
-#   the table.
+# - the caption and the note of a display stay on its page, and a display that directly follows
+#   another one starts on a new page, see arrange_displays().
+# - the visible text of the caption of a table of word_table() is the title of the table.
 # - the style Table Note is there.
 # - each section has the header and the footer of the last one, where it has none.
 # - the places that a reader does not see hold only visible text, see hide_texts().
@@ -477,9 +478,9 @@ finish_docx <- function(docx, reference, name = basename(docx)) {
   share_headers(body)
   parts <- number_pages(parts, body)
   check_tables(body, name)
-  keep_captions(body)
   title_tables(body)
   styles <- xml2::read_xml(parts[["word/styles.xml"]])
+  arrange_displays(body, styles)
   parts <- hide_texts(parts, body, styles)
   manuscript <- identical(name, manuscript_docx)
   number_lines(body, manuscript)
@@ -788,8 +789,9 @@ text_above <- function(table) {
 }
 
 # The text of the node `node` that Word shows: no tracked deletion, no old place of moved
-# text, no field code and no hidden text. The text of a comment is in another file.
-visible_text <- function(node) {
+# text, no field code and no hidden text. The text of a comment is in another file. With
+# `squeeze` FALSE, each space stays as it is.
+visible_text <- function(node, squeeze = TRUE) {
   named <- function(x) return(paste0("local-name()='", x, "'"))
   gone <- paste0(
     "not(ancestor::*[",
@@ -812,7 +814,8 @@ visible_text <- function(node) {
   text <- xml2::xml_text(shown)
   text[xml2::xml_name(shown) %in% c("tab", "ptab", "br", "cr")] <- " "
   text[xml2::xml_name(shown) == "noBreakHyphen"] <- "-"
-  return(squeeze_space(paste(text, collapse = "")))
+  text <- paste(text, collapse = "")
+  return(if (squeeze) squeeze_space(text) else text)
 }
 
 # Gives each table of word_table() in `body` its title, which a screen reader reads: the
@@ -840,27 +843,6 @@ title_tables <- function(body) {
         "w:val" = text,
         .where = "before"
       )
-    }
-  }
-  return(invisible(NULL))
-}
-
-# Sets keepNext on the caption directly above each table of word_table(), because a style
-# Table Caption of a coauthor MAY not have it.
-keep_captions <- function(body) {
-  above <- xml2::xml_find_all(
-    body,
-    paste0(
-      "w:tbl[w:tblPr/w:tblDescription/@w:val='",
-      table_mark,
-      "']/preceding-sibling::*[1][self::w:p]/w:pPr[w:pStyle/@w:val='TableCaption']"
-    )
-  )
-  for (properties in above) {
-    if (!is_on(properties, "w:keepNext")) {
-      xml2::xml_remove(xml2::xml_find_all(properties, "w:keepNext"))
-      style <- xml2::xml_find_first(properties, "w:pStyle")
-      xml2::xml_add_sibling(style, "w:keepNext")
     }
   }
   return(invisible(NULL))

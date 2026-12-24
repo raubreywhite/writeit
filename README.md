@@ -50,7 +50,7 @@ Rules:
 
 Text:
 
-- `text_notes()`: list each line of `.md` files with an unfinished marker, a word that often marks mannered prose or a corrective contrast.
+- `text_notes()`: list each line of `.md` files with an unfinished marker, a word that often marks mannered prose, a corrective contrast or a reader instruction.
 - `cross_references()`: list each pointer of `.md` files to a table, a figure or a supplementary item, beside the title of the item.
 - `make_styles_docx()`: write a Pandoc `reference.docx` with the styles, theme and fonts of a coauthor's `.docx` file.
 

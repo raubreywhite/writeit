@@ -17,7 +17,8 @@ come by file, then by kind in the order above, then by line.
 }
 \description{
 \code{text_notes()} gives each unfinished marker, each word that often marks
-mannered prose and each corrective contrast of the \code{.md} files \code{files}.
+mannered prose, each corrective contrast and each reader instruction of the
+\code{.md} files \code{files}.
 A note is a candidate for a human read: it is not a rule finding.
 }
 \details{
@@ -33,6 +34,13 @@ number. The kinds of note are:
 "robust" or "highlight", in any case.
 \item \code{"corrective contrast"}: the line holds ", not", "not only",
 "not X but", "rather than" or "instead of", in any case.
+\item \code{"reader instruction"}: the line tells how to read the paper or where its
+files are. It holds a question, "Reading the results", "Read the table",
+"how to read", "This section describes", "workbook", or "see" or "open"
+near "sheet" or "file". Text in quotation marks, such as an item of a
+questionnaire, and a reference section do not count. Only double quotes
+and curly quotes are quotation marks here. A scientific question
+gives a note too, and the reader drops it.
 }
 }
 \examples{

@@ -198,23 +198,31 @@ double_spaced <- function(styles) {
   }
   id <- xml2::xml_attr(nodes, "styleId")
   name <- style_key(value("name"))
-  parent <- match(value("basedOn"), id)
   own <- ifelse(
     grepl(single_styles, name),
     FALSE,
     ifelse(grepl(double_styles, name), TRUE, NA)
   )
+  out <- inherited(own, nodes)
+  out[is.na(out)] <- TRUE
+  return(out)
+}
+
+# The values `own` of the paragraph styles `nodes`, named by the id of the style. NA takes the
+# value of the style that it is based on, and stays NA when none of them has one.
+inherited <- function(own, nodes) {
+  id <- xml2::xml_attr(nodes, "styleId")
+  based_on <- xml2::xml_attr(xml2::xml_find_first(nodes, "w:basedOn"), "val")
+  parent <- match(based_on, id)
   # Each round reads the parent of the parent. No chain is longer than the number of styles.
-  out <- own
   for (i in seq_along(id)) {
-    open <- is.na(out) & !is.na(parent)
+    open <- is.na(own) & !is.na(parent)
     if (!any(open)) {
       break
     }
-    out[open] <- out[parent[open]]
+    own[open] <- own[parent[open]]
   }
-  out[is.na(out)] <- TRUE
-  return(stats::setNames(out, id))
+  return(stats::setNames(own, id))
 }
 
 # Gives each paragraph style of `styles` its line spacing: double for those of

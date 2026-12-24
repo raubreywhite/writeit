@@ -6,11 +6,19 @@
 test_that("a project that follows the article passes check_all() with 0 FAIL, with one shape of formatters.R for all rules", {
   skip_if_not(has_pandoc(), "Pandoc is not there")
   p <- whole_project()
-  found <- path_findings(p$home)
+  found <- path_findings(p$home, pages = path_has_pages())
   expect_identical(path_fails(found), character(0))
-  # Each rule that reads the project ran, and none gave a WARN. Only pointers_kept needs a
-  # second draft.
-  expect_identical(found$rule[found$status != "PASS"], "pointers_kept")
+  # Each rule that reads the project ran. Only pointers_kept needs a second draft, and the two
+  # rules on the pages need LibreOffice and a Word file of Quarto.
+  pages <- if (path_has_pages()) {
+    character(0)
+  } else {
+    c("word_pages", "word_pages_font")
+  }
+  expect_identical(
+    found$rule[found$status != "PASS"],
+    c(pages, "pointers_kept")
+  )
   expect_identical(found$status[found$rule == "pointers_kept"], "SKIP")
   checkit::expect_rule_green("draft_current", found)
   expect_identical(p$checklist$Status, "numbers found")
@@ -146,7 +154,7 @@ test_that("the keys of a checklist file work as the article shows them, on each 
   expect_identical(got$Item, c("5", "16b", "x1", "x2"))
   reason <- "not applicable: No continuous variable was categorized."
   expect_identical(got$Status, c("reported", rep(reason, 3)))
-  expect_identical(got$`Reported in`[1], "Methods, Setting")
+  expect_identical(got$`Reported in`[1], "SAP, Section 2")
 })
 
 test_that("the formatter points_ci of the article gives the text that the article shows, which is a result", {

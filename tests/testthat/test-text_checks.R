@@ -310,6 +310,16 @@ test_that("a writeit.yml override of lists_under and of extra changes the findin
   )
 })
 
+test_that("no_list_lines passes a list in sap.md without a parameter, and fails one in another file", {
+  list_lines <- c("# Models", "", "- one model", "- two models")
+  home <- text_project(list("main.md" = "A text.", "sap.md" = list_lines))
+  checkit::expect_rule_green("no_list_lines", text_findings(home))
+  home <- text_project(list("main.md" = "A text.", "recap_sap.md" = list_lines))
+  found <- text_findings(home)
+  checkit::expect_rule_red("no_list_lines", found)
+  expect_identical(sum(found$rule == "no_list_lines"), 2L)
+})
+
 test_that("a writeit.yml override of supplement names the file that MAY hold list lines", {
   home <- text_project(
     list("paper.md" = text_good, "paper_supp.md" = si_lines[1:2]),
@@ -378,6 +388,80 @@ test_that("text_notes gives the unfinished markers, the mannered words and the c
       line = integer(0),
       kind = character(0),
       match = character(0)
+    )
+  )
+})
+
+# The match of the note "reader instruction" for each line of `x`, and NA without one.
+instruction_of <- function(x) {
+  file <- withr::local_tempfile(fileext = ".md")
+  writeLines(x, file)
+  notes <- text_notes(file)
+  notes <- notes[notes$kind == "reader instruction", ]
+  return(notes$match[match(seq_along(x), notes$line)])
+}
+
+test_that("text_notes gives each reader instruction, and no_internal_names the lines with only a name of a file", {
+  lines <- c(
+    "What does Table 2 show?",
+    "How should this supplement be read?",
+    "# Reading the results",
+    "Read the table from left to right.",
+    "This section describes the supplementary tables.",
+    "See the file data_behind_figures.xlsx for the numbers.",
+    "The workbook holds one sheet for each table."
+  )
+  expect_identical(
+    instruction_of(lines),
+    c(
+      "What does Table 2 show?",
+      "How should this supplement be read?",
+      "Reading the results",
+      "Read the table",
+      "This section describes",
+      "See the file",
+      "workbook"
+    )
+  )
+  expect_identical(
+    instruction_of(c("Here is how to read it.", "Open the second sheet.")),
+    c("how to read", "Open the second sheet")
+  )
+  names_only <- c(
+    "The rows are in the sheet tab_s2 of tables.xlsx.",
+    "The figure was drawn by draw_blocks()."
+  )
+  expect_identical(instruction_of(names_only), c(NA_character_, NA_character_))
+  found <- text_findings(text_project(list("main.md" = names_only)))
+  expect_identical(
+    found$status[found$rule == "no_internal_names"],
+    c("FAIL", "FAIL")
+  )
+})
+
+test_that("a quoted item, an abbreviation note, a web address, a reference and a file label are no reader instruction", {
+  lines <- c(
+    "We asked: \"How often did you feel sad?\"",
+    "We asked: \u201cHow often did you feel sad?\u201d and \u2018Do you nap?\u2019",
+    "CI, confidence interval. Percentages use all women as the denominator.",
+    "The code is at https://www.example.org/workbook?item=1 for each reader.",
+    "The open-label trial kept one file for each person.",
+    "The codes are listed (see Supplementary File 1).",
+    "# References",
+    "1. Doe J. Does a nap help? Made-up Journal. 2020."
+  )
+  expect_identical(instruction_of(lines), rep(NA_character_, length(lines)))
+})
+
+test_that("a scientific question gives a reader instruction, which the reader drops", {
+  expect_identical(
+    instruction_of(c(
+      "Sleep is short. Does exposure raise the risk of the outcome?",
+      "Does the item \"Do you nap?\" measure sleep?"
+    )),
+    c(
+      "Does exposure raise the risk of the outcome?",
+      "Does the item \"Do you nap?\" measure sleep?"
     )
   )
 })

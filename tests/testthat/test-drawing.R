@@ -217,7 +217,12 @@ test_that("the files of fake values have the prefix fake_data_ from draw_blocks(
   checkit::expect_rule_green("drawings_current", found)
   expect_identical(
     paste(found$rule, found$status)[!found$status == "PASS"],
-    c("draft_is_real WARN", "pointers_kept SKIP")
+    c(
+      "word_pages SKIP",
+      "word_pages_font SKIP",
+      "draft_is_real WARN",
+      "pointers_kept SKIP"
+    )
   )
   # Real values.
   write_path_results(home)
@@ -234,7 +239,10 @@ test_that("the files of fake values have the prefix fake_data_ from draw_blocks(
     "fake_data_"
   )))
   found <- path_findings(home)
-  expect_identical(found$rule[found$status != "PASS"], "pointers_kept")
+  expect_identical(
+    found$rule[found$status != "PASS"],
+    c("word_pages", "word_pages_font", "pointers_kept")
+  )
   checkit::expect_rule_green("draft_is_real", found)
   checkit::expect_rule_green("real_values_used", found)
 })

@@ -1,6 +1,6 @@
 Package: writeit
 Title: File Contract Between an Analysis and Its Paper
-Version: 2027.1.3
+Version: 2027.1.4
 Authors@R:
     c(
       person(

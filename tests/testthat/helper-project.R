@@ -199,8 +199,21 @@ whole_project <- function(freeze = TRUE, env = parent.frame()) {
   return(list(home = home, checklist = checklist))
 }
 
-# The findings of check_all() on `home`.
-path_findings <- function(home) {
+# TRUE when the rules on the pages can read the draft: knitr_render() writes a .docx without
+# finish_docx(), so its pages are not those of a draft.
+path_has_pages <- function() {
+  return(
+    identical(path_render(), quarto_render) &&
+      all(nzchar(Sys.which(page_programs)))
+  )
+}
+
+# The findings of check_all() on `home`. Without `pages`, no program reads the pages, because
+# most of the tests render with knitr_render().
+path_findings <- function(home, pages = FALSE) {
+  if (!pages) {
+    testthat::local_mocked_bindings(page_programs = "no_such_program")
+  }
   testthat::local_mocked_bindings(
     quit_r = function(status) return(invisible(NULL)),
     .package = "checkit"

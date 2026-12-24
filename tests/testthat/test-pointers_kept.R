@@ -259,3 +259,46 @@ test_that("a sentence is compared with that of the file with the same name", {
     c("manuscript.md", "supplement.md")
   )
 })
+
+test_that("a figure and a table with the same title are compared, and two tables with one title are not", {
+  draft <- function(home, key, figures) {
+    lines <- c(
+      "The rates are in Figure 1. The counts are in Table 1.",
+      paste0("**Figure ", 1:2, ".** ", figures, "."),
+      "**Table 1.** Rates by week."
+    )
+    file <- file.path("manuscript/built", key, "resources/manuscript.md")
+    write_lines(home, file, as.vector(rbind(lines, "")))
+    write_lines(home, sub("md$", "qmd", file), "x")
+  }
+  rows <- function(new) {
+    home <- withr::local_tempdir()
+    writeLines("extends: writeit_2026_12_22", file.path(home, "writeit.yml"))
+    draft(home, "v001_m01", c("Rates by week", "Flow of the persons"))
+    draft(home, "v001_m02", new)
+    found <- pointer_findings(home)
+    return(paste(found$status, sub(". Fix: .*$", "", found$detail)))
+  }
+  expect_identical(
+    rows(c("Rates by week", "Flow of the persons")),
+    pointer_pass(2)
+  )
+  expect_identical(
+    rows(c("Flow of the persons", "Rates by week")),
+    sub(
+      "md:3",
+      "md:1",
+      fixed = TRUE,
+      pointer_fail(
+        "Figure 1",
+        "Figure 1 \"Flow of the persons\"",
+        "Figure 1 \"Rates by week\""
+      )
+    )
+  )
+  # Two tables of one draft with the same title are still such a pair.
+  expect_identical(
+    pointer_rows(pointer_old, list(pointer_text, rep("Rates by week", 2))),
+    pointer_pass(0)
+  )
+})
