@@ -1,3 +1,10 @@
+# writeit 2027.1.5
+
+- `word_pages` starts LibreOffice and poppler-utils without the `LD_LIBRARY_PATH` of R. Before, the LibreOffice of an Ubuntu package ended with the status 127, and both rules on the pages gave SKIP.
+- When a program fails, the SKIP of `word_pages` and `word_pages_font` has the first line of its error output.
+- A sign of a formula no longer counts as the page number. With LibreOffice 26.2, a correct paragraph with a formula failed `word_pages` for it.
+- A damaged Word file gives its FAIL without a warning of the XML reader.
+
 # writeit 2027.1.4
 
 - `render_built()` starts a new page before a table or a figure that directly follows another one. A page break or a section break that is there already is enough. Paragraphs with only white space between the two go, because one of them could give a blank page. Several images with one caption are one figure.

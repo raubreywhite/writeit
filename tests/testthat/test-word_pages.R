@@ -565,9 +565,10 @@ test_that("a program that fails, gives nothing or gives a part of a page gives S
         found <- page_rows(home, rule)
         expect_identical(found$status, "SKIP", info = case[[2]])
         expect_true(
-          endsWith(
+          grepl(
+            paste("its pages were not all read, because", case[[2]]),
             found$detail,
-            paste("its pages were not all read, because", case[[2]])
+            fixed = TRUE
           ),
           info = paste(found$detail, case[[2]])
         )
@@ -576,6 +577,87 @@ test_that("a program that fails, gives nothing or gives a part of a page gives S
   }
   # The session keeps no page of a run that failed.
   expect_length(page_faults(page_rows(home)), 2)
+})
+
+test_that("a program starts without the LD_LIBRARY_PATH of R, and R keeps its own", {
+  skip_on_os("windows")
+  folder <- withr::local_tempdir()
+  local_programs(soffice = "echo \"[$LD_LIBRARY_PATH]\"")
+  log <- file.path(folder, "log.txt")
+  withr::local_envvar(LD_LIBRARY_PATH = "/usr/lib/x86_64-linux-gnu:/opt/R/lib")
+  run_program("soffice", character(0), 20, log)
+  expect_identical(readLines(log), "[]")
+  expect_identical(
+    Sys.getenv("LD_LIBRARY_PATH"),
+    "/usr/lib/x86_64-linux-gnu:/opt/R/lib"
+  )
+  # An empty value and none are the same for a program, and R keeps its own state.
+  withr::local_envvar(LD_LIBRARY_PATH = NA)
+  run_program("soffice", character(0), 20, log)
+  expect_identical(readLines(log), "[]")
+  expect_true(is.na(Sys.getenv("LD_LIBRARY_PATH", NA)))
+})
+
+test_that("the first line of an error has no home folder of Linux, macOS or Windows", {
+  log <- withr::local_tempfile()
+  first <- function(line) {
+    writeLines(line, error_file(log))
+    return(first_error(log))
+  }
+  expect_identical(first("no /home/eva/a.docx"), ": no ~/a.docx")
+  expect_identical(first("no '/Users/eva/a.docx'"), ": no '~/a.docx'")
+  expect_identical(first("no C:\\Users\\eva\\a.docx"), ": no ~\\a.docx")
+  expect_identical(first("no C:/Users/eva/a.docx"), ": no ~/a.docx")
+  withr::local_envvar(USERPROFILE = "C:\\Users\\Eva Berg")
+  expect_identical(first("no C:\\Users\\Eva Berg\\a.docx"), ": no ~\\a.docx")
+  expect_identical(first("no C:/Users/Eva Berg/a.docx"), ": no ~/a.docx")
+  withr::local_envvar(USERPROFILE = "C:/Users/Eva Berg")
+  expect_identical(first("no C:\\Users\\Eva Berg\\a.docx"), ": no ~\\a.docx")
+})
+
+test_that("the reason of a program that fails has the first line of its error output, without a home folder", {
+  skip_on_os("windows")
+  skip_if_not(has_pandoc(), "Pandoc is not there")
+  reason <- function(home, ...) {
+    none <- stats::setNames(rep(list("exit 0"), 4), page_programs)
+    none$soffice <- c(...)
+    do.call(local_programs, c(none, env = parent.frame()))
+    return(sub("^.*, because ", "", page_rows(home)$detail))
+  }
+  home <- page_project("Text.")
+  expect_identical(
+    reason(
+      home,
+      "echo 'Warning: failed to launch javaldx' >&2",
+      "echo >&2",
+      "echo 'soffice.bin: error while loading shared libraries: libreglo.so' >&2",
+      "echo 'A second line' >&2",
+      "exit 127"
+    ),
+    paste(
+      "soffice ended with the status 127:",
+      "soffice.bin: error while loading shared libraries: libreglo.so"
+    )
+  )
+  # Without another line, the warning is what there is.
+  expect_identical(
+    reason(home, "echo 'Warning: no Java' >&2", "exit 1"),
+    "soffice ended with the status 1: Warning: no Java"
+  )
+  expect_identical(reason(home, "exit 1"), "soffice ended with the status 1")
+  expect_identical(
+    reason(home, "echo 'Error: no filter' >&2", "exit 0"),
+    "soffice gave no PDF: Error: no filter"
+  )
+  withr::local_envvar(HOME = "/srv/people/eva")
+  expect_identical(
+    reason(
+      home,
+      "echo 'no /srv/people/eva/a, /home/eva/b, /Users/eva/c and /usr/lib/d' >&2",
+      "exit 1"
+    ),
+    "soffice ended with the status 1: no ~/a, ~/b, ~/c and /usr/lib/d"
+  )
 })
 
 test_that("a program that does not finish gives SKIP, and no draft gives SKIP", {
@@ -620,6 +702,12 @@ test_that("a damaged Word file fails, and no program reads it", {
     },
     "no zip" = function() return(writeLines("no zip", file)),
     "text" = cut("word/document.xml"),
+    # The reader of the XML warns when the text ends in a name.
+    "name" = function() {
+      return(change_part(file, "word/document.xml", function(x) {
+        return(sub("(?s)(<w:body>).*$", "\\1<w:p><w:", x, perl = TRUE))
+      }))
+    },
     "styles" = cut("word/styles.xml"),
     "theme" = cut("word/theme/theme1.xml"),
     "no body" = function() {
@@ -631,7 +719,8 @@ test_that("a damaged Word file fails, and no program reads it", {
   for (name in names(damages)) {
     writeBin(whole, file)
     damages[[name]]()
-    found <- page_rows(home)
+    # The reader of the XML can warn, and the finding tells enough.
+    found <- expect_no_warning(page_rows(home))
     expect_identical(found$status, "FAIL", info = name)
     expect_match(found$detail, "it is not a whole .docx file$", info = name)
     # The rule of the fonts gives no PASS for it.
@@ -1051,6 +1140,32 @@ test_that("a text is found after a repeated header, a page number and a footnote
     placed(c("Group", "Count", "A hidden text", "Exposed", "12"), words),
     list(1L, 1L, NA_integer_, 1L, 1L)
   )
+})
+
+test_that("the numbers on the two sides of a formula are two numbers", {
+  cell <- xml2::read_xml(paste0(
+    "<w:p xmlns:w=\"w\" xmlns:m=\"m\"><w:r><w:t>12</w:t></w:r><m:oMath><m:r><m:t>\u00d7</m:t></m:r></m:oMath>",
+    "<w:r><w:t>34</w:t></w:r></w:p>"
+  ))
+  expect_identical(visible_text(cell, squeeze = FALSE, formulas = FALSE), "12 34")
+  expect_identical(visible_text(cell), "12\u00d734")
+})
+
+test_that("a sign of a formula takes no place of a page number", {
+  math <- "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\""
+  body <- xml2::read_xml(paste0(
+    "<w:body ",
+    word_ns,
+    " ",
+    math,
+    "><w:p><m:oMath><m:r><m:t>y1</m:t></m:r></m:oMath><w:r><w:t> and text.</w:t></w:r></w:p>",
+    "</w:body>"
+  ))
+  units <- body_units(body, xml2::read_xml(no_styles))
+  expect_identical(units$text, "  and text.")
+  # LibreOffice 26.2 writes the number of the page before the text.
+  words <- made_words(c("1", "and text."))
+  expect_identical(place_units(units, words)$place, list(rep(2:3, c(3, 5))))
 })
 
 test_that("the words of a line come from left to right, and those of a cell with two lines stay together", {

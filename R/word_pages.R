@@ -278,19 +278,25 @@ read_docx <- function(file, folder) {
   )
   stopifnot("word/document.xml" %in% names)
   body <- xml2::xml_find_first(
-    xml2::read_xml(parts[["word/document.xml"]]),
+    read_part(parts[["word/document.xml"]]),
     "w:body"
   )
   stopifnot(!is_absent(body))
   styles <- parts[["word/styles.xml"]]
   for (part in related_parts(parts, c("header", "footer", "theme"))) {
-    xml2::read_xml(parts[[part]])
+    read_part(parts[[part]])
   }
   return(list(
     parts = parts,
     body = body,
-    styles = xml2::read_xml(if (is.null(styles)) no_styles else styles)
+    styles = read_part(if (is.null(styles)) no_styles else styles)
   ))
+}
+
+# The part `x` of a .docx as XML. A damaged part can give a warning and no error, and the user
+# gets a finding on the file in its place.
+read_part <- function(x) {
+  return(suppressWarnings(xml2::read_xml(x)))
 }
 
 # The styles of a .docx without word/styles.xml.
@@ -298,22 +304,68 @@ no_styles <- paste0("<w:styles xmlns:w=\"", word_spaces[1], "\"/>")
 
 # Runs the program `name` with the arguments `args`, and stops when it does not end well in
 # `seconds` seconds. `log` is the file for what it prints.
+#
+# R puts folders of the system into LD_LIBRARY_PATH. The LibreOffice of Ubuntu then finds a link
+# to one of its libraries there, and not the libraries beside the real file. So the program
+# starts with an empty variable, which counts as none. The variable of R stays as it is.
 run_program <- function(name, args, seconds, log) {
+  # system2() on Windows passes `env` as an argument, and Windows does not use the variable.
+  has_path <- .Platform$OS.type == "unix" &&
+    nzchar(Sys.getenv("LD_LIBRARY_PATH"))
   # A program that does not end well gives a warning, and its status tells the same.
   status <- suppressWarnings(system2(
     Sys.which(name),
     args,
     stdout = log,
-    stderr = paste0(log, ".err"),
-    timeout = seconds
+    stderr = error_file(log),
+    timeout = seconds,
+    env = if (has_path) "LD_LIBRARY_PATH=" else character()
   ))
   if (identical(status, 124L)) {
     stop(name, " did not finish in ", seconds, " seconds", call. = FALSE)
   }
   if (!identical(status, 0L)) {
-    stop(name, " ended with the status ", status, call. = FALSE)
+    stop(
+      name,
+      " ended with the status ",
+      status,
+      first_error(log),
+      call. = FALSE
+    )
   }
   return(invisible(NULL))
+}
+
+# The file for the error output of a program whose other output goes to `log`.
+error_file <- function(log) {
+  return(paste0(log, ".err"))
+}
+
+# ": " and the first line of the error output beside `log`, or "" without one. A line that starts
+# with "Warning:" counts only when there is no other, because LibreOffice writes one without
+# Java. "~" is in the place of the home folder of a user.
+first_error <- function(log) {
+  file <- error_file(log)
+  lines <- if (file.exists(file)) readLines(file, warn = FALSE)
+  lines <- trimws(iconv(lines, "UTF-8", "UTF-8", sub = "?"))
+  lines <- lines[nzchar(lines)]
+  if (length(lines) == 0) {
+    return("")
+  }
+  line <- c(lines[!startsWith(lines, "Warning:")], lines)[1]
+  # A home folder can have a space in its name.
+  homes <- c(path.expand("~"), Sys.getenv(c("HOME", "USERPROFILE")))
+  homes <- c(chartr("\\", "/", homes), chartr("/", "\\", homes))
+  homes <- unique(homes[nchar(homes) > 1])
+  for (home in homes[order(-nchar(homes))]) {
+    line <- gsub(home, "~", line, fixed = TRUE)
+  }
+  line <- gsub(
+    "([A-Za-z]:)?[/\\\\](home|Users)[/\\\\][^/\\\\[:space:]:'\"]+",
+    "~",
+    line
+  )
+  return(paste0(": ", substr(line, 1, 200)))
 }
 
 # Writes pages.pdf in the folder `folder` from `docx`, a value of read_docx(), and returns its
@@ -322,7 +374,7 @@ run_program <- function(name, args, seconds, log) {
 # of its own, because it does not start a second time with a profile in use.
 write_pdf <- function(docx, folder, seconds) {
   parts <- docx$parts
-  document <- xml2::read_xml(parts[["word/document.xml"]])
+  document <- read_part(parts[["word/document.xml"]])
   xml2::xml_remove(xml2::xml_find_all(document, "//w:lnNumType"))
   parts[["word/document.xml"]] <- xml_bytes(document)
   for (name in related_parts(parts, c("header", "footer"))) {
@@ -332,6 +384,7 @@ write_pdf <- function(docx, folder, seconds) {
   styles_write_docx(parts, copy, file.path(folder, "copy"))
   folder <- normalizePath(folder, winslash = "/")
   profile <- utils::URLencode(sub("^/*", "/", file.path(folder, "profile")))
+  log <- file.path(folder, "soffice.txt")
   run_program(
     "soffice",
     c(
@@ -341,18 +394,18 @@ write_pdf <- function(docx, folder, seconds) {
       shQuote(copy)
     ),
     seconds,
-    file.path(folder, "soffice.txt")
+    log
   )
   pdf <- file.path(folder, "pages.pdf")
   if (!file.exists(pdf)) {
-    stop("soffice gave no PDF", call. = FALSE)
+    stop("soffice gave no PDF", first_error(log), call. = FALSE)
   }
   return(pdf)
 }
 
 # The header or the footer with the bytes `x`, with each run in white.
 white_text <- function(x) {
-  node <- xml2::read_xml(x)
+  node <- read_part(x)
   for (run in xml2::xml_find_all(node, ".//w:r")) {
     if (is_absent(xml2::xml_find_first(run, "w:rPr"))) {
       xml2::xml_add_child(run, "w:rPr", .where = 0)
@@ -404,8 +457,7 @@ lost_cells <- function(units) {
     } else {
       paste("cells of", units$name[own][1])
     }
-    # A formula in a paragraph is not in the words of the PDF as in the file, so the
-    # characters count there. A cell is lost with one of its paragraphs.
+    # Outside the tables, the characters count. A cell is lost with one of its paragraphs.
     lost <- if (k == 0) {
       is.na(unlist(units$place[own]))
     } else {

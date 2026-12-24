@@ -192,7 +192,7 @@ theme_fonts <- function(parts) {
   if (length(file) == 0) {
     return(c(minor = NA_character_, major = NA_character_))
   }
-  theme <- xml2::read_xml(parts[[file[1]]])
+  theme <- read_part(parts[[file[1]]])
   face <- function(kind) {
     return(xml2::xml_attr(
       xml2::xml_find_first(

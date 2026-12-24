@@ -790,8 +790,9 @@ text_above <- function(table) {
 
 # The text of the node `node` that Word shows: no tracked deletion, no old place of moved
 # text, no field code and no hidden text. The text of a comment is in another file. With
-# `squeeze` FALSE, each space stays as it is.
-visible_text <- function(node, squeeze = TRUE) {
+# `squeeze` FALSE, each space stays as it is. With `formulas` FALSE, a formula is spaces, so the
+# numbers on its two sides stay two numbers.
+visible_text <- function(node, squeeze = TRUE, formulas = TRUE) {
   named <- function(x) return(paste0("local-name()='", x, "'"))
   gone <- paste0(
     "not(ancestor::*[",
@@ -814,6 +815,10 @@ visible_text <- function(node, squeeze = TRUE) {
   text <- xml2::xml_text(shown)
   text[xml2::xml_name(shown) %in% c("tab", "ptab", "br", "cr")] <- " "
   text[xml2::xml_name(shown) == "noBreakHyphen"] <- "-"
+  if (!formulas) {
+    formula <- xml2::xml_find_first(shown, "ancestor::*[local-name()='oMath']")
+    text[!is.na(xml2::xml_name(formula))] <- " "
+  }
   text <- paste(text, collapse = "")
   return(if (squeeze) squeeze_space(text) else text)
 }

@@ -130,12 +130,20 @@ number_paragraphs <- function(body) {
   return(p)
 }
 
-# The paragraphs in `node`, or `node` itself: a data.frame with `id` and `text`.
+# The paragraphs in `node`, or `node` itself: a data.frame with `id` and `text`. A formula is no
+# text here, because the PDF does not have its signs as words. One of them could then take the
+# place of a page number.
 paragraph_units <- function(node) {
   p <- xml2::xml_find_all(node, "self::w:p | .//w:p")
   return(data.frame(
     id = as.integer(xml2::xml_attr(p, paragraph_number)),
-    text = vapply(p, visible_text, character(1), squeeze = FALSE)
+    text = vapply(
+      p,
+      visible_text,
+      character(1),
+      squeeze = FALSE,
+      formulas = FALSE
+    )
   ))
 }
 
