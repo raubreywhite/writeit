@@ -85,7 +85,7 @@ other definition is value code.
   `<name>.<element>` for each data.frame.
 
 - `tables.xlsx`, with the formatted value of each block with a table, as
-  the sheet `tab_N`.
+  the sheet `tab_N_<name>`.
 
 - `<name>_external.txt` for each
   [`external()`](https://www.rwhite.no/writeit/reference/external.md),

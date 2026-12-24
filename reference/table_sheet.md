@@ -15,8 +15,9 @@ table_sheet(name)
 
 - name:
 
-  The name of the sheet of `tables.xlsx`: `tab_N`, `tab_sN` or
-  `tab_edN`, such as `tab_1`.
+  The name of the sheet of `tables.xlsx`: `tab_N_<name>`,
+  `tab_sN_<name>` or `tab_edN_<name>`, such as `tab_1_weekly`. It holds
+  lower-case letters, digits and `_` only, and at most 31 characters.
 
 ## Value
 
@@ -38,9 +39,13 @@ a project formatter, a function in `formatters.R` beside `blocks.R`:
 
 The block then has `format = "weekly"`.
 [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) gives the
-shape of the file. `word_table("tab_1")` puts the same table into the
-draft, see
+shape of the file. `word_table("tab_1_weekly")` puts the same table into
+the draft, see
 [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
+
+The name after the number belongs to the table. When `tab_1_weekly`
+becomes `tab_2_weekly`, an old call `word_table("tab_1_weekly")` stops,
+and does not take the new Table 1.
 
 ## See also
 
@@ -62,6 +67,6 @@ Other blocks:
 ## Examples
 
 ``` r
-table_sheet("tab_1")$name
-#> [1] "tab_1"
+table_sheet("tab_1_weekly")$name
+#> [1] "tab_1_weekly"
 ```

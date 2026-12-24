@@ -11,7 +11,7 @@ function and writes its raw value to the blocks file."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,7 +66,8 @@ function and writes its raw value to the blocks file.</p>
 <span>  items <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span>,</span>
 <span>  figure <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  digits <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  table <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  table <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  parts <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -112,12 +113,17 @@ value, a whole number of 1 or more, or <code>NULL</code> for no rounding. In
 <dd><p>A <code><a href="table_sheet.html">table_sheet()</a></code>, an <code><a href="external.html">external()</a></code>, or <code>NULL</code> for a block without a
 table.</p></dd>
 
+
+<dt id="arg-parts">parts<a class="anchor" aria-label="anchor" href="#arg-parts"></a></dt>
+<dd><p><code>NULL</code>, or a list that names the counts that MUST add up to their total. The
+section "Parts and their total" gives its fields.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with the elements <code>fn</code>, <code>format</code> and <code>items</code>, of the class
 <code>writeit_block</code>. <code>items</code> has no names. The list also holds <code>figure</code>,
-<code>digits</code> and <code>table</code> when they are given. <code>format</code> MAY be <code>NULL</code>.</p>
+<code>digits</code>, <code>table</code> and <code>parts</code> when they are given. <code>format</code> MAY be <code>NULL</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -128,6 +134,38 @@ before it writes the raw value. An integer column keeps its value.</p>
 <p>Give a block a name without a figure or a table number, such as <code>timing</code>.
 A new number then changes only <code>figure</code> or <code>table</code>, and the values stay
 current.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="parts-and-their-total">Parts and their total<a class="anchor" aria-label="anchor" href="#parts-and-their-total"></a></h2>
+
+
+<p>The parts of an exhaustive category, such as the levels of education and the persons with
+missing data, add up to the number of persons. Declare it, and <code><a href="make_blocks.html">make_blocks()</a></code> checks it:</p>
+<p></p><div class="sourceCode r"><pre><code><span><span class="va">cohort</span> <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
+<span>  <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span>,</span>
+<span>  format <span class="op">=</span> <span class="st">"cohort"</span>,</span>
+<span>  table <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/table_sheet.html">table_sheet</a></span><span class="op">(</span><span class="st">"tab_1_cohort"</span><span class="op">)</span>,</span>
+<span>  parts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    n <span class="op">=</span> <span class="st">"n"</span>,</span>
+<span>    total <span class="op">=</span> <span class="st">"total"</span>,</span>
+<span>    by <span class="op">=</span> <span class="st">"variable"</span>,</span>
+<span>    part <span class="op">=</span> <span class="st">"level"</span>,</span>
+<span>    levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>education <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Low"</span>, <span class="st">"High"</span>, <span class="st">"Missing"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre><p></p></div>
+<p>The fields of <code>parts</code> are:</p><ul><li><p><code>n</code> and <code>total</code>: the columns of the raw value with the count of each part and with the
+total. The total stands in each row.</p></li>
+<li><p><code>by</code>: one or more columns. The rows with the same values in them are one group. Without
+<code>by</code>, all rows are one group.</p></li>
+<li><p><code>levels</code> and <code>part</code>: the parts that MUST be there, and the column that holds their names.
+<code>levels</code> is a character vector for each group. It MAY also be a list with one vector for
+each value of the first column of <code>by</code>.</p></li>
+</ul><p><code><a href="make_blocks.html">make_blocks()</a></code> stops when the sum of <code>n</code> in a group is not <code>total</code>, or when a group has more
+than one total. A part with the count 0 does not change the sum, so only <code>levels</code> finds that it
+is absent. A list in <code>levels</code> also finds an absent group.</p>
+<p>Each count MUST be a whole number of 0 or more. <code><a href="make_blocks.html">make_blocks()</a></code> stops on <code>NA</code>, on a masked
+count such as <code>"&lt;5"</code> and on a negative number, and never counts one as 0. The check reads the
+value before <code>digits</code> and after it, and not the text that the formatter makes from it.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

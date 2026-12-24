@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -145,7 +145,7 @@ figure, one table and one reference:</p>
 <span id="cb1-41"><a href="#cb1-41" tabindex="-1"></a><span class="in">```{r}</span></span>
 <span id="cb1-42"><a href="#cb1-42" tabindex="-1"></a><span class="in">#| echo: false</span></span>
 <span id="cb1-43"><a href="#cb1-43" tabindex="-1"></a><span class="in">writeit::word_table(</span></span>
-<span id="cb1-44"><a href="#cb1-44" tabindex="-1"></a><span class="in">  "tab_1",</span></span>
+<span id="cb1-44"><a href="#cb1-44" tabindex="-1"></a><span class="in">  "tab_1_weekly",</span></span>
 <span id="cb1-45"><a href="#cb1-45" tabindex="-1"></a><span class="in">  caption = "**Table 1.** The mean of each week.",</span></span>
 <span id="cb1-46"><a href="#cb1-46" tabindex="-1"></a><span class="in">  path = values_file,</span></span>
 <span id="cb1-47"><a href="#cb1-47" tabindex="-1"></a><span class="in">  blocks_file = blocks_file</span></span>
@@ -189,8 +189,8 @@ heading with the word “limitation”.</li>
 <li>
 <strong>The number</strong> is the block <code>slope</code>, the
 figure is that of the block <code>curve</code>, and the table
-<code>tab_1</code> is that of the block <code>weekly</code>. The next
-section declares the three blocks.</li>
+<code>tab_1_weekly</code> is that of the block <code>weekly</code>. The
+next section declares the three blocks.</li>
 <li>
 <strong>The captions</strong> start with “Figure 1.” and “Table 1.”.
 The text cites both.</li>
@@ -323,7 +323,7 @@ reader, and the message names the line. The help page of
 <span>  weekly <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
 <span>    <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">weekly</span><span class="op">)</span>,</span>
 <span>    format <span class="op">=</span> <span class="st">"weekly"</span>,</span>
-<span>    table <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/table_sheet.html">table_sheet</a></span><span class="op">(</span><span class="st">"tab_1"</span><span class="op">)</span></span>
+<span>    table <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/table_sheet.html">table_sheet</a></span><span class="op">(</span><span class="st">"tab_1_weekly"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Give a figure of a Word file <code>formats = "png"</code>. The
@@ -334,9 +334,9 @@ patchwork or a grob, such as a gtable.</p>
 <p><strong>Each numbered figure and table that the text cites needs its
 own block.</strong> A table has a block with a
 <code><a href="../reference/table_sheet.html">table_sheet()</a></code>, also a table of the supplement, such as
-<code>table_sheet("tab_s1")</code> for Supplementary Table 1. The rule
-<code>display_numbering</code> fails a cited item that the output folder
-does not have.</p>
+<code>table_sheet("tab_s1_codes")</code> for Supplementary Table 1. The
+rule <code>display_numbering</code> fails a cited item that the output
+folder does not have.</p>
 <p>A figure or a table that a person made, such as a flow chart, has a
 block with an <code><a href="../reference/external.html">external()</a></code>. The block needs no function of
 the results, and it has no value:</p>
@@ -354,10 +354,33 @@ the results, and it has no value:</p>
 <code>.qmd</code> has an <code><a href="../reference/external.html">external()</a></code> with a name such as
 <code>tab_2_codes</code> and no <code>file</code>. Type it as a
 data.frame, and give that to <code><a href="../reference/word_table.html">word_table()</a></code>.</p>
+<p><strong>A category whose parts add up to a total declares them with
+<code>parts</code>.</strong> <code><a href="../reference/make_blocks.html">make_blocks()</a></code> stops when the
+counts do not add up, or when a part of <code>levels</code> is
+absent:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cohort</span> <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
+<span>  <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span>,</span>
+<span>  format <span class="op">=</span> <span class="st">"cohort"</span>,</span>
+<span>  table <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/table_sheet.html">table_sheet</a></span><span class="op">(</span><span class="st">"tab_2_cohort"</span><span class="op">)</span>,</span>
+<span>  parts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    n <span class="op">=</span> <span class="st">"n"</span>,</span>
+<span>    total <span class="op">=</span> <span class="st">"total"</span>,</span>
+<span>    by <span class="op">=</span> <span class="st">"variable"</span>,</span>
+<span>    part <span class="op">=</span> <span class="st">"level"</span>,</span>
+<span>    levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>education <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Low"</span>, <span class="st">"High"</span>, <span class="st">"Missing"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Each value of <code>n</code>, <code>total</code>, <code>by</code> and
+<code>part</code> is a column of the data.frame that the function
+returns. Give a part without persons the count 0, and give missing data
+a part of their own. <code><a href="../reference/make_blocks.html">make_blocks()</a></code> also stops on a masked
+count such as <code>&lt;5</code>. The help page of <code><a href="../reference/block.html">block()</a></code>
+describes each field.</p>
 <p>The formatter of a <code><a href="../reference/table_sheet.html">table_sheet()</a></code> MUST return a
 data.frame. No house formatter does, so the project writes it in
 <code>manuscript/formatters.R</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">weekly</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    Week <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">week</span><span class="op">)</span>,</span>
@@ -381,7 +404,7 @@ formatter of the same name. <code><a href="../reference/txt.html">txt()</a></cod
 these blocks, it writes <code>fig_1_curve.png</code>,
 <code>data_behind_figures.xlsx</code> and <code>tables.xlsx</code> into
 the output folder:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/draw_blocks.html">draw_blocks</a></span><span class="op">(</span></span>
 <span>  <span class="st">"results/v001/blocks.qs2"</span>,</span>
 <span>  <span class="st">"manuscript/blocks.R"</span>,</span>
@@ -435,7 +458,7 @@ when the formatter returns a data.frame with more than one column.</li>
 <li>
 <strong>A table.</strong> <code><a href="../reference/word_table.html">word_table()</a></code>, in an R chunk,
 takes the name of a <code><a href="../reference/table_sheet.html">table_sheet()</a></code>, such as
-<code>"tab_1"</code>. The section “Tables” tells more.</li>
+<code>"tab_1_weekly"</code>. The section “Tables” tells more.</li>
 <li>
 <strong>A figure.</strong> The path of the image is <code>../</code>
 and the name of the file in the output folder.
@@ -457,7 +480,7 @@ a difference in percentage points, multiply the values by 100 in the
 function of the block. Then write the unit with a formatter of the
 project, here for
 <code>"−2.1 percentage points (95% CI −3.4 to −0.8)"</code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">points_ci</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">text</span> <span class="op">&lt;-</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/house_formatters.html">house_formatters</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="fu">ci</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">" ("</span>, <span class="st">" percentage points ("</span>, <span class="va">text</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
@@ -470,9 +493,9 @@ a table that you type. <code><a href="../reference/render_built.html">render_bui
 table, on <code><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">knitr::kable()</a></code> and on a table of another package.
 This example has groups of rows, a header cell over two columns and a
 note:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/word_table.html">word_table</a></span><span class="op">(</span></span>
-<span>  <span class="st">"tab_2"</span>,</span>
+<span>  <span class="st">"tab_2_outcomes"</span>,</span>
 <span>  caption <span class="op">=</span> <span class="st">"**Table 2.** Outcomes at 6 weeks."</span>,</span>
 <span>  note <span class="op">=</span> <span class="st">"The odds ratios are adjusted for age."</span>,</span>
 <span>  group <span class="op">=</span> <span class="st">"Set"</span>,</span>
@@ -729,30 +752,30 @@ other function of writeit downloads a file.</p>
 <p>Give an item that the paper does not need the key
 <code>not_applicable</code>, with the reason. This is an entry of
 <code>guidelines/strobe.yml</code> with the key:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"16b"</span></span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Results"</span></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main results"</span></span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> result</span></span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="at">    </span><span class="fu">not_applicable</span><span class="kw">:</span><span class="at"> </span><span class="st">"No continuous variable was categorized."</span></span>
-<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"(b) Report category boundaries when continuous variables were categorized"</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"16b"</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Results"</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main results"</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> result</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="at">    </span><span class="fu">not_applicable</span><span class="kw">:</span><span class="at"> </span><span class="st">"No continuous variable was categorized."</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"(b) Report category boundaries when continuous variables were categorized"</span></span></code></pre></div>
 <p>Each kind of item MAY have the key <code>not_applicable</code>:
 <code>result</code>, <code>prose</code> and <code>author</code>.</p>
 <p>A prose or an author item gets the key <code>reported_in</code>, with
 the place in the paper as you want to print it. The checklist then has
 that text in the column Reported in, and no function compares it with
 the headings:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"5"</span></span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Methods"</span></span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Setting"</span></span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> prose</span></span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="at">    </span><span class="fu">reported_in</span><span class="kw">:</span><span class="at"> </span><span class="st">"Methods, Setting"</span></span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"Describe the setting, locations, and relevant dates"</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"5"</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Methods"</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Setting"</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> prose</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="at">    </span><span class="fu">reported_in</span><span class="kw">:</span><span class="at"> </span><span class="st">"Methods, Setting"</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"Describe the setting, locations, and relevant dates"</span></span></code></pre></div>
 <p>Some checklists have entries for one design only. The key
 <code>designs</code> at the top of the file lists the designs. Pick one
 with the key <code>design</code> below it, and the items of the other
 designs go away:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">designs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">cohort</span><span class="kw">,</span><span class="at"> case-control</span><span class="kw">,</span><span class="at"> cross-sectional</span><span class="kw">]</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">design</span><span class="kw">:</span><span class="at"> cohort</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">designs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">cohort</span><span class="kw">,</span><span class="at"> case-control</span><span class="kw">,</span><span class="at"> cross-sectional</span><span class="kw">]</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">design</span><span class="kw">:</span><span class="at"> cohort</span></span></code></pre></div>
 <p>The rule <code>guidelines_covered</code> gives a WARN for each result
 item without a block and without the key <code>not_applicable</code>.
 The WARN stays until a block names the item in <code>items</code>, or
@@ -855,7 +878,7 @@ saved figure before you finish the draft.</p>
 </h2>
 <p>Run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> first when a block has a figure or a
 table. Then three functions build a draft, in this order:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">draft</span> <span class="op">&lt;-</span> <span class="st">"manuscript/built/v001_m01"</span></span>
 <span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/render_built.html">render_built</a></span><span class="op">(</span></span>
 <span>  <span class="va">draft</span>,</span>
@@ -891,7 +914,7 @@ header of the <code>.qmd</code> does not name it. Make
 <code>manuscript/manual/v001_m00_AB.docx</code>. In this example, the
 styles from the coauthor’s edit of draft m01 go into the next draft,
 <code>v001_m02</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_styles_docx.html">make_styles_docx</a></span><span class="op">(</span></span>
 <span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
 <span>  <span class="st">"manuscript/built/v001_m02/resources/reference.docx"</span></span>
@@ -962,10 +985,20 @@ value, an analysis file, a format, the name of a table,
 the analysis with the same values and the same code leaves the draft
 current. It also fails when a rendered file, a copied output or a file
 that was in <code>resources/</code> at the render changed. A new number
-of a figure alone does not fail this rule. The rule does not see a
-change of an R script outside <code>resources/</code> that a
-<code>.qmd</code> reads. So put each such script in
-<code>resources/</code>.</p>
+of a figure alone does not fail this rule. Put each R script and each
+part that a <code>.qmd</code> reads in <code>resources/</code>. The rule
+fails a file that reads code from outside that folder with
+<code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code>, <code><a href="https://rdrr.io/r/base/sys.source.html" class="external-link">sys.source()</a></code>,
+<code><a href="https://rdrr.io/pkg/knitr/man/read_chunk.html" class="external-link">knitr::read_chunk()</a></code>, <code>child</code> or
+<code>{{&lt; include &gt;}}</code>.</p>
+<p><strong>To give a figure or a table a new number,</strong> change the
+number in its name in <code>manuscript/blocks.R</code>, such as
+<code>tab_1_weekly</code> to <code>tab_2_weekly</code>. Run
+<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code>, correct the names, the captions and the
+pointers in the <code>.qmd</code> files, and render. The analysis does
+not run again. An old <code>word_table("tab_1_weekly")</code> or an old
+image path stops the render. A block can also move in the list
+<code>blocks</code>.</p>
 <p>After a FAIL, run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and then
 <code><a href="../reference/render_built.html">render_built()</a></code>. When <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> wrote a new
 file and no render followed, the copies in the draft differ from the
@@ -1033,22 +1066,22 @@ one.</li>
 <p>Give the headings of each document and their word limits in
 <code>writeit.yml</code>. <code>manuscript</code> is the name of the
 file <code>manuscript.qmd</code>:</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="at">  </span><span class="fu">document_sections</span><span class="kw">:</span></span>
-<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="at">    </span><span class="fu">documents</span><span class="kw">:</span></span>
-<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="at">      </span><span class="fu">manuscript</span><span class="kw">:</span></span>
-<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="at">        </span><span class="fu">total</span><span class="kw">:</span><span class="at"> </span><span class="dv">5000</span></span>
-<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="at">        </span><span class="fu">sections</span><span class="kw">:</span></span>
-<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="at">          </span><span class="fu">Abstract</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">250</span><span class="kw">}</span></span>
-<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="at">          </span><span class="fu">Methods</span><span class="kw">:</span></span>
-<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="at">            </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">1000</span></span>
-<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="at">            </span><span class="fu">sections</span><span class="kw">:</span></span>
-<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a><span class="at">              </span><span class="fu">Study population</span><span class="kw">:</span></span>
-<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a><span class="at">              </span><span class="fu">Statistical analysis</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">400</span><span class="kw">}</span></span>
-<span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a><span class="at">      </span><span class="fu">sap</span><span class="kw">:</span></span>
-<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a><span class="at">        </span><span class="fu">sections</span><span class="kw">:</span></span>
-<span id="cb16-16"><a href="#cb16-16" tabindex="-1"></a><span class="at">          </span><span class="fu">Study design</span><span class="kw">:</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="at">  </span><span class="fu">document_sections</span><span class="kw">:</span></span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="at">    </span><span class="fu">documents</span><span class="kw">:</span></span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a><span class="at">      </span><span class="fu">manuscript</span><span class="kw">:</span></span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a><span class="at">        </span><span class="fu">total</span><span class="kw">:</span><span class="at"> </span><span class="dv">5000</span></span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a><span class="at">        </span><span class="fu">sections</span><span class="kw">:</span></span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="at">          </span><span class="fu">Abstract</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">250</span><span class="kw">}</span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="at">          </span><span class="fu">Methods</span><span class="kw">:</span></span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="at">            </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">1000</span></span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="at">            </span><span class="fu">sections</span><span class="kw">:</span></span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="at">              </span><span class="fu">Study population</span><span class="kw">:</span></span>
+<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a><span class="at">              </span><span class="fu">Statistical analysis</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">400</span><span class="kw">}</span></span>
+<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a><span class="at">      </span><span class="fu">sap</span><span class="kw">:</span></span>
+<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a><span class="at">        </span><span class="fu">sections</span><span class="kw">:</span></span>
+<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a><span class="at">          </span><span class="fu">Study design</span><span class="kw">:</span></span></code></pre></div>
 <p>A heading without a limit MUST be there, with text.
 <code><a href="../reference/check_all.html">check_all()</a></code> fails a section that is missing, twice there,
 without text, out of order or too long. It prints the count of each
@@ -1059,6 +1092,28 @@ what it covers: name the keywords and the declarations only when they
 count. No heading counts, so an abstract of 250 words below its heading
 passes <code>max: 250</code>. The reference page of
 <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> tells which words count.</p>
+</div>
+<div class="section level3">
+<h3 id="the-order-of-the-displays-and-of-their-names">The order of the displays and of their names<a class="anchor" aria-label="anchor" href="#the-order-of-the-displays-and-of-their-names"></a>
+</h3>
+<p>The rule <code>display_numbering</code> fails a file whose captions
+of one series are out of order, such as Table S1, S3, S2 in the
+supplement. It also fails a workbook or a sheet with the name
+<code>nonum_</code>.</p>
+<p>Give the names that each table has in one order, such as the groups
+of a comparison, in <code>writeit.yml</code>:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="at">  </span><span class="fu">display_names</span><span class="kw">:</span></span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="at">    </span><span class="fu">names</span><span class="kw">:</span></span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a><span class="at">      </span><span class="fu">groups</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Unexposed</span><span class="kw">,</span><span class="at"> Exposed before</span><span class="kw">,</span><span class="at"> Exposed during</span><span class="kw">]</span></span></code></pre></div>
+<p><code><a href="../reference/check_all.html">check_all()</a></code> then fails a sheet of
+<code>tables.xlsx</code> whose headers or first column have these names
+in another order. When a name has more columns, such as “Exposed: n” and
+“Exposed: %”, they stand next to each other. The rule does not find two
+columns of values that changed places below correct headers. The
+reference page of <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> tells how a cell matches
+a name.</p>
 </div>
 <div class="section level3">
 <h3 id="the-check-script-of-the-project">The check script of the project<a class="anchor" aria-label="anchor" href="#the-check-script-of-the-project"></a>
@@ -1098,12 +1153,12 @@ parameter <code>extra</code> of <code>no_internal_names</code> in
 such as “Key points”, MAY hold list lines. Put its level-1 or level-2
 heading in the parameter <code>lists_under</code> of
 <code>no_list_lines</code>:</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
 <p>In step 6, verify each finding against its source before you act on
 it. Reject a finding that only asks for more detail or more caveats, by
 the proportion rule. Contest a wrong finding with its source.</p>
@@ -1120,8 +1175,13 @@ the other file. Then run <code><a href="../reference/check_all.html">check_all()
 <code>cross_references_found</code> fails on each pointer to an item
 with no caption or heading. A main-text “Table N”, “Figure N” or “Fig.
 N” needs no caption.</p>
-<p>A pointer to the wrong item still passes the sweep. So read each
-line, and ask whether the item holds what the sentence says.</p>
+<p>From the second draft on, the rule <code>pointers_kept</code>
+compares each pointer with the same sentence of the draft before. It
+fails a pointer that names another display now. When a display only has
+a new title, the PASS line names the pointer.</p>
+<p>A pointer that was wrong in the first draft still passes, and so does
+one in a new sentence. So read each line, and ask whether the item holds
+what the sentence says.</p>
 <p>Keep the changelog in <code>CHANGELOG.md</code>. Each entry gives the
 finding, the edit and the evidence.</p>
 </div>

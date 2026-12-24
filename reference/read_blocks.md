@@ -50,9 +50,10 @@ with the files on the disk. It stops in each of these cases:
   valid.
 
 - The names of the values are not the names of the blocks with a `fn` in
-  `blocks_file`, in order. A block with only an
+  `blocks_file`. A block with only an
   [`external()`](https://www.rwhite.no/writeit/reference/external.md)
-  has no value.
+  has no value. The order does not count, so a block MAY move in the
+  list `blocks`.
 
 - The digest of the value code in `blocks_file` is not `code_md5`.
 

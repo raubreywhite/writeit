@@ -81,6 +81,7 @@ found <- check_manuscript(home)
 #> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
 #> SKIP  draft_names  there is no draft, because there is no folder in manuscript/built/ and no .docx file in manuscript/manual/
 #> SKIP  display_numbering  there is no output file and no manuscript file, so nothing to check
+#> PASS  display_names  names has no set, so no order is checked
 #> SKIP  guidelines_valid  there is no checklist file guidelines/*.yml
 #> SKIP  guidelines_covered  there is no checklist file guidelines/*.yml
 #> SKIP  methods_no_results  there is no label, because no entry results/* matches ^(v[0-9]{3})$, so there are no block values
@@ -93,6 +94,7 @@ found <- check_manuscript(home)
 #> SKIP  no_list_lines  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
+#> SKIP  pointers_kept  there is no .md file of the newest draft, so there is no pointer to check
 #> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  frozen_versions_unchanged  no file of a frozen manifest changed, came or went after checkit::freeze()
@@ -105,10 +107,10 @@ found <- check_manuscript(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 16 PASS, 0 WARN, 0 FAIL, 18 SKIP, 0 OFF
+#> 17 PASS, 0 WARN, 0 FAIL, 19 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   16   18 
+#>   17   19 
 unlink(home, recursive = TRUE)
 ```

@@ -75,7 +75,9 @@ other definition is value code.
     [`figure()`](https://www.rwhite.no/writeit/reference/figure.md) MAY
     return a named list of data.frames. No character or factor cell
     holds a formatted number, such as `"1.2"`, `"5%"` or `"p < 0.05"`.
-    The message gives the number and the name of the block.
+    The counts of a block with `parts` add up to their total, see
+    [`block()`](https://www.rwhite.no/writeit/reference/block.md). The
+    message gives the number and the name of the block.
 
 6.  It calls
     [`write_blocks()`](https://www.rwhite.no/writeit/reference/write_blocks.md)

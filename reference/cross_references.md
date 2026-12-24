@@ -57,6 +57,8 @@ The rules for a pointer are:
   has a range such as "Figures 1-S2". It gives one row with `found`
   `FALSE`. Write each supplementary number with its S.
 
+- "Fig. 1" and "Figure 1" are the same figure of the main text.
+
 - A panel letter, such as "Fig. 3c", points to its figure.
 
 - A no-break space is a space.
@@ -98,9 +100,9 @@ writeLines(
   f
 )
 cross_references(f)
-#>                                 file line                target
-#> 1 /tmp/Rtmpeg3mvT/file1baa404f3e3.md    1                Fig. 1
-#> 2 /tmp/Rtmpeg3mvT/file1baa404f3e3.md    1 Supplementary Table 2
+#>                                  file line                target
+#> 1 /tmp/RtmpoNc4wQ/file1a9d69c87b64.md    1                Fig. 1
+#> 2 /tmp/RtmpoNc4wQ/file1a9d69c87b64.md    1 Supplementary Table 2
 #>              title                                         sentence found
 #> 1   Counts by week Fig. 1 and Supplementary Table 2 give the counts  TRUE
 #> 2 Counts by region      1 and Supplementary Table 2 give the counts  TRUE

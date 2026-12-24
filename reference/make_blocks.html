@@ -11,7 +11,7 @@ results file, to the value code and to the analysis files."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,8 @@ block.</p></li>
 <li><p>It stops at the first block that gives an error or an invalid value. A
 block MUST return a data.frame. A block with a <code><a href="figure.html">figure()</a></code> MAY return a named
 list of data.frames. No character or factor cell holds a formatted number,
-such as <code>"1.2"</code>, <code>"5%"</code> or <code>"p &lt; 0.05"</code>. The message gives the number and
+such as <code>"1.2"</code>, <code>"5%"</code> or <code>"p &lt; 0.05"</code>. The counts of a block with <code>parts</code> add up to
+their total, see <code><a href="block.html">block()</a></code>. The message gives the number and
 the name of the block.</p></li>
 <li><p>It calls <code><a href="write_blocks.html">write_blocks()</a></code> with a list of the raw values, named as
 <code>blocks</code> and in its order. A block with only an <code><a href="external.html">external()</a></code> has no value.</p></li>

@@ -82,7 +82,8 @@ by hand. An output name is one of these names:
 - `tab_N_<name>.<extension>` with the extension of an image: the image
   of an external table.
 
-- `nonum_<name>`: an item with no number.
+- `nonum_<name>`: a text file or an image with no number. The rule
+  `display_numbering` fails a workbook with such a name.
 
 - Each of these names after `fake_data_`: a file of fake values.
 
@@ -173,9 +174,10 @@ before the render, at any depth. It leaves out only the folders
 `.quarto/`, `_freeze/`, `*_files/` and `*_cache/`, and the lock files
 `~$*` of Word, Excel and PowerPoint.
 
-The record does not cover another file outside `resources/` that a
-`.qmd` reads, such as an R script. So put each such file in
-`resources/`.
+The record does not cover a file outside `resources/` that a `.qmd`
+reads. So put each such file in `resources/`. `draft_current` fails a
+file that reads code from outside that folder. It does not find data
+that the code reads there.
 [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
 adds its files. The rule `draft_current` of
 [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
@@ -294,7 +296,7 @@ render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #>   default-image-extension: png
 #>   
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 58 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 67 ms
 #> pandoc --verbose
 #>   to: >-
 #>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars
@@ -305,7 +307,7 @@ render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #>   
 #> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 57 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 68 ms
 #> Output created: manuscript.docx
 #> 
 list.files(file.path(home, "draft"), recursive = TRUE)

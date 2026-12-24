@@ -8,7 +8,7 @@ entries.
 and
 [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
 run it with the rule set that `writeit.yml` names. The set
-`writeit_2026_12_22` holds all 26 rules.
+`writeit_2026_12_22` holds all 28 rules.
 
 ## Usage
 
@@ -27,7 +27,7 @@ writeit_rules(stage = c("H", "M"))
 
 A named list of
 [`checkit::rule()`](https://www.rwhite.no/checkit/reference/rule.html)
-entries: 4 rules of stage `"H"`, then 22 rules of stage `"M"`, each of
+entries: 4 rules of stage `"H"`, then 24 rules of stage `"M"`, each of
 the selected stages.
 
 ## Details
@@ -107,7 +107,18 @@ The rules of stage `"M"` check the manuscript:
   so does a draft whose record has a field that is `NA` in
   [`read_rendered()`](https://www.rwhite.no/writeit/reference/read_rendered.md).
   So does a file of the draft that changed after the render, and a
-  `.docx` that the last build did not write.
+  `.docx` that the last build did not write. A `.qmd`, `.Rmd` or `.R`
+  file of `resources/` that reads code from outside that folder fails
+  too, because the record does not cover such code. The rule finds
+  [`source()`](https://rdrr.io/r/base/source.html),
+  [`sys.source()`](https://rdrr.io/r/base/sys.source.html),
+  [`knitr::read_chunk()`](https://rdrr.io/pkg/knitr/man/read_chunk.html),
+  [`knitr::knit_child()`](https://rdrr.io/pkg/knitr/man/knit_child.html),
+  the chunk options `child` and `file`, and `{{< include >}}`. Each MUST
+  name its file as one string. The path starts at `resources/`, also in
+  a file of a folder below it, because the render runs there. A script
+  that [`source()`](https://rdrr.io/r/base/source.html) runs with
+  `chdir = TRUE` starts at its own folder.
 
 - `drawings_current`: each figure and each table of
   [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
@@ -153,14 +164,24 @@ The rules of stage `"M"` check the manuscript:
 
 - `display_numbering`: each output name and sheet name has a number,
   such as `fig_1`, `fig_s1`, `fig_ed1`, `tab_1`, `tab_s1` or `tab_ed1`,
-  or starts with `nonum_`. The manuscript cites each series in the order
-  1, 2, 3, and matches the outputs of its own version. A citation is
-  `Figure`, `Fig.` or `Table` and its number. Small letters count after
-  a capital qualifier, such as `Supplementary table 2`, or inside a
-  bracket. A number before `(limit`, and a plural in small letters with
-  one number, such as `tables 4`, are counts. An absent output folder
-  fails when a blocks file, a draft or a manuscript file needs it. The
-  rule gives SKIP when there is no output file and no manuscript file.
+  and then a name, such as `fig_1_curve` and `tab_1_weekly`. The name of
+  a text file or an image MAY start with `nonum_`. A workbook or a sheet
+  with such a name fails, because it belongs to no display. The
+  manuscript cites each series in the order 1, 2, 3, and matches the
+  outputs of its own version. In each file, such as the supplement, the
+  captions of each series have the order 1, 2, 3 too. A caption that
+  comes again, such as that of a continued table, is no fault. A
+  citation is `Figure`, `Fig.` or `Table` and its number. Small letters
+  count after a capital qualifier, such as `Supplementary table 2`, or
+  inside a bracket. A number before `(limit`, and a plural in small
+  letters with one number, such as `tables 4`, are counts. An absent
+  output folder fails when a blocks file, a draft or a manuscript file
+  needs it. The rule gives SKIP when there is no output file and no
+  manuscript file.
+
+- `display_names`: the names of each set of `names`, such as the groups
+  of a comparison, have one order in each table. The section "The order
+  of names" below tells more.
 
 - `guidelines_valid`: each checklist file follows the schema of
   [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md).
@@ -232,17 +253,20 @@ The rules of stage `"M"` check the manuscript:
   [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
   lists each pointer beside its item.
 
+- `pointers_kept`: a pointer names the same display as in the draft
+  before. The section "Pointers after a new numbering" below tells more.
+
 Each rule that reads the text of a manuscript leaves out a Word comment
 and a tracked deletion. Pandoc writes them as spans of the classes
 `comment-start` and `deletion`. The text that a comment is attached to
 counts, and so does a tracked insertion.
 
-The four rules `no_em_dash`, `no_list_lines`, `no_internal_names` and
-`cross_references_found` read the `.md` files that the selection of
-`methods_no_results` gives. Each gives one SKIP row when there is none.
-The three text rules do not read an image, also one whose caption goes
-over lines, an HTML comment, an HTML tag or a math span. A line number
-is the line of the file.
+The five rules `no_em_dash`, `no_list_lines`, `no_internal_names`,
+`cross_references_found` and `pointers_kept` read the `.md` files that
+the selection of `methods_no_results` gives. Each gives one SKIP row
+when there is none. The three text rules do not read an image, also one
+whose caption goes over lines, an HTML comment, an HTML tag or a math
+span. A line number is the line of the file.
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
 gives the notes for the read of the same files.
 
@@ -341,6 +365,85 @@ draft". Without a list the rule gives PASS, and without a draft SKIP.
 [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
 stops on a wrong list, with a message that names the place.
 
+## The order of names
+
+`names` of the rule `display_names` is a map in `writeit.yml`. Each set
+has two or more names in the order that each table has:
+
+    rules:
+      display_names:
+        names:
+          groups: [Unexposed, Exposed before, Exposed during]
+
+The rule reads each sheet of `tables.xlsx`. It gives one FAIL for each
+of these places where the names of a set are out of order:
+
+- the headers.
+
+- the first column. When rows next to each other have the same text
+  there, that column names a group. The rule then also reads the next
+  column inside each group. It reads two levels of groups at most, as
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  has them. Write the group in each of its rows.
+
+The names can start again in each group, such as Unexposed, Exposed,
+Unexposed, Exposed. A name MAY be absent, and a text that is in no set
+does not count. When one name has more columns, such as `Exposed: n` and
+`Exposed: %`, they MUST stand next to each other. So `Unexposed: n`,
+`Exposed: n`, `Unexposed: %`, `Exposed: %` fails.
+
+A cell has a name when its text is the name in the same capitals. A
+bracket, a colon, a comma, a semicolon or `n =` MAY follow it, as in
+`Exposed (n = 120)`. Bold, italic and a footnote mark do not count.
+
+Without a list the rule gives PASS, and the PASS line says so. The line
+also names each set that no table has. Without a workbook it gives SKIP.
+The rule does not find two columns whose values changed places below
+correct headers, and it does not read the image of an
+[`external()`](https://www.rwhite.no/writeit/reference/external.md).
+
+## Pointers after a new numbering
+
+The rule `pointers_kept` compares the newest draft with the draft before
+it. It reads each sentence with a pointer that is in both, in a file of
+the same name. The numbers of the pointers MAY differ, and another
+number, such as a year, MUST be the same. "Fig. 1" and "Figure 1" are
+one figure. A pointer to another title fails in two cases:
+
+- Its old title has another number now.
+
+- Its new title had another number before.
+
+So a pointer that kept its number while the displays got new ones fails.
+A new numbering that changes the pointers and the displays together
+passes.
+
+The rule does not compare these:
+
+- A sentence with other words or other results. A sentence that starts
+  with a number is read together with the one before it.
+
+- A sentence that a draft has more than once with different targets,
+  such as "See Table S1." and "See Table S2.".
+
+- A list or a range with another number of items.
+
+- A pointer or a list with a display that has no title in one of the
+  drafts.
+
+- A pointer or a list with a display whose title one of the drafts has
+  twice.
+
+- The order in a list, such as "Tables S1 and S2", also with the word
+  "respectively".
+
+When the old title is gone and the new title is new, the display can be
+the same one with other words in its title. When both displays kept
+their numbers, the author gave the pointer another display. Both are no
+fault, and the PASS line names the pointer for a reader. The rule does
+not find a pointer that was wrong in the draft before. With one draft it
+gives SKIP.
+
 ## See also
 
 Other rules:
@@ -358,12 +461,13 @@ names(writeit_rules())
 #>  [9] "image_paths"             "real_values_used"       
 #> [11] "draft_is_real"           "built_reads_own_version"
 #> [13] "draft_names"             "display_numbering"      
-#> [15] "guidelines_valid"        "guidelines_covered"     
-#> [17] "methods_no_results"      "limitations_heading"    
-#> [19] "document_sections"       "no_plot_title"          
-#> [21] "no_plot_subtitle"        "no_plot_caption"        
-#> [23] "no_em_dash"              "no_list_lines"          
-#> [25] "no_internal_names"       "cross_references_found" 
+#> [15] "display_names"           "guidelines_valid"       
+#> [17] "guidelines_covered"      "methods_no_results"     
+#> [19] "limitations_heading"     "document_sections"      
+#> [21] "no_plot_title"           "no_plot_subtitle"       
+#> [23] "no_plot_caption"         "no_em_dash"             
+#> [25] "no_list_lines"           "no_internal_names"      
+#> [27] "cross_references_found"  "pointers_kept"          
 names(writeit_rules("H"))
 #> [1] "results_contract" "results_current"  "blocks_list"      "check_blocks"    
 ```

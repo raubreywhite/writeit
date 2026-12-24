@@ -182,7 +182,7 @@ The column Reported in names headings, joined by `; `. It names a
 heading when its section holds one of these:
 
 - the caption of a numbered figure or table of a block of the item, such
-  as "Table 1. Weekly rates." for `table_sheet("tab_1")`.
+  as "Table 1. Weekly rates." for `table_sheet("tab_1_weekly")`.
 
 - a string of the item that is a result, as the rule
   `methods_no_results` of

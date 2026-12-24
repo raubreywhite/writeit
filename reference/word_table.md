@@ -29,7 +29,7 @@ word_table(
 
   A data.frame with text in each column, or the name of the
   [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md)
-  of a block, such as `"tab_1"`.
+  of a block, such as `"tab_1_weekly"`.
 
 - caption:
 

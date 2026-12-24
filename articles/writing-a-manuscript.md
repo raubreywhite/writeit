@@ -66,7 +66,7 @@ The slope was `r number("slope")` per week. Figure 1 shows the curve. Table 1 gi
 ```{r}
 #| echo: false
 writeit::word_table(
-  "tab_1",
+  "tab_1_weekly",
   caption = "**Table 1.** The mean of each week.",
   path = values_file,
   blocks_file = blocks_file
@@ -105,8 +105,8 @@ The data are made up.
   “Discussion”, or whose Discussion has no heading with the word
   “limitation”.
 - **The number** is the block `slope`, the figure is that of the block
-  `curve`, and the table `tab_1` is that of the block `weekly`. The next
-  section declares the three blocks.
+  `curve`, and the table `tab_1_weekly` is that of the block `weekly`.
+  The next section declares the three blocks.
 - **The captions** start with “Figure 1.” and “Table 1.”. The text cites
   both.
 - **The reference** `@doe2020` is an invented entry of the file
@@ -267,7 +267,7 @@ blocks <- list(
   weekly = writeit::block(
     function(results) return(results$weekly),
     format = "weekly",
-    table = writeit::table_sheet("tab_1")
+    table = writeit::table_sheet("tab_1_weekly")
   )
 )
 ```
@@ -280,9 +280,9 @@ of a figure returns a ggplot, a patchwork or a grob, such as a gtable.
 **Each numbered figure and table that the text cites needs its own
 block.** A table has a block with a
 [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
-also a table of the supplement, such as `table_sheet("tab_s1")` for
-Supplementary Table 1. The rule `display_numbering` fails a cited item
-that the output folder does not have.
+also a table of the supplement, such as `table_sheet("tab_s1_codes")`
+for Supplementary Table 1. The rule `display_numbering` fails a cited
+item that the output folder does not have.
 
 A figure or a table that a person made, such as a flow chart, has a
 block with an
@@ -306,6 +306,34 @@ writes the note as `fig_2_flow_external.txt`, and copies the image as
 a name such as `tab_2_codes` and no `file`. Type it as a data.frame, and
 give that to
 [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
+
+**A category whose parts add up to a total declares them with `parts`.**
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+stops when the counts do not add up, or when a part of `levels` is
+absent:
+
+``` r
+cohort = writeit::block(
+  function(results) return(results$cohort),
+  format = "cohort",
+  table = writeit::table_sheet("tab_2_cohort"),
+  parts = list(
+    n = "n",
+    total = "total",
+    by = "variable",
+    part = "level",
+    levels = list(education = c("Low", "High", "Missing"))
+  )
+)
+```
+
+Each value of `n`, `total`, `by` and `part` is a column of the
+data.frame that the function returns. Give a part without persons the
+count 0, and give missing data a part of their own.
+[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+also stops on a masked count such as `<5`. The help page of
+[`block()`](https://www.rwhite.no/writeit/reference/block.md) describes
+each field.
 
 The formatter of a
 [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md)
@@ -408,7 +436,7 @@ block goes into the text:
   [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md),
   in an R chunk, takes the name of a
   [`table_sheet()`](https://www.rwhite.no/writeit/reference/table_sheet.md),
-  such as `"tab_1"`. The section “Tables” tells more.
+  such as `"tab_1_weekly"`. The section “Tables” tells more.
 - **A figure.** The path of the image is `../` and the name of the file
   in the output folder.
   [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
@@ -450,7 +478,7 @@ over two columns and a note:
 
 ``` r
 writeit::word_table(
-  "tab_2",
+  "tab_2_outcomes",
   caption = "**Table 2.** Outcomes at 6 weeks.",
   note = "The odds ratios are adjusted for age.",
   group = "Set",
@@ -890,9 +918,22 @@ name of a table, `manuscript/formatters.R` or the code of
 analysis with the same values and the same code leaves the draft
 current. It also fails when a rendered file, a copied output or a file
 that was in `resources/` at the render changed. A new number of a figure
-alone does not fail this rule. The rule does not see a change of an R
-script outside `resources/` that a `.qmd` reads. So put each such script
-in `resources/`.
+alone does not fail this rule. Put each R script and each part that a
+`.qmd` reads in `resources/`. The rule fails a file that reads code from
+outside that folder with
+[`source()`](https://rdrr.io/r/base/source.html),
+[`sys.source()`](https://rdrr.io/r/base/sys.source.html),
+[`knitr::read_chunk()`](https://rdrr.io/pkg/knitr/man/read_chunk.html),
+`child` or `{{< include >}}`.
+
+**To give a figure or a table a new number,** change the number in its
+name in `manuscript/blocks.R`, such as `tab_1_weekly` to `tab_2_weekly`.
+Run
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md),
+correct the names, the captions and the pointers in the `.qmd` files,
+and render. The analysis does not run again. An old
+`word_table("tab_1_weekly")` or an old image path stops the render. A
+block can also move in the list `blocks`.
 
 After a FAIL, run
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
@@ -989,6 +1030,32 @@ of 250 words below its heading passes `max: 250`. The reference page of
 [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
 tells which words count.
 
+### The order of the displays and of their names
+
+The rule `display_numbering` fails a file whose captions of one series
+are out of order, such as Table S1, S3, S2 in the supplement. It also
+fails a workbook or a sheet with the name `nonum_`.
+
+Give the names that each table has in one order, such as the groups of a
+comparison, in `writeit.yml`:
+
+``` yaml
+extends: writeit_2026_12_22
+rules:
+  display_names:
+    names:
+      groups: [Unexposed, Exposed before, Exposed during]
+```
+
+[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+then fails a sheet of `tables.xlsx` whose headers or first column have
+these names in another order. When a name has more columns, such as
+“Exposed: n” and “Exposed: %”, they stand next to each other. The rule
+does not find two columns of values that changed places below correct
+headers. The reference page of
+[`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
+tells how a cell matches a name.
+
 ### The check script of the project
 
 The check script of step 2 finds these three problems:
@@ -1062,8 +1129,14 @@ again. Its rule `cross_references_found` fails on each pointer to an
 item with no caption or heading. A main-text “Table N”, “Figure N” or
 “Fig. N” needs no caption.
 
-A pointer to the wrong item still passes the sweep. So read each line,
-and ask whether the item holds what the sentence says.
+From the second draft on, the rule `pointers_kept` compares each pointer
+with the same sentence of the draft before. It fails a pointer that
+names another display now. When a display only has a new title, the PASS
+line names the pointer.
+
+A pointer that was wrong in the first draft still passes, and so does
+one in a new sentence. So read each line, and ask whether the item holds
+what the sentence says.
 
 Keep the changelog in `CHANGELOG.md`. Each entry gives the finding, the
 edit and the evidence.

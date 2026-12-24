@@ -92,11 +92,12 @@ other definition is value code.
 file written again with the same bytes has the same md5.
 
 `code_md5` is one digest for all values, from the parsed `blocks_file`.
-It covers the value code, and the arguments `fn` and `digits` of each
-block, in the order of the file. It does not cover the drawing code, the
-names of the blocks, `format`, `items`, `figure`, `table`, the comments
-and the line breaks. So a new figure number or a new theme needs no new
-values.
+It covers the value code, and the arguments `fn`, `digits` and `parts`
+of each block, in the order of the file. A reader takes the blocks in
+the order of the values, so a block that moved needs no new values. It
+does not cover the drawing code, the names of the blocks, `format`,
+`items`, `figure`, `table`, the comments and the line breaks. So a new
+figure number or a new theme needs no new values.
 [`read_blocks()`](https://www.rwhite.no/writeit/reference/read_blocks.md)
 compares the names of the blocks apart from the digest.
 
@@ -153,7 +154,9 @@ shape:
   MAY leave it out.
 
 - `items` is one string, or [`c()`](https://rdrr.io/r/base/c.html) of
-  one or more strings. `digits` is a number.
+  one or more strings. `digits` is a number. `parts` is a call
+  [`list()`](https://rdrr.io/r/base/list.html) of constants, of
+  [`c()`](https://rdrr.io/r/base/c.html) of constants and of such lists.
 
 - `figure` is a call
   [`writeit::figure()`](https://www.rwhite.no/writeit/reference/figure.md)
@@ -234,7 +237,7 @@ write_results(
 str(blocks_stamp(results_file, blocks_file))
 #> List of 11
 #>  $ schema        : int 2
-#>  $ results_md5   : chr "575bf104db01be3c4a7b032aaada8808"
+#>  $ results_md5   : chr "b473b4fcef41fe750481d13f1a66fcb4"
 #>  $ results_file  : chr "results.qs2"
 #>  $ code_md5      : chr "7e8a14d7d15843b2fd24174f9ffe5822"
 #>  $ source_md5    : Named chr "fedcba9876543210fedcba9876543210"
