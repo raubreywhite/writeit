@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,12 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.2" id="writeit-202712">writeit 2027.1.2<a class="anchor" aria-label="anchor" href="#writeit-202712"></a></h2>
+<ul><li>
+<code>document_sections</code> no longer counts the words of a heading, neither for the section and its subsections nor for <code>total</code>. An abstract of exactly 250 words now passes <code>max: 250</code>. Before, its heading made it 251. The text of a footnote on a heading still counts.</li>
+<li>The help of <code><a href="../reference/word_table.html">word_table()</a></code> and the article say how to write an interval that no line breaks: with <code>to</code>, and with the minus sign − for a negative number.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2027.1.1" id="writeit-202711">writeit 2027.1.1<a class="anchor" aria-label="anchor" href="#writeit-202711"></a></h2>
 <ul><li>New rule <code>document_sections</code>, in the set <code>writeit_2026_12_22</code>. <code>writeit.yml</code> lists the sections of each document, such as <code>manuscript</code>. The rule checks that each one is there, once, in order, with text and within its word limit. <code><a href="../reference/check_all.html">check_all()</a></code> prints the count of each named section. Without a list it finds nothing, so no project has to change.</li>

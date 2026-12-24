@@ -984,7 +984,8 @@ or too long. It prints the count of each named section, also when the
 rule passes. A section that is not in the list is allowed. `total` is
 the limit of the sum of the first sections of the list, here Abstract
 and Methods. So the list decides what it covers: name the keywords and
-the declarations only when they count. The reference page of
+the declarations only when they count. No heading counts, so an abstract
+of 250 words below its heading passes `max: 250`. The reference page of
 [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
 tells which words count.
 

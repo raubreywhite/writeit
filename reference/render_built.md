@@ -294,7 +294,7 @@ render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #>   default-image-extension: png
 #>   
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 70 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 58 ms
 #> pandoc --verbose
 #>   to: >-
 #>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars
@@ -305,7 +305,7 @@ render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #>   
 #> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 70 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 57 ms
 #> Output created: manuscript.docx
 #> 
 list.files(file.path(home, "draft"), recursive = TRUE)

@@ -13,7 +13,7 @@ The set writeit_2026_12_22 holds all 26 rules."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -273,10 +273,11 @@ The title is that of the header of the <code>.qmd</code>, at its top or in <code
 with or without a number in front ("2.1 Data") and emphasis. A section that the list does not
 name is allowed, and its words count for the section above it.</p>
 <p>A word is a run of characters without white space that holds a letter or a digit. So
-"95% CI 0.98 to 1.54" is 5 words. The count of a section holds its heading and its
-subsections. The text of a footnote counts where its mark is, and a formula in the text is
-one word. These do not count:</p><ul><li><p>tables, images, code blocks, display formulas and footnote marks.</p></li>
-<li><p>captions, and the notes of <code><a href="word_table.html">word_table()</a></code>. A heading such as "Table S1. Rates" counts.</p></li>
+"95% CI 0.98 to 1.54" is 5 words. The count of a section holds its
+subsections. So with <code>max: 250</code>, 250 words below the heading "Abstract" pass. The text of a footnote counts where its mark is, and a formula in the text is
+one word. These do not count:</p><ul><li><p>headings: that of the section, and those of its subsections.</p></li>
+<li><p>tables, images, code blocks, display formulas and footnote marks.</p></li>
+<li><p>captions, and the notes of <code><a href="word_table.html">word_table()</a></code>.</p></li>
 <li><p>the reference list: a section with a heading such as "References", to the next heading.</p></li>
 <li><p>comments, tracked deletions and open notes: text in the style <code>Note</code>, <code>[NOTE: ...]</code> and
 <code>[VERIFY]</code>.</p></li>
