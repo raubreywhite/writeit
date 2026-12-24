@@ -11,7 +11,7 @@ file that the render wrote to the top of folder."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -141,7 +141,19 @@ callout and a layout of figures of Quarto are tables in the file too, and they p
 <code>resources/reference.docx</code>, and else A4 with 2.54 cm. A landscape page of Quarto gets the
 same paper.</p></li>
 <li><p>An empty page of Quarto beside a landscape part goes.</p></li>
-<li><p>The caption of a table stays on the page of the table.</p></li>
+<li><p>The caption of a table or a figure stays on its page, and so does the note. Images without a
+caption between them are one figure with the caption below them.</p></li>
+<li><p>A table or a figure that directly follows another one starts on a new page. Only the caption,
+the note and paragraphs with only white space stand between the two. These paragraphs go. A
+page break or a section break that is there already is enough.</p></li>
+<li><p>A caption can be a text such as "Figure 1. The curve." The caption of a figure is never that of
+a table, and the other way round. An image counts as a table when its file is one of a table,
+such as <code>tab_1_flow.png</code>. A table or a figure takes the caption directly above
+it, unless the one before took it, and else the caption directly below it. So a text between
+two tables without a caption is the caption of the first one. The argument <code>caption</code> of
+<code><a href="word_table.html">word_table()</a></code> and the text of an image, <code>![Figure 1. ...](...)</code>, leave no doubt.
+A text below the note of a table is not joined to the table as its caption, so use <code>caption =</code>
+there.</p></li>
 <li><p>The style <code>Table Note</code> is there.</p></li>
 <li><p>Each section without a header and a footer gets those of <code>resources/reference.docx</code>.</p></li>
 <li><p>Each page gets its number in the middle of the footer, unless <code>reference.docx</code> has a page
@@ -259,7 +271,7 @@ format in the header, such as <code>html</code>, does this in the second build.<
 <span class="r-out co"><span class="r-pr">#&gt;</span>   default-image-extension: png</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Running filter /opt/quarto/share/filters/main.lua</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 67 ms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 63 ms</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">pandoc --verbose</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   to: &gt;-</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars</span>
@@ -270,7 +282,7 @@ format in the header, such as <code>html</code>, does this in the second build.<
 <span class="r-out co"><span class="r-pr">#&gt;</span>   </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Loaded /opt/quarto/share/pandoc/templates/default.markdown from /opt/quarto/share/pandoc/templates/default.markdown</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Running filter /opt/quarto/share/filters/main.lua</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 68 ms</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 61 ms</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Output created: manuscript.docx</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">home</span>, <span class="st">"draft"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>

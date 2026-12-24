@@ -11,12 +11,12 @@ Source:
 [`DESCRIPTION`](https://github.com/raubreywhite/writeit/blob/main/DESCRIPTION)
 
 White RA (2026). *writeit: File Contract Between an Analysis and Its
-Paper*. R package version 2027.1.3, <https://www.rwhite.no/writeit/>.
+Paper*. R package version 2027.1.5, <https://www.rwhite.no/writeit/>.
 
     @Manual{,
       title = {writeit: File Contract Between an Analysis and Its Paper},
       author = {Richard Aubrey White},
       year = {2026},
-      note = {R package version 2027.1.3},
+      note = {R package version 2027.1.5},
       url = {https://www.rwhite.no/writeit/},
     }

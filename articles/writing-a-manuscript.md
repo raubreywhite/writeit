@@ -3,19 +3,20 @@
 ## Introduction
 
 This article tells a person or an AI agent how to write a manuscript
-from an analysis with the functions of writeit. It applies to the three
-designs in “Design notes”, and to each journal that has a writing guide.
-The section “Design notes” adds what is specific to a design.
+from an analysis with the functions of writeit. It applies to each
+journal that has a writing guide. The section “Design notes” adds what
+is specific to a design.
 
-A manuscript is built from one results file. Every number in the text
+A manuscript is built from one results file. Every result in the text
 comes from a block, which reads the results file. Nobody types a result.
+The one exception is a constant of a package, such as the length of a
+time window. The `.qmd` computes it from the package that made the data.
 Every requirement comes from the journal’s writing guide and the
 reporting checklist. Every change to a coauthor’s text has a reason.
 
 The work has two stages, with a stop between them. Stage 1 decides what
-the paper shows. Stage 2 writes it, in the sections “Stage 2: write”,
-“Build a draft”, “Check the draft” and “Deliver the draft”. Do not write
-manuscript prose in stage 1.
+the paper shows. Stage 2 writes it, in the sections from “Stage 2:
+write” to “Deliver the draft”. Do not write manuscript prose in stage 1.
 
 ## One whole manuscript file
 
@@ -195,29 +196,21 @@ writeit::make_blocks(
 
 Run it in the top folder of the project, or give that folder as `home`.
 A block can call the functions and the constants of the analysis files,
-which are the files that `source_md5` of the manifest names.
+which are the files that `source_md5` of the manifest names. Only a file
+whose top level holds only functions and constants runs, and a script
+does not. The help page of
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
-and
-[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
-first compare the md5 of each file, and stop when one changed. They then
-run each file whose top level holds only functions and constants, in a
-new environment. They never run a script, such as the run script. The
-help page of
-[`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
-tells what counts as a constant. It also tells when to give
-`run_all = TRUE`.
+tells what counts as a constant, and when to give `run_all = TRUE`.
 
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
 also stamps the values. The stamp binds them to three things:
 
-- **The results file.**
+- **The results file.** When its md5 changed,
   [`txt()`](https://www.rwhite.no/writeit/reference/txt.md),
   [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
   and
   [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
-  stop when its md5 changed, and the rule `check_blocks` fails. The
-  stamp also names this file, so it can be in another folder than
-  `blocks.qs2`.
+  stop, and the rule `check_blocks` fails.
 - **The value code of `manuscript/blocks.R`.** The same functions stop
   when it changed. A change of drawing code makes the figures and the
   tables old, and no number.
@@ -228,17 +221,12 @@ also stamps the values. The stamp binds them to three things:
   [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
   stop. Run the analysis again, and then both functions.
 
-`manuscript/blocks.R` has a fixed shape, so that the digest shows each
-change. Its top level holds only functions, such as
-`total <- function(d) ...`, constants, such as
-`DRAW_COLOURS <- c(a = "red")`, and one `blocks <- list(...)`. A
-constant holds literals, [`c()`](https://rdrr.io/r/base/c.html),
-[`list()`](https://rdrr.io/r/base/list.html),
-[`stats::setNames()`](https://rdrr.io/r/stats/setNames.html), arithmetic
-and earlier names. Another top-level call, such as
+The top level of `manuscript/blocks.R` holds only functions, constants,
+such as `DRAW_COLOURS <- c(a = "red")`, and one `blocks <- list(...)`.
+Another top-level call, such as
 [`library()`](https://rdrr.io/r/base/library.html), stops
 [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
-and each reader, and the message names the line. The help page of
+and each reader. The help page of
 [`blocks_stamp()`](https://www.rwhite.no/writeit/reference/blocks_stamp.md)
 gives the whole shape.
 
@@ -379,14 +367,12 @@ writeit::draw_blocks(
 ```
 
 A second run writes a file again only when something that it shows can
-be old. That is its value, a source file of the analysis,
-`manuscript/formatters.R`, or a function or a constant of
-`manuscript/blocks.R`. A change inside
-[`figure()`](https://www.rwhite.no/writeit/reference/figure.md) of one
-block draws only that figure again. The rule `drawings_current` fails a
-file that is older than one of these, also in a project without a draft.
-It also fails a file `fig_*` or `tab_*`, a `tables.xlsx` or a
-`data_behind_figures.xlsx` of the output folder that no block has.
+be old. The help page of
+[`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
+tells what that is. The rule `drawings_current` fails an old file, also
+in a project without a draft. It also fails a file `fig_*` or `tab_*`, a
+`tables.xlsx` or a `data_behind_figures.xlsx` of the output folder that
+no block has.
 [`draw_blocks()`](https://www.rwhite.no/writeit/reference/draw_blocks.md)
 stops when a file that it needs to write or remove is not as it wrote
 it. So the analysis MUST NOT write a workbook of the same name into that
@@ -494,21 +480,20 @@ writeit::word_table(
   not write `::: landscape` around it.
 - **Text in a cell** can have `**bold**`, `*italic*`, `^superscript^`,
   `~subscript~`, `[highlight]{.mark}` and `<br>` for a new line.
-- **The side.** A column goes to the right when most of its cells are
-  numbers or a word such as `Reference`. Another text in it, such as
-  `Not estimable`, goes to the right too. The first column of a table
-  with groups stays on the left.
-- **The widths.** The spare room goes first to the columns whose body
-  cells wrap, then to those whose header wraps, and then to all columns
-  equally.
-- **The font.** A number stays on one line in a font that is no wider
-  than Arial, such as Calibri, Aptos or Times New Roman.
 - **An interval beside other text.** In a cell such as
-  `HR 1.21 (1.05 to 1.40)`, write the interval with `to` and a negative
-  number with the minus sign −, not with a hyphen. Then no line breaks
-  inside the interval. After a dash or a hyphen, a line can break.
+  `HR 1.21 (1.05 to 1.40)`, write the interval with `to`, and a negative
+  number with the minus sign −. A line can break after a hyphen.
+- **The widths, the side and the font.** The help page tells how
+  [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
+  sets the widths and the side of the columns. It also tells which fonts
+  keep a number on one line.
 - **The place.** Put the chunk directly in the text, not in a list or a
   callout. Do not give it a label that starts with `tbl-`.
+- **The page.**
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  starts a new page before a table or a figure that directly follows
+  another one. So write no page break between them. Several images with
+  one caption below the last one are one figure.
 
 ### The header of the file
 
@@ -602,76 +587,60 @@ These rules apply too:
 - **Proportion.** Before you raise a point, add a qualifier or list a
   detail, ask whether a reader or a reviewer would miss it. If not,
   leave it out.
-- **Short labels.** Do not list each member of a reference group, each
-  rule of a classifier or each code of a diagnosis range. Give a short
-  label and the author’s definition.
-- **Limits of proportion.** Never use the proportion rule to drop a
-  checklist item, weaken a result or keep a false sentence.
+- **Short labels.** Give a short label and the author’s definition, not
+  each code of a diagnosis range.
+- **Limits of proportion.** Never use this rule to drop a checklist
+  item, weaken a result, cut a positive finding or keep a false
+  sentence.
 - **Strength of evidence.** State each result at the strength that the
-  evidence supports. Add no hedge, no limitation and no apology that a
-  reviewer would not ask for.
-- **The reading of a coauthor.** Do not replace a coauthor’s defensible
-  positive interpretation with a negative one.
-- **The primary measure comes first** in the abstract, the principal
-  findings and the conclusion.
-- **Events are counts, and rates are estimates.** In a weighted
-  analysis, give the observed, unweighted number of events in each arm,
-  in the text and in the tables. Follow this rule even when a journal
-  guide or a template asks for weighted events.
-- **Weighted rates.** Give the weighted rate beside the events, and say
-  in a table note that the rates are weighted.
-- **Open notes to a coauthor are red and start with `NOTE:`.** Write
-  them as `[NOTE: ...]{custom-style="Note"}`. The Word styles of the
-  draft set the custom style `Note` in red, so the coauthor sees each
-  note in Word.
-  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
-  adds this style when the coauthor’s file has no style `Note`.
-- **Two open-note forms only.** An open note is a red `NOTE:` or
-  `[VERIFY]`. Never write a note as a bare bracket or with another
-  label. A submitted version holds no open note.
-- **Software is cited in the supplement, never in the main text.** The
-  main text names R and the analysis package with their versions, and
-  does not cite them.
-- **Software citations.** The supplementary methods cite R and each
-  package from its own
-  [`citation()`](https://rdrr.io/r/utils/citation.html). Cite the
-  primary paper of a package when it has one, and else the first entry
-  of its [`citation()`](https://rdrr.io/r/utils/citation.html).
-- **Software versions.** The versions of R and the packages in the main
-  text come from the manifest of the results file. The version installed
-  at the render can differ from the version that computed the estimates.
-- **Capitals in BibTeX.** Protect the capitals of a package title in
-  BibTeX, as in
-  `{{writeit}: File Contract Between an Analysis and Its Paper}`.
+  evidence supports, no stronger and no weaker. Add no hedge, limitation
+  or apology that a reviewer would not ask for.
+- **Strengths first.** Lead with what the method does well when the
+  numbers show it, and then state what it does less well.
+- **The text of a coauthor.** Do not change its voice. Do not replace a
+  defensible positive interpretation with a negative one.
+- **Provenance stays in the repository:** the manifest, the check script
+  and the commit. Rule 1 holds also when a journal guide or a rubric
+  asks for such a version.
 - **Every factual sentence has a source:** the results file, the data,
   the specification or a paper that someone read. If there is no source,
   write `[VERIFY]` and tell the lead author.
-- **Add no symbol or note to a table that weakens the estimates of the
-  study.** An asterisk reads as statistical significance. The event
-  counts in the table let the reader judge a sparse estimate.
-- **No bullet list and no numbered list in the main text.** Write
-  sentences. Use a list only where the journal asks for one in a named
-  place.
-- **Lists in the supplement.** The supplement MAY use lists where they
-  make a plan, a definition or a procedure easier to follow.
+- **State the base with each number:** which persons, after which step.
+  Write “812 (complete cases, after exclusion 3)”, never “812” alone.
+- **The same fact reads the same** in the Methods, the Discussion, the
+  supplement and the SAP. Take a result that occurs twice from one
+  block.
+- **Two papers that state the same fact** SHOULD use the same sentence,
+  copied from one source.
+- **Events are counts, and rates are estimates.** In a weighted
+  analysis, give the observed, unweighted number of events in each arm,
+  in the text and in the tables.
+- **The observed number stays** when a journal guide or a template asks
+  for weighted events.
+- **Weighted rates.** Give the weighted rate beside the events, and say
+  in a table note that the rates are weighted.
+- **Open notes to a coauthor are red and start with `NOTE:`.** Write
+  them as `[NOTE: ...]{custom-style="Note"}`, a red style that
+  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
+  adds when the coauthor’s file has none.
+- **Two open-note forms only.** An open note is a red `NOTE:` or
+  `[VERIFY]`, never a bare bracket or another label. A submitted version
+  holds no open note, and no block with versions, dates or contributors
+  of the draft.
+- **No bullet list and no numbered list in the main text.** Use a list
+  only where the journal asks for one in a named place.
+- **The supplement and the SAP MAY use lists.**
 - **The Discussion opens on the main finding,** in one or two sentences.
   It does not repeat the Results.
-- **Captions are in the `.qmd`,** never in the saved figure. A figure
-  has no title inside the plot.
-- **Ratio axes.** A ratio axis is on the log2 scale, with symmetric
-  breaks (0.5, 0.71, 1, 1.41, 2) and no zero.
 - **Prose.** A sentence has at most 20 words in an instruction and at
   most 25 in a description. Markdown has no hard line wraps.
-- **The voice of a coauthor.** Do not change the voice of coauthor prose
-  that you keep.
 - **No mannered prose.** Say the thing plainly, in the main text, the
   supplement and generated table text. The section “Prose patterns”
   lists the shapes to remove.
 - **Ask the lead author before each judgement call:** the primary
   estimand, the contrasts to show, an arguable coauthor sentence, and
-  whether to add a limitation.
-- **Ask only what is open.** Before you ask, read the closed issues, the
-  emails and the decision files of the project.
+  whether to add a limitation. First read the closed issues, the emails
+  and the decision files of the project, and ask only what is open.
 
 ## Stage 1: overview and display plan
 
@@ -686,7 +655,8 @@ Read the inputs in this order:
     from memory.
 
 2.  **The reporting checklist.** The project holds it as a checklist
-    file `guidelines/<id>.yml`.
+    file `guidelines/<id>.yml`. Compare its items with the original
+    statement paper.
     [`read_guidelines()`](https://www.rwhite.no/writeit/reference/read_guidelines.md)
     gives the keys of that file.
 
@@ -724,7 +694,7 @@ Read the inputs in this order:
         section: "Methods"
         topic: "Setting"
         kind: prose
-        reported_in: "Methods, Setting"
+        reported_in: "SAP, Section 2"
         text: "Describe the setting, locations, and relevant dates"
     ```
 
@@ -745,11 +715,11 @@ Read the inputs in this order:
 3.  **The design notes** of the section “Design notes”, and the notes of
     the project when it has its own.
 
-4.  **The results file and its specification version.** The
-    specification is the file of settings that produced the results,
-    such as the eligibility, the outcomes and the contrasts. Read it.
-    Check that the results file holds the specification version that the
-    paper reports.
+4.  **The results file and its specification.** The specification is the
+    file of settings that produced the results, such as the eligibility,
+    the outcomes and the contrasts. Read it. Check that the results file
+    comes from the version that you read. This check is for you: the
+    paper does not report the version.
 
 5.  **The existing text.** Find the current manuscript, which a coauthor
     usually keeps as a `.docx`.
@@ -796,13 +766,228 @@ Write each section by its state:
 
 | Section state | What to do |
 |----|----|
-| Coauthor text exists, usually in the Introduction and the Discussion | Edit minimally. Change a sentence only when the results make it false or it breaks a fixed rule. Keep the rest verbatim, with its citations. List each changed sentence, before and after. |
+| Coauthor text exists, usually in the Introduction and the Discussion | Edit minimally. Change a sentence only when the results make it false or it breaks a fixed rule. Keep the rest verbatim, with its citations, and also each text that is published already. List each changed sentence, before and after. |
 | No text exists, and the content is the lead author’s, such as the literature or the clinical implications | Write a plan from the writing guide: one bullet for each paragraph, with what it does and the checklist items it carries. Mark the plan for the lead author. Do not invent literature. |
-| Methods and Results | Write them in full. The Methods follow the sources of the design notes and the checklist, item by item. The Results and the supplement follow `manuscript/display.md`, item by item. Each number is a [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) call. |
+| Methods and Results | Write them in full. The Methods and the SAP follow the sources of the design notes and the checklist, item by item. The Results and the supplement follow `manuscript/display.md`, item by item. The next four sections give the rules. Each result is a [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) call. |
 | Abstract, title, keywords and lay summary | Write them to the limits of the writing guide. Carry the checklist items that belong there. |
 
-Figures follow the writing guide and the fixed rules. Look at each saved
-figure before you finish the draft.
+## Methods and SAP
+
+A paper has three parts: the main Methods, a statistical analysis plan
+(SAP) and the supplementary results. **There is no supplementary methods
+section.** The SAP is a document of its own, such as `sap.qmd` in
+`resources/`. It holds each detail that the main Methods leave out.
+
+In this section and the next three, a rule without SHOULD or MAY is a
+MUST.
+
+### The main Methods
+
+- **Order.** The Methods SHOULD give the design, the setting, the
+  participants, the unit of analysis, the measurements and their timing.
+  The comparison groups, the primary outcome and the secondary outcomes
+  come next.
+- **Each paragraph has one purpose.** [Araújo’s
+  viewpoint](https://pmc.ncbi.nlm.nih.gov/articles/PMC3987331/) has a
+  planning exercise, and its paragraph counts are suggestions.
+- **Set the word limit of each section by the journal before you
+  write.** To shorten, cut repetition first, and keep what a reader
+  needs to judge bias, precision and reproducibility.
+- **The opening paragraph of “Statistical analysis” MUST hold only what
+  applies to every analysis, or to all but those that it names.** That
+  is the adjustment set, the clustering, the order of global and
+  individual tests, and the software.
+- **Check each statement of that paragraph against the code,** and name
+  each exception: “We clustered the standard errors by school, except in
+  the laboratory models.”
+- **Each analysis MUST have its own `###` subheading** below
+  “Statistical analysis”, with one paragraph that points to its section
+  of the SAP. An exploratory analysis says so in its heading: “Hours of
+  sleep, exploratory”.
+- **The Methods and the Results MUST use the same subheadings in the
+  same order.**
+- **The Methods SHOULD NOT cite a supplementary figure.** The Results
+  cite them, so their numbers follow the order of the Results.
+- **Name the model once.** Say what it estimates in the units of the
+  outcome, what the comparison means and why it has its covariates.
+- **Cover missing data, repeated observations, uncertainty and
+  multiplicity** where they matter. The essential assumptions stay in
+  the main Methods.
+- **A detail of a method MUST survive when its sentence moves.** “A
+  global Wald test” does not become “a global test”.
+- **Software.** The main text names R and the analysis package with
+  their versions, and does not cite them. The versions come from the
+  manifest of the results file, because the version at the render can
+  differ.
+
+### The SAP
+
+- **What it holds:** the model specifications, the estimators, the
+  multiplicity families, the software and the code lists. A code list,
+  such as the diagnosis codes of an outcome, is next to its definition,
+  and has no column names.
+- **The SAP describes the analyses as performed,** and it MAY be written
+  after them. An analysis that was added after the results were seen is
+  labelled post hoc or exploratory, in the SAP and in the main text.
+- **Comparisons.** Group them as reported, and as planned but not
+  reported, with a reason of one line. Do not use a table of amendments,
+  and do not give a comparison a new number.
+- **Preregistration.** If it is true, write “The study was not
+  preregistered.” once.
+- **Eligibility.** An inclusion criterion never stands among the
+  exclusions. A washout period that the design requires is an inclusion
+  criterion.
+- **Risks with death as a censoring event** are net risks.
+  “Cause-specific” is a name for hazards.
+- **Pointers** have the form “SAP, Section 4”, or “SAP, Sections 4 to
+  6”. No rule of
+  [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
+  reads them, so when a section moves, correct each one and check that
+  it lands on its topic.
+- **Software citations.** The SAP cites R and each package from its own
+  [`citation()`](https://rdrr.io/r/utils/citation.html). Cite the
+  primary paper of a package when it has one, and else the first entry
+  of its [`citation()`](https://rdrr.io/r/utils/citation.html).
+- **Capitals in BibTeX.** Protect the capitals of a package title, as in
+  `{{writeit}: File Contract Between an Analysis and Its Paper}`.
+
+### Text about a package
+
+- **Copy the definition.** When a package implements the definition of
+  an exposure or an outcome, copy the methods text of that package,
+  trimmed to the options in use. You MUST NOT write or paraphrase that
+  text by hand.
+- **Two reviewers check the copy** against the source of the package.
+  They change nothing, and they do not see the reasoning of the writer.
+- **A sentence that says what a package does MUST cite its source:** the
+  vignette, the code or the rules table. Do not name the functions of a
+  package in the text.
+- **Numbers in that text** are constants of the package. Compute each
+  one in the `.qmd`, from the version of the package that made the data.
+- **A hidden chunk asserts each rule that code can check,** and stops
+  the render when a sentence is false. The text MUST NOT claim a check
+  that the chunk does not run.
+- **Versions.** Name the version of the package that made the data, not
+  the installed or the newest one. When nothing recorded it, say how you
+  established it.
+- **A limit attaches to one item.** “Homework and screen time, up to 3
+  hours” reads as a limit on both. Write “screen time, up to 3 hours,
+  and homework”.
+
+## Results
+
+- **Start with the population and its denominators.** Then give the
+  estimate of the primary estimand with its reference, units and
+  interval, and after it the secondary outcomes.
+- **The abstract, the displays, the principal findings and the
+  conclusion keep this sequence.**
+- **Label each sensitivity, exploratory and post hoc analysis** as such.
+- **State the size and the direction of the main differences.** Do not
+  list significance tests, explain mechanisms or repeat each cell of a
+  table in prose.
+
+## The supplement
+
+The rules for the prose of the main text apply to the supplement too.
+
+- **The supplement holds only results:** tables, figures, their captions
+  and notes, and the reporting checklists. A detail that depends on the
+  data is a result, such as the number of exposed persons in each model.
+- **A caption points to the SAP** and never explains a method. It MAY
+  name the definitions and the adjustment variables.
+- **A checklist item on the methods points to a section of the SAP,** in
+  the key `reported_in`: “SAP, Section 4”.
+- **Keep only sentences that add scientific information or that the
+  journal requires.** Remove rhetorical questions, such as “What does
+  Table S2 show?”.
+- **Remove instructions to the reader and text on files or production,**
+  such as “Open the second sheet of the workbook.”
+- **A heading describes its content:** “Attrition by school”, not
+  “Reading the results”.
+- **Remove a display or a comment that repeats another one, and keep
+  each distinct analysis.** Counts after each step can match a flow
+  chart and still be the only source of a number.
+- **Ask before you drop information that is nowhere else.**
+- **Cite supplementary data by the label of the publication,** such as
+  “Supplementary Data 1”, not by a file name.
+
+## Displays
+
+A reader MUST understand each table and figure without the text around
+it.
+
+### Titles, captions and notes
+
+- **The title is short and descriptive.** The caption does not repeat
+  it, and does not teach the reader how to read the display.
+- **With each display, keep what it needs:** definitions, denominators,
+  adjustment variables and measures of uncertainty.
+- **A caption says which population a count describes,** such as
+  eligible before the comparators were drawn, or enrolled.
+- **Say what each colour represents.** Keep a positive screen apart from
+  a diagnosis.
+- **Abbreviations.** Define one at its first use in each document, and
+  only when the document uses it again. Define it again in each caption
+  that uses it, so a caption can move.
+- **Respect the word limit of a caption.**
+- **Captions are in the `.qmd`,** never in the saved figure. A figure
+  has no title inside the plot.
+- **Each display has one caption.** The text cites each display, for the
+  first time in the order of the numbers, without a gap.
+- **Add no symbol or note to a table that weakens the estimates of the
+  study.** An asterisk reads as statistical significance, and a remark
+  that a count is small repeats the count.
+- **Give the interval of each estimate that has one in the results,**
+  because the counts do not show the precision of a weighted estimate.
+  For a rate without one, a table note says that the rates are point
+  estimates.
+- **Say in a note when the weights are extreme or an estimate is
+  unstable.**
+
+### Names, order and colours
+
+- **The name of a group MUST be unambiguous.** “Both sports” can mean
+  two groups or one group that plays both, so write “football and
+  swimming”.
+- **Define a short name** at its first use in the Methods, in each
+  caption that uses it and at the top of the supplement. The abstract
+  and the highlights use words.
+- **One function maps the levels of the data to the display names.** Put
+  it in `manuscript/formatters.R`, where the tables and the figures can
+  call it.
+- **One constant holds the colours by name.** Put it in
+  `manuscript/blocks.R`, such as `DRAW_COLOURS`.
+- **A comparison has one number, one name, one place in the order and
+  one colour everywhere.** Take them from the table that defines the
+  comparisons.
+- **A sensitivity analysis has one name** in the SAP, the text and the
+  tables. A label that the coauthors agreed on wins.
+- **Name the reference** of the exposure, and that of the outcome where
+  it has one. Label each alternative reference group.
+- **A column header names the comparison and its number,** not an
+  internal definition such as “definition 2b”.
+- **A wrong label is ours to correct,** also when a package wrote it.
+
+### Tables and figures
+
+- **Comparisons against one reference** SHOULD stand in parallel
+  columns, and related rows SHOULD have a section heading. Do not choose
+  columns only by significance.
+- **Tables that belong together have the same rows,** such as one table
+  for each follow-up. You MAY split a table by follow-up when its width
+  makes it hard to read.
+- **The parts of a subtotal add up to it** before they are rounded.
+- **Categories that exclude each other** SHOULD be one 100% bar for each
+  group, with its denominator and all percentages. Say how you rounded.
+- **Name the base of a percentage.** A percentage of all persons differs
+  from a percentage of those with a positive screen.
+- **The primary figure SHOULD stay focused.** Secondary plots MAY go to
+  the supplement.
+- **Keep a sensitivity analysis** only when it answers a question of its
+  own.
+- **Ratio axes.** A ratio axis is on the log2 scale, with symmetric
+  breaks (0.5, 0.71, 1, 1.41, 2) and no zero.
+- **Look at each saved figure** before you finish the draft.
 
 ## Build a draft
 
@@ -830,17 +1015,18 @@ writeit::freeze_built(draft)
 
 Run
 [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
-before
+and the other steps of “Check the draft” before
 [`freeze_built()`](https://www.rwhite.no/writeit/reference/freeze_built.md).
-Correct each FAIL and build the same draft again. After the freeze, each
-correction needs a new draft number.
+Correct each finding and build the same draft again. After the freeze,
+each correction needs a new draft number.
 
 Before the build, put the `.qmd` files and `reference.docx` in
 `manuscript/built/v001_m01/resources/`. Name the `.qmd` of the
 supplement `<stem>_si.qmd`, such as `manuscript_si.qmd`. Its rendered
-`.md` is then `manuscript_si.md`, and the rule `no_list_lines` treats a
-file that ends in `_si.md` as the supplement. To use another pattern,
-set the parameter `supplement` of `no_list_lines` in `writeit.yml`.
+`.md` is then `manuscript_si.md`, and the rule `no_list_lines` lets a
+file that ends in `_si.md` hold lists. It does the same for `sap.md`,
+from the `sap.qmd` of the SAP. To use another pattern, set the parameter
+`supplement` of `no_list_lines` in `writeit.yml`.
 
 `reference.docx` is optional. Without it, Pandoc uses its own styles.
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
@@ -858,19 +1044,13 @@ writeit::make_styles_docx(
 )
 ```
 
-- **[`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
-  builds the Word styles from the coauthor’s file.** It keeps the styles
-  of that file, and its theme and font table when the file has them. A
-  font table that embeds fonts becomes the font table of Pandoc. It adds
-  the Pandoc styles that the file lacks, and the custom style `Note` in
-  red. It also adds the style `Table Note` for the note below a table.
+- **What the new file holds:** the styles, the theme and the fonts of
+  the coauthor’s file. It also has the style `Note`, in red, and the
+  style `Table Note`, for the note below a table.
 - **Never pass the coauthor’s file to Pandoc as `reference-doc`.**
   Pandoc copies the last section properties of that file, with any
-  tracked layout change. The output is then invalid XML that Word does
-  not open, and Pandoc reports no error.
-  [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
-  starts from the `reference.docx` of Pandoc, so it copies no section
-  properties of the coauthor’s file.
+  tracked layout change. Word then does not open the output, and Pandoc
+  reports no error.
 - **The page.**
   [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md)
   and
@@ -882,17 +1062,12 @@ writeit::make_styles_docx(
 The three functions do these steps:
 
 1.  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
-    copies each file at the top of `results/v001/output/` into the
-    draft. It also deletes each file of the draft with an output name
-    that the output folder no longer holds. Then it renders each `.qmd`
-    file of `resources/` with Quarto. It moves each rendered `.docx` to
-    the top of the draft. The rendered `.md` files stay in `resources/`.
-    It deletes the Word file, the `.md` and the checklists of an earlier
-    build first. It stops when a `.qmd` gives no `.docx` or no `.md`,
-    and when a table does not come from
-    [`word_table()`](https://www.rwhite.no/writeit/reference/word_table.md).
-    It also writes the record `resources/rendered.tsv` of what the draft
-    shows.
+    first deletes the files of an earlier build. It copies each file at
+    the top of `results/v001/output/` into the draft, and renders each
+    `.qmd` file of `resources/` with Quarto. The `.docx` files go to the
+    top of the draft, and the `.md` files stay in `resources/`. It also
+    writes the record `resources/rendered.tsv` of what the draft shows.
+    Its help page lists the cases in which it stops.
 2.  [`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
     writes the filled-in table of each checklist file of `guidelines/`:
     `resources/checklist_<id>.md`, and `checklist_<id>.docx` at the top
@@ -972,25 +1147,51 @@ Run these checks in this order. Fix each finding before the next check.
     [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
     lists each writeit rule. In a session that is not interactive, it
     quits R with status 1 after a FAIL.
-2.  **The check script of the project, on the rendered `.md`.**
+
+    **The pages.** The rule `word_pages` converts each Word file of the
+    draft with LibreOffice. It fails a split number of a table, a word
+    outside the margins and a blank page. It also fails a table or a
+    figure on the page of the one that it directly follows. It needs
+    `soffice` of LibreOffice, and `pdftotext`, `pdffonts` and `pdftoppm`
+    of poppler-utils, on the `PATH`. Without them, or when one of them
+    fails, it gives SKIP, so nobody read the pages. When the computer
+    does not have the font of a table or of the text, a fault that can
+    come from the other font is a WARN of `word_pages_font`.
+
+2.  **The check script of the project, on the `.qmd` files and the
+    rendered `.md` files.**
     [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
     checks none of the three points below, so the project MUST have its
     own script for them.
+
 3.  **The sections and the word count.** The rule `document_sections` of
     [`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
     checks both. “The sections and their limits” below shows it. When
     the journal counts in another way, count by script.
+
 4.  **The text notes, with
     [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
     on the rendered `.md`.** It lists each line with an unfinished
-    marker, a word that often marks mannered prose or a corrective
-    contrast.
+    marker, a word that often marks mannered prose, a corrective
+    contrast or a reader instruction.
+
 5.  **The walk of the journal rubric.** Mark each criterion of the
     rubric as met, not met, or out of scope with the reason.
+
 6.  **An independent review by a second AI model,** against the rubric,
     in at most two rounds.
-7.  **The prose read by a fresh reader,** last but one.
-8.  **The cross-reference sweep, with
+
+7.  **The read of each display alone.** A reader gets 20 seconds for one
+    display, without the text. The reader names the population, the
+    denominator, the comparison, the outcome, the time point, the units,
+    the main result and its uncertainty. Revise the display when one is
+    missing.
+
+8.  **The prose read by a fresh reader,** last but one. It covers the
+    manuscript, the SAP, the supplement, the captions and the table
+    notes.
+
+9.  **The cross-reference sweep, with
     [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
     and the rule `cross_references_found`,** last.
 
@@ -1060,18 +1261,18 @@ tells how a cell matches a name.
 
 The check script of step 2 finds these three problems:
 
-- A number typed in the text outside a
-  [`txt()`](https://www.rwhite.no/writeit/reference/txt.md) call.
-- The wrong order of the primary measure in the abstract and in the
-  conclusions.
-- An effect claim that breaks the significance wording of the fixed
-  rules.
+- **In the `.qmd`:** a typed result or a typed constant of a package.
+  The rendered `.md` does not show whether a number was typed.
+- **In the `.md`:** the wrong order of the primary measure in the
+  abstract and in the conclusions.
+- **In the `.md`:** an effect claim that breaks the significance wording
+  of the fixed rules.
 
 Before you trust a pass from the script, show that it fails on a broken
-copy. Copy the rendered `.md` and add one violation for each of the
-three checks. Compare the md5 of the copy before and after, to show that
-the copy changed. Then the script MUST fail on the copy and pass on the
-real `.md`.
+copy. Copy the `.qmd` and the rendered `.md`, and add the violation of
+each check to the file that it reads. Compare the md5 of each copy
+before and after, to show that the copy changed. Then the script MUST
+fail on the copies and pass on the real files.
 
 The rule `methods_no_results` fails a result in the Methods. A result is
 a value of a block that is an interval with a decimal, a p-value, a
@@ -1080,18 +1281,17 @@ in brackets. A whole number below 1,000 and a whole number from 1900 to
 2100 without a separator do not count. So the Methods MAY name an arm, a
 number of weeks, an age band such as 18-64 or a threshold such as 5%.
 
-The rules `no_em_dash`, `no_list_lines` and `no_internal_names` of step
-1 MUST pass. They fail on an em dash, on a list line in the main text
-and on an internal name. They read the rendered `.md` files of the
-newest draft. When the newest draft is a coauthor `.docx`, each of them
-gives SKIP.
+The rules `no_em_dash`, `no_list_lines` and `no_internal_names` read the
+rendered `.md` files of the newest draft. When the newest draft is a
+coauthor `.docx`, each of them gives SKIP.
 
 A note of
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
-is a candidate for the prose read of step 7, never a finding. A
-submitted version has no open note:
+is a candidate for the prose read of step 8, never a finding. For
+example, a scientific question in the Introduction is a note of the kind
+`reader instruction`, and it stays. For a submitted version,
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
-gives no row of the kind `unfinished marker`.
+MUST give no row of the kind `unfinished marker`.
 
 Add a regular expression for each internal label of the study to the
 parameter `extra` of `no_internal_names` in `writeit.yml`. A section
@@ -1108,15 +1308,27 @@ rules:
     lists_under: [Key points]
 ```
 
-In step 6, verify each finding against its source before you act on it.
-Reject a finding that only asks for more detail or more caveats, by the
-proportion rule. Contest a wrong finding with its source.
+In step 6, verify each finding against the code or its source before you
+act on it, also a finding of a person. Report which findings you
+rejected, and why. Reject one that only asks for more detail or more
+caveats, by the proportion rule.
 
-The prose read of step 7 comes after steps 5 and 6, because their fixes
+**Fix a sentence only when it misleads a reader on something that
+matters, or contradicts another part of the paper.** Do not turn the
+Methods into the algorithm: that detail belongs in the documentation of
+the package. When generated text has a defect, correct the package and
+the document at the same time.
+
+**After an edit in step 6 or later, the writer renders the draft again
+and runs steps 1 to 5 again.** The writer also reads each changed claim
+against its estimate, because a sentence can turn a finding around and
+keep the right numbers.
+
+The prose read of step 8 comes after steps 5 to 7, because their fixes
 add sentences. Mannered prose is most common in those new sentences. The
 section “Prose patterns” tells how to read.
 
-The cross-reference sweep of step 8 comes last, because each earlier
+The cross-reference sweep of step 9 comes last, because each earlier
 edit can renumber a display or move a sentence.
 [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md)
 lists each pointer of the rendered `.md` files to a table, a figure or a
@@ -1131,15 +1343,24 @@ item with no caption or heading. A main-text “Table N”, “Figure N” or
 
 From the second draft on, the rule `pointers_kept` compares each pointer
 with the same sentence of the draft before. It fails a pointer that
-names another display now. When a display only has a new title, the PASS
-line names the pointer.
+names another display now, unless a title occurs twice or a display has
+no title. The help of
+[`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
+lists what it does not compare. When a display only has a new title, the
+PASS line names the pointer.
 
 A pointer that was wrong in the first draft still passes, and so does
 one in a new sentence. So read each line, and ask whether the item holds
 what the sentence says.
 
 Keep the changelog in `CHANGELOG.md`. Each entry gives the finding, the
-edit and the evidence.
+edit and the evidence. The entry of a draft also has one line on the
+prose read: who read which files, the number of flags and the number
+applied. No rule checks this line:
+
+``` text
+Prose read: a second model read manuscript.md, sap.md and manuscript_si.md. 14 flags, 11 applied.
+```
 
 ## Deliver the draft
 
@@ -1147,9 +1368,9 @@ edit and the evidence.
   rendered `.md` of two drafts shows which numbers changed.
 - **Check the `.docx` before you send it.** Unzip it and check that each
   `.xml` and `.rels` part parses.
-- **Look at the pages.** Convert the `.docx` to PDF, check the page
-  count and look at each page with a table. A table with more than 7
-  columns gets `landscape = TRUE`.
+- **Look at the pages in Word.** The rule `word_pages` reads them in
+  LibreOffice. Word can break a line or a page at another place. A table
+  with more than 7 columns gets `landscape = TRUE`.
 - **Make a redline against the coauthor’s original** with the Compare
   function of Word. Our changes then show as tracked changes on the text
   of the coauthor. Never accept the tracked changes of the coauthor.
@@ -1163,19 +1384,17 @@ edit and the evidence.
 
 ## Design notes
 
-This section gives notes for three designs. A project MAY add its own
+This section gives notes for four designs. A project MAY add its own
 notes on top, for example for an exposure classifier.
 
 ### Observational studies
 
 This applies to a cohort, case-control or cross-sectional study.
 
-- **The analysis script gives the Methods wording.** Read the
-  configuration, data and analysis sections of the script. Write one
-  Methods subsection for each section.
-- **What the script gives.** The script gives the cohort, the
+- **The analysis script gives the Methods wording:** the cohort, the
   exclusions, the variables, the model, the estimand and the adjustment
-  set.
+  set. Read its configuration, data and analysis sections, and cover
+  each one in the Methods.
 - **The exclusion log.** When the project keeps one, it gives the flow
   and the counts. Describe the exclusions in the order of the log.
 - **Package documentation.** Read the documentation of a package before
@@ -1183,15 +1402,13 @@ This applies to a cohort, case-control or cross-sectional study.
 - **A design word makes a claim about each later step of the analysis.**
   Before you write “matched”, “stratified”, “weighted” or “censored”,
   check what the analysis does after that step.
-- **An example of a design word.** Matched sets need an analysis that
-  conditions on them. If the analysis does not, the design is not
-  matching.
+- **Matching is a design,** so name the design as it was. The analysis
+  MUST account for the matching factors, by conditioning on the sets or
+  by adjustment for the factors, and the Methods say which.
 - **The numbers come from the results file.** If the analysis writes
   only workbooks, add a
   [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md)
   call to the analysis first. Do not parse the workbook.
-- **State the base with each number:** which cohort, after which step.
-  Write “812 (complete cases, after exclusion 3)”, never “812” alone.
 - **The checklist is STROBE** for the design, with RECORD on top for
   routine registry data.
 - **Licences of checklists.** Where the licence of a checklist forbids
@@ -1213,6 +1430,27 @@ This applies to the development or the validation of a prediction model.
 - **In an external validation, keep the definitions and the equations of
   the original paper as published.** Report how the model performed
   against the original results at the strength that the numbers support.
+
+### Mediation analyses
+
+This applies to an analysis that divides an association into paths. It
+adds to the notes for the design of the study.
+
+- **Describe the direct and the indirect routes in plain language.** Say
+  which paths overlap: “The path through sleep includes the part that
+  also goes through exercise.”
+- **Keep a subtotal apart from a further contribution.** Do not count a
+  subtotal twice.
+- **Do not make a causal claim that the design does not support.**
+- **A significant indirect effect is not a significant total effect.**
+  Say which of the two a sentence is about.
+- **Give each path estimate an arrow of its own** in the figure, and
+  show the direct effects apart from the indirect ones.
+- **Define the denominator of a share of the total effect.** Put the
+  share under its exposure, beside the effects.
+- **A share is unstable when the total is near zero.** Consider an
+  interval for it.
+- **The checklist is AGReMA,** beside that of the design.
 
 ### Target trial emulations with swereg
 
@@ -1245,50 +1483,53 @@ swereg gives them, and this article does not copy them.
 These are the defaults of the paper:
 
 - **Per-protocol (PP) is the primary estimand,** unless the lead author
-  decides otherwise. Intention-to-treat (ITT) is secondary and is
+  chose intention-to-treat (ITT). The other one is secondary and is
   reported.
-- **PP comes before ITT** in each table, in the text and in the
-  supplement. The main tables MAY hold PP only, with ITT in
-  supplementary tables that mirror them.
+- **The primary estimand comes first** in each table, in the text and in
+  the supplement. The main tables MAY hold it alone, with the other
+  estimand in supplementary tables that mirror them.
 - **The columns of an estimate table** are the same for each estimand:
   the events, the weighted rate, the risk difference and the incidence
-  rate ratio.
-- **Events and rates** follow the fixed rules: observed, unweighted
-  events and weighted rates.
+  rate ratio. The results of swereg have an interval for the last two,
+  and not for the rate. So a table note says that the rates are weighted
+  point estimates.
 - **The primary measure is the risk difference at the main horizon.**
   The main horizon is the one in the registered protocol. If the
   protocol names none, ask the lead author. The incidence rate ratio is
   secondary, and fixed rule 6 puts the risk difference on its left.
 - **A withheld risk difference** is reported as not estimated, with the
   reason that swereg gives. The minimum-events rule of swereg is the
-  only rule for sparse data.
+  only rule that withholds a sparse estimate.
 - **Small arms stay in the results table.** The events column shows how
-  small they are. Add no footnote of our own.
+  small they are, so add no footnote of our own that only repeats the
+  counts.
 - **Each negative control is beside its outcome.** In the text, give the
-  two results in consecutive sentences. A study without a negative
-  control shows none, and stage 1 proposes no new analysis.
+  two results in consecutive sentences, and interpret the outcome
+  through its negative control. A study without a negative control shows
+  none, and stage 1 proposes no new analysis.
 - **The flow diagram counts a person at a step only when the step
   removes the last person-trial of that person.** Label each step “N
   person-trials (M persons excluded entirely)”.
 - **Unknown persons.** If a criterion has no global attrition count, the
   number of distinct persons is unknown. Then give the person-trials
   only.
+- **The trials of a negative control have their own eligibility
+  criteria.** Do not write “the same eligibility criteria”.
 - **Name the contrasts in words.** An enrollment id or a trial id never
   appears.
 
 The supplement holds these items, unless the lead author drops one in
 stage 1. The writing guide sets their order and layout.
 
-- The statistical analysis plan, from the methods article of swereg,
-  with the values of the study from the specification.
-- The TARGET checklist, generated by swereg, read sentence by sentence
-  and edited into the supplement.
+- The TARGET checklist, generated by swereg and read sentence by
+  sentence.
 - The RECORD checklist, for routine registry data.
 - A flow diagram for each contrast, from the CONSORT diagrams of swereg,
   with each generated label read before use.
 - The covariate balance: the baseline table by weighting, and the Love
   plots.
-- The ITT tables that mirror the PP tables.
+- The tables of the secondary estimand that mirror those of the primary
+  one.
 - The protocol adherence: the person-trials under ITT and under PP, and
   their percentage, for each arm.
 - The feasibility of each horizon: for each contrast and horizon, the
@@ -1296,23 +1537,38 @@ stage 1. The writing guide sets their order and layout.
 - The sensitivity analyses: untruncated weights, calendar periods,
   secondary horizons, and contrasts too small for the main text.
 
-swereg writes prose that goes into the paper: the TARGET text and the
-CONSORT labels. Generate the prose and read each sentence. Do not review
-the code that writes it.
+**The SAP that swereg generates is the base of the SAP.** An older SAP
+that a person wrote is only a source of text.
+
+- **Keep an inventory of each paragraph of both SAPs,** with its source
+  and a verdict. The verdicts are keep, corrected, removed, add, already
+  covered, wrong, out of date and not needed.
+- **Check that the final SAP equals the inventory.**
+- **Correct the known defects of a generated SAP:** weighted event
+  counts in place of observed counts, a wrong package version, and
+  internal names. Remove empty `[PI: ...]` sections, and dropped
+  outcomes that are listed as analyses.
+- **Merge generated paragraphs that say the same** into one plain
+  paragraph.
+- **The numbers of the comparisons** follow the order of the enrollments
+  in the specification.
+
+swereg writes more prose that goes into the paper: the TARGET text and
+the CONSORT labels. Read each generated sentence. Do not review the code
+that writes it.
 
 ## Prose patterns
 
-In step 7 of “Check the draft”, a fresh reader reads each sentence that
-we wrote or changed against this section. That covers the Methods, the
-Results, the supplement, the captions and the generated table text.
+In step 8 of “Check the draft”, a fresh reader reads each sentence that
+we wrote or changed against this section. That covers generated text
+too.
 
 The reader is not the writer, because a writer does not see their own
 patterns. The reader flags each sentence with its pattern and a plain
 rewrite, and edits nothing.
 
-The writer checks each flag and applies the flags that hold. Then the
-writer renders the draft again and runs steps 1 to 4 of “Check the
-draft” again.
+The writer checks each flag and applies the flags that hold. After that,
+the writer does what “Check the draft” asks after an edit.
 
 The word list of
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
@@ -1398,8 +1654,8 @@ each placeholder that is not an open note, such as “\[Author name\]”,
 
 An open note to a coauthor, such as a red `NOTE:` or `[VERIFY]`, stays
 until someone answers it. Do not narrate a change. A manuscript has one
-version, so “now”, “revised” and “as before” describe nothing that a
-reader saw.
+version, so “now”, “revised” and “the earlier rule” describe nothing
+that a reader saw. Write what the method does.
 
 ### Citations
 
@@ -1436,7 +1692,7 @@ Follow stage 1 only of the writeit article "Writing a manuscript":
 https://www.rwhite.no/writeit/articles/writing-a-manuscript.html
 Do not write any manuscript text.
 
-Design: <observational study, prediction model, or target trial emulation with swereg>
+Design: <observational study, prediction model, mediation analysis, or target trial emulation with swereg>
 Project notes: <path, or "none">
 Journal writing guide: <path to the writing guide of the journal, current version>
 Reporting checklist: <path to the checklist file in guidelines/>
@@ -1461,7 +1717,7 @@ Follow stage 2 of the writeit article "Writing a manuscript":
 https://www.rwhite.no/writeit/articles/writing-a-manuscript.html
 Write the draft <manuscript/built/vNNN_mKK> from the approved manuscript/display.md.
 
-Design: <observational study, prediction model, or target trial emulation with swereg>
+Design: <observational study, prediction model, mediation analysis, or target trial emulation with swereg>
 Project notes: <path, or "none">
 Journal writing guide: <path to the writing guide of the journal, current version>
 Results file: results/<version>/results.qs2
@@ -1471,15 +1727,15 @@ Existing manuscript: <path to the .docx of the coauthor, or "none">
 
 Change manuscript/display.md only with my approval. If an item cannot work, stop and ask.
 Write the Methods from the sources that the design notes and the project notes name.
-They say what was done, so do not hedge.
-Give each number with writeit::txt() on a block. Never type a result.
+They say what was done, so do not hedge. Put the details in the SAP; there is no supplementary methods section.
+Give each result with writeit::txt() on a block. Never type a result. Compute a constant of a package
+in the .qmd, from the package that made the data.
 Edit the text of the coauthor minimally, and list each changed sentence, before and after.
 
 Build the draft as the article says, in this order: writeit::draw_blocks(),
-writeit::render_built(), writeit::make_checklists(), writeit::check_all(),
-writeit::freeze_built().
-Run the eight checks of the article in order, with the prose read last but one
-and the cross-reference sweep last. A fix after the freeze goes into the next draft.
+writeit::render_built(), writeit::make_checklists(), writeit::check_all().
+Run the nine checks of the article in order, with the prose read last but one
+and the cross-reference sweep last. Then run writeit::freeze_built(). A fix after the freeze goes into the next draft.
 Then deliver as the article says, with the note to the coauthor.
 ```
 
@@ -1489,8 +1745,9 @@ Use audit mode when the text of a manuscript exists and nobody built it
 from a results file.
 
 1.  Check five things. Write each result to its own note under `audit/`:
-    - **Numbers:** each numeric claim, against the results file, with
-      the field that holds it.
+    - **Numbers:** one line for each number, against the results file at
+      the printed precision, with a verdict and the field that holds it.
+      Record an arguable claim, and do not call it wrong.
     - **Design:** the Methods text, against the sources of the design
       notes.
     - **Journal and checklist:** the submission limits of the writing
@@ -1501,7 +1758,9 @@ from a results file.
       “Prose patterns”, from a read of the whole text by a fresh reader.
 2.  Apply only the changes that a finding supports. Do not reword a
     correct sentence, cut a sentence that carries a positive point or
-    add self-critical framing.
+    add self-critical framing. After the changes, read each changed
+    claim against its estimate, and each changed section against the
+    rubric of the journal.
 3.  Make the next draft, with an entry in `CHANGELOG.md` (finding, edit,
     evidence) and a redline. Ask the lead author before each judgement
     call.

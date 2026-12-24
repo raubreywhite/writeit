@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,32 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.5" id="writeit-202715">writeit 2027.1.5<a class="anchor" aria-label="anchor" href="#writeit-202715"></a></h2>
+<ul><li>
+<code>word_pages</code> starts LibreOffice and poppler-utils without the <code>LD_LIBRARY_PATH</code> of R. Before, the LibreOffice of an Ubuntu package ended with the status 127, and both rules on the pages gave SKIP.</li>
+<li>When a program fails, the SKIP of <code>word_pages</code> and <code>word_pages_font</code> has the first line of its error output.</li>
+<li>A sign of a formula no longer counts as the page number. With LibreOffice 26.2, a correct paragraph with a formula failed <code>word_pages</code> for it.</li>
+<li>A damaged Word file gives its FAIL without a warning of the XML reader.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.4" id="writeit-202714">writeit 2027.1.4<a class="anchor" aria-label="anchor" href="#writeit-202714"></a></h2>
+<ul><li>
+<code><a href="../reference/render_built.html">render_built()</a></code> starts a new page before a table or a figure that directly follows another one. A page break or a section break that is there already is enough. Paragraphs with only white space between the two go, because one of them could give a blank page. Several images with one caption are one figure.</li>
+<li>The note of a table stays on the page of its last row, and an image stays on the page of its caption. Before, a note could go to the next page.</li>
+<li>New rule <code>word_pages</code>, in the set <code>writeit_2026_12_22</code>. It reads the pages of each Word file of the newest draft in LibreOffice. It fails a split number of a table, a word outside the margins and a blank page. It also fails a table or a figure on the page of the one that it directly follows. Without LibreOffice or poppler-utils, or when a program does not read each page, it gives SKIP.</li>
+<li>New rule <code>word_pages_font</code>, at the level <code>warn</code>. It has the findings of <code>word_pages</code> that can come from the font which LibreOffice took for a missing one.</li>
+<li>A draft of an older version with two displays on one page now fails <code>word_pages</code>. Render it again with <code><a href="../reference/render_built.html">render_built()</a></code>, in a new folder when it is frozen.</li>
+<li>The article “Writing a manuscript” has four new sections: “Methods and SAP”, “Results”, “The supplement” and “Displays”. It also has design notes on mediation analyses.</li>
+<li>The article no longer asks for supplementary methods. The software citations go in the statistical analysis plan (SAP), which is a document of its own.</li>
+<li>“Check the draft” in the article has nine steps. The new step 7 is the read of each display alone, in 20 seconds. The prose read is step 8, and the entry of the draft in <code>CHANGELOG.md</code> records its outcome in one line.</li>
+<li>
+<code><a href="../reference/text_notes.html">text_notes()</a></code> gives the new kind <code>reader instruction</code>, such as a question outside quotation marks, “Reading the results” or “See the file”. A note stays a candidate for a reader, and no rule fails on it.</li>
+<li>
+<code>no_list_lines</code> passes a list in <code>sap.md</code>, the statistical analysis plan, as it does in a supplement <code>*_si.md</code>. A project needs no parameter for it.</li>
+<li>
+<code>pointers_kept</code> compares a pointer to a figure and to a table that have the same title. Before, it left both out, as it does for a title that two figures or two tables of one draft have.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2027.1.3" id="writeit-202713">writeit 2027.1.3<a class="anchor" aria-label="anchor" href="#writeit-202713"></a></h2>
 <ul><li>

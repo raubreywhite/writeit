@@ -76,6 +76,8 @@ found <- check_manuscript(home)
 #> SKIP  draft_current  there is no draft
 #> SKIP  drawings_current  there are no block values, and no figure or table in an output folder
 #> SKIP  image_paths  there is no draft
+#> SKIP  word_pages  there is no draft
+#> SKIP  word_pages_font  there is no draft
 #> SKIP  real_values_used  there is no draft
 #> SKIP  draft_is_real  there is no draft
 #> SKIP  built_reads_own_version  there is no draft, because no entry manuscript/built/* matches ^(v[0-9]{3}_m[0-9]{2})$
@@ -107,10 +109,10 @@ found <- check_manuscript(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 17 PASS, 0 WARN, 0 FAIL, 19 SKIP, 0 OFF
+#> 17 PASS, 0 WARN, 0 FAIL, 21 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   17   19 
+#>   17   21 
 unlink(home, recursive = TRUE)
 ```

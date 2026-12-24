@@ -8,7 +8,7 @@ entries.
 and
 [`check_manuscript()`](https://www.rwhite.no/writeit/reference/check_manuscript.md)
 run it with the rule set that `writeit.yml` names. The set
-`writeit_2026_12_22` holds all 28 rules.
+`writeit_2026_12_22` holds all 30 rules.
 
 ## Usage
 
@@ -27,7 +27,7 @@ writeit_rules(stage = c("H", "M"))
 
 A named list of
 [`checkit::rule()`](https://www.rwhite.no/checkit/reference/rule.html)
-entries: 4 rules of stage `"H"`, then 24 rules of stage `"M"`, each of
+entries: 4 rules of stage `"H"`, then 26 rules of stage `"M"`, each of
 the selected stages.
 
 ## Details
@@ -134,6 +134,14 @@ The rules of stage `"M"` check the manuscript:
   file. The rule reads the rendered `.docx` and `.md` of each `.qmd`
   file.
 
+- `word_pages`: the pages of each Word file of the newest draft, as
+  LibreOffice shows them, have no fault that Word would show too. The
+  section "The pages of a Word file" below tells more.
+
+- `word_pages_font`: the findings of `word_pages` that can come from the
+  font that LibreOffice took for a missing one. The rule set gives it
+  the level `warn`.
+
 - `real_values_used`: the newest draft has no fake values when a file of
   `real_values` has real values of its version. The record of
   [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
@@ -235,8 +243,9 @@ The rules of stage `"M"` check the manuscript:
 
 - `no_list_lines`: no line of the `.md` files of the newest draft is a
   list line, such as `- item` or `1. item`. A file whose name matches
-  `supplement` MAY hold list lines. So MAY a section whose level-1 or
-  level-2 heading is one of `lists_under`, in any case.
+  `supplement` MAY hold list lines. By default, that is `sap.md` and a
+  file that ends in `_si.md`. So MAY a section whose level-1 or level-2
+  heading is one of `lists_under`, in any case.
 
 - `no_internal_names`: no line of the `.md` files of the newest draft
   matches one of `patterns` or `extra`, outside the reference section.
@@ -273,8 +282,9 @@ gives the notes for the read of the same files.
 A project with Word files in `manuscript/manual/` and no draft folder
 gets SKIP from the rules on the draft folder: `built_layout`,
 `built_outputs_current`, `built_reads_own_version`, `draft_current`,
-`image_paths`, `real_values_used` and `draft_is_real`. The rules that
-read a manuscript, such as `display_numbering`, read the Word files.
+`image_paths`, `word_pages`, `word_pages_font`, `real_values_used` and
+`draft_is_real`. The rules that read a manuscript, such as
+`display_numbering`, read the Word files.
 
 With a draft and no finding, `built_layout`, `built_outputs_current` and
 `built_reads_own_version` each give one PASS row. Its detail names the
@@ -432,7 +442,7 @@ The rule does not compare these:
   drafts.
 
 - A pointer or a list with a display whose title one of the drafts has
-  twice.
+  twice in the figures, or twice in the tables.
 
 - The order in a list, such as "Tables S1 and S2", also with the word
   "respectively".
@@ -443,6 +453,73 @@ their numbers, the author gave the pointer another display. Both are no
 fault, and the PASS line names the pointer for a reader. The rule does
 not find a pointer that was wrong in the draft before. With one draft it
 gives SKIP.
+
+## The pages of a Word file
+
+The rule `word_pages` reads each Word file of
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+and
+[`make_checklists()`](https://www.rwhite.no/writeit/reference/make_checklists.md)
+in the newest draft. It does not read the Word file of a coauthor.
+LibreOffice converts a copy to a PDF, so the file does not change. The
+rule gives one FAIL for each of these faults, with the file and the
+page:
+
+- A number of a table is split over lines. The line names the table and
+  the column.
+
+- A word is outside the margins of its page. In a table, the line names
+  the column too.
+
+- A page is blank.
+
+- A table or a figure is on the page of the one that it directly
+  follows.
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  starts a new page between them, so render an older draft again.
+
+The rule needs the program `soffice` of LibreOffice. It also needs
+`pdftotext`, `pdffonts` and `pdftoppm` of poppler-utils. Each MUST be on
+the `PATH`. Without one of them, the rule gives SKIP and names it. It
+also gives SKIP, with the reason, for a file whose pages were not all
+read:
+
+- A program ends with an error, or needs more than `seconds` seconds.
+  The default is 120.
+
+- A page has no image, or the programs do not agree on the number of
+  pages.
+
+- More than half of the cells of a table, or of the other text, are on
+  no page. When fewer cells are missing, each line on the file names the
+  table.
+
+The first line of each of the two rules also names each other file with
+such a reason or such a table.
+
+A computer without the font of a text gives LibreOffice another font.
+The lines can then break at other places than in Word. The rule
+`word_pages_font` has the findings that can come from this, at the level
+`warn`:
+
+- A split number or a word outside the margins, when the font of its
+  table or its paragraph is missing.
+
+- A blank page, when the font of the body text is missing.
+
+Look at that page in Word. A font with the same widths, such as
+Liberation Sans for Arial, does not change the lines, so the fault stays
+a FAIL. The line names both fonts. When a font of the PDF can be there
+for more than one reason, the line says "probably with" and names all
+fonts of the PDF.
+
+A number with a no-break space or a thin space between groups of three
+digits is one number. The rule finds a figure by its caption, so it does
+not check a figure without one for a shared page.
+[`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+gives such a figure a page of its own. The rule does not find an
+interval that breaks between its two numbers. LibreOffice is not Word,
+so a page can still differ there.
 
 ## See also
 
@@ -458,16 +535,17 @@ names(writeit_rules())
 #>  [3] "blocks_list"             "check_blocks"           
 #>  [5] "built_layout"            "built_outputs_current"  
 #>  [7] "draft_current"           "drawings_current"       
-#>  [9] "image_paths"             "real_values_used"       
-#> [11] "draft_is_real"           "built_reads_own_version"
-#> [13] "draft_names"             "display_numbering"      
-#> [15] "display_names"           "guidelines_valid"       
-#> [17] "guidelines_covered"      "methods_no_results"     
-#> [19] "limitations_heading"     "document_sections"      
-#> [21] "no_plot_title"           "no_plot_subtitle"       
-#> [23] "no_plot_caption"         "no_em_dash"             
-#> [25] "no_list_lines"           "no_internal_names"      
-#> [27] "cross_references_found"  "pointers_kept"          
+#>  [9] "image_paths"             "word_pages"             
+#> [11] "word_pages_font"         "real_values_used"       
+#> [13] "draft_is_real"           "built_reads_own_version"
+#> [15] "draft_names"             "display_numbering"      
+#> [17] "display_names"           "guidelines_valid"       
+#> [19] "guidelines_covered"      "methods_no_results"     
+#> [21] "limitations_heading"     "document_sections"      
+#> [23] "no_plot_title"           "no_plot_subtitle"       
+#> [25] "no_plot_caption"         "no_em_dash"             
+#> [27] "no_list_lines"           "no_internal_names"      
+#> [29] "cross_references_found"  "pointers_kept"          
 names(writeit_rules("H"))
 #> [1] "results_contract" "results_current"  "blocks_list"      "check_blocks"    
 ```

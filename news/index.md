@@ -1,5 +1,63 @@
 # Changelog
 
+## writeit 2027.1.5
+
+- `word_pages` starts LibreOffice and poppler-utils without the
+  `LD_LIBRARY_PATH` of R. Before, the LibreOffice of an Ubuntu package
+  ended with the status 127, and both rules on the pages gave SKIP.
+- When a program fails, the SKIP of `word_pages` and `word_pages_font`
+  has the first line of its error output.
+- A sign of a formula no longer counts as the page number. With
+  LibreOffice 26.2, a correct paragraph with a formula failed
+  `word_pages` for it.
+- A damaged Word file gives its FAIL without a warning of the XML
+  reader.
+
+## writeit 2027.1.4
+
+- [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
+  starts a new page before a table or a figure that directly follows
+  another one. A page break or a section break that is there already is
+  enough. Paragraphs with only white space between the two go, because
+  one of them could give a blank page. Several images with one caption
+  are one figure.
+- The note of a table stays on the page of its last row, and an image
+  stays on the page of its caption. Before, a note could go to the next
+  page.
+- New rule `word_pages`, in the set `writeit_2026_12_22`. It reads the
+  pages of each Word file of the newest draft in LibreOffice. It fails a
+  split number of a table, a word outside the margins and a blank page.
+  It also fails a table or a figure on the page of the one that it
+  directly follows. Without LibreOffice or poppler-utils, or when a
+  program does not read each page, it gives SKIP.
+- New rule `word_pages_font`, at the level `warn`. It has the findings
+  of `word_pages` that can come from the font which LibreOffice took for
+  a missing one.
+- A draft of an older version with two displays on one page now fails
+  `word_pages`. Render it again with
+  [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
+  in a new folder when it is frozen.
+- The article “Writing a manuscript” has four new sections: “Methods and
+  SAP”, “Results”, “The supplement” and “Displays”. It also has design
+  notes on mediation analyses.
+- The article no longer asks for supplementary methods. The software
+  citations go in the statistical analysis plan (SAP), which is a
+  document of its own.
+- “Check the draft” in the article has nine steps. The new step 7 is the
+  read of each display alone, in 20 seconds. The prose read is step 8,
+  and the entry of the draft in `CHANGELOG.md` records its outcome in
+  one line.
+- [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
+  gives the new kind `reader instruction`, such as a question outside
+  quotation marks, “Reading the results” or “See the file”. A note stays
+  a candidate for a reader, and no rule fails on it.
+- `no_list_lines` passes a list in `sap.md`, the statistical analysis
+  plan, as it does in a supplement `*_si.md`. A project needs no
+  parameter for it.
+- `pointers_kept` compares a pointer to a figure and to a table that
+  have the same title. Before, it left both out, as it does for a title
+  that two figures or two tables of one draft have.
+
 ## writeit 2027.1.3
 
 - `display_numbering`, in the set `writeit_2026_12_22`, fails captions

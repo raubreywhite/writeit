@@ -90,7 +90,8 @@ Text:
 
 - [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md):
   list each line of `.md` files with an unfinished marker, a word that
-  often marks mannered prose or a corrective contrast.
+  often marks mannered prose, a corrective contrast or a reader
+  instruction.
 - [`cross_references()`](https://www.rwhite.no/writeit/reference/cross_references.md):
   list each pointer of `.md` files to a table, a figure or a
   supplementary item, beside the title of the item.
