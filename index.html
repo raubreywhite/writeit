@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -165,6 +165,13 @@
 <code><a href="reference/cross_references.html">cross_references()</a></code>: list each pointer of <code>.md</code> files to a table, a figure or a supplementary item, beside the title of the item.</li>
 <li>
 <code><a href="reference/make_styles_docx.html">make_styles_docx()</a></code>: write a Pandoc <code>reference.docx</code> with the styles, theme and fonts of a coauthor’s <code>.docx</code> file.</li>
+</ul>
+<p>Coauthor files:</p>
+<ul>
+<li>
+<code><a href="reference/track_edits.html">track_edits()</a></code>: make tracked edits and replies to comments in a coauthor’s <code>.docx</code> file, from a YAML file of edits.</li>
+<li>
+<code><a href="reference/check_tracked_edits.html">check_tracked_edits()</a></code>: check that the new file holds these edits and no other change.</li>
 </ul>
 <p>A build runs <code><a href="reference/render_built.html">render_built()</a></code>, then <code><a href="reference/make_checklists.html">make_checklists()</a></code>, then <code><a href="reference/freeze_built.html">freeze_built()</a></code>. After the freeze, each of the three stops on that draft.</p>
 <p>writeit assumes no folder layout. A project passes its own paths as arguments.</p>

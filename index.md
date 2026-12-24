@@ -99,6 +99,14 @@ Text:
   write a Pandoc `reference.docx` with the styles, theme and fonts of a
   coauthor’s `.docx` file.
 
+Coauthor files:
+
+- [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md):
+  make tracked edits and replies to comments in a coauthor’s `.docx`
+  file, from a YAML file of edits.
+- [`check_tracked_edits()`](https://www.rwhite.no/writeit/reference/check_tracked_edits.md):
+  check that the new file holds these edits and no other change.
+
 A build runs
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
 then

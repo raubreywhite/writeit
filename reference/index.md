@@ -68,6 +68,13 @@
 - [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
   : Write a Word reference file with a coauthor's styles
 
+## Coauthor files
+
+- [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md)
+  : Make tracked edits and replies in a coauthor's Word file
+- [`check_tracked_edits()`](https://www.rwhite.no/writeit/reference/check_tracked_edits.md)
+  : Check the tracked edits of a Word file against its file of edits
+
 ## Rules
 
 - [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)

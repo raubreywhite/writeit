@@ -1371,9 +1371,10 @@ Prose read: a second model read manuscript.md, sap.md and manuscript_si.md. 14 f
 - **Look at the pages in Word.** The rule `word_pages` reads them in
   LibreOffice. Word can break a line or a page at another place. A table
   with more than 7 columns gets `landscape = TRUE`.
-- **Make a redline against the coauthor’s original** with the Compare
-  function of Word. Our changes then show as tracked changes on the text
-  of the coauthor. Never accept the tracked changes of the coauthor.
+- **While the `.qmd` is the source, make a redline against the
+  coauthor’s original** with the Compare function of Word. Our changes
+  then show as tracked changes on the text of the coauthor. Never accept
+  the tracked changes of the coauthor.
 - **Write a short note to the coauthor.** Say which sections changed and
   why, what is theirs to write, and which decisions are open. Send only
   the decisions that they must make.
@@ -1381,6 +1382,52 @@ Prose read: a second model read manuscript.md, sap.md and manuscript_si.md. 14 f
   `.docx` is the source, and nobody copies the tracked changes of a
   coauthor back into the `.qmd`. Record the date on which the `.qmd`
   stopped being the source.
+
+## Edit a coauthor’s Word file
+
+When the `.docx` is the source, as “Deliver the draft” says, make each
+edit as a tracked change with
+[`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md).
+Write the edits and the replies to comments in one YAML file beside the
+`.docx`, such as `manuscript/manual/v001_m01_edits.yml`:
+
+``` yaml
+- find: a cohort of 100 adults
+  replace: a cohort of 120 adults
+- find: "very "
+  replace: ""
+- comment: Is this the final number
+  reply: Yes, it is.
+```
+
+`find` is text that the document holds once, in one paragraph. `comment`
+is the text of a comment, or its start. Then write the new file:
+
+``` r
+writeit::track_edits(
+  "manuscript/manual/v001_m01_AB.docx",
+  edits = "manuscript/manual/v001_m01_edits.yml",
+  out = "manuscript/manual/v001_m01_AB2.docx",
+  author = "A. Author",
+  date = "2027-01-15"
+)
+```
+
+- **When an item does not fit the document,
+  [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md)
+  writes nothing.** The message names each item at fault. The help page
+  of
+  [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md)
+  lists each reason. Make an edit that it cannot make, such as one in a
+  citation field, in Word.
+- **An edit in your own earlier insertion is not tracked.** The inserted
+  text itself changes. `author` MUST be the name that the earlier
+  insertion has.
+- **Run
+  [`check_tracked_edits()`](https://www.rwhite.no/writeit/reference/check_tracked_edits.md)
+  with the same arguments before you send the file.** It stops on a
+  change that the YAML file does not list. Run it before you save the
+  file in Word, because Word gives new ids.
 
 ## Design notes
 

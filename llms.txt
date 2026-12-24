@@ -99,6 +99,14 @@ Text:
   write a Pandoc `reference.docx` with the styles, theme and fonts of a
   coauthor’s `.docx` file.
 
+Coauthor files:
+
+- [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md):
+  make tracked edits and replies to comments in a coauthor’s `.docx`
+  file, from a YAML file of edits.
+- [`check_tracked_edits()`](https://www.rwhite.no/writeit/reference/check_tracked_edits.md):
+  check that the new file holds these edits and no other change.
+
 A build runs
 [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md),
 then
@@ -203,6 +211,13 @@ pak::pak("raubreywhite/writeit")
   : Freeze a complete draft
 - [`make_styles_docx()`](https://www.rwhite.no/writeit/reference/make_styles_docx.md)
   : Write a Word reference file with a coauthor's styles
+
+## Coauthor files
+
+- [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md)
+  : Make tracked edits and replies in a coauthor's Word file
+- [`check_tracked_edits()`](https://www.rwhite.no/writeit/reference/check_tracked_edits.md)
+  : Check the tracked edits of a Word file against its file of edits
 
 ## Rules
 

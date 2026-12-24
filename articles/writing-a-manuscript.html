@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1530,10 +1530,10 @@ part parses.</li>
 or a page at another place. A table with more than 7 columns gets
 <code>landscape = TRUE</code>.</li>
 <li>
-<strong>Make a redline against the coauthor’s original</strong> with
-the Compare function of Word. Our changes then show as tracked changes
-on the text of the coauthor. Never accept the tracked changes of the
-coauthor.</li>
+<strong>While the <code>.qmd</code> is the source, make a redline
+against the coauthor’s original</strong> with the Compare function of
+Word. Our changes then show as tracked changes on the text of the
+coauthor. Never accept the tracked changes of the coauthor.</li>
 <li>
 <strong>Write a short note to the coauthor.</strong> Say which
 sections changed and why, what is theirs to write, and which decisions
@@ -1544,6 +1544,49 @@ submission.</strong> After it, the <code>.docx</code> is the source, and
 nobody copies the tracked changes of a coauthor back into the
 <code>.qmd</code>. Record the date on which the <code>.qmd</code>
 stopped being the source.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="edit-a-coauthors-word-file">Edit a coauthor’s Word file<a class="anchor" aria-label="anchor" href="#edit-a-coauthors-word-file"></a>
+</h2>
+<p>When the <code>.docx</code> is the source, as “Deliver the draft”
+says, make each edit as a tracked change with
+<code><a href="../reference/track_edits.html">track_edits()</a></code>. Write the edits and the replies to comments
+in one YAML file beside the <code>.docx</code>, such as
+<code>manuscript/manual/v001_m01_edits.yml</code>:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">find</span><span class="kw">:</span><span class="at"> a cohort of 100 adults</span></span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="at">  </span><span class="fu">replace</span><span class="kw">:</span><span class="at"> a cohort of 120 adults</span></span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">find</span><span class="kw">:</span><span class="at"> </span><span class="st">"very "</span></span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="at">  </span><span class="fu">replace</span><span class="kw">:</span><span class="at"> </span><span class="st">""</span></span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">comment</span><span class="kw">:</span><span class="at"> Is this the final number</span></span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="at">  </span><span class="fu">reply</span><span class="kw">:</span><span class="at"> Yes, it is.</span></span></code></pre></div>
+<p><code>find</code> is text that the document holds once, in one
+paragraph. <code>comment</code> is the text of a comment, or its start.
+Then write the new file:</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/track_edits.html">track_edits</a></span><span class="op">(</span></span>
+<span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
+<span>  edits <span class="op">=</span> <span class="st">"manuscript/manual/v001_m01_edits.yml"</span>,</span>
+<span>  out <span class="op">=</span> <span class="st">"manuscript/manual/v001_m01_AB2.docx"</span>,</span>
+<span>  author <span class="op">=</span> <span class="st">"A. Author"</span>,</span>
+<span>  date <span class="op">=</span> <span class="st">"2027-01-15"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<ul>
+<li>
+<strong>When an item does not fit the document,
+<code><a href="../reference/track_edits.html">track_edits()</a></code> writes nothing.</strong> The message names
+each item at fault. The help page of <code><a href="../reference/track_edits.html">track_edits()</a></code> lists
+each reason. Make an edit that it cannot make, such as one in a citation
+field, in Word.</li>
+<li>
+<strong>An edit in your own earlier insertion is not
+tracked.</strong> The inserted text itself changes. <code>author</code>
+MUST be the name that the earlier insertion has.</li>
+<li>
+<strong>Run <code><a href="../reference/check_tracked_edits.html">check_tracked_edits()</a></code> with the same
+arguments before you send the file.</strong> It stops on a change that
+the YAML file does not list. Run it before you save the file in Word,
+because Word gives new ids.</li>
 </ul>
 </div>
 <div class="section level2">
