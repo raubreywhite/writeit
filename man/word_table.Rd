@@ -84,8 +84,10 @@ other.
 \strong{Widths in Word.} The table fills the text width of the page. \code{reference.docx} in the
 working directory gives the page, and without it the page is A4 with margins of 2.54 cm.
 A value, such as \verb{1.23 (0.98 to 1.54)}, \verb{1 in 25} or \verb{XX (XX to XX)}, stays on one line, and so does each word and each
-label such as \verb{95\% CI} and \verb{(n = 1,509)}. This
-holds for a font that is no wider than Arial, such as Calibri, Aptos or Times New Roman.
+label such as \verb{95\% CI} and \verb{(n = 1,509)}. In a cell with other text, write an interval with
+\code{to} and a negative number with the minus sign U+2212, as in \verb{HR 1.21 (1.05 to 1.40)}. Then
+no line breaks inside the interval. After a dash or a hyphen, a line can break. All
+of this holds for a font that is no wider than Arial, such as Calibri, Aptos or Times New Roman.
 The spare room goes first to the columns whose body cells still wrap, then to those whose
 header still wraps, and then to all columns equally. So a long header wraps before a row
 does.
