@@ -1,5 +1,21 @@
 # Changelog
 
+## writeit 2027.1.7
+
+- New rule `display_text_length` in the set `writeit_2026_12_22`, at
+  `warn`. The caption and the note of a table have at most 80 words
+  together, and the legend of a figure at most 100.
+- The article “Writing a manuscript” asks for less text in captions,
+  notes and legends, and for fewer caveats.
+- The article has the new section “Working with coauthors”: questions,
+  agreed text, tracked changes and replies to comments.
+- The installed package has the article as Markdown, for an AI agent
+  without a network:
+  `system.file("docs", "writing-a-manuscript.md", package = "writeit")`.
+  A table at its top tells which section to read for a task.
+- The rules on captions see the caption of an image with a hidden text,
+  `fig-alt`. Before, they missed that figure.
+
 ## writeit 2027.1.6
 
 - New

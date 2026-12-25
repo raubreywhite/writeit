@@ -12,11 +12,12 @@ comes from a block, which reads the results file. Nobody types a result.
 The one exception is a constant of a package, such as the length of a
 time window. The `.qmd` computes it from the package that made the data.
 Every requirement comes from the journal’s writing guide and the
-reporting checklist. Every change to a coauthor’s text has a reason.
+reporting checklist.
 
 The work has two stages, with a stop between them. Stage 1 decides what
 the paper shows. Stage 2 writes it, in the sections from “Stage 2:
-write” to “Deliver the draft”. Do not write manuscript prose in stage 1.
+write” to “Working with coauthors”. Do not write manuscript prose in
+stage 1.
 
 ## One whole manuscript file
 
@@ -146,10 +147,6 @@ guidelines/strobe.yml                     a reporting checklist, read by read_gu
 writeit.yml                               extends: writeit_2026_12_22
 CHANGELOG.md                              the changelog of the drafts
 ```
-
-`writeit.yml` names the dated rule set that
-[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md)
-uses.
 
 The analysis writes `results/v001/results.qs2` with
 [`write_results()`](https://www.rwhite.no/writeit/reference/write_results.md).
@@ -492,8 +489,7 @@ writeit::word_table(
 - **The page.**
   [`render_built()`](https://www.rwhite.no/writeit/reference/render_built.md)
   starts a new page before a table or a figure that directly follows
-  another one. So write no page break between them. Several images with
-  one caption below the last one are one figure.
+  another one. So write no page break between them.
 
 ### The header of the file
 
@@ -555,8 +551,6 @@ In one round of edits, each coauthor edits the same draft `mK`. The next
 draft `m(K+1)` includes the edits of each coauthor file of that round.
 Its entry in `CHANGELOG.md` names each coauthor file.
 
-The display plan is `manuscript/display.md`.
-
 ## The fixed rules
 
 These rules hold for every journal and every design. Seven of them also
@@ -592,6 +586,10 @@ These rules apply too:
 - **Limits of proportion.** Never use this rule to drop a checklist
   item, weaken a result, cut a positive finding or keep a false
   sentence.
+- **Caveats.** Leave out a limitation, a caveat or a sensitivity
+  analysis that would not change how a reader sees the result. A tiny
+  finding of a check is repaired or dropped, and does not become a
+  sentence of the paper.
 - **Strength of evidence.** State each result at the strength that the
   evidence supports, no stronger and no weaker. Add no hedge, limitation
   or apology that a reviewer would not ask for.
@@ -641,6 +639,7 @@ These rules apply too:
   estimand, the contrasts to show, an arguable coauthor sentence, and
   whether to add a limitation. First read the closed issues, the emails
   and the decision files of the project, and ask only what is open.
+  Restate a large request before you start.
 
 ## Stage 1: overview and display plan
 
@@ -893,8 +892,7 @@ The rules for the prose of the main text apply to the supplement too.
 - **The supplement holds only results:** tables, figures, their captions
   and notes, and the reporting checklists. A detail that depends on the
   data is a result, such as the number of exposed persons in each model.
-- **A caption points to the SAP** and never explains a method. It MAY
-  name the definitions and the adjustment variables.
+- **A caption points to the SAP** and never explains a method.
 - **A checklist item on the methods points to a section of the SAP,** in
   the key `reported_in`: “SAP, Section 4”.
 - **Keep only sentences that add scientific information or that the
@@ -919,28 +917,29 @@ it.
 ### Titles, captions and notes
 
 - **The title is short and descriptive.** The caption does not repeat
-  it, and does not teach the reader how to read the display.
-- **With each display, keep what it needs:** definitions, denominators,
-  adjustment variables and measures of uncertainty.
-- **A caption says which population a count describes,** such as
-  eligible before the comparators were drawn, or enrolled.
+  it.
+- **A note has only what a reader needs to read the display:** units,
+  the adjustment, abbreviations, and what would mislead without it.
+- **A note does not say** what the software does, what the Methods say,
+  that all is well or that a small number is small.
+- **Length.** The caption and the note of a table have at most 80 words
+  together, and the legend of a figure at most 100. The rule
+  `display_text_length` gives a WARN above this.
+- **A caption says which population a count describes** when the display
+  does not show it, such as eligible before the comparators were drawn,
+  or enrolled.
 - **Say what each colour represents.** Keep a positive screen apart from
   a diagnosis.
 - **Abbreviations.** Define one at its first use in each document, and
-  only when the document uses it again. Define it again in each caption
-  that uses it, so a caption can move.
-- **Respect the word limit of a caption.**
+  only when the document uses it again. In a caption, define only one
+  that is not common in the field.
 - **Captions are in the `.qmd`,** never in the saved figure. A figure
   has no title inside the plot.
 - **Each display has one caption.** The text cites each display, for the
   first time in the order of the numbers, without a gap.
 - **Add no symbol or note to a table that weakens the estimates of the
-  study.** An asterisk reads as statistical significance, and a remark
-  that a count is small repeats the count.
-- **Give the interval of each estimate that has one in the results,**
-  because the counts do not show the precision of a weighted estimate.
-  For a rate without one, a table note says that the rates are point
-  estimates.
+  study.** An asterisk reads as statistical significance.
+- **Give the interval of each estimate that has one in the results.**
 - **Say in a note when the weights are extreme or an estimate is
   unstable.**
 
@@ -949,8 +948,8 @@ it.
 - **The name of a group MUST be unambiguous.** “Both sports” can mean
   two groups or one group that plays both, so write “football and
   swimming”.
-- **Define a short name** at its first use in the Methods, in each
-  caption that uses it and at the top of the supplement. The abstract
+- **Define a short name** at its first use in the Methods, in captions
+  like an abbreviation and at the top of the supplement. The abstract
   and the highlights use words.
 - **One function maps the levels of the data to the display names.** Put
   it in `manuscript/formatters.R`, where the tables and the figures can
@@ -974,17 +973,14 @@ it.
   columns, and related rows SHOULD have a section heading. Do not choose
   columns only by significance.
 - **Tables that belong together have the same rows,** such as one table
-  for each follow-up. You MAY split a table by follow-up when its width
-  makes it hard to read.
+  for each follow-up. A wide table MAY be split by follow-up.
 - **The parts of a subtotal add up to it** before they are rounded.
 - **Categories that exclude each other** SHOULD be one 100% bar for each
-  group, with its denominator and all percentages. Say how you rounded.
+  group, with its denominator and all percentages.
 - **Name the base of a percentage.** A percentage of all persons differs
   from a percentage of those with a positive screen.
 - **The primary figure SHOULD stay focused.** Secondary plots MAY go to
   the supplement.
-- **Keep a sensitivity analysis** only when it answers a question of its
-  own.
 - **Ratio axes.** A ratio axis is on the log2 scale, with symmetric
   breaks (0.5, 0.71, 1, 1.41, 2) and no zero.
 - **Look at each saved figure** before you finish the draft.
@@ -1132,18 +1128,9 @@ fails when a file of a frozen draft changed.
 Run these checks in this order. Fix each finding before the next check.
 
 1.  **[`check_all()`](https://www.rwhite.no/writeit/reference/check_all.md).**
-    It runs the rules of the rule set that `writeit.yml` names. The
-    handover rules check the results file and the blocks, and that the
-    values of the blocks come from both as they are now. The manuscript
-    rules check that nothing in the newest draft is older than its
-    numbers. They also check the drafts, their text, the checklist files
-    and the figure code. Under `writeit_2026_12_22`, the manuscript
-    rules include the text rules `no_em_dash`, `no_list_lines` and
-    `no_internal_names`, and the rule `cross_references_found`. The
-    general rules of checkit check the code under `R/` and in
-    `manuscript/`, the file names and the frozen manifests.
-    `manuscript/blocks.R` can have any number of lines. The reference
-    page of
+    It runs the rules of the rule set that `writeit.yml` names. They
+    check the results file, the blocks, the drafts and their text, the
+    checklist files and the code. The reference page of
     [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
     lists each writeit rule. In a session that is not interactive, it
     quits R with status 1 after a FAIL.
@@ -1371,37 +1358,44 @@ Prose read: a second model read manuscript.md, sap.md and manuscript_si.md. 14 f
 - **Look at the pages in Word.** The rule `word_pages` reads them in
   LibreOffice. Word can break a line or a page at another place. A table
   with more than 7 columns gets `landscape = TRUE`.
-- **While the `.qmd` is the source, make a redline against the
-  coauthor’s original** with the Compare function of Word. Our changes
-  then show as tracked changes on the text of the coauthor. Never accept
-  the tracked changes of the coauthor.
-- **Write a short note to the coauthor.** Say which sections changed and
-  why, what is theirs to write, and which decisions are open. Send only
-  the decisions that they must make.
-- **The `.qmd` is the source until the first submission.** After it, the
-  `.docx` is the source, and nobody copies the tracked changes of a
-  coauthor back into the `.qmd`. Record the date on which the `.qmd`
-  stopped being the source.
 
-## Edit a coauthor’s Word file
+## Working with coauthors
 
-When the `.docx` is the source, as “Deliver the draft” says, make each
-edit as a tracked change with
-[`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md).
-Write the edits and the replies to comments in one YAML file beside the
-`.docx`, such as `manuscript/manual/v001_m01_edits.yml`:
+### Questions and notes
 
-``` yaml
-- find: a cohort of 100 adults
-  replace: a cohort of 120 adults
-- find: "very "
-  replace: ""
-- comment: Is this the final number
-  reply: Yes, it is.
-```
+- **Send only the open decisions that a coauthor must make,** each in
+  plain words with its options. Write settled points as statements, in
+  the terms of the reader. Write no “please check”, and no note on data
+  that the reader cannot act on.
+- **With each draft, send a short note:** which sections changed and
+  why, what is theirs to write, and which decisions are open.
 
-`find` is text that the document holds once, in one paragraph. `comment`
-is the text of a comment, or its start. Then write the new file:
+### Which file holds the text
+
+- **The `.qmd` is the source until the first submission,** or until the
+  coauthors agree on the text in Word. Then their `.docx` holds the
+  wording, and nobody copies its tracked changes back into the `.qmd`.
+  Record the date.
+- **The blocks and the `.qmd` still build the numbers, the figures and
+  the checks** after that date.
+- **While the `.qmd` is the source, make a redline** against the
+  coauthor’s original with the Compare function of Word.
+- **Never accept the tracked changes of a coauthor.**
+- **Keep agreed text word for word.** Change it only where it is false,
+  or where a coauthor asks for new text. Ask the lead author first, and
+  make the smallest true correction.
+- **An edit that the coauthors did not see** goes into agreed text only
+  when it is clearly better.
+- **Count the words before and after an edit,** and report the counts
+  against the limits.
+
+### Tracked changes
+
+When the `.docx` is the source, make each edit as a tracked change with
+[`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md),
+never with a script of your own. One YAML file lists the edits, with
+`find` and `replace`, and the replies, with `comment` and `reply`. The
+help page shows the file.
 
 ``` r
 writeit::track_edits(
@@ -1413,13 +1407,10 @@ writeit::track_edits(
 )
 ```
 
-- **When an item does not fit the document,
+- **When one item does not fit the document,
   [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md)
-  writes nothing.** The message names each item at fault. The help page
-  of
-  [`track_edits()`](https://www.rwhite.no/writeit/reference/track_edits.md)
-  lists each reason. Make an edit that it cannot make, such as one in a
-  citation field, in Word.
+  writes nothing** and names the item. Make an edit that it cannot make,
+  such as one in a citation field, in Word.
 - **An edit in your own earlier insertion is not tracked.** The inserted
   text itself changes. `author` MUST be the name that the earlier
   insertion has.
@@ -1428,6 +1419,26 @@ writeit::track_edits(
   with the same arguments before you send the file.** It stops on a
   change that the YAML file does not list. Run it before you save the
   file in Word, because Word gives new ids.
+
+### Replies to comments
+
+- **Make the edit, then say that it is done.** Do not offer it with “we
+  could add” or “in the next round”.
+- **Start with the plain verdict:** “The analysis was right, and one
+  label was wrong.”
+- **State facts.** Write no hedge, no “I suggest”, no correction of an
+  earlier reply and no “(tracked)”, because the coauthor sees the
+  change.
+- **Give the real reason when something cannot be done:** “It needs a
+  new data extraction.” Do not write “it is not worth changing”.
+- **Do not refer to an earlier version** of the manuscript, the method
+  or the analysis.
+- **Read the documentation or the code of a package** before you say
+  what it does.
+- **When a coauthor asks for one numbering or one wording, apply it
+  everywhere:** in each table, each figure and the text. Use the order
+  and the words of the coauthor’s own table.
+- **An AI agent suggests a reply, and the lead author sends it.**
 
 ## Design notes
 
@@ -1524,9 +1535,6 @@ a method from the source code or from memory.
 - **Define ITT and PP** at their first use in the Methods.
 - **One target trial emulation project is one manuscript.**
 
-The results file of swereg has its own fields. The documentation of
-swereg gives them, and this article does not copy them.
-
 These are the defaults of the paper:
 
 - **Per-protocol (PP) is the primary estimand,** unless the lead author
@@ -1538,8 +1546,7 @@ These are the defaults of the paper:
 - **The columns of an estimate table** are the same for each estimand:
   the events, the weighted rate, the risk difference and the incidence
   rate ratio. The results of swereg have an interval for the last two,
-  and not for the rate. So a table note says that the rates are weighted
-  point estimates.
+  and not for the rate.
 - **The primary measure is the risk difference at the main horizon.**
   The main horizon is the one in the registered protocol. If the
   protocol names none, ask the lead author. The incidence rate ratio is
@@ -1547,9 +1554,8 @@ These are the defaults of the paper:
 - **A withheld risk difference** is reported as not estimated, with the
   reason that swereg gives. The minimum-events rule of swereg is the
   only rule that withholds a sparse estimate.
-- **Small arms stay in the results table.** The events column shows how
-  small they are, so add no footnote of our own that only repeats the
-  counts.
+- **Small arms stay in the results table,** without a footnote of our
+  own. The events column shows how small they are.
 - **Each negative control is beside its outcome.** In the text, give the
   two results in consecutive sentences, and interpret the outcome
   through its negative control. A study without a negative control shows
@@ -1610,17 +1616,11 @@ In step 8 of “Check the draft”, a fresh reader reads each sentence that
 we wrote or changed against this section. That covers generated text
 too.
 
-The reader is not the writer, because a writer does not see their own
-patterns. The reader flags each sentence with its pattern and a plain
-rewrite, and edits nothing.
+The reader is not the writer. The reader flags each sentence with its
+pattern and a plain rewrite, and edits nothing.
 
 The writer checks each flag and applies the flags that hold. After that,
 the writer does what “Check the draft” asks after an edit.
-
-The word list of
-[`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
-finds few of these patterns, because most patterns are sentence shapes.
-So a human or model reader MUST read each sentence.
 
 The patterns come from the Wikipedia page [Signs of AI
 writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing)
@@ -1699,10 +1699,9 @@ the revised paragraph” or “Tell me if you want more changes”. Remove
 each placeholder that is not an open note, such as “\[Author name\]”,
 “20XX-XX-XX” or “www.example.org”.
 
-An open note to a coauthor, such as a red `NOTE:` or `[VERIFY]`, stays
-until someone answers it. Do not narrate a change. A manuscript has one
-version, so “now”, “revised” and “the earlier rule” describe nothing
-that a reader saw. Write what the method does.
+Do not narrate a change. A manuscript has one version, so “now”,
+“revised” and “the earlier rule” describe nothing that a reader saw.
+Write what the method does.
 
 ### Citations
 
@@ -1727,10 +1726,6 @@ list and no emoji. Source files use straight quotation marks.
 Use these prompts with an AI model that can read files. Replace each
 part in angle brackets. A project README MAY give a copy with its own
 paths.
-
-The two stages are separate on purpose. If you skip stage 1, the model
-decides the layout as it drafts. The lead author then corrects each
-choice of order and presentation.
 
 Stage 1, overview and display plan:
 
@@ -1783,7 +1778,7 @@ Build the draft as the article says, in this order: writeit::draw_blocks(),
 writeit::render_built(), writeit::make_checklists(), writeit::check_all().
 Run the nine checks of the article in order, with the prose read last but one
 and the cross-reference sweep last. Then run writeit::freeze_built(). A fix after the freeze goes into the next draft.
-Then deliver as the article says, with the note to the coauthor.
+Then deliver as the article says, with the note to the coauthors.
 ```
 
 ## Audit mode
@@ -1814,11 +1809,8 @@ from a results file.
 
 ## The stack
 
-writeit is one package of a stack. A stack is a set of packages that
-each do one part of the work from the data to the paper. The package
-[pbn](https://www.rwhite.no/pbn/) gives an analysis project its layout
-and checks it. It runs the real data and simulated data with known
-expected values as one plan. The package
+The package [pbn](https://www.rwhite.no/pbn/) gives an analysis project
+its layout and checks it. The package
 [swereg](https://papadopoulos-lab.github.io/swereg/) prepares Swedish
 registry data and analyses target trial emulations. From the results
 file of an analysis, writeit builds the paper.

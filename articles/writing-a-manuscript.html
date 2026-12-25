@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,11 @@ comes from a block, which reads the results file. Nobody types a result.
 The one exception is a constant of a package, such as the length of a
 time window. The <code>.qmd</code> computes it from the package that
 made the data. Every requirement comes from the journal’s writing guide
-and the reporting checklist. Every change to a coauthor’s text has a
-reason.</p>
+and the reporting checklist.</p>
 <p>The work has two stages, with a stop between them. Stage 1 decides
 what the paper shows. Stage 2 writes it, in the sections from “Stage 2:
-write” to “Deliver the draft”. Do not write manuscript prose in stage
-1.</p>
+write” to “Working with coauthors”. Do not write manuscript prose in
+stage 1.</p>
 </div>
 <div class="section level2">
 <h2 id="one-whole-manuscript-file">One whole manuscript file<a class="anchor" aria-label="anchor" href="#one-whole-manuscript-file"></a>
@@ -231,8 +230,6 @@ manuscript/manual/v001_m01_AB.docx        the edit of draft m01 by the coauthor 
 guidelines/strobe.yml                     a reporting checklist, read by read_guidelines()
 writeit.yml                               extends: writeit_2026_12_22
 CHANGELOG.md                              the changelog of the drafts</code></pre>
-<p><code>writeit.yml</code> names the dated rule set that
-<code><a href="../reference/check_all.html">check_all()</a></code> uses.</p>
 <p>The analysis writes <code>results/v001/results.qs2</code> with
 <code><a href="../reference/write_results.html">write_results()</a></code>. That function creates the folder and adds
 a manifest with the version label, the md5 of each source file and the
@@ -526,8 +523,7 @@ in a list or a callout. Do not give it a label that starts with
 <li>
 <strong>The page.</strong> <code><a href="../reference/render_built.html">render_built()</a></code> starts a new
 page before a table or a figure that directly follows another one. So
-write no page break between them. Several images with one caption below
-the last one are one figure.</li>
+write no page break between them.</li>
 </ul>
 </div>
 <div class="section level3">
@@ -582,7 +578,6 @@ file.</p>
 <code>mK</code>. The next draft <code>m(K+1)</code> includes the edits
 of each coauthor file of that round. Its entry in
 <code>CHANGELOG.md</code> names each coauthor file.</p>
-<p>The display plan is <code>manuscript/display.md</code>.</p>
 </div>
 </div>
 <div class="section level2">
@@ -624,6 +619,11 @@ definition, not each code of a diagnosis range.</li>
 <strong>Limits of proportion.</strong> Never use this rule to drop a
 checklist item, weaken a result, cut a positive finding or keep a false
 sentence.</li>
+<li>
+<strong>Caveats.</strong> Leave out a limitation, a caveat or a
+sensitivity analysis that would not change how a reader sees the result.
+A tiny finding of a check is repaired or dropped, and does not become a
+sentence of the paper.</li>
 <li>
 <strong>Strength of evidence.</strong> State each result at the
 strength that the evidence supports, no stronger and no weaker. Add no
@@ -696,8 +696,8 @@ patterns” lists the shapes to remove.</li>
 <strong>Ask the lead author before each judgement call:</strong> the
 primary estimand, the contrasts to show, an arguable coauthor sentence,
 and whether to add a limitation. First read the closed issues, the
-emails and the decision files of the project, and ask only what is
-open.</li>
+emails and the decision files of the project, and ask only what is open.
+Restate a large request before you start.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -1023,7 +1023,7 @@ depends on the data is a result, such as the number of exposed persons
 in each model.</li>
 <li>
 <strong>A caption points to the SAP</strong> and never explains a
-method. It MAY name the definitions and the adjustment variables.</li>
+method.</li>
 <li>
 <strong>A checklist item on the methods points to a section of the
 SAP,</strong> in the key <code>reported_in</code>: “SAP, Section
@@ -1062,22 +1062,29 @@ around it.</p>
 <ul>
 <li>
 <strong>The title is short and descriptive.</strong> The caption
-does not repeat it, and does not teach the reader how to read the
-display.</li>
+does not repeat it.</li>
 <li>
-<strong>With each display, keep what it needs:</strong> definitions,
-denominators, adjustment variables and measures of uncertainty.</li>
+<strong>A note has only what a reader needs to read the
+display:</strong> units, the adjustment, abbreviations, and what would
+mislead without it.</li>
 <li>
-<strong>A caption says which population a count describes,</strong>
-such as eligible before the comparators were drawn, or enrolled.</li>
+<strong>A note does not say</strong> what the software does, what
+the Methods say, that all is well or that a small number is small.</li>
+<li>
+<strong>Length.</strong> The caption and the note of a table have at
+most 80 words together, and the legend of a figure at most 100. The rule
+<code>display_text_length</code> gives a WARN above this.</li>
+<li>
+<strong>A caption says which population a count describes</strong>
+when the display does not show it, such as eligible before the
+comparators were drawn, or enrolled.</li>
 <li>
 <strong>Say what each colour represents.</strong> Keep a positive
 screen apart from a diagnosis.</li>
 <li>
 <strong>Abbreviations.</strong> Define one at its first use in each
-document, and only when the document uses it again. Define it again in
-each caption that uses it, so a caption can move.</li>
-<li><strong>Respect the word limit of a caption.</strong></li>
+document, and only when the document uses it again. In a caption, define
+only one that is not common in the field.</li>
 <li>
 <strong>Captions are in the <code>.qmd</code>,</strong> never in the
 saved figure. A figure has no title inside the plot.</li>
@@ -1087,13 +1094,10 @@ display, for the first time in the order of the numbers, without a
 gap.</li>
 <li>
 <strong>Add no symbol or note to a table that weakens the estimates
-of the study.</strong> An asterisk reads as statistical significance,
-and a remark that a count is small repeats the count.</li>
-<li>
-<strong>Give the interval of each estimate that has one in the
-results,</strong> because the counts do not show the precision of a
-weighted estimate. For a rate without one, a table note says that the
-rates are point estimates.</li>
+of the study.</strong> An asterisk reads as statistical
+significance.</li>
+<li><strong>Give the interval of each estimate that has one in the
+results.</strong></li>
 <li><strong>Say in a note when the weights are extreme or an estimate is
 unstable.</strong></li>
 </ul>
@@ -1108,8 +1112,8 @@ sports” can mean two groups or one group that plays both, so write
 “football and swimming”.</li>
 <li>
 <strong>Define a short name</strong> at its first use in the
-Methods, in each caption that uses it and at the top of the supplement.
-The abstract and the highlights use words.</li>
+Methods, in captions like an abbreviation and at the top of the
+supplement. The abstract and the highlights use words.</li>
 <li>
 <strong>One function maps the levels of the data to the display
 names.</strong> Put it in <code>manuscript/formatters.R</code>, where
@@ -1147,24 +1151,20 @@ parallel columns, and related rows SHOULD have a section heading. Do not
 choose columns only by significance.</li>
 <li>
 <strong>Tables that belong together have the same rows,</strong>
-such as one table for each follow-up. You MAY split a table by follow-up
-when its width makes it hard to read.</li>
+such as one table for each follow-up. A wide table MAY be split by
+follow-up.</li>
 <li>
 <strong>The parts of a subtotal add up to it</strong> before they
 are rounded.</li>
 <li>
 <strong>Categories that exclude each other</strong> SHOULD be one
-100% bar for each group, with its denominator and all percentages. Say
-how you rounded.</li>
+100% bar for each group, with its denominator and all percentages.</li>
 <li>
 <strong>Name the base of a percentage.</strong> A percentage of all
 persons differs from a percentage of those with a positive screen.</li>
 <li>
 <strong>The primary figure SHOULD stay focused.</strong> Secondary
 plots MAY go to the supplement.</li>
-<li>
-<strong>Keep a sensitivity analysis</strong> only when it answers a
-question of its own.</li>
 <li>
 <strong>Ratio axes.</strong> A ratio axis is on the log2 scale, with
 symmetric breaks (0.5, 0.71, 1, 1.41, 2) and no zero.</li>
@@ -1311,20 +1311,11 @@ check.</p>
 <ol style="list-style-type: decimal">
 <li>
 <p><strong><code><a href="../reference/check_all.html">check_all()</a></code>.</strong> It runs the rules of
-the rule set that <code>writeit.yml</code> names. The handover rules
-check the results file and the blocks, and that the values of the blocks
-come from both as they are now. The manuscript rules check that nothing
-in the newest draft is older than its numbers. They also check the
-drafts, their text, the checklist files and the figure code. Under
-<code>writeit_2026_12_22</code>, the manuscript rules include the text
-rules <code>no_em_dash</code>, <code>no_list_lines</code> and
-<code>no_internal_names</code>, and the rule
-<code>cross_references_found</code>. The general rules of checkit check
-the code under <code>R/</code> and in <code>manuscript/</code>, the file
-names and the frozen manifests. <code>manuscript/blocks.R</code> can
-have any number of lines. The reference page of
-<code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> lists each writeit rule. In a session that
-is not interactive, it quits R with status 1 after a FAIL.</p>
+the rule set that <code>writeit.yml</code> names. They check the results
+file, the blocks, the drafts and their text, the checklist files and the
+code. The reference page of <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> lists each
+writeit rule. In a session that is not interactive, it quits R with
+status 1 after a FAIL.</p>
 <p><strong>The pages.</strong> The rule <code>word_pages</code> converts
 each Word file of the draft with LibreOffice. It fails a split number of
 a table, a word outside the margins and a blank page. It also fails a
@@ -1529,41 +1520,65 @@ part parses.</li>
 <code>word_pages</code> reads them in LibreOffice. Word can break a line
 or a page at another place. A table with more than 7 columns gets
 <code>landscape = TRUE</code>.</li>
-<li>
-<strong>While the <code>.qmd</code> is the source, make a redline
-against the coauthor’s original</strong> with the Compare function of
-Word. Our changes then show as tracked changes on the text of the
-coauthor. Never accept the tracked changes of the coauthor.</li>
-<li>
-<strong>Write a short note to the coauthor.</strong> Say which
-sections changed and why, what is theirs to write, and which decisions
-are open. Send only the decisions that they must make.</li>
-<li>
-<strong>The <code>.qmd</code> is the source until the first
-submission.</strong> After it, the <code>.docx</code> is the source, and
-nobody copies the tracked changes of a coauthor back into the
-<code>.qmd</code>. Record the date on which the <code>.qmd</code>
-stopped being the source.</li>
 </ul>
 </div>
 <div class="section level2">
-<h2 id="edit-a-coauthors-word-file">Edit a coauthor’s Word file<a class="anchor" aria-label="anchor" href="#edit-a-coauthors-word-file"></a>
+<h2 id="working-with-coauthors">Working with coauthors<a class="anchor" aria-label="anchor" href="#working-with-coauthors"></a>
 </h2>
-<p>When the <code>.docx</code> is the source, as “Deliver the draft”
-says, make each edit as a tracked change with
-<code><a href="../reference/track_edits.html">track_edits()</a></code>. Write the edits and the replies to comments
-in one YAML file beside the <code>.docx</code>, such as
-<code>manuscript/manual/v001_m01_edits.yml</code>:</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">find</span><span class="kw">:</span><span class="at"> a cohort of 100 adults</span></span>
-<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="at">  </span><span class="fu">replace</span><span class="kw">:</span><span class="at"> a cohort of 120 adults</span></span>
-<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">find</span><span class="kw">:</span><span class="at"> </span><span class="st">"very "</span></span>
-<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="at">  </span><span class="fu">replace</span><span class="kw">:</span><span class="at"> </span><span class="st">""</span></span>
-<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">comment</span><span class="kw">:</span><span class="at"> Is this the final number</span></span>
-<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="at">  </span><span class="fu">reply</span><span class="kw">:</span><span class="at"> Yes, it is.</span></span></code></pre></div>
-<p><code>find</code> is text that the document holds once, in one
-paragraph. <code>comment</code> is the text of a comment, or its start.
-Then write the new file:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="section level3">
+<h3 id="questions-and-notes">Questions and notes<a class="anchor" aria-label="anchor" href="#questions-and-notes"></a>
+</h3>
+<ul>
+<li>
+<strong>Send only the open decisions that a coauthor must
+make,</strong> each in plain words with its options. Write settled
+points as statements, in the terms of the reader. Write no “please
+check”, and no note on data that the reader cannot act on.</li>
+<li>
+<strong>With each draft, send a short note:</strong> which sections
+changed and why, what is theirs to write, and which decisions are
+open.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="which-file-holds-the-text">Which file holds the text<a class="anchor" aria-label="anchor" href="#which-file-holds-the-text"></a>
+</h3>
+<ul>
+<li>
+<strong>The <code>.qmd</code> is the source until the first
+submission,</strong> or until the coauthors agree on the text in Word.
+Then their <code>.docx</code> holds the wording, and nobody copies its
+tracked changes back into the <code>.qmd</code>. Record the date.</li>
+<li>
+<strong>The blocks and the <code>.qmd</code> still build the
+numbers, the figures and the checks</strong> after that date.</li>
+<li>
+<strong>While the <code>.qmd</code> is the source, make a
+redline</strong> against the coauthor’s original with the Compare
+function of Word.</li>
+<li><strong>Never accept the tracked changes of a
+coauthor.</strong></li>
+<li>
+<strong>Keep agreed text word for word.</strong> Change it only
+where it is false, or where a coauthor asks for new text. Ask the lead
+author first, and make the smallest true correction.</li>
+<li>
+<strong>An edit that the coauthors did not see</strong> goes into
+agreed text only when it is clearly better.</li>
+<li>
+<strong>Count the words before and after an edit,</strong> and
+report the counts against the limits.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="tracked-changes">Tracked changes<a class="anchor" aria-label="anchor" href="#tracked-changes"></a>
+</h3>
+<p>When the <code>.docx</code> is the source, make each edit as a
+tracked change with <code><a href="../reference/track_edits.html">track_edits()</a></code>, never with a script of
+your own. One YAML file lists the edits, with <code>find</code> and
+<code>replace</code>, and the replies, with <code>comment</code> and
+<code>reply</code>. The help page shows the file.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/track_edits.html">track_edits</a></span><span class="op">(</span></span>
 <span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
 <span>  edits <span class="op">=</span> <span class="st">"manuscript/manual/v001_m01_edits.yml"</span>,</span>
@@ -1573,11 +1588,10 @@ Then write the new file:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>
-<strong>When an item does not fit the document,
-<code><a href="../reference/track_edits.html">track_edits()</a></code> writes nothing.</strong> The message names
-each item at fault. The help page of <code><a href="../reference/track_edits.html">track_edits()</a></code> lists
-each reason. Make an edit that it cannot make, such as one in a citation
-field, in Word.</li>
+<strong>When one item does not fit the document,
+<code><a href="../reference/track_edits.html">track_edits()</a></code> writes nothing</strong> and names the item.
+Make an edit that it cannot make, such as one in a citation field, in
+Word.</li>
 <li>
 <strong>An edit in your own earlier insertion is not
 tracked.</strong> The inserted text itself changes. <code>author</code>
@@ -1588,6 +1602,39 @@ arguments before you send the file.</strong> It stops on a change that
 the YAML file does not list. Run it before you save the file in Word,
 because Word gives new ids.</li>
 </ul>
+</div>
+<div class="section level3">
+<h3 id="replies-to-comments">Replies to comments<a class="anchor" aria-label="anchor" href="#replies-to-comments"></a>
+</h3>
+<ul>
+<li>
+<strong>Make the edit, then say that it is done.</strong> Do not
+offer it with “we could add” or “in the next round”.</li>
+<li>
+<strong>Start with the plain verdict:</strong> “The analysis was
+right, and one label was wrong.”</li>
+<li>
+<strong>State facts.</strong> Write no hedge, no “I suggest”, no
+correction of an earlier reply and no “(tracked)”, because the coauthor
+sees the change.</li>
+<li>
+<strong>Give the real reason when something cannot be done:</strong>
+“It needs a new data extraction.” Do not write “it is not worth
+changing”.</li>
+<li>
+<strong>Do not refer to an earlier version</strong> of the
+manuscript, the method or the analysis.</li>
+<li>
+<strong>Read the documentation or the code of a package</strong>
+before you say what it does.</li>
+<li>
+<strong>When a coauthor asks for one numbering or one wording, apply
+it everywhere:</strong> in each table, each figure and the text. Use the
+order and the words of the coauthor’s own table.</li>
+<li><strong>An AI agent suggests a reply, and the lead author sends
+it.</strong></li>
+</ul>
+</div>
 </div>
 <div class="section level2">
 <h2 id="design-notes">Design notes<a class="anchor" aria-label="anchor" href="#design-notes"></a>
@@ -1725,8 +1772,6 @@ Methods.</li>
 <li><strong>One target trial emulation project is one
 manuscript.</strong></li>
 </ul>
-<p>The results file of swereg has its own fields. The documentation of
-swereg gives them, and this article does not copy them.</p>
 <p>These are the defaults of the paper:</p>
 <ul>
 <li>
@@ -1741,8 +1786,7 @@ the other estimand in supplementary tables that mirror them.</li>
 <strong>The columns of an estimate table</strong> are the same for
 each estimand: the events, the weighted rate, the risk difference and
 the incidence rate ratio. The results of swereg have an interval for the
-last two, and not for the rate. So a table note says that the rates are
-weighted point estimates.</li>
+last two, and not for the rate.</li>
 <li>
 <strong>The primary measure is the risk difference at the main
 horizon.</strong> The main horizon is the one in the registered
@@ -1754,9 +1798,8 @@ its left.</li>
 estimated, with the reason that swereg gives. The minimum-events rule of
 swereg is the only rule that withholds a sparse estimate.</li>
 <li>
-<strong>Small arms stay in the results table.</strong> The events
-column shows how small they are, so add no footnote of our own that only
-repeats the counts.</li>
+<strong>Small arms stay in the results table,</strong> without a
+footnote of our own. The events column shows how small they are.</li>
 <li>
 <strong>Each negative control is beside its outcome.</strong> In the
 text, give the two results in consecutive sentences, and interpret the
@@ -1828,14 +1871,10 @@ code that writes it.</p>
 <p>In step 8 of “Check the draft”, a fresh reader reads each sentence
 that we wrote or changed against this section. That covers generated
 text too.</p>
-<p>The reader is not the writer, because a writer does not see their own
-patterns. The reader flags each sentence with its pattern and a plain
-rewrite, and edits nothing.</p>
+<p>The reader is not the writer. The reader flags each sentence with its
+pattern and a plain rewrite, and edits nothing.</p>
 <p>The writer checks each flag and applies the flags that hold. After
 that, the writer does what “Check the draft” asks after an edit.</p>
-<p>The word list of <code><a href="../reference/text_notes.html">text_notes()</a></code> finds few of these
-patterns, because most patterns are sentence shapes. So a human or model
-reader MUST read each sentence.</p>
 <p>The patterns come from the Wikipedia page <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" class="external-link">Signs
 of AI writing</a> (CC BY-SA 4.0) and the <a href="https://github.com/blader/humanizer" class="external-link">humanizer skill</a> by Siqi
 Chen (MIT licence). This section adapts them to scientific writing. Each
@@ -2005,11 +2044,9 @@ could argue”. Keep a qualifier that the evidence needs.</p>
 is the revised paragraph” or “Tell me if you want more changes”. Remove
 each placeholder that is not an open note, such as “[Author name]”,
 “20XX-XX-XX” or “www.example.org”.</p>
-<p>An open note to a coauthor, such as a red <code>NOTE:</code> or
-<code>[VERIFY]</code>, stays until someone answers it. Do not narrate a
-change. A manuscript has one version, so “now”, “revised” and “the
-earlier rule” describe nothing that a reader saw. Write what the method
-does.</p>
+<p>Do not narrate a change. A manuscript has one version, so “now”,
+“revised” and “the earlier rule” describe nothing that a reader saw.
+Write what the method does.</p>
 </div>
 <div class="section level3">
 <h3 id="citations">Citations<a class="anchor" aria-label="anchor" href="#citations"></a>
@@ -2040,9 +2077,6 @@ list and no emoji. Source files use straight quotation marks.</p>
 <p>Use these prompts with an AI model that can read files. Replace each
 part in angle brackets. A project README MAY give a copy with its own
 paths.</p>
-<p>The two stages are separate on purpose. If you skip stage 1, the
-model decides the layout as it drafts. The lead author then corrects
-each choice of order and presentation.</p>
 <p>Stage 1, overview and display plan:</p>
 <pre class="text"><code>Follow stage 1 only of the writeit article "Writing a manuscript":
 https://www.rwhite.no/writeit/articles/writing-a-manuscript.html
@@ -2088,7 +2122,7 @@ Build the draft as the article says, in this order: writeit::draw_blocks(),
 writeit::render_built(), writeit::make_checklists(), writeit::check_all().
 Run the nine checks of the article in order, with the prose read last but one
 and the cross-reference sweep last. Then run writeit::freeze_built(). A fix after the freeze goes into the next draft.
-Then deliver as the article says, with the note to the coauthor.</code></pre>
+Then deliver as the article says, with the note to the coauthors.</code></pre>
 </div>
 <div class="section level2">
 <h2 id="audit-mode">Audit mode<a class="anchor" aria-label="anchor" href="#audit-mode"></a>
@@ -2132,10 +2166,8 @@ judgement call.</li>
 <div class="section level2">
 <h2 id="the-stack">The stack<a class="anchor" aria-label="anchor" href="#the-stack"></a>
 </h2>
-<p>writeit is one package of a stack. A stack is a set of packages that
-each do one part of the work from the data to the paper. The package <a href="https://www.rwhite.no/pbn/" class="external-link">pbn</a> gives an analysis project its
-layout and checks it. It runs the real data and simulated data with
-known expected values as one plan. The package <a href="https://papadopoulos-lab.github.io/swereg/" class="external-link">swereg</a> prepares
+<p>The package <a href="https://www.rwhite.no/pbn/" class="external-link">pbn</a> gives an
+analysis project its layout and checks it. The package <a href="https://papadopoulos-lab.github.io/swereg/" class="external-link">swereg</a> prepares
 Swedish registry data and analyses target trial emulations. From the
 results file of an analysis, writeit builds the paper.</p>
 </div>

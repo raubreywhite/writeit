@@ -265,17 +265,23 @@ The rules of stage `"M"` check the manuscript:
 - `pointers_kept`: a pointer names the same display as in the draft
   before. The section "Pointers after a new numbering" below tells more.
 
+- `display_text_length`: the caption and the note of a table have at
+  most `table` words together, 80 by default. The legend of a figure has
+  at most `figure` words, 100 by default. The count is that of
+  `document_sections`, with the label and without an open note. The rule
+  set gives it the level `warn`.
+
 Each rule that reads the text of a manuscript leaves out a Word comment
 and a tracked deletion. Pandoc writes them as spans of the classes
 `comment-start` and `deletion`. The text that a comment is attached to
 counts, and so does a tracked insertion.
 
-The five rules `no_em_dash`, `no_list_lines`, `no_internal_names`,
-`cross_references_found` and `pointers_kept` read the `.md` files that
-the selection of `methods_no_results` gives. Each gives one SKIP row
-when there is none. The three text rules do not read an image, also one
-whose caption goes over lines, an HTML comment, an HTML tag or a math
-span. A line number is the line of the file.
+The six rules `no_em_dash`, `no_list_lines`, `no_internal_names`,
+`cross_references_found`, `pointers_kept` and `display_text_length` read
+the `.md` files that the selection of `methods_no_results` gives. Each
+gives one SKIP row when there is none. The three text rules do not read
+an image, also one whose caption goes over lines, an HTML comment, an
+HTML tag or a math span. A line number is the line of the file.
 [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
 gives the notes for the read of the same files.
 
@@ -546,6 +552,7 @@ names(writeit_rules())
 #> [25] "no_plot_caption"         "no_em_dash"             
 #> [27] "no_list_lines"           "no_internal_names"      
 #> [29] "cross_references_found"  "pointers_kept"          
+#> [31] "display_text_length"    
 names(writeit_rules("H"))
 #> [1] "results_contract" "results_current"  "blocks_list"      "check_blocks"    
 ```

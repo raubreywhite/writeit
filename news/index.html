@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,14 @@
       <small>Source: <a href="https://github.com/raubreywhite/writeit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2027.1.7" id="writeit-202717">writeit 2027.1.7<a class="anchor" aria-label="anchor" href="#writeit-202717"></a></h2>
+<ul><li>New rule <code>display_text_length</code> in the set <code>writeit_2026_12_22</code>, at <code>warn</code>. The caption and the note of a table have at most 80 words together, and the legend of a figure at most 100.</li>
+<li>The article “Writing a manuscript” asks for less text in captions, notes and legends, and for fewer caveats.</li>
+<li>The article has the new section “Working with coauthors”: questions, agreed text, tracked changes and replies to comments.</li>
+<li>The installed package has the article as Markdown, for an AI agent without a network: <code>system.file("docs", "writing-a-manuscript.md", package = "writeit")</code>. A table at its top tells which section to read for a task.</li>
+<li>The rules on captions see the caption of an image with a hidden text, <code>fig-alt</code>. Before, they missed that figure.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2027.1.6" id="writeit-202716">writeit 2027.1.6<a class="anchor" aria-label="anchor" href="#writeit-202716"></a></h2>
 <ul><li>New <code><a href="../reference/track_edits.html">track_edits()</a></code> writes a copy of a coauthor’s <code>.docx</code> file with the edits of a YAML file as tracked changes. It also writes the replies of that file to comments. The author and the date are arguments. The earlier tracked changes and comments stay. It writes nothing when one item does not fit the document.</li>

@@ -13,7 +13,7 @@ The set writeit_2026_12_22 holds all 30 rules."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -234,11 +234,15 @@ because each supplementary number needs its S. <code><a href="cross_references.h
 beside its item.</p></li>
 <li><p><code>pointers_kept</code>: a pointer names the same display as in the draft before. The section
 "Pointers after a new numbering" below tells more.</p></li>
+<li><p><code>display_text_length</code>: the caption and the note of a table have at most <code>table</code> words
+together, 80 by default. The legend of a figure has at most <code>figure</code> words, 100 by default.
+The count is that of <code>document_sections</code>, with the label and without an open note. The rule
+set gives it the level <code>warn</code>.</p></li>
 </ul><p>Each rule that reads the text of a manuscript leaves out a Word comment and a tracked
 deletion. Pandoc writes them as spans of the classes <code>comment-start</code> and <code>deletion</code>.
 The text that a comment is attached to counts, and so does a tracked insertion.</p>
-<p>The five rules <code>no_em_dash</code>, <code>no_list_lines</code>, <code>no_internal_names</code>,
-<code>cross_references_found</code> and <code>pointers_kept</code> read the <code>.md</code> files that the selection of
+<p>The six rules <code>no_em_dash</code>, <code>no_list_lines</code>, <code>no_internal_names</code>,
+<code>cross_references_found</code>, <code>pointers_kept</code> and <code>display_text_length</code> read the <code>.md</code> files that the selection of
 <code>methods_no_results</code> gives. Each gives one SKIP row when there is none.
 The three text rules do not read an image, also one whose caption goes over lines, an HTML
 comment, an HTML tag or a math span. A line number is the line of the file. <code><a href="text_notes.html">text_notes()</a></code>
@@ -420,6 +424,7 @@ that breaks between its two numbers. LibreOffice is not Word, so a page can stil
 <span class="r-out co"><span class="r-pr">#&gt;</span> [25] "no_plot_caption"         "no_em_dash"             </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [27] "no_list_lines"           "no_internal_names"      </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [29] "cross_references_found"  "pointers_kept"          </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [31] "display_text_length"    </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu">writeit_rules</span><span class="op">(</span><span class="st">"H"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "results_contract" "results_current"  "blocks_list"      "check_blocks"    </span>
 </code></pre></div>

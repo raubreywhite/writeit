@@ -97,6 +97,7 @@ found <- check_manuscript(home)
 #> SKIP  no_internal_names  there is no .md file of the newest draft, so there is no text to check
 #> SKIP  cross_references_found  there is no .md file of the newest draft, so there is no cross-reference to check
 #> SKIP  pointers_kept  there is no .md file of the newest draft, so there is no pointer to check
+#> SKIP  display_text_length  there is no .md file of the newest draft, so there is no display to check
 #> PASS  rule_set_pinned  each package of the rule set is installed at its minimum version or newer
 #> PASS  lower_case_names  no capital letter in a name
 #> PASS  frozen_versions_unchanged  no file of a frozen manifest changed, came or went after checkit::freeze()
@@ -109,10 +110,10 @@ found <- check_manuscript(home)
 #> PASS  no_local_assign  no .R file calls local, assign, delayedAssign, assignInNamespace or assignInMyNamespace, or uses <<- or ->>
 #> PASS  no_escape_hatches  no .R file calls suppressWarnings(), suppressMessages(), try(), tryCatch() or withCallingHandlers()
 #> PASS  no_absolute_paths  no .R file has an absolute path or a file.path() from a string
-#> 17 PASS, 0 WARN, 0 FAIL, 21 SKIP, 0 OFF
+#> 17 PASS, 0 WARN, 0 FAIL, 22 SKIP, 0 OFF
 table(found$status)
 #> 
 #> PASS SKIP 
-#>   17   21 
+#>   17   22 
 unlink(home, recursive = TRUE)
 ```
