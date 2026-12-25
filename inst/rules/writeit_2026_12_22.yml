@@ -1,7 +1,7 @@
 # The rule set writeit_2026_12_22 of writeit::check_all() and
 # writeit::check_manuscript(). It holds the 12 general rules of
 # checkit::general_rules(), with the levels and the parameters of the set
-# checkit_2026_12_22, and the 30 rules of writeit::writeit_rules().
+# checkit_2026_12_22, and the 31 rules of writeit::writeit_rules().
 #
 # A new rule joins this file. So a project that names this set gets it with the version of
 # writeit that has it.
@@ -18,7 +18,7 @@
 # each rule.
 
 # The packages that this set needs, each with its minimum version.
-packages: {checkit: 2026.12.22, writeit: 2027.1.4}
+packages: {checkit: 2026.12.22, writeit: 2027.1.7}
 
 # Each package of packages is installed at its minimum version or newer.
 rule_set_pinned: fail
@@ -401,3 +401,15 @@ pointers_kept:
   si_pattern: _si\.docx$
   built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
   rendered: true
+
+# The caption and the note of a table have at most table words together, and the legend of a
+# figure at most figure words.
+display_text_length:
+  level: warn
+  manual: manuscript/manual
+  manual_pattern: ^(v[0-9]{3}_m[0-9]{2})_[A-Z]{2,4}[0-9]?(_si)?\.docx$
+  si_pattern: _si\.docx$
+  built_md: ^manuscript/built/(v[0-9]{3}_m[0-9]{2})/(resources/)?[^/]+\.md$
+  rendered: true
+  table: 80
+  figure: 100

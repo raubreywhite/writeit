@@ -186,14 +186,18 @@ because each supplementary number needs its S. \code{\link[=cross_references]{cr
 beside its item.
 \item \code{pointers_kept}: a pointer names the same display as in the draft before. The section
 "Pointers after a new numbering" below tells more.
+\item \code{display_text_length}: the caption and the note of a table have at most \code{table} words
+together, 80 by default. The legend of a figure has at most \code{figure} words, 100 by default.
+The count is that of \code{document_sections}, with the label and without an open note. The rule
+set gives it the level \code{warn}.
 }
 
 Each rule that reads the text of a manuscript leaves out a Word comment and a tracked
 deletion. Pandoc writes them as spans of the classes \code{comment-start} and \code{deletion}.
 The text that a comment is attached to counts, and so does a tracked insertion.
 
-The five rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names},
-\code{cross_references_found} and \code{pointers_kept} read the \code{.md} files that the selection of
+The six rules \code{no_em_dash}, \code{no_list_lines}, \code{no_internal_names},
+\code{cross_references_found}, \code{pointers_kept} and \code{display_text_length} read the \code{.md} files that the selection of
 \code{methods_no_results} gives. Each gives one SKIP row when there is none.
 The three text rules do not read an image, also one whose caption goes over lines, an HTML
 comment, an HTML tag or a math span. A line number is the line of the file. \code{\link[=text_notes]{text_notes()}}

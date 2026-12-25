@@ -32,7 +32,8 @@ m_rules <- c(
   "no_list_lines",
   "no_internal_names",
   "cross_references_found",
-  "pointers_kept"
+  "pointers_kept",
+  "display_text_length"
 )
 
 # The entries of the rule set writeit_2026_12_22, as YAML reads them.
@@ -42,7 +43,7 @@ checkit_set_entries <- function() {
   ))
 }
 
-test_that("writeit_rules gives the 4 H rules, then the 24 M rules", {
+test_that("writeit_rules gives the 4 H rules, then the 27 M rules", {
   expect_identical(names(writeit_rules()), c(h_rules, m_rules))
   expect_identical(names(writeit_rules("H")), h_rules)
   expect_identical(names(writeit_rules("M")), m_rules)
@@ -99,10 +100,11 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     no_list_lines = rule_no_list_lines,
     no_internal_names = rule_no_internal_names,
     cross_references_found = rule_cross_references_found,
-    pointers_kept = rule_pointers_kept
+    pointers_kept = rule_pointers_kept,
+    display_text_length = rule_display_text_length
   )
   expect_identical(names(fns), names(rules))
-  # Sixteen rules take a YAML map, an empty sequence or a boolean word, and
+  # Seventeen rules take a YAML map, an empty sequence or a boolean word, and
   # their function holds the rule function.
   from_yaml <- c(
     "results_contract",
@@ -120,7 +122,8 @@ test_that("each entry is a checkit rule whose function is the rule function", {
     "no_list_lines",
     "no_internal_names",
     "cross_references_found",
-    "pointers_kept"
+    "pointers_kept",
+    "display_text_length"
   )
   for (name in names(rules)) {
     fn <- rules[[name]]$fn
@@ -184,7 +187,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       no_list_lines = "no line of the main text of the .md files of the newest draft is a list line, outside the sections of lists_under",
       no_internal_names = "no line of the .md files of the newest draft, outside the reference section, holds an internal name",
       cross_references_found = "each pointer of the .md files of the newest draft names an item with a caption or a heading",
-      pointers_kept = "each pointer names the same display as in the draft before"
+      pointers_kept = "each pointer names the same display as in the draft before",
+      display_text_length = "no caption, note or legend of the newest draft has more words than its limit"
     )
   )
   expect_identical(
@@ -219,7 +223,8 @@ test_that("each fix and each pass detail of the default rule set is in full", {
       no_list_lines = "write the list as sentences, or name its section in lists_under in the config file",
       no_internal_names = "write the name in words that a reader of the paper knows",
       cross_references_found = "correct the pointer, or add the caption or the heading of the item",
-      pointers_kept = "give the pointer the number that its display has now"
+      pointers_kept = "give the pointer the number that its display has now",
+      display_text_length = "cut what a reader does not need to read the display"
     )
   )
 })

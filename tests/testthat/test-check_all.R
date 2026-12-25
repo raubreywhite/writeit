@@ -118,7 +118,7 @@ test_that("check_all runs the H rules, then the M rules, then the general rules,
   )
   expect_identical(
     run$out[length(run$out)],
-    "18 PASS, 0 WARN, 10 FAIL, 15 SKIP, 0 OFF"
+    "18 PASS, 0 WARN, 10 FAIL, 16 SKIP, 0 OFF"
   )
 })
 
@@ -266,7 +266,8 @@ test_that("the rule set writeit_2026_12_22 names each rule of writeit and each r
       no_list_lines = "fail",
       no_internal_names = "fail",
       cross_references_found = "fail",
-      pointers_kept = "fail"
+      pointers_kept = "fail",
+      display_text_length = "warn"
     )
   )
   locked <- names(set)[vapply(

@@ -49,6 +49,13 @@ captions <- list(
     "fig_s1",
     "Supplementary Fig. 1",
     "The gap"
+  ),
+  # Quarto writes the hidden text of fig-alt before the caption.
+  c(
+    "<img src=\"../a.png\" data-fig-alt=\"Hidden words\" alt=\"Figure 1. The gap\" />",
+    "fig_1",
+    "Figure 1",
+    "The gap"
   )
 )
 no_captions <- c(

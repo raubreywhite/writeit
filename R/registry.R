@@ -166,13 +166,17 @@
 #'   beside its item.
 #' - `pointers_kept`: a pointer names the same display as in the draft before. The section
 #'   "Pointers after a new numbering" below tells more.
+#' - `display_text_length`: the caption and the note of a table have at most `table` words
+#'   together, 80 by default. The legend of a figure has at most `figure` words, 100 by default.
+#'   The count is that of `document_sections`, with the label and without an open note. The rule
+#'   set gives it the level `warn`.
 #'
 #' Each rule that reads the text of a manuscript leaves out a Word comment and a tracked
 #' deletion. Pandoc writes them as spans of the classes `comment-start` and `deletion`.
 #' The text that a comment is attached to counts, and so does a tracked insertion.
 #'
-#' The five rules `no_em_dash`, `no_list_lines`, `no_internal_names`,
-#' `cross_references_found` and `pointers_kept` read the `.md` files that the selection of
+#' The six rules `no_em_dash`, `no_list_lines`, `no_internal_names`,
+#' `cross_references_found`, `pointers_kept` and `display_text_length` read the `.md` files that the selection of
 #' `methods_no_results` gives. Each gives one SKIP row when there is none.
 #' The three text rules do not read an image, also one whose caption goes over lines, an HTML
 #' comment, an HTML tag or a math span. A line number is the line of the file. [text_notes()]
@@ -790,6 +794,12 @@ text_check_registry <- function() {
       rule_from_yaml(rule_pointers_kept),
       "each pointer names the same display as in the draft before",
       "give the pointer the number that its display has now"
+    ),
+    display_text_length = checkit::rule(
+      rule_from_yaml(rule_display_text_length),
+      "no caption, note or legend of the newest draft has more words than its limit",
+      "cut what a reader does not need to read the display",
+      check_params = check_text_limits
     )
   ))
 }

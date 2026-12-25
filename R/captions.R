@@ -22,7 +22,7 @@ caption_pattern <- paste0(
 # its caption is the text alt.
 caption_text <- function(x) {
   x <- gsub("\\s+", " ", trimws(gsub(emptied_line, "", x, fixed = TRUE)))
-  return(sub("^<img\\s[^>]*?\\balt=\"", "<img> ", x, perl = TRUE))
+  return(sub("^<img(?=\\s)[^>]*?\\salt=\"", "<img> ", x, perl = TRUE))
 }
 
 # The caption that starts the paragraph `p`, or NULL. A list with
