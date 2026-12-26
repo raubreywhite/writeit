@@ -5,16 +5,25 @@
 This article tells a person or an AI agent how to write a manuscript
 from an analysis with the functions of writeit. It applies to each
 journal that has a writing guide. It holds the fixed rules, the two
-stages, the prompts and the audit mode. Six more parts belong to it:
+stages, the prompts and the audit mode. The table gives the article and
+the section for each task:
 
-| Part | When to read it |
-|----|----|
-| [Set up the files of a manuscript](https://www.rwhite.no/writeit/articles/set-up-the-files.md) | You set up a project, declare a block, or put a number, a figure or a table into a `.qmd` file. |
-| [Methods, results and displays](https://www.rwhite.no/writeit/articles/methods-results-and-displays.md) | You write the Methods, the statistical analysis plan (SAP), the Results or the supplement, or you choose what a table, a figure, a caption or a note holds. |
-| [Build and check a draft](https://www.rwhite.no/writeit/articles/build-and-check-a-draft.md) | You render, check or freeze a draft. |
-| [Design notes](https://www.rwhite.no/writeit/articles/design-notes.md) | You start stage 1, or you write the Methods. The notes add what is specific to a design. |
-| [Prose patterns](https://www.rwhite.no/writeit/articles/prose-patterns.md) | You write or edit any text, or you do the prose read of a draft. |
-| [Working with coauthors](https://www.rwhite.no/writeit/articles/working-with-coauthors.md) | You send a draft, edit the Word file of a coauthor or answer a comment. |
+| For this task | Article | Read this section |
+|----|----|----|
+| Start a new paper | [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.md) | “Stage 1: overview and display plan” |
+| Start a new paper. The notes add what is specific to a design. | [Design notes](https://www.rwhite.no/writeit/articles/design-notes.md) | “Design notes” |
+| Set up the files, the blocks and the figures, or put a number into a `.qmd` file | [Set up the files of a manuscript](https://www.rwhite.no/writeit/articles/set-up-the-files.md) | “The layout of a project”, “One whole manuscript file” |
+| Write or edit any text | [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.md) | “The fixed rules” |
+| Write or edit any text, or do the prose read of a draft | [Prose patterns](https://www.rwhite.no/writeit/articles/prose-patterns.md) | “Prose patterns” |
+| Write the Methods or the SAP, the statistical analysis plan | [Methods, results and displays](https://www.rwhite.no/writeit/articles/methods-results-and-displays.md) | “Methods and SAP” |
+| Write the Methods or the SAP, with what is specific to the design | [Design notes](https://www.rwhite.no/writeit/articles/design-notes.md) | “Design notes” |
+| Write the Results or the supplement | [Methods, results and displays](https://www.rwhite.no/writeit/articles/methods-results-and-displays.md) | “Results”, “The supplement” |
+| Make a table, a figure, a caption or a note, and choose what it holds | [Methods, results and displays](https://www.rwhite.no/writeit/articles/methods-results-and-displays.md) | “Displays” |
+| Make a table, a figure, a caption or a note, and put it into a `.qmd` file | [Set up the files of a manuscript](https://www.rwhite.no/writeit/articles/set-up-the-files.md) | “Tables”, “The layout of a project” |
+| Render, check and freeze a draft | [Build and check a draft](https://www.rwhite.no/writeit/articles/build-and-check-a-draft.md) | “Build a draft”, “Check the draft” |
+| Send a draft, edit a coauthor’s file, answer a comment | [Working with coauthors](https://www.rwhite.no/writeit/articles/working-with-coauthors.md) | “Deliver the draft”, “Working with coauthors” |
+| Check a paper that nobody built from a results file | [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.md) | “Audit mode” |
+| Give the work to an AI model | [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.md) | “Prompts for the two stages” |
 
 A manuscript is built from one results file. Every result in the text
 comes from a block, which reads the results file. Nobody types a result.

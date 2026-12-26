@@ -136,6 +136,13 @@ writeit::check_all()
 It prints one line for each rule. Outside an interactive session, a FAIL
 quits R with status 1.
 
+## How to write a manuscript
+
+The article [Writing a
+manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html)
+gives the rules, and names the article and the section for each task.
+For an AI agent, change `.html` to `.md` in the address of an article.
+
 ## Installation
 
 ``` r
