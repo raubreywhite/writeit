@@ -15,11 +15,20 @@
 
 ## Introduction
 
-This article tells a person or an AI agent how to write a manuscript from an analysis with the functions of writeit. It applies to each journal that has a writing guide. The section "Design notes" adds what is specific to a design.
+This article tells a person or an AI agent how to write a manuscript from an analysis with the functions of writeit. It applies to each journal that has a writing guide. It holds the fixed rules, the two stages, the prompts and the audit mode. Six more parts belong to it:
+
+| Part | When to read it |
+|---|---|
+| [Set up the files of a manuscript](#one-whole-manuscript-file) | You set up a project, declare a block, or put a number, a figure or a table into a `.qmd` file. |
+| [Methods, results and displays](#methods-and-sap) | You write the Methods, the statistical analysis plan (SAP), the Results or the supplement, or you choose what a table, a figure, a caption or a note holds. |
+| [Build and check a draft](#build-a-draft) | You render, check or freeze a draft. |
+| [Design notes](#design-notes) | You start stage 1, or you write the Methods. The notes add what is specific to a design. |
+| [Prose patterns](#prose-patterns) | You write or edit any text, or you do the prose read of a draft. |
+| [Working with coauthors](#deliver-the-draft) | You send a draft, edit the Word file of a coauthor or answer a comment. |
 
 A manuscript is built from one results file. Every result in the text comes from a block, which reads the results file. Nobody types a result. The one exception is a constant of a package, such as the length of a time window. The `.qmd` computes it from the package that made the data. Every requirement comes from the journal's writing guide and the reporting checklist.
 
-The work has two stages, with a stop between them. Stage 1 decides what the paper shows. Stage 2 writes it, in the sections from "Stage 2: write" to "Working with coauthors". Do not write manuscript prose in stage 1.
+The work has two stages, with a stop between them. Stage 1 decides what the paper shows. Stage 2 writes it, with ["Stage 2: write"](#stage-2-write), [Methods, results and displays](#methods-and-sap), [Build and check a draft](#build-a-draft) and [Working with coauthors](#deliver-the-draft). Do not write manuscript prose in stage 1.
 
 ## One whole manuscript file
 
@@ -93,7 +102,7 @@ The data are made up.
 - **The header.** Keep the lines `engine` and `format` as they are. The section "The layout of a project" gives the reasons.
 - **The name of the file.** The main file is `manuscript.qmd`. `render_built()` gives only `manuscript.docx` double line spacing and line numbers, and each other file single spacing and no line numbers. Each page of each Word file gets its number in the footer, unless `reference.docx` has a page number.
 - **The first chunk** holds the paths of the values and of the blocks file. Its function `number()` gives one number of a block, so no other line repeats the paths.
-- **The headings** are the default list of a new pbn project. The section "The sections and their limits" tells how to change the list. `check_all()` also fails a manuscript without "Methods". It fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
+- **The headings** are the default list of a new pbn project. The section ["The sections and their limits"](#the-sections-and-their-limits) tells how to change the list. `check_all()` also fails a manuscript without "Methods". It fails one without "Discussion", or whose Discussion has no heading with the word "limitation".
 - **The number** is the block `slope`, the figure is that of the block `curve`, and the table `tab_1_weekly` is that of the block `weekly`. The next section declares the three blocks.
 - **The captions** start with "Figure 1." and "Table 1.". The text cites both.
 - **The reference** `@doe2020` is an invented entry of the file `references.bib`. Delete the entry and its sentence when you add your first real reference.
@@ -344,7 +353,7 @@ These rules apply too:
 - **The supplement and the SAP MAY use lists.**
 - **The Discussion opens on the main finding,** in one or two sentences. It does not repeat the Results.
 - **Prose.** A sentence has at most 20 words in an instruction and at most 25 in a description. Markdown has no hard line wraps.
-- **No mannered prose.** Say the thing plainly, in the main text, the supplement and generated table text. The section "Prose patterns" lists the shapes to remove.
+- **No mannered prose.** Say the thing plainly, in the main text, the supplement and generated table text. The section ["Prose patterns"](#prose-patterns) lists the shapes to remove.
 - **Ask the lead author before each judgement call:** the primary estimand, the contrasts to show, an arguable coauthor sentence, and whether to add a limitation. First read the closed issues, the emails and the decision files of the project, and ask only what is open. Restate a large request before you start.
 
 ## Stage 1: overview and display plan
@@ -390,7 +399,7 @@ Read the inputs in this order:
    ```
 
    The rule `guidelines_covered` gives a WARN for each result item without a block and without the key `not_applicable`. The WARN stays until a block names the item in `items`, or the item gets the key `not_applicable`.
-3. **The design notes** of the section "Design notes", and the notes of the project when it has its own.
+3. **The design notes** of the section ["Design notes"](#design-notes), and the notes of the project when it has its own.
 4. **The results file and its specification.** The specification is the file of settings that produced the results, such as the eligibility, the outcomes and the contrasts. Read it. Check that the results file comes from the version that you read. This check is for you: the paper does not report the version.
 5. **The existing text.** Find the current manuscript, which a coauthor usually keeps as a `.docx`.
 
@@ -415,16 +424,20 @@ Write each section by its state:
 
 | Section state | What to do |
 |---|---|
-| Coauthor text exists, usually in the Introduction and the Discussion | Edit minimally. Change a sentence only when the results make it false or it breaks a fixed rule. Keep the rest verbatim, with its citations, and also each text that is published already. List each changed sentence, before and after. |
-| No text exists, and the content is the lead author's, such as the literature or the clinical implications | Write a plan from the writing guide: one bullet for each paragraph, with what it does and the checklist items it carries. Mark the plan for the lead author. Do not invent literature. |
-| Methods and Results | Write them in full. The Methods and the SAP follow the sources of the design notes and the checklist, item by item. The Results and the supplement follow `manuscript/display.md`, item by item. The next four sections give the rules. Each result is a `txt()` call. |
+| Coauthor text exists, usually in the Introduction and the Discussion | Edit minimally. |
+| No text exists, and the content is the lead author's, such as the literature or the clinical implications | Write a plan. |
+| Methods and Results | Write them in full. |
 | Abstract, title, keywords and lay summary | Write them to the limits of the writing guide. Carry the checklist items that belong there. |
+
+- **Coauthor text exists, usually in the Introduction and the Discussion.** Edit minimally. Change a sentence only when the results make it false or it breaks a fixed rule. Keep the rest verbatim, with its citations, and also each text that is published already. List each changed sentence, before and after.
+- **No text exists, and the content is the lead author's, such as the literature or the clinical implications.** Write a plan from the writing guide: one bullet for each paragraph, with what it does and the checklist items it carries. Mark the plan for the lead author. Do not invent literature.
+- **Methods and Results.** Write them in full. The Methods and the SAP follow the sources of the [design notes](#design-notes) and the checklist, item by item. The Results and the supplement follow `manuscript/display.md`, item by item. The sections ["Methods and SAP"](#methods-and-sap), ["Results"](#results), ["The supplement"](#the-supplement) and ["Displays"](#displays) give the rules. Each result is a `txt()` call.
 
 ## Methods and SAP
 
 A paper has three parts: the main Methods, a statistical analysis plan (SAP) and the supplementary results. **There is no supplementary methods section.** The SAP is a document of its own, such as `sap.qmd` in `resources/`. It holds each detail that the main Methods leave out.
 
-In this section and the next three, a rule without SHOULD or MAY is a MUST.
+In the sections "Methods and SAP", "Results", "The supplement" and "Displays", a rule without SHOULD or MAY is a MUST.
 
 ### The main Methods
 
@@ -643,7 +656,7 @@ The check script of step 2 finds these three problems:
 
 - **In the `.qmd`:** a typed result or a typed constant of a package. The rendered `.md` does not show whether a number was typed.
 - **In the `.md`:** the wrong order of the primary measure in the abstract and in the conclusions.
-- **In the `.md`:** an effect claim that breaks the significance wording of the fixed rules.
+- **In the `.md`:** an effect claim that breaks the significance wording of [the fixed rules](#the-fixed-rules).
 
 Before you trust a pass from the script, show that it fails on a broken copy. Copy the `.qmd` and the rendered `.md`, and add the violation of each check to the file that it reads. Compare the md5 of each copy before and after, to show that the copy changed. Then the script MUST fail on the copies and pass on the real files.
 
@@ -664,13 +677,13 @@ rules:
     lists_under: [Key points]
 ```
 
-In step 6, verify each finding against the code or its source before you act on it, also a finding of a person. Report which findings you rejected, and why. Reject one that only asks for more detail or more caveats, by the proportion rule.
+In step 6, verify each finding against the code or its source before you act on it, also a finding of a person. Report which findings you rejected, and why. Reject one that only asks for more detail or more caveats, by the [proportion rule](#the-fixed-rules).
 
 **Fix a sentence only when it misleads a reader on something that matters, or contradicts another part of the paper.** Do not turn the Methods into the algorithm: that detail belongs in the documentation of the package. When generated text has a defect, correct the package and the document at the same time.
 
 **After an edit in step 6 or later, the writer renders the draft again and runs steps 1 to 5 again.** The writer also reads each changed claim against its estimate, because a sentence can turn a finding around and keep the right numbers.
 
-The prose read of step 8 comes after steps 5 to 7, because their fixes add sentences. Mannered prose is most common in those new sentences. The section "Prose patterns" tells how to read.
+The prose read of step 8 comes after steps 5 to 7, because their fixes add sentences. Mannered prose is most common in those new sentences. The section ["Prose patterns"](#prose-patterns) tells how to read.
 
 The cross-reference sweep of step 9 comes last, because each earlier edit can renumber a display or move a sentence. `cross_references()` lists each pointer of the rendered `.md` files to a table, a figure or a supplementary item, beside the title of the item. Give `cross_references()` the main text and the supplement together, because a pointer can point to the other file. Then run `check_all()` again. Its rule `cross_references_found` fails on each pointer to an item with no caption or heading. A main-text "Table N", "Figure N" or "Fig. N" needs no caption.
 
@@ -794,7 +807,7 @@ These are the defaults of the paper:
 - **Per-protocol (PP) is the primary estimand,** unless the lead author chose intention-to-treat (ITT). The other one is secondary and is reported.
 - **The primary estimand comes first** in each table, in the text and in the supplement. The main tables MAY hold it alone, with the other estimand in supplementary tables that mirror them.
 - **The columns of an estimate table** are the same for each estimand: the events, the weighted rate, the risk difference and the incidence rate ratio. The results of swereg have an interval for the last two, and not for the rate.
-- **The primary measure is the risk difference at the main horizon.** The main horizon is the one in the registered protocol. If the protocol names none, ask the lead author. The incidence rate ratio is secondary, and fixed rule 6 puts the risk difference on its left.
+- **The primary measure is the risk difference at the main horizon.** The main horizon is the one in the registered protocol. If the protocol names none, ask the lead author. The incidence rate ratio is secondary, and [fixed rule 6](#the-fixed-rules) puts the risk difference on its left.
 - **A withheld risk difference** is reported as not estimated, with the reason that swereg gives. The minimum-events rule of swereg is the only rule that withholds a sparse estimate.
 - **Small arms stay in the results table,** without a footnote of our own. The events column shows how small they are.
 - **Each negative control is beside its outcome.** In the text, give the two results in consecutive sentences, and interpret the outcome through its negative control. A study without a negative control shows none, and stage 1 proposes no new analysis.
@@ -826,11 +839,11 @@ swereg writes more prose that goes into the paper: the TARGET text and the CONSO
 
 ## Prose patterns
 
-In step 8 of "Check the draft", a fresh reader reads each sentence that we wrote or changed against this section. That covers generated text too.
+In step 8 of ["Check the draft"](#check-the-draft), a fresh reader reads each sentence that we wrote or changed against this section. That covers generated text too.
 
 The reader is not the writer. The reader flags each sentence with its pattern and a plain rewrite, and edits nothing.
 
-The writer checks each flag and applies the flags that hold. After that, the writer does what "Check the draft" asks after an edit.
+The writer checks each flag and applies the flags that hold. After that, the writer does what ["Check the draft"](#check-the-draft) asks after an edit.
 
 The patterns come from the Wikipedia page [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (CC BY-SA 4.0) and the [humanizer skill](https://github.com/blader/humanizer) by Siqi Chen (MIT licence). This section adapts them to scientific writing. Each example sentence below is invented.
 
@@ -891,7 +904,7 @@ Do not narrate a change. A manuscript has one version, so "now", "revised" and "
 A reference that a model generated can have these four faults. Check each new reference once:
 
 - The DOI resolves, and it resolves to the cited paper.
-- The cited paper says what the sentence says. Read it, by the fixed rule that each factual sentence has a source.
+- The cited paper says what the sentence says. Read it, by the [fixed rule](#the-fixed-rules) that each factual sentence has a source.
 - No URL holds a tracking parameter, such as `utm_source=`.
 - The text cites each reference of the list.
 
@@ -933,6 +946,7 @@ Stage 2, write:
 ```text
 Follow stage 2 of the writeit article "Writing a manuscript":
 https://www.rwhite.no/writeit/articles/writing-a-manuscript.html
+Read each part that the table in its introduction names, too.
 Write the draft <manuscript/built/vNNN_mKK> from the approved manuscript/display.md.
 
 Design: <observational study, prediction model, mediation analysis, or target trial emulation with swereg>
@@ -963,10 +977,10 @@ Use audit mode when the text of a manuscript exists and nobody built it from a r
 
 1. Check five things. Write each result to its own note under `audit/`:
    - **Numbers:** one line for each number, against the results file at the printed precision, with a verdict and the field that holds it. Record an arguable claim, and do not call it wrong.
-   - **Design:** the Methods text, against the sources of the design notes.
+   - **Design:** the Methods text, against the sources of the [design notes](#design-notes).
    - **Journal and checklist:** the submission limits of the writing guide and the checklist, item by item, with what is missing.
    - **Claims:** each sentence that the data or a cited source does not support, and each break of a fixed rule.
-   - **Prose:** each sentence that matches a pattern of the section "Prose patterns", from a read of the whole text by a fresh reader.
+   - **Prose:** each sentence that matches a pattern of the section ["Prose patterns"](#prose-patterns), from a read of the whole text by a fresh reader.
 2. Apply only the changes that a finding supports. Do not reword a correct sentence, cut a sentence that carries a positive point or add self-critical framing. After the changes, read each changed claim against its estimate, and each changed section against the rubric of the journal.
 3. Make the next draft, with an entry in `CHANGELOG.md` (finding, edit, evidence) and a redline. Ask the lead author before each judgement call.
 

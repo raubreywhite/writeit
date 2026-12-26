@@ -1,4 +1,4 @@
-# A whole project, as the article "Writing a manuscript" writes it: the files of its
+# A whole project, as the article "Set up the files of a manuscript" writes it: the files of its
 # author, its results, blocks, drawings and draft, and what check_all() finds in it.
 
 path_blocks <- c(
@@ -34,7 +34,7 @@ path_formatters <- c(
   "}"
 )
 
-# The file that the article "Writing a manuscript" shows, and its bibliography.
+# The file that the article "Set up the files of a manuscript" shows, and its bibliography.
 example_lines <- function(name) {
   return(readLines(
     system.file("example", name, package = "writeit", mustWork = TRUE),

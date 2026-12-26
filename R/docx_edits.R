@@ -94,7 +94,7 @@
 #' track_edits(coauthor, edits, out, author = "A. Author", date = "2027-01-15")
 #' check_tracked_edits(coauthor, edits, out, author = "A. Author", date = "2027-01-15")
 #' unlink(folder, recursive = TRUE)
-#' @seealso The article "Writing a manuscript" on the website of writeit, for the place of
+#' @seealso The article "Working with coauthors" on the website of writeit, for the place of
 #'   this step in the work with a coauthor.
 #' @family coauthor files
 #' @export

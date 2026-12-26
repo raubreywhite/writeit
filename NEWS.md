@@ -1,3 +1,8 @@
+# writeit 2027.1.8
+
+- The article "Writing a manuscript" is now seven articles, each with one topic. It keeps the fixed rules, the two stages, the prompts and the audit mode, and its first table links to the other six: "Set up the files of a manuscript", "Methods, results and displays", "Build and check a draft", "Design notes", "Prose patterns" and "Working with coauthors".
+- The installed file `writing-a-manuscript.md` is still one file, with the same rules under the same headings.
+
 # writeit 2027.1.7
 
 - New rule `display_text_length` in the set `writeit_2026_12_22`, at `warn`. The caption and the note of a table have at most 80 words together, and the legend of a figure at most 100.

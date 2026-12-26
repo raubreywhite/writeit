@@ -31,6 +31,12 @@ articles:
     navbar: ~
     contents:
       - articles/writing-a-manuscript
+      - articles/set-up-the-files
+      - articles/methods-results-and-displays
+      - articles/build-and-check-a-draft
+      - articles/design-notes
+      - articles/prose-patterns
+      - articles/working-with-coauthors
 
 reference:
   - title: Results

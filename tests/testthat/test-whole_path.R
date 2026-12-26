@@ -1,5 +1,5 @@
-# One project from write_results() to check_all(), as the article "Writing a
-# manuscript" writes it: a number in the text, a figure of a block without a
+# One project from write_results() to check_all(), as the article "Results,
+# blocks and layout" writes it: a number in the text, a figure of a block without a
 # format, a table with its own formatter, and a checklist. Then one change for
 # each thing that makes the paper older than its numbers or its code.
 
@@ -32,9 +32,7 @@ test_that("a project that follows the article passes check_all() with 0 FAIL, wi
 })
 
 test_that("the article shows the file that whole_project() renders", {
-  article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")
-  skip_if_not(file.exists(article), "the article is not in the built package")
-  lines <- readLines(article, encoding = "UTF-8")
+  lines <- read_article("set-up-the-files")
   start <- grep("^```\\{r example,", lines)
   expect_length(start, 1)
   end <- start + match("```", lines[-seq_len(start)])
@@ -106,20 +104,24 @@ test_that("the example has the sections of a new pbn project, and no other one b
   )
 })
 
-# The code of the fenced block of the article whose lines hold `text`.
-article_block <- function(text) {
-  article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")
-  skip_if_not(file.exists(article), "the article is not in the built package")
-  lines <- readLines(article, encoding = "UTF-8")
+# The code of the fenced block of the article `name` whose lines hold `text`.
+article_block <- function(name, text) {
+  lines <- read_article(name)
   at <- grep(text, lines, fixed = TRUE)[1]
   fence <- grep("^ *```", lines)
   return(lines[seq(max(fence[fence < at]) + 1, min(fence[fence > at]) - 1)])
 }
 
 test_that("the keys of a checklist file work as the article shows them, on each kind of item", {
-  design <- article_block("   designs: [cohort")
-  reported <- article_block("topic: \"Setting\"")
-  gone <- article_block("not_applicable: \"No continuous")
+  design <- article_block(
+    "writing-a-manuscript",
+    "case-control, cross-sectional]"
+  )
+  reported <- article_block("writing-a-manuscript", "topic: \"Setting\"")
+  gone <- article_block(
+    "writing-a-manuscript",
+    "item: \"16b\""
+  )
   other <- sub("16b", "x", gone, fixed = TRUE)
   lines <- sub(
     "^   ",
@@ -159,12 +161,16 @@ test_that("the keys of a checklist file work as the article shows them, on each 
 
 test_that("the formatter points_ci of the article gives the text that the article shows, which is a result", {
   points_ci <- eval(
-    parse(text = article_block("points_ci <- function(x)")),
+    parse(
+      text = article_block(
+        "set-up-the-files",
+        "points_ci <- function(x)"
+      )
+    ),
     new.env()
   )
   text <- points_ci(data.frame(est = -2.1, lo = -3.4, hi = -0.8, digits = 1))
-  article <- test_path("../../vignettes/articles/writing-a-manuscript.Rmd")
-  lines <- readLines(article, encoding = "UTF-8")
+  lines <- read_article("set-up-the-files")
   expect_true(any(grepl(text, lines, fixed = TRUE)))
   expect_true(is_result(text))
 })

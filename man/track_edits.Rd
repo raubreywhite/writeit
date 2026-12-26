@@ -124,7 +124,7 @@ unlink(folder, recursive = TRUE)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-The article "Writing a manuscript" on the website of writeit, for the place of
+The article "Working with coauthors" on the website of writeit, for the place of
 this step in the work with a coauthor.
 
 Other coauthor files:
