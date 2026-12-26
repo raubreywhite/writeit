@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">writeit</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2027.1.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,12 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/writing-a-manuscript.html">Writing a manuscript</a></li>
+    <li><a class="dropdown-item" href="../articles/set-up-the-files.html">Set up the files of a manuscript</a></li>
+    <li><a class="dropdown-item" href="../articles/methods-results-and-displays.html">Methods, results and displays</a></li>
+    <li><a class="dropdown-item" href="../articles/build-and-check-a-draft.html">Build and check a draft</a></li>
+    <li><a class="dropdown-item" href="../articles/design-notes.html">Design notes</a></li>
+    <li><a class="dropdown-item" href="../articles/prose-patterns.html">Prose patterns</a></li>
+    <li><a class="dropdown-item" href="../articles/working-with-coauthors.html">Working with coauthors</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -86,8 +92,54 @@
 </h2>
 <p>This article tells a person or an AI agent how to write a manuscript
 from an analysis with the functions of writeit. It applies to each
-journal that has a writing guide. The section “Design notes” adds what
-is specific to a design.</p>
+journal that has a writing guide. It holds the fixed rules, the two
+stages, the prompts and the audit mode. Six more parts belong to it:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Part</th>
+<th>When to read it</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><a href="set-up-the-files.html">Set up the files of a
+manuscript</a></td>
+<td>You set up a project, declare a block, or put a number, a figure or
+a table into a <code>.qmd</code> file.</td>
+</tr>
+<tr class="even">
+<td><a href="methods-results-and-displays.html">Methods, results and
+displays</a></td>
+<td>You write the Methods, the statistical analysis plan (SAP), the
+Results or the supplement, or you choose what a table, a figure, a
+caption or a note holds.</td>
+</tr>
+<tr class="odd">
+<td><a href="build-and-check-a-draft.html">Build and check a
+draft</a></td>
+<td>You render, check or freeze a draft.</td>
+</tr>
+<tr class="even">
+<td><a href="design-notes.html">Design notes</a></td>
+<td>You start stage 1, or you write the Methods. The notes add what is
+specific to a design.</td>
+</tr>
+<tr class="odd">
+<td><a href="prose-patterns.html">Prose patterns</a></td>
+<td>You write or edit any text, or you do the prose read of a
+draft.</td>
+</tr>
+<tr class="even">
+<td><a href="working-with-coauthors.html">Working with
+coauthors</a></td>
+<td>You send a draft, edit the Word file of a coauthor or answer a
+comment.</td>
+</tr>
+</tbody>
+</table>
 <p>A manuscript is built from one results file. Every result in the text
 comes from a block, which reads the results file. Nobody types a result.
 The one exception is a constant of a package, such as the length of a
@@ -95,490 +147,10 @@ time window. The <code>.qmd</code> computes it from the package that
 made the data. Every requirement comes from the journal’s writing guide
 and the reporting checklist.</p>
 <p>The work has two stages, with a stop between them. Stage 1 decides
-what the paper shows. Stage 2 writes it, in the sections from “Stage 2:
-write” to “Working with coauthors”. Do not write manuscript prose in
-stage 1.</p>
-</div>
-<div class="section level2">
-<h2 id="one-whole-manuscript-file">One whole manuscript file<a class="anchor" aria-label="anchor" href="#one-whole-manuscript-file"></a>
-</h2>
-<p>This is a complete <code>.qmd</code> file, with one number, one
-figure, one table and one reference:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="an">title:</span><span class="co"> A made-up paper</span></span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="an">engine:</span><span class="co"> knitr</span></span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="an">format:</span><span class="co"> {docx: default, gfm: {wrap: none}}</span></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="an">bibliography:</span><span class="co"> references.bib</span></span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="in">#| include: false</span></span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="in">values_file &lt;- "../../../../results/v001/blocks.qs2"</span></span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="in">blocks_file &lt;- "../../../blocks.R"</span></span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="in">number &lt;- function(name, ...) {</span></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="in">  return(writeit::txt(name, ..., path = values_file, blocks_file = blocks_file))</span></span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="in">}</span></span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="fu"># Abstract</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>A made-up score rose over three weeks.</span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a></span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="fu"># Introduction</span></span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a></span>
-<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>An earlier made-up study found a rise of the score <span class="co">[</span><span class="ot">@doe2020</span><span class="co">]</span>.</span>
-<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a></span>
-<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="fu"># Methods</span></span>
-<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="fu">## Study population</span></span>
-<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a></span>
-<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a>We made up the scores of 100 people.</span>
-<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a></span>
-<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a><span class="fu">## Statistical analysis</span></span>
-<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a></span>
-<span id="cb1-33"><a href="#cb1-33" tabindex="-1"></a>We fitted a linear model.</span>
-<span id="cb1-34"><a href="#cb1-34" tabindex="-1"></a></span>
-<span id="cb1-35"><a href="#cb1-35" tabindex="-1"></a><span class="fu"># Results</span></span>
-<span id="cb1-36"><a href="#cb1-36" tabindex="-1"></a></span>
-<span id="cb1-37"><a href="#cb1-37" tabindex="-1"></a>The slope was <span class="in">`r number("slope")`</span> per week. Figure 1 shows the curve. Table 1 gives the weeks.</span>
-<span id="cb1-38"><a href="#cb1-38" tabindex="-1"></a></span>
-<span id="cb1-39"><a href="#cb1-39" tabindex="-1"></a><span class="al">![Figure 1. The curve.](../fig_1_curve.png)</span></span>
-<span id="cb1-40"><a href="#cb1-40" tabindex="-1"></a></span>
-<span id="cb1-41"><a href="#cb1-41" tabindex="-1"></a><span class="in">```{r}</span></span>
-<span id="cb1-42"><a href="#cb1-42" tabindex="-1"></a><span class="in">#| echo: false</span></span>
-<span id="cb1-43"><a href="#cb1-43" tabindex="-1"></a><span class="in">writeit::word_table(</span></span>
-<span id="cb1-44"><a href="#cb1-44" tabindex="-1"></a><span class="in">  "tab_1_weekly",</span></span>
-<span id="cb1-45"><a href="#cb1-45" tabindex="-1"></a><span class="in">  caption = "**Table 1.** The mean of each week.",</span></span>
-<span id="cb1-46"><a href="#cb1-46" tabindex="-1"></a><span class="in">  path = values_file,</span></span>
-<span id="cb1-47"><a href="#cb1-47" tabindex="-1"></a><span class="in">  blocks_file = blocks_file</span></span>
-<span id="cb1-48"><a href="#cb1-48" tabindex="-1"></a><span class="in">)</span></span>
-<span id="cb1-49"><a href="#cb1-49" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb1-50"><a href="#cb1-50" tabindex="-1"></a></span>
-<span id="cb1-51"><a href="#cb1-51" tabindex="-1"></a><span class="fu"># Discussion</span></span>
-<span id="cb1-52"><a href="#cb1-52" tabindex="-1"></a></span>
-<span id="cb1-53"><a href="#cb1-53" tabindex="-1"></a>The score rose.</span>
-<span id="cb1-54"><a href="#cb1-54" tabindex="-1"></a></span>
-<span id="cb1-55"><a href="#cb1-55" tabindex="-1"></a><span class="fu">## Strengths and limitations</span></span>
-<span id="cb1-56"><a href="#cb1-56" tabindex="-1"></a></span>
-<span id="cb1-57"><a href="#cb1-57" tabindex="-1"></a>The data are made up.</span>
-<span id="cb1-58"><a href="#cb1-58" tabindex="-1"></a></span>
-<span id="cb1-59"><a href="#cb1-59" tabindex="-1"></a><span class="fu"># References</span></span>
-<span id="cb1-60"><a href="#cb1-60" tabindex="-1"></a></span>
-<span id="cb1-61"><a href="#cb1-61" tabindex="-1"></a>::: {#refs}</span>
-<span id="cb1-62"><a href="#cb1-62" tabindex="-1"></a>:::</span></code></pre></div>
-<ul>
-<li>
-<strong>The header.</strong> Keep the lines <code>engine</code> and
-<code>format</code> as they are. The section “The layout of a project”
-gives the reasons.</li>
-<li>
-<strong>The name of the file.</strong> The main file is
-<code>manuscript.qmd</code>. <code><a href="../reference/render_built.html">render_built()</a></code> gives only
-<code>manuscript.docx</code> double line spacing and line numbers, and
-each other file single spacing and no line numbers. Each page of each
-Word file gets its number in the footer, unless
-<code>reference.docx</code> has a page number.</li>
-<li>
-<strong>The first chunk</strong> holds the paths of the values and
-of the blocks file. Its function <code>number()</code> gives one number
-of a block, so no other line repeats the paths.</li>
-<li>
-<strong>The headings</strong> are the default list of a new pbn
-project. The section “The sections and their limits” tells how to change
-the list. <code><a href="../reference/check_all.html">check_all()</a></code> also fails a manuscript without
-“Methods”. It fails one without “Discussion”, or whose Discussion has no
-heading with the word “limitation”.</li>
-<li>
-<strong>The number</strong> is the block <code>slope</code>, the
-figure is that of the block <code>curve</code>, and the table
-<code>tab_1_weekly</code> is that of the block <code>weekly</code>. The
-next section declares the three blocks.</li>
-<li>
-<strong>The captions</strong> start with “Figure 1.” and “Table 1.”.
-The text cites both.</li>
-<li>
-<strong>The reference</strong> <code>@doe2020</code> is an invented
-entry of the file <code>references.bib</code>. Delete the entry and its
-sentence when you add your first real reference.</li>
-</ul>
-<p>Copy both files into the first draft, and then write your own
-text:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">resources</span> <span class="op">&lt;-</span> <span class="st">"manuscript/built/v001_m01/resources"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">resources</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"example"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"manuscript.qmd"</span>, <span class="st">"references.bib"</span><span class="op">)</span>, package <span class="op">=</span> <span class="st">"writeit"</span><span class="op">)</span>,</span>
-<span>  <span class="va">resources</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="the-layout-of-a-project">The layout of a project<a class="anchor" aria-label="anchor" href="#the-layout-of-a-project"></a>
-</h2>
-<p>These are the paths of a project with the analysis version
-<code>v001</code> and its first draft <code>m01</code>:</p>
-<pre class="text"><code>results/v001/results.qs2                  the results file, from write_results()
-results/v001/output/                      the figures and tables of the analysis and of draw_blocks()
-results/v001/output.drawn.tsv             the record of the files that draw_blocks() wrote
-manuscript/blocks.R                       blocks &lt;- list(...), one block() for each set of numbers
-manuscript/formatters.R                   the formatters of the project, such as those of its tables
-results/v001/blocks.qs2                   the raw values of the blocks, from make_blocks()
-manuscript/images/                        the images that a person made, for external()
-manuscript/display.md                     the display plan of stage 1
-manuscript/built/v001_m01/                a draft: the .docx files and the copies of the outputs
-manuscript/built/v001_m01/resources/      the sources of the draft: the .qmd files and reference.docx
-manuscript/manual/v001_m01_AB.docx        the edit of draft m01 by the coauthor AB
-guidelines/strobe.yml                     a reporting checklist, read by read_guidelines()
-writeit.yml                               extends: writeit_2026_12_22
-CHANGELOG.md                              the changelog of the drafts</code></pre>
-<p>The analysis writes <code>results/v001/results.qs2</code> with
-<code><a href="../reference/write_results.html">write_results()</a></code>. That function creates the folder and adds
-a manifest with the version label, the md5 of each source file and the
-package versions. <a href="../reference/write_results.html"><code>write_results()</code></a>
-gives its arguments: <code>source_md5</code> has no default, so give the
-md5 of each source file. <code><a href="../reference/write_results.html">write_results()</a></code> runs
-<code><a href="../reference/check_results.html">check_results()</a></code> first and writes no file after a FAIL. The
-version label MUST be the name of the folder, here <code>v001</code>.
-The rule <code>results_contract</code> of <code><a href="../reference/check_all.html">check_all()</a></code> fails
-another label, and it fails <code>NA</code>.</p>
-<p>The file <code>manuscript/blocks.R</code> assigns
-<code>blocks</code>, a named list. Each <code><a href="../reference/block.html">block()</a></code> call names
-a function of the results object, a formatter and the checklist items
-that the block answers, such as <code>items = "strobe:16a"</code>. The
-function returns a data.frame of raw numbers, never a formatted string.
-For a figure of more than one table, it MAY return a named list of
-data.frames.</p>
-<p>A definition of <code>manuscript/blocks.R</code> is drawing code when
-its name starts with <code>draw_</code>, in any case, such as
-<code>draw_theme()</code> or <code>DRAW_COLOURS</code>. Each other
-definition is value code. Value code MUST NOT name a <code>draw_</code>
-definition. When the function of a <code><a href="../reference/figure.html">figure()</a></code> is a name, that
-name MUST start with <code>draw_</code>.</p>
-<p><code><a href="../reference/make_blocks.html">make_blocks()</a></code> runs each block on the results file and
-writes the raw values to <code>results/v001/blocks.qs2</code>. It writes
-no file when a block gives an error or an invalid value.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_blocks.html">make_blocks</a></span><span class="op">(</span></span>
-<span>  <span class="st">"results/v001/results.qs2"</span>,</span>
-<span>  <span class="st">"manuscript/blocks.R"</span>,</span>
-<span>  <span class="st">"results/v001/blocks.qs2"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Run it in the top folder of the project, or give that folder as
-<code>home</code>. A block can call the functions and the constants of
-the analysis files, which are the files that <code>source_md5</code> of
-the manifest names. Only a file whose top level holds only functions and
-constants runs, and a script does not. The help page of
-<code><a href="../reference/make_blocks.html">make_blocks()</a></code> tells what counts as a constant, and when to
-give <code>run_all = TRUE</code>.</p>
-<p><code><a href="../reference/make_blocks.html">make_blocks()</a></code> also stamps the values. The stamp binds
-them to three things:</p>
-<ul>
-<li>
-<strong>The results file.</strong> When its md5 changed,
-<code><a href="../reference/txt.html">txt()</a></code>, <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and
-<code><a href="../reference/make_checklists.html">make_checklists()</a></code> stop, and the rule
-<code>check_blocks</code> fails.</li>
-<li>
-<strong>The value code of <code>manuscript/blocks.R</code>.</strong>
-The same functions stop when it changed. A change of drawing code makes
-the figures and the tables old, and no number.</li>
-<li>
-<strong>The analysis files.</strong> When one changed, the rule
-<code>results_current</code> fails, and <code><a href="../reference/make_blocks.html">make_blocks()</a></code> and
-<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> stop. Run the analysis again, and then both
-functions.</li>
-</ul>
-<p>The top level of <code>manuscript/blocks.R</code> holds only
-functions, constants, such as
-<code>DRAW_COLOURS &lt;- c(a = "red")</code>, and one
-<code>blocks &lt;- list(...)</code>. Another top-level call, such as
-<code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>, stops <code><a href="../reference/make_blocks.html">make_blocks()</a></code> and each
-reader. The help page of <code><a href="../reference/blocks_stamp.html">blocks_stamp()</a></code> gives the whole
-shape.</p>
-<p>A block can declare a <code><a href="../reference/figure.html">figure()</a></code> or a
-<code><a href="../reference/table_sheet.html">table_sheet()</a></code>. A block with only a figure needs no
-<code>format</code>, and <code><a href="../reference/txt.html">txt()</a></code> stops on it:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">blocks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  slope <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
-<span>    <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">slope</span><span class="op">)</span>,</span>
-<span>    format <span class="op">=</span> <span class="st">"ci"</span>,</span>
-<span>    items <span class="op">=</span> <span class="st">"strobe:16a"</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  curve <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
-<span>    <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">curve</span><span class="op">)</span>,</span>
-<span>    figure <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/figure.html">figure</a></span><span class="op">(</span><span class="st">"fig_1_curve"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span></span>
-<span>        <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">week</span>, y <span class="op">=</span> <span class="va">surv</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>          <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_step</a></span><span class="op">(</span><span class="op">)</span></span>
-<span>      <span class="op">)</span></span>
-<span>    <span class="op">}</span>, formats <span class="op">=</span> <span class="st">"png"</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  weekly <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
-<span>    <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">weekly</span><span class="op">)</span>,</span>
-<span>    format <span class="op">=</span> <span class="st">"weekly"</span>,</span>
-<span>    table <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/table_sheet.html">table_sheet</a></span><span class="op">(</span><span class="st">"tab_1_weekly"</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Give a figure of a Word file <code>formats = "png"</code>. The
-default is a PDF, which Quarto puts into the <code>.docx</code> as a
-PDF, and not as an image format of Word. A PDF embeds its fonts, and
-needs an R with cairo. The function of a figure returns a ggplot, a
-patchwork or a grob, such as a gtable.</p>
-<p><strong>Each numbered figure and table that the text cites needs its
-own block.</strong> A table has a block with a
-<code><a href="../reference/table_sheet.html">table_sheet()</a></code>, also a table of the supplement, such as
-<code>table_sheet("tab_s1_codes")</code> for Supplementary Table 1. The
-rule <code>display_numbering</code> fails a cited item that the output
-folder does not have.</p>
-<p>A figure or a table that a person made, such as a flow chart, has a
-block with an <code><a href="../reference/external.html">external()</a></code>. The block needs no function of
-the results, and it has no value:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">flow</span> <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
-<span>  figure <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/external.html">external</a></span><span class="op">(</span></span>
-<span>    <span class="st">"fig_2_flow"</span>,</span>
-<span>    <span class="st">"The flow chart, drawn by the lead author."</span>,</span>
-<span>    file <span class="op">=</span> <span class="st">"manuscript/images/flow.png"</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> writes the note as
-<code>fig_2_flow_external.txt</code>, and copies the image as
-<code>fig_2_flow.png</code>. A table that you type in the
-<code>.qmd</code> has an <code><a href="../reference/external.html">external()</a></code> with a name such as
-<code>tab_2_codes</code> and no <code>file</code>. Type it as a
-data.frame, and give that to <code><a href="../reference/word_table.html">word_table()</a></code>.</p>
-<p><strong>A category whose parts add up to a total declares them with
-<code>parts</code>.</strong> <code><a href="../reference/make_blocks.html">make_blocks()</a></code> stops when the
-counts do not add up, or when a part of <code>levels</code> is
-absent:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cohort</span> <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/block.html">block</a></span><span class="op">(</span></span>
-<span>  <span class="kw">function</span><span class="op">(</span><span class="va">results</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">results</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span>,</span>
-<span>  format <span class="op">=</span> <span class="st">"cohort"</span>,</span>
-<span>  table <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/table_sheet.html">table_sheet</a></span><span class="op">(</span><span class="st">"tab_2_cohort"</span><span class="op">)</span>,</span>
-<span>  parts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    n <span class="op">=</span> <span class="st">"n"</span>,</span>
-<span>    total <span class="op">=</span> <span class="st">"total"</span>,</span>
-<span>    by <span class="op">=</span> <span class="st">"variable"</span>,</span>
-<span>    part <span class="op">=</span> <span class="st">"level"</span>,</span>
-<span>    levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>education <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Low"</span>, <span class="st">"High"</span>, <span class="st">"Missing"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Each value of <code>n</code>, <code>total</code>, <code>by</code> and
-<code>part</code> is a column of the data.frame that the function
-returns. Give a part without persons the count 0, and give missing data
-a part of their own. <code><a href="../reference/make_blocks.html">make_blocks()</a></code> also stops on a masked
-count such as <code>&lt;5</code>. The help page of <code><a href="../reference/block.html">block()</a></code>
-describes each field.</p>
-<p>The formatter of a <code><a href="../reference/table_sheet.html">table_sheet()</a></code> MUST return a
-data.frame. No house formatter does, so the project writes it in
-<code>manuscript/formatters.R</code>:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">weekly</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>    Week <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">week</span><span class="op">)</span>,</span>
-<span>    Mean <span class="op">=</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/house_formatters.html">house_formatters</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="fu">ci</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span>  <span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>The top level of <code>manuscript/formatters.R</code> holds only
-functions and constants, each name once. A figure can call them too, and
-a value function cannot. No analysis file and no run script MAY assign
-or use one of its names, or a name of <code>manuscript/blocks.R</code>:
-<code>blocks_list</code> fails it. So a formatter with the name
-<code>weekly</code> fails when the analysis has a variable
-<code>weekly</code>. Give the formatter a name such as
-<code>weekly_table</code> then. A project formatter wins over the house
-formatter of the same name. <code><a href="../reference/txt.html">txt()</a></code>,
-<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code>, <code><a href="../reference/render_built.html">render_built()</a></code> and
-<code><a href="../reference/make_checklists.html">make_checklists()</a></code> find the file beside
-<code>manuscript/blocks.R</code>. Give another path as
-<code>formatters_file</code>.</p>
-<p><code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> draws each figure from the values. For
-these blocks, it writes <code>fig_1_curve.png</code>,
-<code>data_behind_figures.xlsx</code> and <code>tables.xlsx</code> into
-the output folder:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/draw_blocks.html">draw_blocks</a></span><span class="op">(</span></span>
-<span>  <span class="st">"results/v001/blocks.qs2"</span>,</span>
-<span>  <span class="st">"manuscript/blocks.R"</span>,</span>
-<span>  <span class="st">"results/v001/output"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>A second run writes a file again only when something that it shows
-can be old. The help page of <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> tells what that
-is. The rule <code>drawings_current</code> fails an old file, also in a
-project without a draft. It also fails a file <code>fig_*</code> or
-<code>tab_*</code>, a <code>tables.xlsx</code> or a
-<code>data_behind_figures.xlsx</code> of the output folder that no block
-has. <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> stops when a file that it needs to write
-or remove is not as it wrote it. So the analysis MUST NOT write a
-workbook of the same name into that folder.</p>
-<p><strong>Give a block a name without a figure or a table
-number,</strong> such as <code>curve</code>. To give the figure a new
-number, change only <code>fig_1_curve</code> in <code><a href="../reference/figure.html">figure()</a></code>
-and run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> again. The values stay current, and
-<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> removes its files with the old number. A new
-name of a block needs a new run of <code><a href="../reference/make_blocks.html">make_blocks()</a></code>.</p>
-<p>When the manifest has <code>fake = TRUE</code>, the name of each
-figure and workbook starts with <code>fake_data_</code>, such as
-<code>fake_data_fig_1_curve.png</code>. The first
-<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> on real values removes these files. A draft
-that reads fake values gets a warning from the rule
-<code>draft_is_real</code>. It fails <code>real_values_used</code> as
-soon as real values of its version exist. Then change the paths in the
-<code>.qmd</code> files and render the draft again.</p>
-<p>Some projects have only <code>blocks.qs2</code>, because the results
-file stays on a server. Such a project gives
-<code>blocks_only = TRUE</code> to <code><a href="../reference/txt.html">txt()</a></code>,
-<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and <code><a href="../reference/make_checklists.html">make_checklists()</a></code>. It sets
-<code>blocks_only: true</code> in <code>writeit.yml</code> for the rules
-<code>results_contract</code>, <code>results_current</code>,
-<code>check_blocks</code> and <code>methods_no_results</code>. The value
-code is still compared, and <code>results_current</code> compares the
-source files with the stamp.</p>
-<p>The <code>.qmd</code> file of the section “One whole manuscript file”
-shows how a block goes into the text:</p>
-<ul>
-<li>
-<strong>A number.</strong> The function <code>number()</code> of the
-first chunk, in inline R code, calls <code><a href="../reference/txt.html">txt()</a></code>.
-<code><a href="../reference/txt.html">txt()</a></code> formats the raw value of one block with its formatter
-and returns one cell as a string. The argument <code>row</code> picks
-the row, 1 by default. The argument <code>col</code> picks the column
-when the formatter returns a data.frame with more than one column.</li>
-<li>
-<strong>A table.</strong> <code><a href="../reference/word_table.html">word_table()</a></code>, in an R chunk,
-takes the name of a <code><a href="../reference/table_sheet.html">table_sheet()</a></code>, such as
-<code>"tab_1_weekly"</code>. The section “Tables” tells more.</li>
-<li>
-<strong>A figure.</strong> The path of the image is <code>../</code>
-and the name of the file in the output folder.
-<code><a href="../reference/render_built.html">render_built()</a></code> copies that file to the top of the draft.
-Describe the figure with <code>fig-alt</code> for a reader who cannot
-see it, as in
-<code>![Figure 1. The curve.](../fig_1_curve.png){fig-alt="The score rises each week."}</code>.
-A <code>fig-alt</code> needs Quarto 1.11.7 or newer, because an older
-one leaves it out of the Word file. Without <code>fig-alt</code>, and in
-a draft with a comment or a tracked change, the hidden description is
-the caption.</li>
-</ul>
-<p>Do not copy a figure into <code>resources/</code>, and do not read
-one from another draft. Such a copy stays old when the results change,
-so the rule <code>image_paths</code> fails each other image path.
-<code><a href="../reference/render_built.html">render_built()</a></code> stops when an image is absent.</p>
-<p>A house formatter prints no unit, apart from <code>effect</code>. For
-a difference in percentage points, multiply the values by 100 in the
-function of the block. Then write the unit with a formatter of the
-project, here for
-<code>"−2.1 percentage points (95% CI −3.4 to −0.8)"</code>:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">points_ci</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">text</span> <span class="op">&lt;-</span> <span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/house_formatters.html">house_formatters</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="fu">ci</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">" ("</span>, <span class="st">" percentage points ("</span>, <span class="va">text</span>, fixed <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<div class="section level3">
-<h3 id="tables">Tables<a class="anchor" aria-label="anchor" href="#tables"></a>
-</h3>
-<p>Write each table with <a href="../reference/word_table.html"><code>word_table()</code></a>, also
-a table that you type. <code><a href="../reference/render_built.html">render_built()</a></code> stops on a Markdown
-table, on <code><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">knitr::kable()</a></code> and on a table of another package.
-This example has groups of rows, a header cell over two columns and a
-note:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/word_table.html">word_table</a></span><span class="op">(</span></span>
-<span>  <span class="st">"tab_2_outcomes"</span>,</span>
-<span>  caption <span class="op">=</span> <span class="st">"**Table 2.** Outcomes at 6 weeks."</span>,</span>
-<span>  note <span class="op">=</span> <span class="st">"The odds ratios are adjusted for age."</span>,</span>
-<span>  group <span class="op">=</span> <span class="st">"Set"</span>,</span>
-<span>  spanners <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"6 weeks"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"n (%)"</span>, <span class="st">"Odds ratio (95% CI)"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  path <span class="op">=</span> <span class="va">values_file</span>,</span>
-<span>  blocks_file <span class="op">=</span> <span class="va">blocks_file</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<ul>
-<li>
-<strong>Groups.</strong> The formatter returns the group of each row
-as a column, here <code>Set</code>. A total has <code>NA</code>
-there.</li>
-<li>
-<strong>A wide table</strong> gets a page of its own with
-<code>landscape = TRUE</code>. Do not write <code>::: landscape</code>
-around it.</li>
-<li>
-<strong>Text in a cell</strong> can have <code>**bold**</code>,
-<code>*italic*</code>, <code>^superscript^</code>,
-<code>~subscript~</code>, <code>[highlight]{.mark}</code> and
-<code>&lt;br&gt;</code> for a new line.</li>
-<li>
-<strong>An interval beside other text.</strong> In a cell such as
-<code>HR 1.21 (1.05 to 1.40)</code>, write the interval with
-<code>to</code>, and a negative number with the minus sign −. A line can
-break after a hyphen.</li>
-<li>
-<strong>The widths, the side and the font.</strong> The help page
-tells how <code><a href="../reference/word_table.html">word_table()</a></code> sets the widths and the side of the
-columns. It also tells which fonts keep a number on one line.</li>
-<li>
-<strong>The place.</strong> Put the chunk directly in the text, not
-in a list or a callout. Do not give it a label that starts with
-<code>tbl-</code>.</li>
-<li>
-<strong>The page.</strong> <code><a href="../reference/render_built.html">render_built()</a></code> starts a new
-page before a table or a figure that directly follows another one. So
-write no page break between them.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="the-header-of-the-file">The header of the file<a class="anchor" aria-label="anchor" href="#the-header-of-the-file"></a>
-</h3>
-<p>The header has
-<code>format: {docx: default, gfm: {wrap: none}}</code>.
-<code>gfm</code> writes the rendered <code>.md</code> beside the
-<code>.docx</code>. <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and the text rules of
-<code><a href="../reference/check_all.html">check_all()</a></code> read that <code>.md</code>. Without one of the
-two formats, <code><a href="../reference/render_built.html">render_built()</a></code> stops.</p>
-<p><code>wrap: none</code> keeps each paragraph and each caption on one
-line of the <code>.md</code>. Without it, Pandoc breaks them over lines.
-<code><a href="../reference/cross_references.html">cross_references()</a></code> and <code><a href="../reference/text_notes.html">text_notes()</a></code> read line
-by line, so they miss a pointer or a phrase that goes over a line
-break.</p>
-<p>The header also has <code>engine: knitr</code>. Without it, Quarto
-does not run the inline R code of a file that has no R chunk, and the
-render does not stop.</p>
-<p>Quarto renders the <code>.qmd</code> with <code>resources/</code> as
-the working directory, so the paths go up from <code>resources/</code>
-to <code>results/</code> and to <code>manuscript/</code>. A draft names
-one values file, with its whole path and only in files at the top of
-<code>resources/</code>: the <code>blocks_values</code> of
-<code><a href="../reference/render_built.html">render_built()</a></code>. The rule
-<code>built_reads_own_version</code> of <code><a href="../reference/check_all.html">check_all()</a></code> fails
-each other piece of text that holds <code>.qs2</code> in the
-<code>.qmd</code> and <code>.R</code> files of <code>resources/</code>,
-also in a comment. So the record of the draft tells whether its values
-are fake.</p>
-<p>A draft is a folder <code>manuscript/built/v001_m01/</code>: the
-analysis version, then the number of the draft. The top of the draft
-holds only the <code>.docx</code> files, the copies of the outputs, the
-folder <code>resources/</code> and the manifest of
-<code><a href="../reference/freeze_built.html">freeze_built()</a></code>. The <code>.docx</code> files include the
-checklist tables <code>checklist_&lt;id&gt;.docx</code> of
-<code><a href="../reference/make_checklists.html">make_checklists()</a></code>.</p>
-<p>A coauthor returns an edited draft as
-<code>manuscript/manual/v001_m01_AB.docx</code>. <code>AB</code> is the
-initials of the coauthor: 2 to 4 capital letters, with an optional digit
-after them. An optional <code>_si</code> before <code>.docx</code> marks
-the supplement. The rule <code>draft_names</code> of
-<code><a href="../reference/check_all.html">check_all()</a></code> checks the name of each draft folder and the
-name of each coauthor file.</p>
-<p>A Word file that exists before the first draft goes into
-<code>manuscript/manual/</code> too, as <code>v001_m00_AB.docx</code>.
-Draft <code>m01</code> is then the first draft that writeit builds. A
-project MAY have only Word files. The rules on the draft folder then
-give SKIP, and the rules that read a manuscript read the newest Word
-file.</p>
-<p>In one round of edits, each coauthor edits the same draft
-<code>mK</code>. The next draft <code>m(K+1)</code> includes the edits
-of each coauthor file of that round. Its entry in
-<code>CHANGELOG.md</code> names each coauthor file.</p>
-</div>
+what the paper shows. Stage 2 writes it, with <a href="#stage-2-write">“Stage 2: write”</a>, <a href="methods-results-and-displays.html">Methods, results and
+displays</a>, <a href="build-and-check-a-draft.html">Build and check a
+draft</a> and <a href="working-with-coauthors.html">Working with
+coauthors</a>. Do not write manuscript prose in stage 1.</p>
 </div>
 <div class="section level2">
 <h2 id="the-fixed-rules">The fixed rules<a class="anchor" aria-label="anchor" href="#the-fixed-rules"></a>
@@ -690,8 +262,8 @@ instruction and at most 25 in a description. Markdown has no hard line
 wraps.</li>
 <li>
 <strong>No mannered prose.</strong> Say the thing plainly, in the
-main text, the supplement and generated table text. The section “Prose
-patterns” lists the shapes to remove.</li>
+main text, the supplement and generated table text. The section <a href="prose-patterns.html#prose-patterns">“Prose patterns”</a> lists the
+shapes to remove.</li>
 <li>
 <strong>Ask the lead author before each judgement call:</strong> the
 primary estimand, the contrasts to show, an arguable coauthor sentence,
@@ -724,37 +296,37 @@ other function of writeit downloads a file.</p>
 <p>Give an item that the paper does not need the key
 <code>not_applicable</code>, with the reason. This is an entry of
 <code>guidelines/strobe.yml</code> with the key:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"16b"</span></span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Results"</span></span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main results"</span></span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> result</span></span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="at">    </span><span class="fu">not_applicable</span><span class="kw">:</span><span class="at"> </span><span class="st">"No continuous variable was categorized."</span></span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"(b) Report category boundaries when continuous variables were categorized"</span></span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"16b"</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Results"</span></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main results"</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> result</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="at">    </span><span class="fu">not_applicable</span><span class="kw">:</span><span class="at"> </span><span class="st">"No continuous variable was categorized."</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"(b) Report category boundaries when continuous variables were categorized"</span></span></code></pre></div>
 <p>Each kind of item MAY have the key <code>not_applicable</code>:
 <code>result</code>, <code>prose</code> and <code>author</code>.</p>
 <p>A prose or an author item gets the key <code>reported_in</code>, with
 the place in the paper as you want to print it. The checklist then has
 that text in the column Reported in, and no function compares it with
 the headings:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"5"</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Methods"</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Setting"</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> prose</span></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="at">    </span><span class="fu">reported_in</span><span class="kw">:</span><span class="at"> </span><span class="st">"SAP, Section 2"</span></span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"Describe the setting, locations, and relevant dates"</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">item</span><span class="kw">:</span><span class="at"> </span><span class="st">"5"</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="at">    </span><span class="fu">section</span><span class="kw">:</span><span class="at"> </span><span class="st">"Methods"</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="at">    </span><span class="fu">topic</span><span class="kw">:</span><span class="at"> </span><span class="st">"Setting"</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="at">    </span><span class="fu">kind</span><span class="kw">:</span><span class="at"> prose</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="at">    </span><span class="fu">reported_in</span><span class="kw">:</span><span class="at"> </span><span class="st">"SAP, Section 2"</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="at">    </span><span class="fu">text</span><span class="kw">:</span><span class="at"> </span><span class="st">"Describe the setting, locations, and relevant dates"</span></span></code></pre></div>
 <p>Some checklists have entries for one design only. The key
 <code>designs</code> at the top of the file lists the designs. Pick one
 with the key <code>design</code> below it, and the items of the other
 designs go away:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">designs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">cohort</span><span class="kw">,</span><span class="at"> case-control</span><span class="kw">,</span><span class="at"> cross-sectional</span><span class="kw">]</span></span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">design</span><span class="kw">:</span><span class="at"> cohort</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">designs</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">cohort</span><span class="kw">,</span><span class="at"> case-control</span><span class="kw">,</span><span class="at"> cross-sectional</span><span class="kw">]</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">design</span><span class="kw">:</span><span class="at"> cohort</span></span></code></pre></div>
 <p>The rule <code>guidelines_covered</code> gives a WARN for each result
 item without a block and without the key <code>not_applicable</code>.
 The WARN stays until a block names the item in <code>items</code>, or
 the item gets the key <code>not_applicable</code>.</p>
 </li>
-<li><p><strong>The design notes</strong> of the section “Design notes”,
-and the notes of the project when it has its own.</p></li>
+<li><p><strong>The design notes</strong> of the section <a href="design-notes.html#design-notes">“Design notes”</a>, and the notes
+of the project when it has its own.</p></li>
 <li><p><strong>The results file and its specification.</strong> The
 specification is the file of settings that produced the results, such as
 the eligibility, the outcomes and the contrasts. Read it. Check that the
@@ -817,25 +389,16 @@ holds it.</p>
 <tr class="odd">
 <td>Coauthor text exists, usually in the Introduction and the
 Discussion</td>
-<td>Edit minimally. Change a sentence only when the results make it
-false or it breaks a fixed rule. Keep the rest verbatim, with its
-citations, and also each text that is published already. List each
-changed sentence, before and after.</td>
+<td>Edit minimally.</td>
 </tr>
 <tr class="even">
 <td>No text exists, and the content is the lead author’s, such as the
 literature or the clinical implications</td>
-<td>Write a plan from the writing guide: one bullet for each paragraph,
-with what it does and the checklist items it carries. Mark the plan for
-the lead author. Do not invent literature.</td>
+<td>Write a plan.</td>
 </tr>
 <tr class="odd">
 <td>Methods and Results</td>
-<td>Write them in full. The Methods and the SAP follow the sources of
-the design notes and the checklist, item by item. The Results and the
-supplement follow <code>manuscript/display.md</code>, item by item. The
-next four sections give the rules. Each result is a <code><a href="../reference/txt.html">txt()</a></code>
-call.</td>
+<td>Write them in full.</td>
 </tr>
 <tr class="even">
 <td>Abstract, title, keywords and lay summary</td>
@@ -844,1232 +407,28 @@ items that belong there.</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level2">
-<h2 id="methods-and-sap">Methods and SAP<a class="anchor" aria-label="anchor" href="#methods-and-sap"></a>
-</h2>
-<p>A paper has three parts: the main Methods, a statistical analysis
-plan (SAP) and the supplementary results. <strong>There is no
-supplementary methods section.</strong> The SAP is a document of its
-own, such as <code>sap.qmd</code> in <code>resources/</code>. It holds
-each detail that the main Methods leave out.</p>
-<p>In this section and the next three, a rule without SHOULD or MAY is a
-MUST.</p>
-<div class="section level3">
-<h3 id="the-main-methods">The main Methods<a class="anchor" aria-label="anchor" href="#the-main-methods"></a>
-</h3>
 <ul>
 <li>
-<strong>Order.</strong> The Methods SHOULD give the design, the
-setting, the participants, the unit of analysis, the measurements and
-their timing. The comparison groups, the primary outcome and the
-secondary outcomes come next.</li>
+<strong>Coauthor text exists, usually in the Introduction and the
+Discussion.</strong> Edit minimally. Change a sentence only when the
+results make it false or it breaks a fixed rule. Keep the rest verbatim,
+with its citations, and also each text that is published already. List
+each changed sentence, before and after.</li>
 <li>
-<strong>Each paragraph has one purpose.</strong> <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3987331/" class="external-link">Araújo’s
-viewpoint</a> has a planning exercise, and its paragraph counts are
-suggestions.</li>
+<strong>No text exists, and the content is the lead author’s, such
+as the literature or the clinical implications.</strong> Write a plan
+from the writing guide: one bullet for each paragraph, with what it does
+and the checklist items it carries. Mark the plan for the lead author.
+Do not invent literature.</li>
 <li>
-<strong>Set the word limit of each section by the journal before you
-write.</strong> To shorten, cut repetition first, and keep what a reader
-needs to judge bias, precision and reproducibility.</li>
-<li>
-<strong>The opening paragraph of “Statistical analysis” MUST hold
-only what applies to every analysis, or to all but those that it
-names.</strong> That is the adjustment set, the clustering, the order of
-global and individual tests, and the software.</li>
-<li>
-<strong>Check each statement of that paragraph against the
-code,</strong> and name each exception: “We clustered the standard
-errors by school, except in the laboratory models.”</li>
-<li>
-<strong>Each analysis MUST have its own <code>###</code>
-subheading</strong> below “Statistical analysis”, with one paragraph
-that points to its section of the SAP. An exploratory analysis says so
-in its heading: “Hours of sleep, exploratory”.</li>
-<li><strong>The Methods and the Results MUST use the same subheadings in
-the same order.</strong></li>
-<li>
-<strong>The Methods SHOULD NOT cite a supplementary figure.</strong>
-The Results cite them, so their numbers follow the order of the
-Results.</li>
-<li>
-<strong>Name the model once.</strong> Say what it estimates in the
-units of the outcome, what the comparison means and why it has its
-covariates.</li>
-<li>
-<strong>Cover missing data, repeated observations, uncertainty and
-multiplicity</strong> where they matter. The essential assumptions stay
-in the main Methods.</li>
-<li>
-<strong>A detail of a method MUST survive when its sentence
-moves.</strong> “A global Wald test” does not become “a global
-test”.</li>
-<li>
-<strong>Software.</strong> The main text names R and the analysis
-package with their versions, and does not cite them. The versions come
-from the manifest of the results file, because the version at the render
-can differ.</li>
+<strong>Methods and Results.</strong> Write them in full. The
+Methods and the SAP follow the sources of the <a href="design-notes.html#design-notes">design notes</a> and the
+checklist, item by item. The Results and the supplement follow
+<code>manuscript/display.md</code>, item by item. The sections <a href="methods-results-and-displays.html#methods-and-sap">“Methods and
+SAP”</a>, <a href="methods-results-and-displays.html#results">“Results”</a>, <a href="methods-results-and-displays.html#the-supplement">“The
+supplement”</a> and <a href="methods-results-and-displays.html#displays">“Displays”</a> give
+the rules. Each result is a <code><a href="../reference/txt.html">txt()</a></code> call.</li>
 </ul>
-</div>
-<div class="section level3">
-<h3 id="the-sap">The SAP<a class="anchor" aria-label="anchor" href="#the-sap"></a>
-</h3>
-<ul>
-<li>
-<strong>What it holds:</strong> the model specifications, the
-estimators, the multiplicity families, the software and the code lists.
-A code list, such as the diagnosis codes of an outcome, is next to its
-definition, and has no column names.</li>
-<li>
-<strong>The SAP describes the analyses as performed,</strong> and it
-MAY be written after them. An analysis that was added after the results
-were seen is labelled post hoc or exploratory, in the SAP and in the
-main text.</li>
-<li>
-<strong>Comparisons.</strong> Group them as reported, and as planned
-but not reported, with a reason of one line. Do not use a table of
-amendments, and do not give a comparison a new number.</li>
-<li>
-<strong>Preregistration.</strong> If it is true, write “The study
-was not preregistered.” once.</li>
-<li>
-<strong>Eligibility.</strong> An inclusion criterion never stands
-among the exclusions. A washout period that the design requires is an
-inclusion criterion.</li>
-<li>
-<strong>Risks with death as a censoring event</strong> are net
-risks. “Cause-specific” is a name for hazards.</li>
-<li>
-<strong>Pointers</strong> have the form “SAP, Section 4”, or “SAP,
-Sections 4 to 6”. No rule of <code><a href="../reference/check_all.html">check_all()</a></code> reads them, so
-when a section moves, correct each one and check that it lands on its
-topic.</li>
-<li>
-<strong>Software citations.</strong> The SAP cites R and each
-package from its own <code><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation()</a></code>. Cite the primary paper of
-a package when it has one, and else the first entry of its
-<code><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation()</a></code>.</li>
-<li>
-<strong>Capitals in BibTeX.</strong> Protect the capitals of a
-package title, as in
-<code>{{writeit}: File Contract Between an Analysis and Its Paper}</code>.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="text-about-a-package">Text about a package<a class="anchor" aria-label="anchor" href="#text-about-a-package"></a>
-</h3>
-<ul>
-<li>
-<strong>Copy the definition.</strong> When a package implements the
-definition of an exposure or an outcome, copy the methods text of that
-package, trimmed to the options in use. You MUST NOT write or paraphrase
-that text by hand.</li>
-<li>
-<strong>Two reviewers check the copy</strong> against the source of
-the package. They change nothing, and they do not see the reasoning of
-the writer.</li>
-<li>
-<strong>A sentence that says what a package does MUST cite its
-source:</strong> the vignette, the code or the rules table. Do not name
-the functions of a package in the text.</li>
-<li>
-<strong>Numbers in that text</strong> are constants of the package.
-Compute each one in the <code>.qmd</code>, from the version of the
-package that made the data.</li>
-<li>
-<strong>A hidden chunk asserts each rule that code can
-check,</strong> and stops the render when a sentence is false. The text
-MUST NOT claim a check that the chunk does not run.</li>
-<li>
-<strong>Versions.</strong> Name the version of the package that made
-the data, not the installed or the newest one. When nothing recorded it,
-say how you established it.</li>
-<li>
-<strong>A limit attaches to one item.</strong> “Homework and screen
-time, up to 3 hours” reads as a limit on both. Write “screen time, up to
-3 hours, and homework”.</li>
-</ul>
-</div>
-</div>
-<div class="section level2">
-<h2 id="results">Results<a class="anchor" aria-label="anchor" href="#results"></a>
-</h2>
-<ul>
-<li>
-<strong>Start with the population and its denominators.</strong>
-Then give the estimate of the primary estimand with its reference, units
-and interval, and after it the secondary outcomes.</li>
-<li><strong>The abstract, the displays, the principal findings and the
-conclusion keep this sequence.</strong></li>
-<li>
-<strong>Label each sensitivity, exploratory and post hoc
-analysis</strong> as such.</li>
-<li>
-<strong>State the size and the direction of the main
-differences.</strong> Do not list significance tests, explain mechanisms
-or repeat each cell of a table in prose.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="the-supplement">The supplement<a class="anchor" aria-label="anchor" href="#the-supplement"></a>
-</h2>
-<p>The rules for the prose of the main text apply to the supplement
-too.</p>
-<ul>
-<li>
-<strong>The supplement holds only results:</strong> tables, figures,
-their captions and notes, and the reporting checklists. A detail that
-depends on the data is a result, such as the number of exposed persons
-in each model.</li>
-<li>
-<strong>A caption points to the SAP</strong> and never explains a
-method.</li>
-<li>
-<strong>A checklist item on the methods points to a section of the
-SAP,</strong> in the key <code>reported_in</code>: “SAP, Section
-4”.</li>
-<li>
-<strong>Keep only sentences that add scientific information or that
-the journal requires.</strong> Remove rhetorical questions, such as
-“What does Table S2 show?”.</li>
-<li>
-<strong>Remove instructions to the reader and text on files or
-production,</strong> such as “Open the second sheet of the
-workbook.”</li>
-<li>
-<strong>A heading describes its content:</strong> “Attrition by
-school”, not “Reading the results”.</li>
-<li>
-<strong>Remove a display or a comment that repeats another one, and
-keep each distinct analysis.</strong> Counts after each step can match a
-flow chart and still be the only source of a number.</li>
-<li><strong>Ask before you drop information that is nowhere
-else.</strong></li>
-<li>
-<strong>Cite supplementary data by the label of the
-publication,</strong> such as “Supplementary Data 1”, not by a file
-name.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="displays">Displays<a class="anchor" aria-label="anchor" href="#displays"></a>
-</h2>
-<p>A reader MUST understand each table and figure without the text
-around it.</p>
-<div class="section level3">
-<h3 id="titles-captions-and-notes">Titles, captions and notes<a class="anchor" aria-label="anchor" href="#titles-captions-and-notes"></a>
-</h3>
-<ul>
-<li>
-<strong>The title is short and descriptive.</strong> The caption
-does not repeat it.</li>
-<li>
-<strong>A note has only what a reader needs to read the
-display:</strong> units, the adjustment, abbreviations, and what would
-mislead without it.</li>
-<li>
-<strong>A note does not say</strong> what the software does, what
-the Methods say, that all is well or that a small number is small.</li>
-<li>
-<strong>Length.</strong> The caption and the note of a table have at
-most 80 words together, and the legend of a figure at most 100. The rule
-<code>display_text_length</code> gives a WARN above this.</li>
-<li>
-<strong>A caption says which population a count describes</strong>
-when the display does not show it, such as eligible before the
-comparators were drawn, or enrolled.</li>
-<li>
-<strong>Say what each colour represents.</strong> Keep a positive
-screen apart from a diagnosis.</li>
-<li>
-<strong>Abbreviations.</strong> Define one at its first use in each
-document, and only when the document uses it again. In a caption, define
-only one that is not common in the field.</li>
-<li>
-<strong>Captions are in the <code>.qmd</code>,</strong> never in the
-saved figure. A figure has no title inside the plot.</li>
-<li>
-<strong>Each display has one caption.</strong> The text cites each
-display, for the first time in the order of the numbers, without a
-gap.</li>
-<li>
-<strong>Add no symbol or note to a table that weakens the estimates
-of the study.</strong> An asterisk reads as statistical
-significance.</li>
-<li><strong>Give the interval of each estimate that has one in the
-results.</strong></li>
-<li><strong>Say in a note when the weights are extreme or an estimate is
-unstable.</strong></li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="names-order-and-colours">Names, order and colours<a class="anchor" aria-label="anchor" href="#names-order-and-colours"></a>
-</h3>
-<ul>
-<li>
-<strong>The name of a group MUST be unambiguous.</strong> “Both
-sports” can mean two groups or one group that plays both, so write
-“football and swimming”.</li>
-<li>
-<strong>Define a short name</strong> at its first use in the
-Methods, in captions like an abbreviation and at the top of the
-supplement. The abstract and the highlights use words.</li>
-<li>
-<strong>One function maps the levels of the data to the display
-names.</strong> Put it in <code>manuscript/formatters.R</code>, where
-the tables and the figures can call it.</li>
-<li>
-<strong>One constant holds the colours by name.</strong> Put it in
-<code>manuscript/blocks.R</code>, such as
-<code>DRAW_COLOURS</code>.</li>
-<li>
-<strong>A comparison has one number, one name, one place in the
-order and one colour everywhere.</strong> Take them from the table that
-defines the comparisons.</li>
-<li>
-<strong>A sensitivity analysis has one name</strong> in the SAP, the
-text and the tables. A label that the coauthors agreed on wins.</li>
-<li>
-<strong>Name the reference</strong> of the exposure, and that of the
-outcome where it has one. Label each alternative reference group.</li>
-<li>
-<strong>A column header names the comparison and its
-number,</strong> not an internal definition such as “definition
-2b”.</li>
-<li>
-<strong>A wrong label is ours to correct,</strong> also when a
-package wrote it.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="tables-and-figures">Tables and figures<a class="anchor" aria-label="anchor" href="#tables-and-figures"></a>
-</h3>
-<ul>
-<li>
-<strong>Comparisons against one reference</strong> SHOULD stand in
-parallel columns, and related rows SHOULD have a section heading. Do not
-choose columns only by significance.</li>
-<li>
-<strong>Tables that belong together have the same rows,</strong>
-such as one table for each follow-up. A wide table MAY be split by
-follow-up.</li>
-<li>
-<strong>The parts of a subtotal add up to it</strong> before they
-are rounded.</li>
-<li>
-<strong>Categories that exclude each other</strong> SHOULD be one
-100% bar for each group, with its denominator and all percentages.</li>
-<li>
-<strong>Name the base of a percentage.</strong> A percentage of all
-persons differs from a percentage of those with a positive screen.</li>
-<li>
-<strong>The primary figure SHOULD stay focused.</strong> Secondary
-plots MAY go to the supplement.</li>
-<li>
-<strong>Ratio axes.</strong> A ratio axis is on the log2 scale, with
-symmetric breaks (0.5, 0.71, 1, 1.41, 2) and no zero.</li>
-<li>
-<strong>Look at each saved figure</strong> before you finish the
-draft.</li>
-</ul>
-</div>
-</div>
-<div class="section level2">
-<h2 id="build-a-draft">Build a draft<a class="anchor" aria-label="anchor" href="#build-a-draft"></a>
-</h2>
-<p>Run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> first when a block has a figure or a
-table. Then three functions build a draft, in this order:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">draft</span> <span class="op">&lt;-</span> <span class="st">"manuscript/built/v001_m01"</span></span>
-<span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/render_built.html">render_built</a></span><span class="op">(</span></span>
-<span>  <span class="va">draft</span>,</span>
-<span>  blocks_file <span class="op">=</span> <span class="st">"manuscript/blocks.R"</span>,</span>
-<span>  blocks_values <span class="op">=</span> <span class="st">"results/v001/blocks.qs2"</span>,</span>
-<span>  output <span class="op">=</span> <span class="st">"results/v001/output"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_checklists.html">make_checklists</a></span><span class="op">(</span></span>
-<span>  <span class="va">draft</span>,</span>
-<span>  blocks_file <span class="op">=</span> <span class="st">"manuscript/blocks.R"</span>,</span>
-<span>  blocks_values <span class="op">=</span> <span class="st">"results/v001/blocks.qs2"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/check_all.html">check_all</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/freeze_built.html">freeze_built</a></span><span class="op">(</span><span class="va">draft</span><span class="op">)</span></span></code></pre></div>
-<p>Run <code><a href="../reference/check_all.html">check_all()</a></code> and the other steps of “Check the draft”
-before <code><a href="../reference/freeze_built.html">freeze_built()</a></code>. Correct each finding and build the
-same draft again. After the freeze, each correction needs a new draft
-number.</p>
-<p>Before the build, put the <code>.qmd</code> files and
-<code>reference.docx</code> in
-<code>manuscript/built/v001_m01/resources/</code>. Name the
-<code>.qmd</code> of the supplement <code>&lt;stem&gt;_si.qmd</code>,
-such as <code>manuscript_si.qmd</code>. Its rendered <code>.md</code> is
-then <code>manuscript_si.md</code>, and the rule
-<code>no_list_lines</code> lets a file that ends in <code>_si.md</code>
-hold lists. It does the same for <code>sap.md</code>, from the
-<code>sap.qmd</code> of the SAP. To use another pattern, set the
-parameter <code>supplement</code> of <code>no_list_lines</code> in
-<code>writeit.yml</code>.</p>
-<p><code>reference.docx</code> is optional. Without it, Pandoc uses its
-own styles. <code><a href="../reference/render_built.html">render_built()</a></code> gives the file to Quarto, so the
-header of the <code>.qmd</code> does not name it. Make
-<code>reference.docx</code> from the Word file of the coauthor with
-<code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code>. For draft m01, that is
-<code>manuscript/manual/v001_m00_AB.docx</code>. In this example, the
-styles from the coauthor’s edit of draft m01 go into the next draft,
-<code>v001_m02</code>:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/make_styles_docx.html">make_styles_docx</a></span><span class="op">(</span></span>
-<span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
-<span>  <span class="st">"manuscript/built/v001_m02/resources/reference.docx"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<ul>
-<li>
-<strong>What the new file holds:</strong> the styles, the theme and
-the fonts of the coauthor’s file. It also has the style
-<code>Note</code>, in red, and the style <code>Table Note</code>, for
-the note below a table.</li>
-<li>
-<strong>Never pass the coauthor’s file to Pandoc as
-<code>reference-doc</code>.</strong> Pandoc copies the last section
-properties of that file, with any tracked layout change. Word then does
-not open the output, and Pandoc reports no error.</li>
-<li>
-<strong>The page.</strong> <code><a href="../reference/word_table.html">word_table()</a></code> and
-<code><a href="../reference/render_built.html">render_built()</a></code> take the paper size and the margins of
-<code>reference.docx</code>. The file of <code><a href="../reference/make_styles_docx.html">make_styles_docx()</a></code>
-gives none, so the page is then A4 with margins of 2.54 cm.</li>
-</ul>
-<p>The three functions do these steps:</p>
-<ol style="list-style-type: decimal">
-<li>
-<code><a href="../reference/render_built.html">render_built()</a></code> first deletes the files of an earlier
-build. It copies each file at the top of
-<code>results/v001/output/</code> into the draft, and renders each
-<code>.qmd</code> file of <code>resources/</code> with Quarto. The
-<code>.docx</code> files go to the top of the draft, and the
-<code>.md</code> files stay in <code>resources/</code>. It also writes
-the record <code>resources/rendered.tsv</code> of what the draft shows.
-Its help page lists the cases in which it stops.</li>
-<li>
-<code><a href="../reference/make_checklists.html">make_checklists()</a></code> writes the filled-in table of each
-checklist file of <code>guidelines/</code>:
-<code>resources/checklist_&lt;id&gt;.md</code>, and
-<code>checklist_&lt;id&gt;.docx</code> at the top of the draft. A result
-item gets the status <code>numbers found</code> only when each formatted
-string of each of its blocks occurs in the text. A result item whose
-blocks have only figures gets <code>no number</code>, and a reader
-checks it. The column Reported in names the section with the caption of
-the figure or the table, and each section with a result of the item. A
-journal gets the <code>.docx</code>, which names no file. The
-<code>.md</code> lists the sources, for the project.</li>
-<li>
-<code><a href="../reference/freeze_built.html">freeze_built()</a></code> writes the manifest
-<code>built.frozen.md5</code> with the md5 of each file of the
-draft.</li>
-</ol>
-<p><strong>When a draft is old, render it again in the same
-folder.</strong> When it is frozen, or a coauthor got it, build the next
-draft in a new folder, such as <code>manuscript/built/v001_m02/</code>.
-A frozen draft MUST NOT change.</p>
-<p>The rule <code>draft_current</code> compares the record
-<code>resources/rendered.tsv</code> with the project. It fails when a
-value, an analysis file, a format, the name of a table,
-<code>manuscript/formatters.R</code> or the code of
-<code>manuscript/blocks.R</code> changed after the render. A new run of
-the analysis with the same values and the same code leaves the draft
-current. It also fails when a rendered file, a copied output or a file
-that was in <code>resources/</code> at the render changed. A new number
-of a figure alone does not fail this rule. Put each R script and each
-part that a <code>.qmd</code> reads in <code>resources/</code>. The rule
-fails a file that reads code from outside that folder with
-<code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code>, <code><a href="https://rdrr.io/r/base/sys.source.html" class="external-link">sys.source()</a></code>,
-<code><a href="https://rdrr.io/pkg/knitr/man/read_chunk.html" class="external-link">knitr::read_chunk()</a></code>, <code>child</code> or
-<code>{{&lt; include &gt;}}</code>.</p>
-<p><strong>To give a figure or a table a new number,</strong> change the
-number in its name in <code>manuscript/blocks.R</code>, such as
-<code>tab_1_weekly</code> to <code>tab_2_weekly</code>. Run
-<code><a href="../reference/draw_blocks.html">draw_blocks()</a></code>, correct the names, the captions and the
-pointers in the <code>.qmd</code> files, and render. The analysis does
-not run again. An old <code>word_table("tab_1_weekly")</code> or an old
-image path stops the render. A block can also move in the list
-<code>blocks</code>.</p>
-<p>After a FAIL, run <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> and then
-<code><a href="../reference/render_built.html">render_built()</a></code>. When <code><a href="../reference/draw_blocks.html">draw_blocks()</a></code> wrote a new
-file and no render followed, the copies in the draft differ from the
-output folder, and the rule <code>built_outputs_current</code>
-fails.</p>
-<p><code><a href="../reference/render_built.html">render_built()</a></code>, <code><a href="../reference/make_checklists.html">make_checklists()</a></code> and
-<code><a href="../reference/freeze_built.html">freeze_built()</a></code> stop on a frozen draft. The rule
-<code>frozen_versions_unchanged</code> of <code><a href="../reference/check_all.html">check_all()</a></code> fails
-when a file of a frozen draft changed.</p>
-</div>
-<div class="section level2">
-<h2 id="check-the-draft">Check the draft<a class="anchor" aria-label="anchor" href="#check-the-draft"></a>
-</h2>
-<p>Run these checks in this order. Fix each finding before the next
-check.</p>
-<ol style="list-style-type: decimal">
-<li>
-<p><strong><code><a href="../reference/check_all.html">check_all()</a></code>.</strong> It runs the rules of
-the rule set that <code>writeit.yml</code> names. They check the results
-file, the blocks, the drafts and their text, the checklist files and the
-code. The reference page of <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> lists each
-writeit rule. In a session that is not interactive, it quits R with
-status 1 after a FAIL.</p>
-<p><strong>The pages.</strong> The rule <code>word_pages</code> converts
-each Word file of the draft with LibreOffice. It fails a split number of
-a table, a word outside the margins and a blank page. It also fails a
-table or a figure on the page of the one that it directly follows. It
-needs <code>soffice</code> of LibreOffice, and <code>pdftotext</code>,
-<code>pdffonts</code> and <code>pdftoppm</code> of poppler-utils, on the
-<code>PATH</code>. Without them, or when one of them fails, it gives
-SKIP, so nobody read the pages. When the computer does not have the font
-of a table or of the text, a fault that can come from the other font is
-a WARN of <code>word_pages_font</code>.</p>
-</li>
-<li><p><strong>The check script of the project, on the <code>.qmd</code>
-files and the rendered <code>.md</code> files.</strong>
-<code><a href="../reference/check_all.html">check_all()</a></code> checks none of the three points below, so the
-project MUST have its own script for them.</p></li>
-<li><p><strong>The sections and the word count.</strong> The rule
-<code>document_sections</code> of <code><a href="../reference/check_all.html">check_all()</a></code> checks both.
-“The sections and their limits” below shows it. When the journal counts
-in another way, count by script.</p></li>
-<li><p><strong>The text notes, with <code><a href="../reference/text_notes.html">text_notes()</a></code> on the
-rendered <code>.md</code>.</strong> It lists each line with an
-unfinished marker, a word that often marks mannered prose, a corrective
-contrast or a reader instruction.</p></li>
-<li><p><strong>The walk of the journal rubric.</strong> Mark each
-criterion of the rubric as met, not met, or out of scope with the
-reason.</p></li>
-<li><p><strong>An independent review by a second AI model,</strong>
-against the rubric, in at most two rounds.</p></li>
-<li><p><strong>The read of each display alone.</strong> A reader gets 20
-seconds for one display, without the text. The reader names the
-population, the denominator, the comparison, the outcome, the time
-point, the units, the main result and its uncertainty. Revise the
-display when one is missing.</p></li>
-<li><p><strong>The prose read by a fresh reader,</strong> last but one.
-It covers the manuscript, the SAP, the supplement, the captions and the
-table notes.</p></li>
-<li><p><strong>The cross-reference sweep, with
-<code><a href="../reference/cross_references.html">cross_references()</a></code> and the rule
-<code>cross_references_found</code>,</strong> last.</p></li>
-</ol>
-<div class="section level3">
-<h3 id="the-sections-and-their-limits">The sections and their limits<a class="anchor" aria-label="anchor" href="#the-sections-and-their-limits"></a>
-</h3>
-<p>Give the headings of each document and their word limits in
-<code>writeit.yml</code>. <code>manuscript</code> is the name of the
-file <code>manuscript.qmd</code>:</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="at">  </span><span class="fu">document_sections</span><span class="kw">:</span></span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="at">    </span><span class="fu">documents</span><span class="kw">:</span></span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a><span class="at">      </span><span class="fu">manuscript</span><span class="kw">:</span></span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a><span class="at">        </span><span class="fu">total</span><span class="kw">:</span><span class="at"> </span><span class="dv">5000</span></span>
-<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a><span class="at">        </span><span class="fu">sections</span><span class="kw">:</span></span>
-<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a><span class="at">          </span><span class="fu">Abstract</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">250</span><span class="kw">}</span></span>
-<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a><span class="at">          </span><span class="fu">Methods</span><span class="kw">:</span></span>
-<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a><span class="at">            </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">1000</span></span>
-<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="at">            </span><span class="fu">sections</span><span class="kw">:</span></span>
-<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a><span class="at">              </span><span class="fu">Study population</span><span class="kw">:</span></span>
-<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a><span class="at">              </span><span class="fu">Statistical analysis</span><span class="kw">:</span><span class="at"> </span><span class="kw">{</span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">400</span><span class="kw">}</span></span>
-<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a><span class="at">      </span><span class="fu">sap</span><span class="kw">:</span></span>
-<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a><span class="at">        </span><span class="fu">sections</span><span class="kw">:</span></span>
-<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a><span class="at">          </span><span class="fu">Study design</span><span class="kw">:</span></span></code></pre></div>
-<p>A heading without a limit MUST be there, with text.
-<code><a href="../reference/check_all.html">check_all()</a></code> fails a section that is missing, twice there,
-without text, out of order or too long. It prints the count of each
-named section, also when the rule passes. A section that is not in the
-list is allowed. <code>total</code> is the limit of the sum of the first
-sections of the list, here Abstract and Methods. So the list decides
-what it covers: name the keywords and the declarations only when they
-count. No heading counts, so an abstract of 250 words below its heading
-passes <code>max: 250</code>. The reference page of
-<code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> tells which words count.</p>
-</div>
-<div class="section level3">
-<h3 id="the-order-of-the-displays-and-of-their-names">The order of the displays and of their names<a class="anchor" aria-label="anchor" href="#the-order-of-the-displays-and-of-their-names"></a>
-</h3>
-<p>The rule <code>display_numbering</code> fails a file whose captions
-of one series are out of order, such as Table S1, S3, S2 in the
-supplement. It also fails a workbook or a sheet with the name
-<code>nonum_</code>.</p>
-<p>Give the names that each table has in one order, such as the groups
-of a comparison, in <code>writeit.yml</code>:</p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
-<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="at">  </span><span class="fu">display_names</span><span class="kw">:</span></span>
-<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="at">    </span><span class="fu">names</span><span class="kw">:</span></span>
-<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a><span class="at">      </span><span class="fu">groups</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Unexposed</span><span class="kw">,</span><span class="at"> Exposed before</span><span class="kw">,</span><span class="at"> Exposed during</span><span class="kw">]</span></span></code></pre></div>
-<p><code><a href="../reference/check_all.html">check_all()</a></code> then fails a sheet of
-<code>tables.xlsx</code> whose headers or first column have these names
-in another order. When a name has more columns, such as “Exposed: n” and
-“Exposed: %”, they stand next to each other. The rule does not find two
-columns of values that changed places below correct headers. The
-reference page of <code><a href="../reference/writeit_rules.html">writeit_rules()</a></code> tells how a cell matches
-a name.</p>
-</div>
-<div class="section level3">
-<h3 id="the-check-script-of-the-project">The check script of the project<a class="anchor" aria-label="anchor" href="#the-check-script-of-the-project"></a>
-</h3>
-<p>The check script of step 2 finds these three problems:</p>
-<ul>
-<li>
-<strong>In the <code>.qmd</code>:</strong> a typed result or a typed
-constant of a package. The rendered <code>.md</code> does not show
-whether a number was typed.</li>
-<li>
-<strong>In the <code>.md</code>:</strong> the wrong order of the
-primary measure in the abstract and in the conclusions.</li>
-<li>
-<strong>In the <code>.md</code>:</strong> an effect claim that
-breaks the significance wording of the fixed rules.</li>
-</ul>
-<p>Before you trust a pass from the script, show that it fails on a
-broken copy. Copy the <code>.qmd</code> and the rendered
-<code>.md</code>, and add the violation of each check to the file that
-it reads. Compare the md5 of each copy before and after, to show that
-the copy changed. Then the script MUST fail on the copies and pass on
-the real files.</p>
-<p>The rule <code>methods_no_results</code> fails a result in the
-Methods. A result is a value of a block that is an interval with a
-decimal, a p-value, a number with three or more significant digits, or a
-number with a number in brackets. A whole number below 1,000 and a whole
-number from 1900 to 2100 without a separator do not count. So the
-Methods MAY name an arm, a number of weeks, an age band such as 18-64 or
-a threshold such as 5%.</p>
-<p>The rules <code>no_em_dash</code>, <code>no_list_lines</code> and
-<code>no_internal_names</code> read the rendered <code>.md</code> files
-of the newest draft. When the newest draft is a coauthor
-<code>.docx</code>, each of them gives SKIP.</p>
-<p>A note of <code><a href="../reference/text_notes.html">text_notes()</a></code> is a candidate for the prose read
-of step 8, never a finding. For example, a scientific question in the
-Introduction is a note of the kind <code>reader instruction</code>, and
-it stays. For a submitted version, <code><a href="../reference/text_notes.html">text_notes()</a></code> MUST give
-no row of the kind <code>unfinished marker</code>.</p>
-<p>Add a regular expression for each internal label of the study to the
-parameter <code>extra</code> of <code>no_internal_names</code> in
-<code>writeit.yml</code>. A section where the journal asks for a list,
-such as “Key points”, MAY hold list lines. Put its level-1 or level-2
-heading in the parameter <code>lists_under</code> of
-<code>no_list_lines</code>:</p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">extends</span><span class="kw">:</span><span class="at"> writeit_2026_12_22</span></span>
-<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">rules</span><span class="kw">:</span></span>
-<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="at">  </span><span class="fu">no_internal_names</span><span class="kw">:</span></span>
-<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="at">    </span><span class="fu">extra</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">'\bNP[0-9]{2}\b'</span><span class="kw">]</span></span>
-<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="at">  </span><span class="fu">no_list_lines</span><span class="kw">:</span></span>
-<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a><span class="at">    </span><span class="fu">lists_under</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">Key points</span><span class="kw">]</span></span></code></pre></div>
-<p>In step 6, verify each finding against the code or its source before
-you act on it, also a finding of a person. Report which findings you
-rejected, and why. Reject one that only asks for more detail or more
-caveats, by the proportion rule.</p>
-<p><strong>Fix a sentence only when it misleads a reader on something
-that matters, or contradicts another part of the paper.</strong> Do not
-turn the Methods into the algorithm: that detail belongs in the
-documentation of the package. When generated text has a defect, correct
-the package and the document at the same time.</p>
-<p><strong>After an edit in step 6 or later, the writer renders the
-draft again and runs steps 1 to 5 again.</strong> The writer also reads
-each changed claim against its estimate, because a sentence can turn a
-finding around and keep the right numbers.</p>
-<p>The prose read of step 8 comes after steps 5 to 7, because their
-fixes add sentences. Mannered prose is most common in those new
-sentences. The section “Prose patterns” tells how to read.</p>
-<p>The cross-reference sweep of step 9 comes last, because each earlier
-edit can renumber a display or move a sentence.
-<code><a href="../reference/cross_references.html">cross_references()</a></code> lists each pointer of the rendered
-<code>.md</code> files to a table, a figure or a supplementary item,
-beside the title of the item. Give <code><a href="../reference/cross_references.html">cross_references()</a></code> the
-main text and the supplement together, because a pointer can point to
-the other file. Then run <code><a href="../reference/check_all.html">check_all()</a></code> again. Its rule
-<code>cross_references_found</code> fails on each pointer to an item
-with no caption or heading. A main-text “Table N”, “Figure N” or “Fig.
-N” needs no caption.</p>
-<p>From the second draft on, the rule <code>pointers_kept</code>
-compares each pointer with the same sentence of the draft before. It
-fails a pointer that names another display now, unless a title occurs
-twice or a display has no title. The help of <a href="../reference/writeit_rules.html"><code>writeit_rules()</code></a>
-lists what it does not compare. When a display only has a new title, the
-PASS line names the pointer.</p>
-<p>A pointer that was wrong in the first draft still passes, and so does
-one in a new sentence. So read each line, and ask whether the item holds
-what the sentence says.</p>
-<p>Keep the changelog in <code>CHANGELOG.md</code>. Each entry gives the
-finding, the edit and the evidence. The entry of a draft also has one
-line on the prose read: who read which files, the number of flags and
-the number applied. No rule checks this line:</p>
-<pre class="text"><code>Prose read: a second model read manuscript.md, sap.md and manuscript_si.md. 14 flags, 11 applied.</code></pre>
-</div>
-</div>
-<div class="section level2">
-<h2 id="deliver-the-draft">Deliver the draft<a class="anchor" aria-label="anchor" href="#deliver-the-draft"></a>
-</h2>
-<ul>
-<li>
-<strong>Commit the draft folder.</strong> Then
-<code>git diff --no-index</code> between the rendered <code>.md</code>
-of two drafts shows which numbers changed.</li>
-<li>
-<strong>Check the <code>.docx</code> before you send it.</strong>
-Unzip it and check that each <code>.xml</code> and <code>.rels</code>
-part parses.</li>
-<li>
-<strong>Look at the pages in Word.</strong> The rule
-<code>word_pages</code> reads them in LibreOffice. Word can break a line
-or a page at another place. A table with more than 7 columns gets
-<code>landscape = TRUE</code>.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="working-with-coauthors">Working with coauthors<a class="anchor" aria-label="anchor" href="#working-with-coauthors"></a>
-</h2>
-<div class="section level3">
-<h3 id="questions-and-notes">Questions and notes<a class="anchor" aria-label="anchor" href="#questions-and-notes"></a>
-</h3>
-<ul>
-<li>
-<strong>Send only the open decisions that a coauthor must
-make,</strong> each in plain words with its options. Write settled
-points as statements, in the terms of the reader. Write no “please
-check”, and no note on data that the reader cannot act on.</li>
-<li>
-<strong>With each draft, send a short note:</strong> which sections
-changed and why, what is theirs to write, and which decisions are
-open.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="which-file-holds-the-text">Which file holds the text<a class="anchor" aria-label="anchor" href="#which-file-holds-the-text"></a>
-</h3>
-<ul>
-<li>
-<strong>The <code>.qmd</code> is the source until the first
-submission,</strong> or until the coauthors agree on the text in Word.
-Then their <code>.docx</code> holds the wording, and nobody copies its
-tracked changes back into the <code>.qmd</code>. Record the date.</li>
-<li>
-<strong>The blocks and the <code>.qmd</code> still build the
-numbers, the figures and the checks</strong> after that date.</li>
-<li>
-<strong>While the <code>.qmd</code> is the source, make a
-redline</strong> against the coauthor’s original with the Compare
-function of Word.</li>
-<li><strong>Never accept the tracked changes of a
-coauthor.</strong></li>
-<li>
-<strong>Keep agreed text word for word.</strong> Change it only
-where it is false, or where a coauthor asks for new text. Ask the lead
-author first, and make the smallest true correction.</li>
-<li>
-<strong>An edit that the coauthors did not see</strong> goes into
-agreed text only when it is clearly better.</li>
-<li>
-<strong>Count the words before and after an edit,</strong> and
-report the counts against the limits.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="tracked-changes">Tracked changes<a class="anchor" aria-label="anchor" href="#tracked-changes"></a>
-</h3>
-<p>When the <code>.docx</code> is the source, make each edit as a
-tracked change with <code><a href="../reference/track_edits.html">track_edits()</a></code>, never with a script of
-your own. One YAML file lists the edits, with <code>find</code> and
-<code>replace</code>, and the replies, with <code>comment</code> and
-<code>reply</code>. The help page shows the file.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">writeit</span><span class="fu">::</span><span class="fu"><a href="../reference/track_edits.html">track_edits</a></span><span class="op">(</span></span>
-<span>  <span class="st">"manuscript/manual/v001_m01_AB.docx"</span>,</span>
-<span>  edits <span class="op">=</span> <span class="st">"manuscript/manual/v001_m01_edits.yml"</span>,</span>
-<span>  out <span class="op">=</span> <span class="st">"manuscript/manual/v001_m01_AB2.docx"</span>,</span>
-<span>  author <span class="op">=</span> <span class="st">"A. Author"</span>,</span>
-<span>  date <span class="op">=</span> <span class="st">"2027-01-15"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<ul>
-<li>
-<strong>When one item does not fit the document,
-<code><a href="../reference/track_edits.html">track_edits()</a></code> writes nothing</strong> and names the item.
-Make an edit that it cannot make, such as one in a citation field, in
-Word.</li>
-<li>
-<strong>An edit in your own earlier insertion is not
-tracked.</strong> The inserted text itself changes. <code>author</code>
-MUST be the name that the earlier insertion has.</li>
-<li>
-<strong>Run <code><a href="../reference/check_tracked_edits.html">check_tracked_edits()</a></code> with the same
-arguments before you send the file.</strong> It stops on a change that
-the YAML file does not list. Run it before you save the file in Word,
-because Word gives new ids.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="replies-to-comments">Replies to comments<a class="anchor" aria-label="anchor" href="#replies-to-comments"></a>
-</h3>
-<ul>
-<li>
-<strong>Make the edit, then say that it is done.</strong> Do not
-offer it with “we could add” or “in the next round”.</li>
-<li>
-<strong>Start with the plain verdict:</strong> “The analysis was
-right, and one label was wrong.”</li>
-<li>
-<strong>State facts.</strong> Write no hedge, no “I suggest”, no
-correction of an earlier reply and no “(tracked)”, because the coauthor
-sees the change.</li>
-<li>
-<strong>Give the real reason when something cannot be done:</strong>
-“It needs a new data extraction.” Do not write “it is not worth
-changing”.</li>
-<li>
-<strong>Do not refer to an earlier version</strong> of the
-manuscript, the method or the analysis.</li>
-<li>
-<strong>Read the documentation or the code of a package</strong>
-before you say what it does.</li>
-<li>
-<strong>When a coauthor asks for one numbering or one wording, apply
-it everywhere:</strong> in each table, each figure and the text. Use the
-order and the words of the coauthor’s own table.</li>
-<li><strong>An AI agent suggests a reply, and the lead author sends
-it.</strong></li>
-</ul>
-</div>
-</div>
-<div class="section level2">
-<h2 id="design-notes">Design notes<a class="anchor" aria-label="anchor" href="#design-notes"></a>
-</h2>
-<p>This section gives notes for four designs. A project MAY add its own
-notes on top, for example for an exposure classifier.</p>
-<div class="section level3">
-<h3 id="observational-studies">Observational studies<a class="anchor" aria-label="anchor" href="#observational-studies"></a>
-</h3>
-<p>This applies to a cohort, case-control or cross-sectional study.</p>
-<ul>
-<li>
-<strong>The analysis script gives the Methods wording:</strong> the
-cohort, the exclusions, the variables, the model, the estimand and the
-adjustment set. Read its configuration, data and analysis sections, and
-cover each one in the Methods.</li>
-<li>
-<strong>The exclusion log.</strong> When the project keeps one, it
-gives the flow and the counts. Describe the exclusions in the order of
-the log.</li>
-<li>
-<strong>Package documentation.</strong> Read the documentation of a
-package before you describe a method that it implements.</li>
-<li>
-<strong>A design word makes a claim about each later step of the
-analysis.</strong> Before you write “matched”, “stratified”, “weighted”
-or “censored”, check what the analysis does after that step.</li>
-<li>
-<strong>Matching is a design,</strong> so name the design as it was.
-The analysis MUST account for the matching factors, by conditioning on
-the sets or by adjustment for the factors, and the Methods say
-which.</li>
-<li>
-<strong>The numbers come from the results file.</strong> If the
-analysis writes only workbooks, add a <code><a href="../reference/write_results.html">write_results()</a></code> call
-to the analysis first. Do not parse the workbook.</li>
-<li>
-<strong>The checklist is STROBE</strong> for the design, with RECORD
-on top for routine registry data.</li>
-<li>
-<strong>Licences of checklists.</strong> Where the licence of a
-checklist forbids derivatives, use the item ids and short topic labels
-only.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="prediction-models">Prediction models<a class="anchor" aria-label="anchor" href="#prediction-models"></a>
-</h3>
-<p>This applies to the development or the validation of a prediction
-model.</p>
-<ul>
-<li>
-<strong>The Methods wording</strong> comes from the analysis script
-and the documentation of each package that it uses, as for an
-observational study.</li>
-<li>
-<strong>The calibration plot and the decision curve</strong> follow
-the written guide that the project keeps for these plots. Quote that
-guide, and do not describe these methods from memory.</li>
-<li>
-<strong>The numbers</strong> come from the results file of the
-analysis, as for an observational study.</li>
-<li>
-<strong>The checklist is TRIPOD+AI,</strong> item by item.</li>
-<li>
-<strong>In an external validation, keep the definitions and the
-equations of the original paper as published.</strong> Report how the
-model performed against the original results at the strength that the
-numbers support.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="mediation-analyses">Mediation analyses<a class="anchor" aria-label="anchor" href="#mediation-analyses"></a>
-</h3>
-<p>This applies to an analysis that divides an association into paths.
-It adds to the notes for the design of the study.</p>
-<ul>
-<li>
-<strong>Describe the direct and the indirect routes in plain
-language.</strong> Say which paths overlap: “The path through sleep
-includes the part that also goes through exercise.”</li>
-<li>
-<strong>Keep a subtotal apart from a further contribution.</strong>
-Do not count a subtotal twice.</li>
-<li><strong>Do not make a causal claim that the design does not
-support.</strong></li>
-<li>
-<strong>A significant indirect effect is not a significant total
-effect.</strong> Say which of the two a sentence is about.</li>
-<li>
-<strong>Give each path estimate an arrow of its own</strong> in the
-figure, and show the direct effects apart from the indirect ones.</li>
-<li>
-<strong>Define the denominator of a share of the total
-effect.</strong> Put the share under its exposure, beside the
-effects.</li>
-<li>
-<strong>A share is unstable when the total is near zero.</strong>
-Consider an interval for it.</li>
-<li>
-<strong>The checklist is AGReMA,</strong> beside that of the
-design.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="target-trial-emulations-with-swereg">Target trial emulations with swereg<a class="anchor" aria-label="anchor" href="#target-trial-emulations-with-swereg"></a>
-</h3>
-<p>This applies to a target trial emulation analysed with <a href="https://papadopoulos-lab.github.io/swereg/" class="external-link">swereg</a>.</p>
-<p><strong>The Methods wording comes from the methods articles of
-swereg,</strong> on its site. Read them before you write a Methods
-sentence. Do not describe a method from the source code or from
-memory.</p>
-<ul>
-<li>
-<strong>The articles of swereg</strong> cover the arm assignment,
-the eligibility, the timing, the censoring, the deviations, the terms,
-the weights and the estimator. They also give short past-tense text for
-the Methods.</li>
-<li>
-<strong>The specification</strong> of the study gives its
-eligibility, its confounders, its outcomes and its contrasts.</li>
-<li>
-<strong>Citations of the estimator.</strong> Hernán 2008 and 2016
-and Danaei 2013 give the design and the estimator. Cole and Hernán 2008
-give the truncation of weights at the 1st and the 99th percentiles. Read
-each paper before you state what it says.</li>
-<li>
-<strong>Describe a deviation from each layer that defines
-it.</strong> An exposure classifier MAY join treatment periods across
-short gaps before swereg applies its own gap tolerance. Then the project
-notes MUST name the documentation of the classifier.</li>
-<li>
-<strong>Define ITT and PP</strong> at their first use in the
-Methods.</li>
-<li><strong>One target trial emulation project is one
-manuscript.</strong></li>
-</ul>
-<p>These are the defaults of the paper:</p>
-<ul>
-<li>
-<strong>Per-protocol (PP) is the primary estimand,</strong> unless
-the lead author chose intention-to-treat (ITT). The other one is
-secondary and is reported.</li>
-<li>
-<strong>The primary estimand comes first</strong> in each table, in
-the text and in the supplement. The main tables MAY hold it alone, with
-the other estimand in supplementary tables that mirror them.</li>
-<li>
-<strong>The columns of an estimate table</strong> are the same for
-each estimand: the events, the weighted rate, the risk difference and
-the incidence rate ratio. The results of swereg have an interval for the
-last two, and not for the rate.</li>
-<li>
-<strong>The primary measure is the risk difference at the main
-horizon.</strong> The main horizon is the one in the registered
-protocol. If the protocol names none, ask the lead author. The incidence
-rate ratio is secondary, and fixed rule 6 puts the risk difference on
-its left.</li>
-<li>
-<strong>A withheld risk difference</strong> is reported as not
-estimated, with the reason that swereg gives. The minimum-events rule of
-swereg is the only rule that withholds a sparse estimate.</li>
-<li>
-<strong>Small arms stay in the results table,</strong> without a
-footnote of our own. The events column shows how small they are.</li>
-<li>
-<strong>Each negative control is beside its outcome.</strong> In the
-text, give the two results in consecutive sentences, and interpret the
-outcome through its negative control. A study without a negative control
-shows none, and stage 1 proposes no new analysis.</li>
-<li>
-<strong>The flow diagram counts a person at a step only when the
-step removes the last person-trial of that person.</strong> Label each
-step “N person-trials (M persons excluded entirely)”.</li>
-<li>
-<strong>Unknown persons.</strong> If a criterion has no global
-attrition count, the number of distinct persons is unknown. Then give
-the person-trials only.</li>
-<li>
-<strong>The trials of a negative control have their own eligibility
-criteria.</strong> Do not write “the same eligibility criteria”.</li>
-<li>
-<strong>Name the contrasts in words.</strong> An enrollment id or a
-trial id never appears.</li>
-</ul>
-<p>The supplement holds these items, unless the lead author drops one in
-stage 1. The writing guide sets their order and layout.</p>
-<ul>
-<li>The TARGET checklist, generated by swereg and read sentence by
-sentence.</li>
-<li>The RECORD checklist, for routine registry data.</li>
-<li>A flow diagram for each contrast, from the CONSORT diagrams of
-swereg, with each generated label read before use.</li>
-<li>The covariate balance: the baseline table by weighting, and the Love
-plots.</li>
-<li>The tables of the secondary estimand that mirror those of the
-primary one.</li>
-<li>The protocol adherence: the person-trials under ITT and under PP,
-and their percentage, for each arm.</li>
-<li>The feasibility of each horizon: for each contrast and horizon, the
-expected events and whether the estimate was made.</li>
-<li>The sensitivity analyses: untruncated weights, calendar periods,
-secondary horizons, and contrasts too small for the main text.</li>
-</ul>
-<p><strong>The SAP that swereg generates is the base of the
-SAP.</strong> An older SAP that a person wrote is only a source of
-text.</p>
-<ul>
-<li>
-<strong>Keep an inventory of each paragraph of both SAPs,</strong>
-with its source and a verdict. The verdicts are keep, corrected,
-removed, add, already covered, wrong, out of date and not needed.</li>
-<li><strong>Check that the final SAP equals the inventory.</strong></li>
-<li>
-<strong>Correct the known defects of a generated SAP:</strong>
-weighted event counts in place of observed counts, a wrong package
-version, and internal names. Remove empty <code>[PI: ...]</code>
-sections, and dropped outcomes that are listed as analyses.</li>
-<li>
-<strong>Merge generated paragraphs that say the same</strong> into
-one plain paragraph.</li>
-<li>
-<strong>The numbers of the comparisons</strong> follow the order of
-the enrollments in the specification.</li>
-</ul>
-<p>swereg writes more prose that goes into the paper: the TARGET text
-and the CONSORT labels. Read each generated sentence. Do not review the
-code that writes it.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="prose-patterns">Prose patterns<a class="anchor" aria-label="anchor" href="#prose-patterns"></a>
-</h2>
-<p>In step 8 of “Check the draft”, a fresh reader reads each sentence
-that we wrote or changed against this section. That covers generated
-text too.</p>
-<p>The reader is not the writer. The reader flags each sentence with its
-pattern and a plain rewrite, and edits nothing.</p>
-<p>The writer checks each flag and applies the flags that hold. After
-that, the writer does what “Check the draft” asks after an edit.</p>
-<p>The patterns come from the Wikipedia page <a href="https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing" class="external-link">Signs
-of AI writing</a> (CC BY-SA 4.0) and the <a href="https://github.com/blader/humanizer" class="external-link">humanizer skill</a> by Siqi
-Chen (MIT licence). This section adapts them to scientific writing. Each
-example sentence below is invented.</p>
-<div class="section level3">
-<h3 id="the-plain-form">The plain form<a class="anchor" aria-label="anchor" href="#the-plain-form"></a>
-</h3>
-<p>A plain sentence states one fact in literal words, with a real
-subject and a real verb. “Is”, “has” and “was” are good verbs. A pointer
-to a table is a plain sentence: “Table 3 gives the follow-up time of
-each arm.” Technical terms stay. Keep the articles and the verbs.</p>
-</div>
-<div class="section level3">
-<h3 id="sentence-shapes">Sentence shapes<a class="anchor" aria-label="anchor" href="#sentence-shapes"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>Pattern</th>
-<th>What it looks like</th>
-<th>Plain form</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>Corrective contrast</td>
-<td>“X, not Y”, “not X but Y”, “not only X” or “Y rather than X”, when
-nobody claimed Y. “The survey asked about weekdays, not weekends.”</td>
-<td>State X and stop: “The survey asked about weekdays.” When the
-contrast carries a fact, write two sentences.</td>
-</tr>
-<tr class="even">
-<td>Figurative verb</td>
-<td>“acts as a window into”, “paints a picture of”, “the cap trimmed the
-sample”</td>
-<td>The literal verb: “shows”, “describes”, “the cap reduced the
-sample”</td>
-</tr>
-<tr class="odd">
-<td>Copula avoidance</td>
-<td>“constitutes”, “serves as”, “stands as” or “boasts” in place of “is”
-or “has”</td>
-<td>“is”, “has”</td>
-</tr>
-<tr class="even">
-<td>Appositive afterthought</td>
-<td>A second clause after a comma: “Ages are grouped in ten-year bands,
-a choice the checklist allows.”</td>
-<td>Two sentences: “Ages are grouped in ten-year bands. The checklist
-allows this.”</td>
-</tr>
-<tr class="odd">
-<td>Comparison clause as decoration</td>
-<td>“next to Table 2, which gives them by region”; “at a loss of power
-against the full sample”</td>
-<td>“Table 2 gives them by region.”; “It has less power than the full
-sample.”</td>
-</tr>
-<tr class="even">
-<td>Superficial -ing clause</td>
-<td>A closing “showing…”, “ensuring…”, “pointing to…” or “adding to…”
-that adds a judgement and no fact</td>
-<td>Cut it, or make it a sentence with its own source.</td>
-</tr>
-<tr class="odd">
-<td>Rule of three</td>
-<td>Three adjectives or three parallel phrases where the content has one
-or two</td>
-<td>List what there is.</td>
-</tr>
-<tr class="even">
-<td>Elegant variation</td>
-<td>A synonym for the same thing in the next sentence: “participants”,
-then “respondents”, then “subjects”</td>
-<td>One term for each concept, each time.</td>
-</tr>
-<tr class="odd">
-<td>False range</td>
-<td>“from X to Y” where X and Y are not on one scale</td>
-<td>Name the things.</td>
-</tr>
-<tr class="even">
-<td>Hidden actor</td>
-<td>“It was agreed that…”, “The files are kept…” when the actor
-matters</td>
-<td>Name the actor, or state the fact.</td>
-</tr>
-<tr class="odd">
-<td>Signposting</td>
-<td>“Here we set out…”, “It should be stressed that…”, “This section
-covers…”</td>
-<td>Say the thing.</td>
-</tr>
-<tr class="even">
-<td>Summary line</td>
-<td>“To sum up”, “In all”, or a closing sentence that repeats the
-paragraph</td>
-<td>Cut it.</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level3">
-<h3 id="words-that-often-mark-the-patterns">Words that often mark the patterns<a class="anchor" aria-label="anchor" href="#words-that-often-mark-the-patterns"></a>
-</h3>
-<p>A word below is a candidate, never an error. Read the sentence before
-you flag it.</p>
-<ul>
-<li>
-<strong>Words of importance:</strong> crucial, pivotal, vital, key
-as an adjective of importance, testament, valuable and enduring.</li>
-<li>
-<strong>Words of display:</strong> delve, tapestry, landscape in an
-abstract sense, underscore, highlight as a verb and showcase.</li>
-<li>
-<strong>Words of effort:</strong> intricate, nuanced, multifaceted,
-meticulous, garner, foster, enhance, leverage, seamless and
-comprehensive.</li>
-<li>
-<strong>Filler adverbs:</strong> notably, importantly, crucially,
-essentially, indeed, moreover, furthermore, additionally and “in other
-words”.</li>
-<li>
-<strong>Significance inflation:</strong> “paves the way for”, “is a
-testament to”, “speaks to wider trends” and “marks a turning
-point”.</li>
-<li>
-<strong>Didactic hedges:</strong> “it should be stressed”, “it bears
-mentioning”, “although details are scarce” and “as far as can be
-told”.</li>
-<li>
-<strong>Generic conclusions:</strong> “these results have wide
-implications”, and “more research is warranted” without the research
-that is meant.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="do-not-flag">Do not flag<a class="anchor" aria-label="anchor" href="#do-not-flag"></a>
-</h3>
-<ul>
-<li>A statistical or epidemiological term in its technical sense. This
-covers “associated with” for a reported association, “robust” for a
-robust variance estimator and “significant” beside a test result.</li>
-<li>More technical terms: “causal”, “empirical”, “sensitivity analysis”,
-“landmark” and “per-protocol”.</li>
-<li>A contrast that is the content of the sentence, such as the
-definition of a deviation from the protocol.</li>
-<li>A pointer to a display or a section.</li>
-<li>Coauthor prose that stays. Flag it only when it is false or breaks a
-fixed rule.</li>
-<li>Length alone, unless a sentence has more than 25 words.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="hedges-and-the-strength-of-claims">Hedges and the strength of claims<a class="anchor" aria-label="anchor" href="#hedges-and-the-strength-of-claims"></a>
-</h3>
-<p>Remove hedges such as “might possibly”, “could perhaps” and “one
-could argue”. Keep a qualifier that the evidence needs.</p>
-</div>
-<div class="section level3">
-<h3 id="leftovers-from-chat-and-drafts">Leftovers from chat and drafts<a class="anchor" aria-label="anchor" href="#leftovers-from-chat-and-drafts"></a>
-</h3>
-<p>Remove each sentence addressed to a chat reader, such as “Sure, here
-is the revised paragraph” or “Tell me if you want more changes”. Remove
-each placeholder that is not an open note, such as “[Author name]”,
-“20XX-XX-XX” or “www.example.org”.</p>
-<p>Do not narrate a change. A manuscript has one version, so “now”,
-“revised” and “the earlier rule” describe nothing that a reader saw.
-Write what the method does.</p>
-</div>
-<div class="section level3">
-<h3 id="citations">Citations<a class="anchor" aria-label="anchor" href="#citations"></a>
-</h3>
-<p>A reference that a model generated can have these four faults. Check
-each new reference once:</p>
-<ul>
-<li>The DOI resolves, and it resolves to the cited paper.</li>
-<li>The cited paper says what the sentence says. Read it, by the fixed
-rule that each factual sentence has a source.</li>
-<li>No URL holds a tracking parameter, such as
-<code>utm_source=</code>.</li>
-<li>The text cites each reference of the list.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="formatting">Formatting<a class="anchor" aria-label="anchor" href="#formatting"></a>
-</h3>
-<p>The writing guide of the journal sets the case of the headings. Some
-journals use title case, and many use sentence case. Running text has no
-bold type outside the run-in labels of a journal. The main text has no
-list and no emoji. Source files use straight quotation marks.</p>
-</div>
 </div>
 <div class="section level2">
 <h2 id="prompts-for-the-two-stages">Prompts for the two stages<a class="anchor" aria-label="anchor" href="#prompts-for-the-two-stages"></a>
@@ -2101,6 +460,7 @@ When I approve, write manuscript/display.md as the article says, and stop.</code
 <p>Stage 2, write:</p>
 <pre class="text"><code>Follow stage 2 of the writeit article "Writing a manuscript":
 https://www.rwhite.no/writeit/articles/writing-a-manuscript.html
+Read each part that the table in its introduction names, too.
 Write the draft &lt;manuscript/built/vNNN_mKK&gt; from the approved manuscript/display.md.
 
 Design: &lt;observational study, prediction model, mediation analysis, or target trial emulation with swereg&gt;
@@ -2139,7 +499,7 @@ results file at the printed precision, with a verdict and the field that
 holds it. Record an arguable claim, and do not call it wrong.</li>
 <li>
 <strong>Design:</strong> the Methods text, against the sources of
-the design notes.</li>
+the <a href="design-notes.html#design-notes">design notes</a>.</li>
 <li>
 <strong>Journal and checklist:</strong> the submission limits of the
 writing guide and the checklist, item by item, with what is
@@ -2149,8 +509,8 @@ missing.</li>
 source does not support, and each break of a fixed rule.</li>
 <li>
 <strong>Prose:</strong> each sentence that matches a pattern of the
-section “Prose patterns”, from a read of the whole text by a fresh
-reader.</li>
+section <a href="prose-patterns.html#prose-patterns">“Prose
+patterns”</a>, from a read of the whole text by a fresh reader.</li>
 </ul>
 </li>
 <li>Apply only the changes that a finding supports. Do not reword a

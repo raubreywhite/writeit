@@ -141,7 +141,7 @@ footnotes and the endnotes count as the document. Hidden text does not.
 
 ## See also
 
-The article "Writing a manuscript" on the website of writeit, for the
+The article "Working with coauthors" on the website of writeit, for the
 place of this step in the work with a coauthor.
 
 Other coauthor files:
