@@ -15,14 +15,14 @@ A change MAY give a different result for the same call. Do not add a fallback, a
 
 Each rule has one test with an input that must fail and one with an input that must pass. Show each test red, for the stated reason, before you trust it green. Tests that start a new R session need the package installed: run them with the package in a throwaway library.
 
-## The articles are in the package too
+## The articles
 
-The seven articles of `vignettes/articles/` are one file in the package, `inst/docs/writing-a-manuscript.md`. After a change of an article or of `inst/example/manuscript.qmd`, run `Rscript dev/make_docs.R`. The test that compares them runs in the repository only, and not in `R CMD check`.
+An AI agent reads the articles as pkgdown publishes them, `https://www.rwhite.no/writeit/articles/<name>.md`. pbn downloads them into a project. The package holds no copy.
 
 - An article has one topic and one reader. No two titles share a topic.
 - An article MUST have at most 2,500 words, and a table cell at most 30. `org::words_per_file()` counts them.
-- Give each new or renamed level 2 heading a line in `docs_sections` of `dev/make_docs.R` and in `tests/testthat/test-docs.R`. The other packages and the skills name these headings.
-- The text before the first level 2 heading is on the website only. It MUST NOT hold a rule.
+- Give each new article a line in the table of `writing-a-manuscript.Rmd` and in `tests/testthat/test-docs.R`.
+- The other packages and the skills name the articles and their level 2 headings. Before you rename one, search for its name there.
 
 ## Licensing
 

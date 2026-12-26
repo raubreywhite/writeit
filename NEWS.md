@@ -1,3 +1,8 @@
+# writeit 2027.1.9
+
+- The installed package no longer has the articles as a file, so `system.file("docs", package = "writeit")` finds nothing. The website has each article as Markdown, such as https://www.rwhite.no/writeit/articles/writing-a-manuscript.md.
+- The first table of "Writing a manuscript" gives the article and the section for each task.
+
 # writeit 2027.1.8
 
 - The article "Writing a manuscript" is now seven articles, each with one topic. It keeps the fixed rules, the two stages, the prompts and the audit mode, and its first table links to the other six: "Set up the files of a manuscript", "Methods, results and displays", "Build and check a draft", "Design notes", "Prose patterns" and "Working with coauthors".

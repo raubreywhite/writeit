@@ -1,15 +1,36 @@
-# The seven articles as one Markdown file in the installed package,
-# inst/docs/writing-a-manuscript.md.
+# The articles of the website, below vignettes/. pbn downloads them into a project, and an AI
+# agent reads them there. These tests read the source tree, because the built package has no
+# article.
 
-docs_lines <- function() {
-  file <- system.file("docs", "writing-a-manuscript.md", package = "writeit")
-  return(readLines(file, encoding = "UTF-8"))
-}
-
-# Each article with its level 2 headings. This list is written by hand, and does not come from
-# dev/make_docs.R.
+# Each article with its title and its level 2 headings, written by hand. pbn, the writing guides
+# and the agent skills name them.
 expected_articles <- list(
+  "build-and-check-a-draft" = c(
+    title = "Build and check a draft",
+    "Build a draft",
+    "Check the draft"
+  ),
+  "design-notes" = c(title = "Design notes", "Design notes"),
+  "methods-results-and-displays" = c(
+    title = "Methods, results and displays",
+    "Methods and SAP",
+    "Results",
+    "The supplement",
+    "Displays"
+  ),
+  "prose-patterns" = c(title = "Prose patterns", "Prose patterns"),
+  "set-up-the-files" = c(
+    title = "Set up the files of a manuscript",
+    "One whole manuscript file",
+    "The layout of a project"
+  ),
+  "working-with-coauthors" = c(
+    title = "Working with coauthors",
+    "Deliver the draft",
+    "Working with coauthors"
+  ),
   "writing-a-manuscript" = c(
+    title = "Writing a manuscript",
     "Introduction",
     "The fixed rules",
     "Stage 1: overview and display plan",
@@ -17,161 +38,170 @@ expected_articles <- list(
     "Prompts for the two stages",
     "Audit mode",
     "The stack"
-  ),
-  "set-up-the-files" = c(
-    "One whole manuscript file",
-    "The layout of a project"
-  ),
-  "methods-results-and-displays" = c(
-    "Methods and SAP",
-    "Results",
-    "The supplement",
-    "Displays"
-  ),
-  "build-and-check-a-draft" = c("Build a draft", "Check the draft"),
-  "design-notes" = "Design notes",
-  "prose-patterns" = "Prose patterns",
-  "working-with-coauthors" = c("Deliver the draft", "Working with coauthors")
-)
-
-# The level 2 headings of the installed file, in their order. pbn, the writing guides and the
-# agent skills name them.
-expected_headings <- c(
-  "Introduction",
-  "One whole manuscript file",
-  "The layout of a project",
-  "The fixed rules",
-  "Stage 1: overview and display plan",
-  "Stage 2: write",
-  "Methods and SAP",
-  "Results",
-  "The supplement",
-  "Displays",
-  "Build a draft",
-  "Check the draft",
-  "Deliver the draft",
-  "Working with coauthors",
-  "Design notes",
-  "Prose patterns",
-  "Prompts for the two stages",
-  "Audit mode",
-  "The stack"
-)
-
-# The place in the installed file of each link to a whole article.
-expected_first <- c(
-  "writing-a-manuscript" = "introduction",
-  "set-up-the-files" = "one-whole-manuscript-file",
-  "methods-results-and-displays" = "methods-and-sap",
-  "build-and-check-a-draft" = "build-a-draft",
-  "design-notes" = "design-notes",
-  "prose-patterns" = "prose-patterns",
-  "working-with-coauthors" = "deliver-the-draft"
-)
-
-# The text of the article `name` as the installed file has it: `lead` is the text before the
-# first heading, and `sections` holds the lines of each section. It does not use the generator.
-article_reading <- function(name) {
-  text <- paste(read_article(name), collapse = "\n")
-  example <- readLines(
-    system.file("example", "manuscript.qmd", package = "writeit")
   )
-  shown <- paste(c("````markdown", example, "````"), collapse = "\n")
-  chunk <- regmatches(text, regexpr("\n```[{]r example.*?\n```\n", text))
-  if (length(chunk) == 1) {
-    text <- sub(chunk, paste0("\n", shown, "\n"), text, fixed = TRUE)
-  }
-  text <- gsub(
-    "../reference/",
-    "https://www.rwhite.no/writeit/reference/",
-    text,
-    fixed = TRUE
+)
+
+# The ten tasks of the table of writeit 2027.1.8 with their sections, written by hand. Each
+# section has the article that holds it now.
+expected_tasks <- list(
+  "Start a new paper" = c(
+    "writing-a-manuscript" = "Stage 1: overview and display plan"
+  ),
+  "Set up the files, the blocks and the figures" = c(
+    "set-up-the-files" = "The layout of a project",
+    "set-up-the-files" = "One whole manuscript file"
+  ),
+  "Write or edit any text" = c(
+    "writing-a-manuscript" = "The fixed rules",
+    "prose-patterns" = "Prose patterns"
+  ),
+  "Write the Methods or the SAP" = c(
+    "methods-results-and-displays" = "Methods and SAP",
+    "design-notes" = "Design notes"
+  ),
+  "Write the Results or the supplement" = c(
+    "methods-results-and-displays" = "Results",
+    "methods-results-and-displays" = "The supplement"
+  ),
+  "Make a table, a figure, a caption or a note" = c(
+    "methods-results-and-displays" = "Displays",
+    "set-up-the-files" = "Tables"
+  ),
+  "Render, check and freeze a draft" = c(
+    "build-and-check-a-draft" = "Build a draft",
+    "build-and-check-a-draft" = "Check the draft"
+  ),
+  "Send a draft, edit a coauthor's file, answer a comment" = c(
+    "working-with-coauthors" = "Deliver the draft",
+    "working-with-coauthors" = "Working with coauthors"
+  ),
+  "Check a paper that nobody built from a results file" = c(
+    "writing-a-manuscript" = "Audit mode"
+  ),
+  "Give the work to an AI model" = c(
+    "writing-a-manuscript" = "Prompts for the two stages"
   )
-  text <- gsub("\\]\\([a-z-]+\\.html#", "](#", text)
-  for (target in names(expected_first)) {
-    text <- gsub(
-      paste0("(", target, ".html)"),
-      paste0("(#", expected_first[[target]], ")"),
-      text,
-      fixed = TRUE
-    )
-  }
-  lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
-  headings <- expected_articles[[name]]
-  at <- lapply(paste("##", headings), function(x) return(which(lines == x)))
-  expect_identical(lengths(at), rep(1L, length(headings)), info = name)
-  at <- unlist(at)
-  expect_false(is.unsorted(at), info = name)
-  ends <- c(at[-1] - 1L, length(lines))
-  sections <- Map(function(from, to) return(lines[from:to]), at, ends)
-  names(sections) <- headings
-  lead <- lines[seq(which(lines == "---")[2] + 1, at[1] - 1)]
-  return(list(lead = lead[nzchar(lead)], sections = sections))
+)
+
+# The headings of the article `name`, with `level` as "##" or "##+".
+article_headings <- function(name, level) {
+  pattern <- paste0("^", level, " ")
+  return(sub(pattern, "", grep(pattern, read_article(name), value = TRUE)))
 }
 
-test_that("the articles are the seven expected ones", {
-  folder <- dirname(article_path("writing-a-manuscript"))
+# The table of tasks of the first article: one row for each section that a line names.
+task_table <- function() {
+  lines <- read_article("writing-a-manuscript")
+  at <- which(lines == "| For this task | Article | Read this section |")
+  expect_length(at, 1)
+  rows <- lines[seq(at + 2, length(lines))]
+  rows <- rows[seq_len(which(!startsWith(rows, "| "))[1] - 1)]
+  cells <- strsplit(sub("^\\| (.*) \\|$", "\\1", rows), " | ", fixed = TRUE)
+  expect_identical(unique(lengths(cells)), 3L)
+  return(do.call(
+    rbind,
+    lapply(cells, function(x) {
+      sections <- regmatches(
+        x[3],
+        gregexpr("(?<=\")[^\",][^\"]*(?=\")", x[3], perl = TRUE)
+      )
+      return(data.frame(
+        task = x[1],
+        title = sub("^\\[(.*)\\]\\(([a-z-]+)\\.html\\)$", "\\1", x[2]),
+        article = sub("^\\[(.*)\\]\\(([a-z-]+)\\.html\\)$", "\\2", x[2]),
+        section = sections[[1]]
+      ))
+    })
+  ))
+}
+
+test_that("the articles are the seven expected ones, with their titles and level 2 headings", {
+  folder <- dirname(dirname(article_path("writing-a-manuscript")))
   expect_setequal(
-    list.files(folder),
-    paste0(names(expected_articles), ".Rmd")
+    list.files(folder, recursive = TRUE),
+    paste0("articles/", names(expected_articles), ".Rmd")
   )
-})
-
-test_that("the installed file is what dev/make_docs.R makes from the articles", {
-  folder <- dirname(article_path("writing-a-manuscript"))
-  maker <- new.env()
-  sys.source(test_path("../../dev/make_docs.R"), maker)
-  # When this fails, run: Rscript dev/make_docs.R
-  expect_identical(docs_lines(), maker$joined_markdown(folder))
-})
-
-test_that("the installed file holds each line of each section of the seven articles, in order", {
-  sections <- lapply(names(expected_articles), function(name) {
-    return(article_reading(name)$sections)
-  })
-  sections <- unlist(sections, recursive = FALSE)
-  expect_setequal(names(sections), expected_headings)
-  # One empty line stands between two sections.
-  expected <- unlist(lapply(sections[expected_headings], function(x) {
-    if (!nzchar(x[length(x)])) {
-      x <- x[-length(x)]
-    }
-    return(c(x, ""))
-  }))
-  lines <- docs_lines()
-  lines <- lines[-seq_len(match("## Introduction", lines) - 1)]
-  expect_identical(lines, unname(expected[-length(expected)]))
-})
-
-test_that("the text that only the website has is one paragraph with a link and without a rule", {
-  for (name in names(expected_articles)[-1]) {
-    lead <- article_reading(name)$lead
-    expect_length(lead, 1)
-    expect_match(lead, "^This article is for ", info = name)
-    expect_match(lead, "](#", fixed = TRUE, info = name)
-    expect_no_match(
-      lead,
-      "MUST|SHOULD|MAY|[Nn]ever|[Dd]o not|only",
+  for (name in names(expected_articles)) {
+    expected <- expected_articles[[name]]
+    expect_identical(
+      read_article(name)[2],
+      paste0("title: \"", expected[["title"]], "\"")
+    )
+    expect_identical(
+      article_headings(name, "##"),
+      unname(expected[-1]),
       info = name
     )
   }
-  expect_length(article_reading("writing-a-manuscript")$lead, 0)
 })
 
-test_that("the first article links to each other article in a table", {
-  lines <- read_article("writing-a-manuscript")
-  table <- lines[startsWith(lines, "| [")]
-  expect_identical(
-    sub("^\\| \\[[^]]+\\]\\(([a-z-]+)\\.html\\) \\| .+ \\|$", "\\1", table),
-    c(
-      "set-up-the-files",
-      "methods-results-and-displays",
-      "build-and-check-a-draft",
-      "design-notes",
-      "prose-patterns",
-      "working-with-coauthors"
+test_that("the package has no copy of an article", {
+  expect_identical(system.file("docs", package = "writeit"), "")
+})
+
+test_that("the table of the first article has each task with each of its articles and sections", {
+  table <- task_table()
+  lost <- unlist(lapply(names(expected_tasks), function(task) {
+    rows <- table[startsWith(table$task, task), ]
+    expected <- expected_tasks[[task]]
+    expected <- paste0(names(expected), ": ", expected)
+    lost <- setdiff(expected, paste0(rows$article, ": ", rows$section))
+    return(paste0(task, " -> ", lost, recycle0 = TRUE))
+  }))
+  expect_identical(lost, character(0))
+  # Each line of the table is one of the ten tasks.
+  known <- lapply(names(expected_tasks), startsWith, x = table$task)
+  expect_identical(table$task[!Reduce(`|`, known)], character(0))
+})
+
+test_that("the table of the first article names each article by its title, and sections that are there", {
+  table <- task_table()
+  expect_setequal(table$article, names(expected_articles))
+  titles <- vapply(expected_articles, `[[`, character(1), "title")
+  expect_identical(table$title, unname(titles[table$article]))
+  for (name in names(expected_articles)) {
+    named <- table$section[table$article == name]
+    expect_identical(
+      setdiff(named, article_headings(name, "##+")),
+      character(0),
+      info = name
     )
+  }
+})
+
+test_that("each link of an article names a web address, a help page, or a heading that is there", {
+  ids <- lapply(names(expected_articles), function(name) {
+    headings <- tolower(article_headings(name, "##+"))
+    return(gsub(" ", "-", gsub("[:,]", "", headings)))
+  })
+  names(ids) <- paste0(names(expected_articles), ".html")
+  pages <- list.files(test_path("../../man"), "[.]Rd$")
+  there <- c(
+    names(ids),
+    unlist(Map(paste0, names(ids), "#", ids), use.names = FALSE),
+    paste0("../reference/", sub("[.]Rd$", ".html", pages))
   )
+  between <- 0
+  for (name in names(expected_articles)) {
+    lines <- read_article(name)
+    links <- unlist(regmatches(
+      lines,
+      gregexpr("(?<=\\]\\()[^)]+(?=\\))", lines, perl = TRUE)
+    ))
+    links <- links[!startsWith(links, "https://")]
+    # The path of an image in the text that explains the example file.
+    links <- setdiff(links, "../fig_1_curve.png")
+    own <- startsWith(links, "#")
+    links[own] <- paste0(name, ".html", links[own])
+    expect_identical(setdiff(links, there), character(0), info = name)
+    expect_identical(
+      anyDuplicated(ids[[paste0(name, ".html")]]),
+      0L,
+      info = name
+    )
+    between <- between + sum(!own)
+  }
+  expect_gt(between, 20)
 })
 
 test_that("each item of the list in Stage 2 has the whole condition of its row in the table", {
@@ -184,7 +214,11 @@ test_that("each item of the list in Stage 2 has the whole condition of its row i
     "Methods and Results",
     "Abstract, title, keywords and lay summary"
   )
-  lines <- article_reading("writing-a-manuscript")$sections[["Stage 2: write"]]
+  lines <- read_article("writing-a-manuscript")
+  lines <- lines[seq(
+    match("## Stage 2: write", lines),
+    match("## Prompts for the two stages", lines)
+  )]
   rows <- lines[startsWith(lines, "| ")][-1]
   expect_identical(sub("^\\| (.*?) \\| .*$", "\\1", rows), states)
   items <- lines[startsWith(lines, "- ")]
@@ -194,53 +228,4 @@ test_that("each item of the list in Stage 2 has the whole condition of its row i
   )
   # The last row holds its whole instruction, so it has no item.
   expect_match(rows[4], "Carry the checklist items that belong there.")
-})
-
-test_that("the installed file shows the example file, has no chunk and no link to a page that is not there", {
-  lines <- docs_lines()
-  example <- system.file("example", "manuscript.qmd", package = "writeit")
-  start <- match("````markdown", lines)
-  end <- start + match("````", lines[-seq_len(start)])
-  expect_identical(lines[seq(start + 1, end - 1)], readLines(example))
-  outside <- lines[-seq(start, end)]
-  expect_identical(grep("^```\\{", outside, value = TRUE), character(0))
-  # Each link is a whole address or a heading of the file. An image path of the example text
-  # starts with "../".
-  links <- unlist(regmatches(
-    outside,
-    gregexpr("(?<=\\]\\()[^)]+(?=\\))", outside, perl = TRUE)
-  ))
-  links <- setdiff(links, "../fig_1_curve.png")
-  links <- links[!startsWith(links, "https://")]
-  headings <- sub("^#+ ", "", grep("^#+ ", outside, value = TRUE))
-  ids <- gsub(" ", "-", gsub("[:,]", "", tolower(headings)))
-  expect_gt(length(links), 10)
-  expect_identical(setdiff(links, paste0("#", ids)), character(0))
-  expect_identical(anyDuplicated(ids), 0L)
-})
-
-test_that("the installed file has the level 2 headings that other documents name, in their order", {
-  lines <- docs_lines()
-  start <- match("````markdown", lines)
-  end <- start + match("````", lines[-seq_len(start)])
-  outside <- lines[-seq(start, end)]
-  expect_identical(
-    sub("^## ", "", grep("^## ", outside, value = TRUE)),
-    expected_headings
-  )
-})
-
-test_that("the table of tasks names headings of the file, in at most 12 lines", {
-  lines <- docs_lines()
-  table <- lines[seq_len(which(lines == "")[2])]
-  table <- table[startsWith(table, "|")]
-  expect_lte(length(table), 12)
-  named <- unlist(regmatches(
-    table,
-    gregexpr("(?<=\")[^\",|]+(?=\")", table, perl = TRUE)
-  ))
-  named <- named[nzchar(trimws(named))]
-  headings <- sub("^#+ ", "", grep("^#+ ", lines, value = TRUE))
-  expect_gt(length(named), 10)
-  expect_identical(setdiff(named, headings), character(0))
 })
