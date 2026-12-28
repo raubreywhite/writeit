@@ -9,6 +9,8 @@ Decide what readers need to do, where they can learn it and what they need to kn
 
 Complete each pass in order. Record the evidence, the decision and any remaining gap at each pass. Revisit earlier decisions when later checks expose a problem.
 
+Identify the reader's task in each section. A method reference lets readers check what a method computes. An evidence reference lets them verify a claim. Apply the teaching rules only to lessons, including a worked example inside a reference. If readers need the installed reference, link from it to the worked example on pkgdown.
+
 ## Publish teaching material on pkgdown
 
 Every lesson, introduction, worked example and guide made by this pipeline MUST be a website-only article. Keep the public R scripts and figures with the articles. Keep video production files in the private tutorial repository.
@@ -41,6 +43,8 @@ Start with the closest existing example. Choose the smallest change that lets th
 | Follow a decision through to a result | A worked example, which can sit inside another article |
 | Complete a specific task with familiar tools | A how-to guide with a success check |
 | Look up arguments or return values | A link to the reference |
+| Look up a setting | Its accepted values and the conditions under which it applies |
+| Verify a claim | The conditions, supporting and contradictory results, and their sources or calculations |
 
 Teach one representative function where the reasoning is shared. Name the variants, explain when to choose each and verify a short call for each. Check that the main example and its variants appear together in the index where available.
 
@@ -71,17 +75,18 @@ Walk through the rendered collection from the first article. Use only the knowle
 - [ ] Can readers explain when the package helps, when a simpler approach suffices and where to try the first example?
 - [ ] Does each new concept follow a problem the reader can recognise? Check this again wherever the concept first appears in another package.
 - [ ] Can readers follow a shared example across articles, figures and lessons without relearning the labels or units?
-- [ ] Does each article add a decision or skill that earlier articles did not teach?
-- [ ] Try the changed case using the article and its stated prerequisites. Record the decision, the reason and the result. Extend the explanation if the reader would have to guess.
+- [ ] Does each teaching article add a decision or skill that earlier articles did not teach?
+- [ ] Try the changed case using the lesson and its stated prerequisites. Record the decision, the reason and the result. Extend the explanation if the reader would have to guess.
+- [ ] After a move or split, follow the existing links and anchors. Repeat any lookup or verification that readers need in the installed package.
 - [ ] Can a returning reader find a variant, choose it and verify the result?
 - [ ] Does every supported function have a checked example? Does the inventory explain every exception?
-- [ ] Does pkgdown build each article? Does the package source archive exclude the teaching material? Check existing links after a move.
+- [ ] Does pkgdown build each article? Does the package source archive exclude the teaching material?
 - [ ] Can any proposed page become a short section without losing a task or making it harder to find?
 
 Correct failures and repeat the affected passes. Recheck adjacent transitions, links, later examples and the coverage report. If a page has yet to be built, leave its rendered review open.
 
 ## Report the decision
 
-Give the proposed order, reader task, prerequisite, main example, variants and result check for each article. Identify optional pages separately. List gaps and duplicated material with the smallest proposed edit and its reason. Distinguish the current site from the proposed order.
+Give the reader task for each article. For each teaching article, give the proposed order, prerequisite, main example, variants and result check. Identify optional pages separately. List gaps and duplicated material with the smallest proposed edit and its reason. Distinguish the current site from the proposed order.
 
 Stop when each task has a clear home, prerequisites are available at first use and the coverage check accounts for the public API. Do not set a quota for each article type.

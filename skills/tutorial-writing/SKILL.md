@@ -1,6 +1,6 @@
 ---
 name: tutorial-writing
-description: Draft or review concepts, coding tutorials, worked examples and how-to guides in vignettes, pkgdown articles, slides and spoken scripts. Use before writing examples or approving a lesson.
+description: Draft or review concepts, coding tutorials, worked examples and how-to guides in vignettes, pkgdown articles, slides and spoken scripts. Use before writing examples or approving a lesson. Include method and evidence sections in mixed articles.
 ---
 
 # Write a tutorial
@@ -23,12 +23,16 @@ Check the package inventory against the articles. Classify example and test help
 
 ## Choose the purpose
 
-Ask what the reader needs to do next. Choose a purpose for each section. The presence of code tells you little about that choice.
+Ask what the reader needs to do next. Identify each task the section serves. The presence of code tells you little about that choice.
 
+- A **method reference** lets readers look up a setting or check how a method computes a result.
+- An **evidence reference** lets readers verify a claim against the results under the stated conditions.
 - A **concept** helps the reader explain or predict something. Show why correcting a count changes the data while choosing another region changes the argset.
 - A **coding tutorial** teaches a skill through practice. Guide the reader through building a plan. Let them change a count and check both totals.
 - A **worked example** explains a decision through a complete solution. Show why the reporting request determines which combinations of place and week to include.
 - A **how-to guide** helps an experienced reader complete a task. Show how to choose workers for their system and verify the result against a sequential run.
+
+Apply the teaching checks and pkgdown rules only to teaching sections, including a worked example inside a reference. If readers need the installed reference, link from it to the worked example on pkgdown.
 
 A worked example can stand alone or appear inside another section. A case study can connect several decisions. Carry the same assumptions and outputs from one decision to the next.
 
@@ -153,7 +157,13 @@ For each teaching article or lesson, the reviewer MUST record the following evid
 
 ### Select the checks for each section
 
-Record the purpose and use the matching checks. Include the worked example checks wherever you solve an example. Apply both review passes below.
+Record the purpose and use the matching checks for each task in the section. Include the worked example checks wherever you solve an example. Apply both review passes below.
+
+**Method or evidence reference**
+
+- [ ] For a lookup, can readers find the setting, its accepted values and the conditions under which it applies?
+- [ ] Trace each scientific claim to its source or calculation. Check the named inputs, settings and time horizon where they affect the claim. Keep results that contradict the claim and state the conditions for each result. Repeat this check after a rewrite or split.
+- [ ] Follow existing links and anchors after the edit. Repeat any lookup or verification that readers need in the installed package.
 
 **Package introduction**
 
