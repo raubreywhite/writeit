@@ -52,6 +52,14 @@ For example, counting visits for children is one analysis. Counting visits for a
 
 Before a command, say what the reader already has, what is missing and what the result will tell them. A direct call can check a calculation before the plan runs it. Matching totals alone cannot establish that two calls used identical inputs.
 
+## Test what the reader can do
+
+Choose a variation that changes a decision. Supply the facts a reader needs to reason through it. Work out the answer before running the example. Explain which assumption makes a plausible alternative fail.
+
+A clinic labels visits “child” or “adult”. The report sums the counts for each label. A total for all ages needs both groups. Selecting “everyone” would match no records. In R, summing the empty selection gives a misleading zero.
+
+Use the variation where the distinction matters. A diagram, a comparison in prose or a checked example can teach it. Avoid adding a standard exercise to every section.
+
 ## Choose the example
 
 Use the smallest example that still shows why the choice matters. Give the reader enough information to predict the result. Use the same names and values in the explanation, diagram, example and output.
@@ -110,6 +118,17 @@ For example, replace “We will now explore the output” with “The second ent
 Use a fresh copy for each lesson or article. Record the version and the page, cue or output that supports each tick. Explain any item that does not apply. Leave unverified items open.
 
 Complete both passes and the independent prose review before paid narration or publication. The sources below inform the checks. The review schedule and any local duration or word limits are editorial decisions.
+
+### Evidence of learning
+
+For each teaching article or lesson, the reviewer MUST record the following evidence before approval. Keep the record in the review. Word count and function coverage cannot establish understanding.
+
+- [ ] Identify a decision in a changed example. Cite the passage or figure that supplies the reasoning.
+- [ ] Devise a fresh variation and predict its result. Explain a plausible mistake and its consequence.
+- [ ] For a concept, trace the change in words or on the figure. Name what stays fixed and why.
+- [ ] For runnable examples, check the expected outcome in CI. Use an independent calculation or a known result.
+- [ ] For runnable examples, try a wrong result locally. Verify that the check fails for that reason, then restore the correct example.
+- [ ] If you needed an unstated assumption, revise the explanation and repeat the comparison.
 
 ### Select the checks for each section
 

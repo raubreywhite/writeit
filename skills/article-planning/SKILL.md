@@ -26,6 +26,8 @@ Use `vignettes/articles/` for the public sources. Exclude that directory in `.Rb
 
 The inventory MUST account for every public function. A function with a reference page can still lack a teaching example.
 
+For each teaching article, name a decision the reader must make in a different case. Record the information they need, a plausible wrong choice and its consequence. A working call establishes that the example runs. It cannot establish that readers can choose the method. Keep lookup and migration pages focused on their immediate tasks.
+
 ## Pass 2. Choose the mix and group related functions
 
 Start with the closest existing example. Choose the smallest change that lets the reader complete the task.
@@ -68,6 +70,7 @@ Walk through the rendered collection from the first article. Use only the knowle
 - [ ] Does each new concept follow a problem the reader can recognise? Check this again wherever the concept first appears in another package.
 - [ ] Can readers follow a shared example across articles, figures and lessons without relearning the labels or units?
 - [ ] Does each article add a decision or skill that earlier articles did not teach?
+- [ ] Try the changed case using the article and its stated prerequisites. Record the decision, the reason and the result. Extend the explanation if the reader would have to guess.
 - [ ] Can a returning reader find a variant, choose it and verify the result?
 - [ ] Does every supported function have a checked example? Does the inventory explain every exception?
 - [ ] Does pkgdown build each article? Does the package source archive exclude the teaching material? Check existing links after a move.
