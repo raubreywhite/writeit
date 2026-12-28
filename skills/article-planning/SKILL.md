@@ -19,6 +19,7 @@ Use `vignettes/articles/` for the public sources. Exclude that directory in `.Rb
 
 - Read the public API, reference families, examples, article index, rendered articles and any existing course order. Check reported problems and earlier decisions.
 - Run the package coverage check if available. Keep declared teaching, visible calls and verified results separate. Record the article and section for each.
+- Find the table, figure or interactive example that best explains each decision. Reuse it in later lessons when the question changes.
 - Group the functions by the decision a reader makes. Include decisions that involve several functions or no code.
 - Identify the reader, starting knowledge and observable result for each task. Label assumptions about demand when evidence is missing.
 - Separate documented example and test helpers from supported functions. Check deprecated calls against their replacements in the migration guide.
@@ -58,6 +59,8 @@ Follow one example through adjacent articles where possible. If the data or name
 Walk through the rendered collection from the first article. Use only the knowledge available at each step. Then enter through the function index as a returning reader.
 
 - [ ] Can a beginner recognise the problem before encountering its solution?
+- [ ] Does each new concept follow a problem the reader can recognise? Check this again wherever the concept first appears in another package.
+- [ ] Can readers follow a shared example across articles, figures and lessons without relearning the labels or units?
 - [ ] Does each article add a decision or skill that earlier articles did not teach?
 - [ ] Can a returning reader find a variant, choose it and verify the result?
 - [ ] Does every supported function have a checked example? Does the inventory explain every exception?

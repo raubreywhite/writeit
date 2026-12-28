@@ -12,6 +12,8 @@ Every abstraction MUST solve a problem the learner has already experienced. Show
 For example, show one script, then two, then three. Highlight the copy that missed an edit. Keep the same files and values when you show the shared calculation.
 
 - Use a title that names the quantity or asks the question. Replace “One calculation, two results” with “Visits by age group”.
+- Prefer a compact table for exact comparisons and a figure for relationships. Reuse the article’s labels, positions and units.
+- For an interactive article, show the starting state, change one input and show the result as the narrator explains it.
 - Draw the relationship. Place labels beside the groups they identify. Label arrows when the operation would otherwise be unclear.
 - Give counts a unit and a period. Write “20 visits over two days” if the surrounding labels omit that information.
 - Keep groups in the same positions and order across slides. Use text as well as colour to distinguish them.

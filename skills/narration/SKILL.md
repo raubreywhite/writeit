@@ -13,6 +13,7 @@ For example, say “Monday visits were eight in North, fifteen in South and six 
 
 - Speak over the action. As the new links appear, say “The extra source connects the means across samples.” Explain the consequence while the completed diagram stays visible.
 - Start with a concrete question. Explain why the next action answers it.
+- Name the values that settle a comparison. For a changing figure, explain which input changed and what followed.
 - Refer to a group by name. Replace “As you can see here” with “The first and third counts belong to children.”
 - Leave playback to the viewer. Never tell them to pause, rewind or resume. Keep natural speech breaks. Do not insert silence for an exercise.
 - Say what the code does. Read punctuation aloud only when the learner needs it to type the expression.

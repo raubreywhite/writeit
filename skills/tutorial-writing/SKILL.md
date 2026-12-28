@@ -50,9 +50,16 @@ Use the smallest example that still shows why the choice matters. Give the reade
 
 For example, a clinic recorded eight visits by children on Monday and twelve on Tuesday. How many visits did children make? The counts give twenty visits. A child could visit twice, so the counts cannot tell us how many children came.
 
-## Decide whether interaction helps
+## Choose a visual for the decision
 
-Consider [D3](https://d3js.org/) for a web article when changing an input helps the learner see a relationship. Ask for a prediction before revealing the result. Keep the diagram static if changing it adds no useful decision.
+Prefer a table, figure or interactive example when it helps the reader compare, trace or predict. Start with the question. Put the answer and its explanation after the evidence.
+
+- Use a table for exact comparisons. Put the observed and expected values beside each other. Label the units and period.
+- Use a plot for a pattern or trend. Use a diagram to show how an input reaches the result.
+- Prefer interactive [D3](https://d3js.org/) when changing an input lets the reader test a prediction. Show the same states and reasoning without JavaScript.
+- Keep a short sentence when it answers the question more clearly. Omit decorative figures.
+
+A reader can spot a missed edit by comparing Monday visits with the totals from each script. Show the counts before naming the error. A diagram can then trace the extra visits to Tuesday.
 
 For example, show a simulation where each sample supplies a mean and a median. Ask how many tasks remain independent if another source links all the means. Let the learner switch on that source. Draw the new links and explain why the tasks now form one group.
 
@@ -76,6 +83,8 @@ This pipeline MUST publish teaching material only on pkgdown. Put the article, s
 
 Omit the vignette engine and index entries. Keep function help and runnable reference examples in the package. When moving a vignette, retain its published URL and replace calls to `vignette()` with article links.
 
+Give the learning goal a clear label in a compact overview table. Keep the goal separate from the opening problem. Align the table and prose with the title. Put code output directly below its code.
+
 State when to use the method and what the example assumes. Put each explanation next to the code it explains. Show the relevant output and explain how to recognise a wrong result. Keep runnable code, links and warnings intact during a prose edit.
 
 For example, replace “We will now explore the output” with “The second entry contains 33 adult visits.” Explain why it is second if the reader relies on order.
@@ -93,6 +102,7 @@ Record the purpose and use the matching checks. Include the worked example check
 **Concept**
 
 - [ ] Show why the distinction matters. Trace one change through the diagram or explanation while holding the other inputs fixed.
+- [ ] Choose a table for exact values, a figure for relationships or interactive D3 for testing a change. Explain the choice through the example.
 - [ ] Check that the reader can predict a new case and explain why. Allow an answer in words.
 
 **Coding tutorial**
@@ -126,6 +136,8 @@ Record the purpose and use the matching checks. Include the worked example check
 ### Pass 2. Inspect the rendered lesson
 
 - [ ] Build the pkgdown article. Verify its links and downloads. Inspect the archive from `R CMD build` for bundled teaching files. Remove any you find.
+- [ ] Can readers distinguish the aim from the first instruction? Check the table, headings and first lines at phone width.
+- [ ] Does each visual answer a question? Check that its text alternative conveys the same result and units.
 - [ ] Follow the rendered page or silent storyboard in order, without the draft notes.
 - [ ] Run the examples from the stated starting point. Distinguish illustrative fragments from runnable code. Compare outputs, numbers, units and order.
 - [ ] At each question, check titles, labels, code, highlights, captions and speech for early answers.
