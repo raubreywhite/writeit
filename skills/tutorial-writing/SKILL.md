@@ -7,6 +7,16 @@ description: Draft or review teaching material, including package vignettes, pkg
 
 Start with the question the reader needs to answer. Name the data, the decision and the result they need. Explain the idea before showing syntax.
 
+## Give each abstraction a purpose
+
+Every abstraction MUST solve a problem the learner has already experienced in the example.
+
+Start with the simplest approach the learner knows. Let it work. Change one requirement and show where that approach becomes awkward or gives a wrong answer. Ask the learner to identify the problem before naming the new idea. Apply it to the same example and check the result.
+
+For example, sum daily visits in a regional file. Copy the script for two other regions. The report now needs Monday only. Update two scripts. Show the remaining script adding Monday's eight visits to Tuesday's twelve. Ask which total needs correcting before introducing a shared function.
+
+Repeat this check for each new idea, even halfway through a lesson. If the example already uses the proposed solution, simplify the starting point. If the example still works well, explain when to keep it simple.
+
 ## Choose the example
 
 Use the smallest example that still shows why the choice matters. Give the reader enough information to predict the result. Use the same names and values in the explanation, diagram, example and output.
@@ -33,6 +43,6 @@ For example, replace “We will now explore the output” with “The second ent
 
 ## Review
 
-Read the rendered material without the draft notes. Mark each sentence that adds no information or leaves a decision unexplained. Quote the words and propose a specific edit. Check each value against the executed example. For slides and speech, also apply the corresponding medium's skill.
+Read the rendered material without the draft notes. Mark each sentence that adds no information or leaves a decision unexplained. Quote the words and propose a specific edit. Check each value against the executed example. For slides and speech, use the corresponding skill when available.
 
 These rules adapt the fixed rules, prose patterns and display guidance in the writeit manuscript articles. When those articles change, review the teaching examples and update the affected skills together.

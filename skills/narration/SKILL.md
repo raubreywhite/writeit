@@ -7,6 +7,10 @@ description: Write or review spoken explanations and captions for teaching video
 
 Use the tutorial-writing skill when available. Look at the slide and explain the idea aloud to one colleague. Write down the words that help them interpret the diagram.
 
+Every abstraction MUST solve a problem the listener has already experienced. Describe what worked and what changed. Give the listener a chance to spot the problem before naming the solution. Then explain which part of the solution fixes it.
+
+For example, say “Each region runs its own script. North and South now count Monday only. East still adds both days. Which total needs correcting?” Let the listener answer before introducing a shared function.
+
 - Start with a concrete question. Explain why the next action answers it.
 - Refer to a group by name. Replace “As you can see here” with “The first and third counts belong to children.”
 - Give the listener time to predict a result. Ask “Which total changes if we correct the first count?” Pause before the answer.

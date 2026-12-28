@@ -7,6 +7,10 @@ description: Design or review teaching slides, including titles, diagram labels,
 
 Use the tutorial-writing skill when available. Sketch the question and the data before adding code. Give each slide one task the learner can perform.
 
+Every abstraction MUST solve a problem the learner has already experienced. Show the working example first. Add one change per frame and keep earlier inputs visible. Let the learner see the mismatch before you show the new structure or its name.
+
+For example, show one script, then two, then three. Highlight the copy that missed an edit. Keep the same files and values when you show the shared calculation.
+
 - Use a title that names the quantity or asks the question. Replace “One calculation, two results” with “Visits by age group”.
 - Draw the relationship. Place labels beside the groups they identify. Label arrows when the operation would otherwise be unclear.
 - Give counts a unit and a period. Write “20 visits over two days” if the surrounding labels omit that information.

@@ -1,5 +1,6 @@
 # writeit 2027.1.9
 
+- Updated the teaching skills to show the problem each new idea solves before introducing it.
 - Added writing skills for tutorials, slides and narration to the source repository.
 - The installed package no longer has the articles as a file, so `system.file("docs", package = "writeit")` finds nothing. The website has each article as Markdown, such as https://www.rwhite.no/writeit/articles/writing-a-manuscript.md.
 - The first table of "Writing a manuscript" gives the article and the section for each task.
