@@ -16,6 +16,7 @@ For example, show one script, then two, then three. Highlight the copy that miss
 - Give counts a unit and a period. Write “20 visits over two days” if the surrounding labels omit that information.
 - Keep groups in the same positions and order across slides. Use text as well as colour to distinguish them.
 - Show the inputs first. Let the learner predict the result before revealing it.
+- Time each change to the words that explain it. As the narrator says “the extra source connects the means”, draw the links between the means. Keep the other marks still.
 - Return to the diagram when a value or operation changes. Highlight the matching code and the part of the diagram it affects.
 - Remove repeated headings, decorative labels, lesson numbers and credits. Keep identifiers that the learner must type.
 

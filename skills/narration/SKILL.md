@@ -11,6 +11,7 @@ Every abstraction MUST solve a problem the listener has already experienced. Des
 
 For example, say “Monday visits were eight in North, fifteen in South and six in East. The scripts report eight, fifteen and ten. Which total needs correcting?” Let the listener answer before introducing a shared function.
 
+- Speak over the action. As the new links appear, say “The extra source connects the means across samples.” Explain the consequence while the completed diagram stays visible.
 - Start with a concrete question. Explain why the next action answers it.
 - Refer to a group by name. Replace “As you can see here” with “The first and third counts belong to children.”
 - Give the listener time to predict a result. Ask “Which total changes if we correct the first count?” Pause before the answer.
@@ -37,4 +38,4 @@ Use the review checklist in tutorial-writing when available. Apply these checks 
 
 After a correction, repeat the affected checks on changed passages, adjacent transitions and later uses of the same example. Complete both reviews before paid narration.
 
-After recording, listen without the picture. Check meaning, pronunciation and pauses. Play the video with captions and check the timing of each answer.
+After recording, listen without the picture. Check meaning, pronunciation and pauses. Watch the video straight through with captions. Check that the action and the words explaining it coincide. Check the timing of each answer.

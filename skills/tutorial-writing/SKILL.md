@@ -56,7 +56,7 @@ Consider [D3](https://d3js.org/) for a web article when changing an input helps 
 
 For example, show a simulation where each sample supplies a mean and a median. Ask how many tasks remain independent if another source links all the means. Let the learner switch on that source. Draw the new links and explain why the tasks now form one group.
 
-Use the same inputs and verified results in the article, slides and video. In a video, animate the change after the prediction pause. Hold the result while the narrator explains it. Put interactive controls beside the embedded video on the article page. Show the before and after states with a short explanation wherever the learner cannot operate the controls.
+Use the same inputs and verified results in the article, slides and video. Let the video play straight through. Show each change as the narrator describes it. Keep optional interaction in the article. Show the before and after states with a short explanation wherever the learner cannot operate the controls.
 
 ## Edit the words
 
@@ -128,7 +128,7 @@ Record the purpose and use the matching checks. Include the worked example check
 - [ ] Check readability at the intended viewing size. Check contrast, clipping and caption placement. Make meaning clear without colour.
 - [ ] For an interactive example, predict the result and try the change using a keyboard and a touch screen. Compare both states with the worked example. Check that the static explanation gives the same answer.
 - [ ] Read the narration aloud without the picture. Include the visual information needed to follow the reasoning.
-- [ ] Match each cue to the relevant change on screen. Break at a change of idea. Remove distractions and repeated explanations.
+- [ ] Play the video straight through. Does each change happen while the narrator describes it? Check that the lesson works without clicks.
 - [ ] Check the next frame or paragraph for the actual answer and its explanation.
 
 [Brame’s review of educational video](https://pmc.ncbi.nlm.nih.gov/articles/PMC5132380/) covers visual cues, short sections and questions. [W3C guidance on accessible media](https://www.w3.org/WAI/media/av/av-content/) covers slide legibility, captions and spoken descriptions.
