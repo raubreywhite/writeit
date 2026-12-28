@@ -315,7 +315,7 @@ render_built("draft", "blocks.R", "blocks.qs2", "output", home = home)
 #>   default-image-extension: png
 #>   
 #> [INFO] Running filter /opt/quarto/share/filters/main.lua
-#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 58 ms
+#> [INFO] Completed filter /opt/quarto/share/filters/main.lua in 59 ms
 #> pandoc --verbose
 #>   to: >-
 #>     commonmark+autolink_bare_uris+emoji+footnotes+gfm_auto_identifiers+pipe_tables+strikeout+task_lists+tex_math_dollars

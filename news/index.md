@@ -2,6 +2,8 @@
 
 ## writeit 2027.1.9
 
+- Added separate reviews of the reasoning and the rendered lesson,
+  followed by checks of affected sections.
 - Updated the teaching skills to show the problem each new idea solves
   before introducing it.
 - Added writing skills for tutorials, slides and narration to the source
