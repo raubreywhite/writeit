@@ -83,6 +83,10 @@ This pipeline MUST publish teaching material only on pkgdown. Put the article, s
 
 Omit the vignette engine and index entries. Keep function help and runnable reference examples in the package. When moving a vignette, retain its published URL and replace calls to `vignette()` with article links.
 
+When readers need to decide whether to use a package, the introduction SHOULD be conceptual and code-free. A small package for one familiar task MAY open with a practical guide.
+
+In a conceptual introduction, show who faces the problem and where it arises in their work. Show when a simpler approach suffices. Change one requirement to show why the package helps. Introduce each term as the reader needs it. Ask readers to predict a result, explain the answer and link to the first runnable example. Keep setup instructions and function lists on the practical pages.
+
 Give the learning goal a clear label in a compact overview table. Keep the goal separate from the opening problem. Align the table and prose with the title. Put code output directly below its code.
 
 State when to use the method and what the example assumes. Put each explanation next to the code it explains. Show the relevant output and explain how to recognise a wrong result. Keep runnable code, links and warnings intact during a prose edit.
@@ -98,6 +102,12 @@ Our workflow requires both passes after drafting. Complete them before paid narr
 ### Select the checks for each section
 
 Record the purpose and use the matching checks. Include the worked example checks wherever you solve an example. Apply both review passes below.
+
+**Package introduction**
+
+- [ ] Can the reader identify the task, where the package fits and when a simpler approach suffices?
+- [ ] Does the introduction explain the concepts without code? If it opens with a guide, explain why the task is already familiar.
+- [ ] Can readers find the first runnable example and its prerequisites from the introduction?
 
 **Concept**
 

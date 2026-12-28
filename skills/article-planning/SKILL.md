@@ -50,6 +50,10 @@ Mark each proposed change as reuse, extend, merge, split or add. A new article M
 
 Start with what a new reader already knows. For each proposed article, state its prerequisites and what the reader can now do. Put each prerequisite before its first use.
 
+When readers need to decide whether a package fits their work, the introduction SHOULD explain its purpose and concepts without code. Use the existing entry page. A small package for one familiar task MAY start with a practical guide. Record why the chosen opening fits the reader.
+
+Move any displaced examples to the closest tutorial, worked example or guide. Keep variants together. Update prerequisites, links, coverage records and lesson sources.
+
 Give the learning path a numbered order. Keep the function index, migration guide and optional procedures accessible without requiring readers to study them in sequence. Link back to the relevant prerequisite at each optional entry point.
 
 Follow one example through adjacent articles where possible. If the data or names change, explain which decision requires the change. Keep stable identifiers when the order changes.
@@ -59,6 +63,7 @@ Follow one example through adjacent articles where possible. If the data or name
 Walk through the rendered collection from the first article. Use only the knowledge available at each step. Then enter through the function index as a returning reader.
 
 - [ ] Can a beginner recognise the problem before encountering its solution?
+- [ ] Can readers explain when the package helps, when a simpler approach suffices and where to try the first example?
 - [ ] Does each new concept follow a problem the reader can recognise? Check this again wherever the concept first appears in another package.
 - [ ] Can readers follow a shared example across articles, figures and lessons without relearning the labels or units?
 - [ ] Does each article add a decision or skill that earlier articles did not teach?
