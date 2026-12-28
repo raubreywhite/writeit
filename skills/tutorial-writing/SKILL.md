@@ -98,6 +98,14 @@ For example, a table of totals can show that two groups differ. It cannot show w
 
 Use only the layers that teach a relationship. A static figure can suffice. For an animated article, use D3 where it helps readers follow a change. Start when the figure comes into view. The explanation MUST finish without a click. Offer pause, replay and direct access to each layer. Show the complete figure and explanation with reduced motion or without JavaScript.
 
+If a figure advances automatically, readers MUST see the time until the next step. Show the seconds alone, such as “5s”, beside a progress bar. Give the timer an accessible name. Use the same clock for the countdown and the transition. Pause both when the reader pauses, scrolls away or hides the tab. Resume with the remaining time. Hide the timer when no change is scheduled.
+
+Every event needed to explain the result MUST happen automatically. If a new region exposes a copying error, show its arrival, the error and the correction. Leave the controls available for readers to test other cases. Keep the figure in place when readers need to compare states.
+
+Give each step a title that identifies the operation, quantity or discrepancy on screen. For example, “East and West include Tuesday” tells the reader which reports to check. Avoid slogans and invented motives. Reserve the explanation for the caption.
+
+Use motion to explain what changed. For example, bring separate scripts together as they become one function. Keep the data sources in place. A light shadow can distinguish a control from a label. Make the control recognisable without the shadow.
+
 ## Edit the words
 
 Apply these rules to headings, diagram labels, captions and speech as well as paragraphs.
@@ -205,7 +213,13 @@ Record the purpose and use the matching checks. Include the worked example check
 - [ ] Build the pkgdown article. Verify its links and downloads. Inspect the archive from `R CMD build` for bundled teaching files. Remove any you find.
 - [ ] Can readers distinguish the aim from the first instruction? Check the table, headings and first lines at phone width.
 - [ ] Does the first layer explain the relationship before adding values? Hide the example values. Can the reviewer identify what belongs inside each part and trace every input to its destination?
-- [ ] Follow the layers without clicking. Check pause, replay, direct selection, reduced motion and the static alternative where applicable.
+- [ ] Watch from start to finish without touching the controls. Does every event in the explanation happen, including the correction and its effect?
+- [ ] Read each title beside the figure with the caption hidden. Can you identify the change and where to look?
+- [ ] Scroll slowly towards the figure. Check that readers can see the example before the first step advances.
+- [ ] Repeat with the controls. Check pause, replay, direct selection and optional variations.
+- [ ] Can readers tell when the next step starts? Check that the bar finishes as the figure changes.
+- [ ] Pause midway, scroll away and switch tabs. Check that each interruption preserves the remaining time. Check the final step and replay.
+- [ ] Operate the figure by keyboard. Check that automatic changes preserve focus. Inspect short windows and phone screens for clipped labels and shadows.
 - [ ] With JavaScript disabled, trace the inputs and explain the result. Repeat with reduced motion enabled.
 - [ ] Inspect every layer on a narrow phone and a desktop. Align repeated elements, centre short labels in their shapes and check arrow endpoints.
 - [ ] Left-align explanatory text. Check line breaks, spacing and control alignment as the content changes.
