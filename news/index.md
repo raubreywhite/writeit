@@ -2,32 +2,47 @@
 
 ## writeit 2027.1.9
 
+- Required reviewers to explain a changed example and verify the
+  expected result for runnable examples.
+
 - Added checks for definitions, command context, data corrections and
   direct interaction with figures.
+
 - Added an independent prose review to the teaching checklist and
   removed the requirement to ask a question for each concept.
+
 - Made teaching material from the tutorial pipeline exclusive to pkgdown
   and added package archive checks.
+
 - Left playback to the viewer and added checks for playback instructions
   and timed exercise waits.
+
 - Added guidance on D3 for interactive articles and on timing the
   narration to the action in a video.
+
 - Added a skill for planning the mix, coverage and reading order of
   articles and lessons.
+
 - Grouped related functions in one worked example and added checks for
   when a task needs a separate article.
+
 - Added review checks for concepts, coding tutorials, worked examples
   and how-to guides.
+
 - Added separate reviews of the reasoning and the rendered lesson,
   followed by checks of affected sections.
+
 - Updated the teaching skills to show the problem each new idea solves
   before introducing it.
+
 - Added writing skills for tutorials, slides and narration to the source
   repository.
+
 - The installed package no longer has the articles as a file, so
   `system.file("docs", package = "writeit")` finds nothing. The website
   has each article as Markdown, such as
   <https://www.rwhite.no/writeit/articles/writing-a-manuscript.md>.
+
 - The first table of “Writing a manuscript” gives the article and the
   section for each task.
 
