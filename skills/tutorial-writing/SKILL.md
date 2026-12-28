@@ -7,6 +7,20 @@ description: Draft or review concepts, coding tutorials, worked examples and how
 
 Start with the question the reader needs to answer. Name the data, the decision and the result they need. Explain the idea before showing syntax.
 
+## Decide whether to add an article
+
+Start with the task a reader wants to complete. Find the closest existing article and example. A new public function triggers a coverage review. It does not justify a new article on its own.
+
+- Use the function reference for the signature, defaults, return value and argument details.
+- If the reasoning stays the same, teach one representative function. Explain when to choose each variant and what changes.
+- Give each supported variant a short runnable call in the article. Check its result against the expected output. List it under the main example in the function index.
+- If the assumptions, interpretation or failure modes change, explain the new decision. Add a section if the existing example still works.
+- Create a separate article only for a task readers would seek independently. Explain why adding a section would interrupt the existing task.
+
+For example, a plan can read a report specification from a list or a data frame. Show how to choose the input format in one article. Compare the results for the same specification.
+
+Check the package inventory against the articles. Classify example and test helpers from their documentation tags. Keep deprecated calls in the migration guide. Report any supported function without a checked example. Apply the same decisions when planning videos.
+
 ## Choose the purpose
 
 Ask what the reader needs to do next. Choose a purpose for each section. The presence of code tells you little about that choice.
@@ -86,6 +100,8 @@ Record the purpose and use the matching checks. Include the worked example check
 
 ### Pass 1. Review the reasoning
 
+- [ ] Name the closest existing example. For a new article, explain why that example cannot cover the task.
+- [ ] Group variants by the decision they share. Explain what changes and verify a call for each supported variant.
 - [ ] Identify what the learner already knows and the task they can perform by the end.
 - [ ] Show a useful result early. When teaching a new idea, start with a familiar approach that works.
 - [ ] For each abstraction, point to the earlier problem it solves. Check that the starting example does not already use it.
