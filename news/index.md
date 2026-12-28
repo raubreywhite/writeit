@@ -2,6 +2,8 @@
 
 ## writeit 2027.1.9
 
+- Distinguished reference tasks from teaching and added checks for the
+  evidence behind scientific claims.
 - Added video checks for spoken names, diagram selections and legibility
   on phones.
 - Added guidance on building a diagram in layers and checking its
