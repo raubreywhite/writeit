@@ -13,6 +13,8 @@ For example, say "East recorded six visits on Monday. The script also counted Tu
 
 - Speak over the action. As the new links appear, say “The extra source connects the means across samples.” Explain the consequence while the completed diagram stays visible.
 - Start with the task or the discrepancy. Keep a question when the listener has enough evidence to answer it.
+- Explain why the command is needed before teaching its syntax. State what its result lets the listener check.
+- Define a new term through the example before using it in another definition. Assume viewers can start with this video.
 - Name the values that settle a comparison. For a changing figure, explain which input changed and what followed.
 - Refer to a group by name. Replace “As you can see here” with “The first and third counts belong to children.”
 - Leave playback to the viewer. Never tell them to pause, rewind or resume. Keep natural speech breaks. Do not insert silence for an exercise.

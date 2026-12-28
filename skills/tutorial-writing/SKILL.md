@@ -46,9 +46,19 @@ The discrepancy explains why the calculation needs attention. A separate problem
 
 Use this test while planning. The article need not repeat a sequence of questions, mistakes and corrections for each term.
 
+Read every entry page and video on its own. A reader can arrive through a search result or an embedded player. Define a term with a concrete example before using it to explain another term.
+
+For example, counting visits for children is one analysis. Counting visits for adults is another. Both use the same function. The argument set for children contains `age = "0-17"`. The one for adults contains `age = "18+"`.
+
+Before a command, say what the reader already has, what is missing and what the result will tell them. A direct call can check a calculation before the plan runs it. Matching totals alone cannot establish that two calls used identical inputs.
+
 ## Choose the example
 
 Use the smallest example that still shows why the choice matters. Give the reader enough information to predict the result. Use the same names and values in the explanation, diagram, example and output.
+
+Use the workflow a practitioner would repeat. For a correction, identify the record by its fields, such as day and age group. Correct the source, rebuild any objects that retain the old values and rerun the analysis. An example about reproducing a published report may need a saved extract.
+
+When debugging, inspect the function the reader runs. Show the command that reveals the intermediate values. A second implementation can hide the original error.
 
 For example, a clinic recorded eight visits by children on Monday and twelve on Tuesday. How many visits did children make? The counts give twenty visits. A child could visit twice, so the counts cannot tell us how many children came.
 
@@ -139,6 +149,10 @@ Record the purpose and use the matching checks. Include the worked example check
 - [ ] Identify what the learner already knows and the task they can perform by the end.
 - [ ] Does the opening explain the actual problem and where the package helps? Cut any invented conversation or sequence of requests that delays it.
 - [ ] Can the reader see why each new concept helps? Check that the example makes the problem clear before introducing the solution.
+- [ ] At first use, can readers name an example of each term without consulting a previous lesson?
+- [ ] Before each command, can they say why they need it and what the result can establish?
+- [ ] Would a practitioner perform the correction this way? Reorder the records and verify that the same observation changes.
+- [ ] Does the debugging example inspect the actual calculation? Run the displayed commands in the stated environment.
 - [ ] Change one thing at a time. Keep the same example through the difficulty, the fix and the check.
 - [ ] Give enough information to answer each question. Identify the misunderstanding a wrong answer would expose.
 - [ ] Explain why the answer follows. Show how to recognise and correct a plausible mistake.
@@ -165,6 +179,7 @@ Record the purpose and use the matching checks. Include the worked example check
 - [ ] Place labels near the values they describe. Keep the same names, group positions and units across examples.
 - [ ] Check readability at the intended viewing size. Check contrast, clipping and caption placement. Make meaning clear without colour.
 - [ ] For an interactive example, predict the result and try the change using a keyboard and a touch screen. Compare both states with the worked example. Check that the static explanation gives the same answer.
+- [ ] For an interactive figure, can readers change the input directly on the figure or beside it? On a phone, check that the input and its effect stay visible together.
 - [ ] Read the narration aloud without the picture. Include the visual information needed to follow the reasoning.
 - [ ] Remove instructions to pause, rewind or resume. Remove timed waits for exercises. Keep natural phrasing between the question and the explanation.
 - [ ] Play the video straight through. Does each change happen while the narrator describes it? Check that the lesson works without clicks.

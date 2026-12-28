@@ -14,6 +14,8 @@ For example, show one script, then two, then three. Highlight the copy that miss
 - Use a title that names the quantity or asks the question. Replace “One calculation, two results” with “Visits by age group”.
 - Prefer a compact table for exact comparisons and a figure for relationships. Reuse the article’s labels, positions and units.
 - For an interactive article, show the starting state, change one input and show the result as the narrator explains it.
+- Show what the reader has before the command runs. Keep the selected inputs visible when the result appears.
+- For a correction, show which fields identify the record and which results stay fixed. In a debugging example, show the command that reveals the error.
 - Draw the relationship. Place labels beside the groups they identify. Label arrows when the operation would otherwise be unclear.
 - Give counts a unit and a period. Write “20 visits over two days” if the surrounding labels omit that information.
 - Keep groups in the same positions and order across slides. Use text as well as colour to distinguish them.
