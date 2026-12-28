@@ -2,6 +2,8 @@
 
 ## writeit 2027.1.9
 
+- Added writing skills for tutorials, slides and narration to the source
+  repository.
 - The installed package no longer has the articles as a file, so
   `system.file("docs", package = "writeit")` finds nothing. The website
   has each article as Markdown, such as
