@@ -19,4 +19,11 @@ For example, show one script, then two, then three. Highlight the copy that miss
 - Return to the diagram when a value or operation changes. Highlight the matching code and the part of the diagram it affects.
 - Remove repeated headings, decorative labels, lesson numbers and credits. Keep identifiers that the learner must type.
 
-Review each frame without sound at phone size. Can the reader identify what changed and check the result? Check the labels against the example. Make sure captions leave the data and code visible.
+## Review before recording
+
+Use the review checklist in tutorial-writing when available. Apply these checks to the same draft.
+
+1. **Review the reasoning.** Trace the same example from the first difficulty to the corrected result. Check that each prediction follows from earlier frames.
+2. **Inspect the rendered slides.** Step through the silent storyboard at phone size. At each pause, check the title, diagram, highlights and captions for clues that give away the answer. Compare the next frame with the actual result. Make sure captions leave the data and code visible.
+
+After a correction, repeat the affected checks on the edited frames, adjacent transitions and any other slides that reuse the example. Complete both reviews before paid narration.
