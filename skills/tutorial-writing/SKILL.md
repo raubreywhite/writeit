@@ -5,7 +5,7 @@ description: Draft or review concepts, coding tutorials, worked examples and how
 
 # Write a tutorial
 
-Start with the question the reader needs to answer. Name the data, the decision and the result they need. Explain the idea before showing syntax.
+State the task or the problem in terms the reader already knows. Explain the idea before showing syntax.
 
 ## Decide whether to add an article
 
@@ -32,17 +32,19 @@ Ask what the reader needs to do next. Choose a purpose for each section. The pre
 
 A worked example can stand alone or appear inside another section. A case study can connect several decisions. Carry the same assumptions and outputs from one decision to the next.
 
-[Diátaxis](https://diataxis.fr/how-to-guides/) distinguishes getting a job done from learning a skill. Use the following sequence when introducing a new idea. A guide can assume the reader knows the concepts listed as prerequisites.
+[Diátaxis](https://diataxis.fr/how-to-guides/) distinguishes getting a job done from learning a skill. A guide can assume the stated prerequisites.
 
 ## Give each abstraction a purpose
 
 Every abstraction MUST solve a problem the learner has already experienced in the example.
 
-Start with the simplest approach the learner knows. Let it work. Change one requirement and show where that approach becomes awkward or gives a wrong answer. Ask the learner to identify the problem before naming the new idea. Apply it to the same example and check the result.
+A familiar example can show the problem directly. Explain when the simple approach works and where it fails. Use the same example to check the proposed solution.
 
-For example, sum daily visits in a regional file. Copy the script for two other regions. The report now needs Monday only. Update two scripts. Compare the Monday counts of 8, 15 and 6 with the reported totals of 8, 15 and 10. Ask which total needs correcting. Show where the last script still counts Tuesday before introducing a shared function.
+A report lists ten visits for Monday. The clinic recorded six on Monday and four on Tuesday. The script counted both days.
 
-Repeat this check for each new idea, even halfway through a lesson. If the example already uses the proposed solution, simplify the starting point. If the example still works well, explain when to keep it simple.
+The discrepancy explains why the calculation needs attention. A separate problem, such as a missing region, explains why the analyst needs a list of analyses.
+
+Use this test while planning. The article need not repeat a sequence of questions, mistakes and corrections for each term.
 
 ## Choose the example
 
@@ -52,16 +54,16 @@ For example, a clinic recorded eight visits by children on Monday and twelve on 
 
 ## Choose a visual for the decision
 
-Prefer a table, figure or interactive example when it helps the reader compare, trace or predict. Start with the question. Put the answer and its explanation after the evidence.
+Prefer a table, figure or interactive example when it helps the reader compare, trace or predict. In an exercise, give the evidence before the answer.
 
 - Use a table for exact comparisons. Put the observed and expected values beside each other. Label the units and period.
 - Use a plot for a pattern or trend. Use a diagram to show how an input reaches the result.
 - Prefer interactive [D3](https://d3js.org/) when changing an input lets the reader test a prediction. Show the same states and reasoning without JavaScript.
 - Keep a short sentence when it answers the question more clearly. Omit decorative figures.
 
-A reader can spot a missed edit by comparing Monday visits with the totals from each script. Show the counts before naming the error. A diagram can then trace the extra visits to Tuesday.
+For a worked example, state the discrepancy and show its cause. For an exercise, let readers find it in the table.
 
-For example, show a simulation where each sample supplies a mean and a median. Ask how many tasks remain independent if another source links all the means. Let the learner switch on that source. Draw the new links and explain why the tasks now form one group.
+For example, let readers change the number of workers and see which tasks run together. Label illustrative schedules. Distinguish the order of completion from the order of the results.
 
 Use the same inputs and verified results in the article, slides and video. Let the video play straight through. The viewer decides when to pause or practise. Show each change as the narrator describes it. Keep optional interaction in the article. Show the before and after states with a short explanation wherever the learner cannot operate the controls.
 
@@ -72,7 +74,7 @@ Apply these rules to headings, diagram labels, captions and speech as well as pa
 - Name the actor and the action. Replace “The selection process is performed” with “The function selects visits by age group.”
 - Keep facts that affect interpretation. Name the group, unit, period and comparison where a reader could mistake them.
 - Remove promises, slogans, metaphors, stock transitions and praise. Delete a closing summary if it repeats the result.
-- Keep a question if the answer changes what the learner does or predicts. Give the answer where they can check it.
+- Ask a question when the reader can use the evidence to make a choice. Cut questions that introduce the next sentence.
 - Use the same term for the same thing. Define a technical term when the reader first needs it.
 - Keep instructions within 20 words and descriptions within 25 words per sentence. Split at the change of thought.
 - Keep a qualification that changes the claim. Remove a hedge only after checking the evidence.
@@ -85,9 +87,9 @@ Omit the vignette engine and index entries. Keep function help and runnable refe
 
 When readers need to decide whether to use a package, the introduction SHOULD be conceptual and code-free. A small package for one familiar task MAY open with a practical guide.
 
-In a conceptual introduction, show who faces the problem and where it arises in their work. Show when a simpler approach suffices. Change one requirement to show why the package helps. Introduce each term as the reader needs it. Ask readers to predict a result, explain the answer and link to the first runnable example. Keep setup instructions and function lists on the practical pages.
+In a conceptual introduction, explain what the package does early. Show the problem in a familiar example and explain when a simpler approach suffices. Define each term through its role in that example. Link to the first runnable example. Keep setup instructions and function lists on the practical pages.
 
-Give the learning goal a clear label in a compact overview table. Keep the goal separate from the opening problem. Align the table and prose with the title. Put code output directly below its code.
+Give the learning goal a clear label in a compact overview table. Name the practical outcome. Avoid instructions to understand, decide or predict when the goal can name the task directly. Align the table and prose with the title. Put code output directly below its code.
 
 State when to use the method and what the example assumes. Put each explanation next to the code it explains. Show the relevant output and explain how to recognise a wrong result. Keep runnable code, links and warnings intact during a prose edit.
 
@@ -97,7 +99,7 @@ For example, replace “We will now explore the output” with “The second ent
 
 Use a fresh copy for each lesson or article. Record the version and the page, cue or output that supports each tick. Explain any item that does not apply. Leave unverified items open.
 
-Our workflow requires both passes after drafting. Complete them before paid narration or publication. The sources below inform the checks. The review schedule and any local duration or word limits are editorial decisions.
+Complete both passes and the independent prose review before paid narration or publication. The sources below inform the checks. The review schedule and any local duration or word limits are editorial decisions.
 
 ### Select the checks for each section
 
@@ -135,13 +137,22 @@ Record the purpose and use the matching checks. Include the worked example check
 - [ ] Name the closest existing example. For a new article, explain why that example cannot cover the task.
 - [ ] Group variants by the decision they share. Explain what changes and verify a call for each supported variant.
 - [ ] Identify what the learner already knows and the task they can perform by the end.
-- [ ] Show a useful result early. When teaching a new idea, start with a familiar approach that works.
-- [ ] For each abstraction, point to the earlier problem it solves. Check that the starting example does not already use it.
+- [ ] Does the opening explain the actual problem and where the package helps? Cut any invented conversation or sequence of requests that delays it.
+- [ ] Can the reader see why each new concept helps? Check that the example makes the problem clear before introducing the solution.
 - [ ] Change one thing at a time. Keep the same example through the difficulty, the fix and the check.
 - [ ] Give enough information to answer each question. Identify the misunderstanding a wrong answer would expose.
 - [ ] Explain why the answer follows. Show how to recognise and correct a plausible mistake.
 
 [Diátaxis on tutorials](https://diataxis.fr/tutorials/) covers early results and expected output. [The Carpentries on practice](https://carpentries.github.io/instructor-training/02-practice-learning.html) covers feedback and misconceptions. [NSW guidance on cognitive load](https://education.nsw.gov.au/about-us/education-data-and-research/cese/publications/practical-guides-for-educators/cognitive-load-theory-in-practice) covers worked examples and independent practice.
+
+### Independent prose review
+
+- [ ] When writeit is available, run `writeit::text_notes(files)` on the article sources and any lesson text. Review each match in context. A reader instruction can be appropriate in a tutorial.
+- [ ] A different reader MUST read each new or changed sentence, including generated text, headings, aims, labels and captions.
+- [ ] Use [Prose patterns](https://www.rwhite.no/writeit/articles/prose-patterns.html) for examples. Flag each problem with the original words, the pattern and a plain replacement or deletion.
+- [ ] Check for staged questions, invented urgency, stock transitions, unnecessary contrasts and repeated conclusions. Read adjacent paragraphs together for repeated sentence patterns.
+- [ ] Cut sentences that repeat a table, result or heading. Keep useful references, interpretation and technical qualifications.
+- [ ] The writer MUST check each flag against the example and record the decision. Recheck the changed passage in context.
 
 ### Pass 2. Inspect the rendered lesson
 
@@ -165,7 +176,7 @@ Record the purpose and use the matching checks. Include the worked example check
 
 - [ ] Record each problem and the correction. Repeat the affected checks on changed sections and adjacent transitions.
 - [ ] Recheck every later example that uses the changed value, term, diagram or function.
-- [ ] Resolve open issues before approval. Stop when both passes are complete. Keep unchanged sections that already passed.
+- [ ] Resolve open issues before approval. Keep unchanged sections that already passed.
 
 For slides and speech, use the corresponding skill when available.
 

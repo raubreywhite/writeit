@@ -32,7 +32,7 @@ Start with the closest existing example. Choose the smallest change that lets th
 
 | What the reader needs | What to provide |
 |---|---|
-| Understand why a choice matters | A concept explanation with a prediction |
+| Understand why a choice matters | A concept explanation with a concrete example |
 | Acquire a skill | A guided coding tutorial and an independent variation |
 | Follow a decision through to a result | A worked example, which can sit inside another article |
 | Complete a specific task with familiar tools | A how-to guide with a success check |
@@ -63,6 +63,7 @@ Follow one example through adjacent articles where possible. If the data or name
 Walk through the rendered collection from the first article. Use only the knowledge available at each step. Then enter through the function index as a returning reader.
 
 - [ ] Can a beginner recognise the problem before encountering its solution?
+- [ ] Read the openings in sequence. Cut repeated setups and questions that merely introduce the next paragraph.
 - [ ] Can readers explain when the package helps, when a simpler approach suffices and where to try the first example?
 - [ ] Does each new concept follow a problem the reader can recognise? Check this again wherever the concept first appears in another package.
 - [ ] Can readers follow a shared example across articles, figures and lessons without relearning the labels or units?

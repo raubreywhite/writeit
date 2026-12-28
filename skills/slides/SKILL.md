@@ -7,7 +7,7 @@ description: Design or review teaching slides, including titles, diagram labels,
 
 Use the tutorial-writing skill when available. Sketch the question and the data before adding code. Give each slide one task the learner can perform.
 
-Every abstraction MUST solve a problem the learner has already experienced. Show the working example first. Add one change per frame and keep earlier inputs visible. Let the learner see the mismatch before you show the new structure or its name.
+Show the problem before introducing a new concept. When a diagram changes, keep the other inputs visible.
 
 For example, show one script, then two, then three. Highlight the copy that missed an edit. Keep the same files and values when you show the shared calculation.
 
@@ -17,7 +17,7 @@ For example, show one script, then two, then three. Highlight the copy that miss
 - Draw the relationship. Place labels beside the groups they identify. Label arrows when the operation would otherwise be unclear.
 - Give counts a unit and a period. Write “20 visits over two days” if the surrounding labels omit that information.
 - Keep groups in the same positions and order across slides. Use text as well as colour to distinguish them.
-- Show the inputs first. Let the learner predict the result before revealing it.
+- For an exercise, show the inputs before revealing the answer. A worked example can open with the result.
 - Time each change to the words that explain it. As the narrator says “the extra source connects the means”, draw the links between the means. Keep the other marks still.
 - Return to the diagram when a value or operation changes. Highlight the matching code and the part of the diagram it affects.
 - Remove repeated headings, decorative labels, lesson numbers and credits. Keep identifiers that the learner must type.
@@ -33,7 +33,7 @@ Use the relevant checks together when a section contains a worked example.
 
 ## Review before recording
 
-Use the review checklist in tutorial-writing when available. Apply these checks to the same draft.
+Apply the independent prose review in tutorial-writing to titles, labels and captions. Then check the rendered slides.
 
 1. **Review the reasoning.** Trace the same example from the first difficulty to the corrected result. Check that each prediction follows from earlier frames.
 2. **Inspect the rendered slides.** Step through the silent storyboard at phone size. At each question, check the title, diagram, highlights and captions for clues that give away the answer. Compare the next frame with the actual result. Make sure captions leave the data and code visible.

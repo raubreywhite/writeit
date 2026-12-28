@@ -7,12 +7,12 @@ description: Write or review spoken explanations and captions for teaching video
 
 Use the tutorial-writing skill when available. Look at the slide and explain the idea aloud to one colleague. Write down the words that help them interpret the diagram.
 
-Every abstraction MUST solve a problem the listener has already experienced. Describe what worked and what changed. Give the listener a chance to spot the problem before naming the solution. Then explain which part of the solution fixes it.
+Explain the problem before naming the new concept. Describe how it solves the problem in the example.
 
-For example, say “Monday visits were eight in North, fifteen in South and six in East. The scripts report eight, fifteen and ten. Which total needs correcting?” Next, show which script still counts Tuesday and explain the extra visits.
+For example, say "East recorded six visits on Monday. The script also counted Tuesday's four visits." Show the two counts as the speaker names them.
 
 - Speak over the action. As the new links appear, say “The extra source connects the means across samples.” Explain the consequence while the completed diagram stays visible.
-- Start with a concrete question. Explain why the next action answers it.
+- Start with the task or the discrepancy. Keep a question when the listener has enough evidence to answer it.
 - Name the values that settle a comparison. For a changing figure, explain which input changed and what followed.
 - Refer to a group by name. Replace “As you can see here” with “The first and third counts belong to children.”
 - Leave playback to the viewer. Never tell them to pause, rewind or resume. Keep natural speech breaks. Do not insert silence for an exercise.
@@ -32,7 +32,7 @@ Use the relevant checks together when a section contains a worked example.
 
 ## Review before recording
 
-Use the review checklist in tutorial-writing when available. Apply these checks to the same draft.
+Apply the independent prose review in tutorial-writing to the spoken script and captions. Then check the delivery.
 
 1. **Review the reasoning.** Read the draft aloud in order. Before each question, identify what the listener already knows. Explain any missing rule before asking for a prediction. Follow the answer through to a result the listener can check.
 2. **Inspect the rendered lesson.** Read each cue beside its silent frame. Check names, quantities and the order of events against the example. Check that the question finishes before the answer appears. Continue directly into the explanation.

@@ -1,5 +1,6 @@
 # writeit 2027.1.9
 
+- Added an independent prose review to the teaching checklist and removed the requirement to ask a question for each concept.
 - Made teaching material from the tutorial pipeline exclusive to pkgdown and added package archive checks.
 - Left playback to the viewer and added checks for playback instructions and timed exercise waits.
 - Added guidance on D3 for interactive articles and on timing the narration to the action in a video.
