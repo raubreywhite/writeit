@@ -70,7 +70,11 @@ Apply these rules to headings, diagram labels, captions and speech as well as pa
 - Keep instructions within 20 words and descriptions within 25 words per sentence. Split at the change of thought.
 - Keep a qualification that changes the claim. Remove a hedge only after checking the evidence.
 
-## Write a vignette or article
+## Write a pkgdown article
+
+This pipeline MUST publish teaching material only on pkgdown. Put the article, scripts and figures under `vignettes/articles/`. Exclude that directory in `.Rbuildignore`. Keep teaching dependencies in `Config/Needs/website` when only the site needs them.
+
+Omit the vignette engine and index entries. Keep function help and runnable reference examples in the package. When moving a vignette, retain its published URL and replace calls to `vignette()` with article links.
 
 State when to use the method and what the example assumes. Put each explanation next to the code it explains. Show the relevant output and explain how to recognise a wrong result. Keep runnable code, links and warnings intact during a prose edit.
 
@@ -121,6 +125,7 @@ Record the purpose and use the matching checks. Include the worked example check
 
 ### Pass 2. Inspect the rendered lesson
 
+- [ ] Build the pkgdown article. Verify its links and downloads. Inspect the archive from `R CMD build` for bundled teaching files. Remove any you find.
 - [ ] Follow the rendered page or silent storyboard in order, without the draft notes.
 - [ ] Run the examples from the stated starting point. Distinguish illustrative fragments from runnable code. Compare outputs, numbers, units and order.
 - [ ] At each question, check titles, labels, code, highlights, captions and speech for early answers.

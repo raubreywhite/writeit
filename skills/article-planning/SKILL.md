@@ -9,6 +9,12 @@ Decide what readers need to do, where they can learn it and what they need to kn
 
 Complete each pass in order. Record the evidence, the decision and any remaining gap at each pass. Revisit earlier decisions when later checks expose a problem.
 
+## Publish teaching material on pkgdown
+
+Every lesson, introduction, worked example and guide made by this pipeline MUST be a website-only article. Keep the public R scripts and figures with the articles. Keep video production files in the private tutorial repository.
+
+Use `vignettes/articles/` for the public sources. Exclude that directory in `.Rbuildignore`. Keep function help and its runnable examples in the package. Link to the article URL from the reference.
+
 ## Pass 1. Inventory the tasks and the evidence
 
 - Read the public API, reference families, examples, article index, rendered articles and any existing course order. Check reported problems and earlier decisions.
@@ -55,6 +61,7 @@ Walk through the rendered collection from the first article. Use only the knowle
 - [ ] Does each article add a decision or skill that earlier articles did not teach?
 - [ ] Can a returning reader find a variant, choose it and verify the result?
 - [ ] Does every supported function have a checked example? Does the inventory explain every exception?
+- [ ] Does pkgdown build each article? Does the package source archive exclude the teaching material? Check existing links after a move.
 - [ ] Can any proposed page become a short section without losing a task or making it harder to find?
 
 Correct failures and repeat the affected passes. Recheck adjacent transitions, links, later examples and the coverage report. If a page has yet to be built, leave its rendered review open.
