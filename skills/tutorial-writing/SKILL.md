@@ -50,6 +50,14 @@ Use the smallest example that still shows why the choice matters. Give the reade
 
 For example, a clinic recorded eight visits by children on Monday and twelve on Tuesday. How many visits did children make? The counts give twenty visits. A child could visit twice, so the counts cannot tell us how many children came.
 
+## Decide whether interaction helps
+
+Consider [D3](https://d3js.org/) for a web article when changing an input helps the learner see a relationship. Ask for a prediction before revealing the result. Keep the diagram static if changing it adds no useful decision.
+
+For example, show a simulation where each sample supplies a mean and a median. Ask how many tasks remain independent if another source links all the means. Let the learner switch on that source. Draw the new links and explain why the tasks now form one group.
+
+Use the same inputs and verified results in the article, slides and video. In a video, animate the change after the prediction pause. Hold the result while the narrator explains it. Put interactive controls beside the embedded video on the article page. Show the before and after states with a short explanation wherever the learner cannot operate the controls.
+
 ## Edit the words
 
 Apply these rules to headings, diagram labels, captions and speech as well as paragraphs.
@@ -118,6 +126,7 @@ Record the purpose and use the matching checks. Include the worked example check
 - [ ] Stop at each question. Check titles, labels, code, highlights, captions and speech for early answers. Leave time to respond.
 - [ ] Place labels near the values they describe. Keep the same names, group positions and units across examples.
 - [ ] Check readability at the intended viewing size. Check contrast, clipping and caption placement. Make meaning clear without colour.
+- [ ] For an interactive example, predict the result and try the change using a keyboard and a touch screen. Compare both states with the worked example. Check that the static explanation gives the same answer.
 - [ ] Read the narration aloud without the picture. Include the visual information needed to follow the reasoning.
 - [ ] Match each cue to the relevant change on screen. Break at a change of idea. Remove distractions and repeated explanations.
 - [ ] Check the next frame or paragraph for the actual answer and its explanation.

@@ -1,5 +1,6 @@
 # writeit 2027.1.9
 
+- Added guidance on when to use D3 and how to check interactive examples against their static explanations.
 - Added a skill for planning the mix, coverage and reading order of articles and lessons.
 - Grouped related functions in one worked example and added checks for when a task needs a separate article.
 - Added review checks for concepts, coding tutorials, worked examples and how-to guides.
