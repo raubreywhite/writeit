@@ -19,6 +19,8 @@ Use `vignettes/articles/` for the public sources. Exclude that directory in `.Rb
 
 - Read the public API, reference families, examples, article index, rendered articles and any existing course order. Check reported problems and earlier decisions.
 - Run the package coverage check if available. Keep declared teaching, visible calls and verified results separate. Record the article and section for each.
+- Inspect the original figures before drawing a replacement. Record which boundaries, inputs and paths explain the concept. A display of the final numbers can omit the reason they differ.
+- For a recurring process, choose a diagram that works without the example values. Decide where to introduce the structure, add the example and revisit it with a different input.
 - Find the table, figure or interactive example that best explains each decision. Reuse it in later lessons when the question changes.
 - Group the functions by the decision a reader makes. Include decisions that involve several functions or no code.
 - Identify the reader, starting knowledge and observable result for each task. Label assumptions about demand when evidence is missing.

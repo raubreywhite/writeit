@@ -1,7 +1,7 @@
 # writeit 2027.1.9
 
+- Added guidance on building a diagram in layers and checking its alignment and playback.
 - Required reviewers to explain a changed example and verify the expected result for runnable examples.
-
 - Added checks for definitions, command context, data corrections and direct interaction with figures.
 - Added an independent prose review to the teaching checklist and removed the requirement to ask a question for each concept.
 - Made teaching material from the tutorial pipeline exclusive to pkgdown and added package archive checks.

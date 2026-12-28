@@ -11,6 +11,8 @@ Explain the problem before naming the new concept. Describe how it solves the pr
 
 For example, say "East recorded six visits on Monday. The script also counted Tuesday's four visits." Show the two counts as the speaker names them.
 
+- Introduce the general relationship before the example values. Name each new part as it appears. Explain where its inputs come from and what stays shared.
+- Let the explanation run through every layer without a click. Time the words to the change and give the reason for the result.
 - Speak over the action. As the new links appear, say “The extra source connects the means across samples.” Explain the consequence while the completed diagram stays visible.
 - Start with the task or the discrepancy. Keep a question when the listener has enough evidence to answer it.
 - Explain why the command is needed before teaching its syntax. State what its result lets the listener check.

@@ -85,6 +85,19 @@ For example, let readers change the number of workers and see which tasks run to
 
 Use the same inputs and verified results in the article, slides and video. Let the video play straight through. The viewer decides when to pause or practise. Show each change as the narrator describes it. Keep optional interaction in the article. Show the before and after states with a short explanation wherever the learner cannot operate the controls.
 
+### Build a diagram in layers
+
+When the reader needs to understand a system, start with the problem in familiar terms. Show the general structure before filling in the example. Use one diagram throughout. Keep shared parts in place so the reader can follow a change.
+
+For example, a table of totals can show that two groups differ. It cannot show why both calculations receive the same records. Build up the explanation in the figure.
+
+1. Draw the boundary of the plan, its source of data, the analyses inside it and their results.
+2. Open each analysis. Show the data and the argument set entering the action function separately.
+3. Add the clinic table and the age labels to the same drawing. Keep each role visible beside its value.
+4. Trace each call to its result. Explain why changing the age selects different records.
+
+Use only the layers that teach a relationship. A static figure can suffice. For an animated article, use D3 where it helps readers follow a change. Start when the figure comes into view. The explanation MUST finish without a click. Offer pause, replay and direct access to each layer. Show the complete figure and explanation with reduced motion or without JavaScript.
+
 ## Edit the words
 
 Apply these rules to headings, diagram labels, captions and speech as well as paragraphs.
@@ -191,6 +204,11 @@ Record the purpose and use the matching checks. Include the worked example check
 
 - [ ] Build the pkgdown article. Verify its links and downloads. Inspect the archive from `R CMD build` for bundled teaching files. Remove any you find.
 - [ ] Can readers distinguish the aim from the first instruction? Check the table, headings and first lines at phone width.
+- [ ] Does the first layer explain the relationship before adding values? Hide the example values. Can the reviewer identify what belongs inside each part and trace every input to its destination?
+- [ ] Follow the layers without clicking. Check pause, replay, direct selection, reduced motion and the static alternative where applicable.
+- [ ] With JavaScript disabled, trace the inputs and explain the result. Repeat with reduced motion enabled.
+- [ ] Inspect every layer on a narrow phone and a desktop. Align repeated elements, centre short labels in their shapes and check arrow endpoints.
+- [ ] Left-align explanatory text. Check line breaks, spacing and control alignment as the content changes.
 - [ ] Does each visual answer a question? Check that its text alternative conveys the same result and units.
 - [ ] Follow the rendered page or silent storyboard in order, without the draft notes.
 - [ ] Run the examples from the stated starting point. Distinguish illustrative fragments from runnable code. Compare outputs, numbers, units and order.

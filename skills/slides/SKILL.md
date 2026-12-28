@@ -21,6 +21,8 @@ For example, show one script, then two, then three. Highlight the copy that miss
 - Keep groups in the same positions and order across slides. Use text as well as colour to distinguish them.
 - For an exercise, show the inputs before revealing the answer. A worked example can open with the result.
 - Time each change to the words that explain it. As the narrator says “the extra source connects the means”, draw the links between the means. Keep the other marks still.
+- Build a complex diagram in layers. Show the structure, reveal the parts, add example values and trace the result. Preserve positions and labels across frames.
+- Align comparable branches on a common grid. Centre short labels inside shapes. Left-align explanations. Inspect the intermediate frames as well as the last one.
 - Return to the diagram when a value or operation changes. Highlight the matching code and the part of the diagram it affects.
 - Remove repeated headings, decorative labels, lesson numbers and credits. Keep identifiers that the learner must type.
 
