@@ -19,6 +19,15 @@ For example, show one script, then two, then three. Highlight the copy that miss
 - Return to the diagram when a value or operation changes. Highlight the matching code and the part of the diagram it affects.
 - Remove repeated headings, decorative labels, lesson numbers and credits. Keep identifiers that the learner must type.
 
+## Check the purpose of each section
+
+Use the relevant checks together when a section contains a worked example.
+
+- **Concept.** Can the learner trace the changed input and predict its effect from the diagram?
+- **Coding tutorial.** Can the learner read the command, pause to run it and compare the output?
+- **Worked example.** Can the learner see the evidence for each decision beside the result it affects?
+- **How-to guide.** Can the viewer find the relevant procedure and recognise success on their system?
+
 ## Review before recording
 
 Use the review checklist in tutorial-writing when available. Apply these checks to the same draft.

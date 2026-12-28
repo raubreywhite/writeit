@@ -9,7 +9,7 @@ Use the tutorial-writing skill when available. Look at the slide and explain the
 
 Every abstraction MUST solve a problem the listener has already experienced. Describe what worked and what changed. Give the listener a chance to spot the problem before naming the solution. Then explain which part of the solution fixes it.
 
-For example, say “Each region runs its own script. North and South now count Monday only. East still adds both days. Which total needs correcting?” Let the listener answer before introducing a shared function.
+For example, say “Monday visits were eight in North, fifteen in South and six in East. The scripts report eight, fifteen and ten. Which total needs correcting?” Let the listener answer before introducing a shared function.
 
 - Start with a concrete question. Explain why the next action answers it.
 - Refer to a group by name. Replace “As you can see here” with “The first and third counts belong to children.”
@@ -18,6 +18,15 @@ For example, say “Each region runs its own script. North and South now count M
 - Use natural contractions. Cut introductions, repeated transitions and recaps. Read adjacent cues together and listen for abrupt changes.
 - Write the pronunciation in the script. Keep the exact spelling of names and code in captions. Preserve every number and qualification.
 - Group sentences that explain the same idea into a continuous passage. Break at a change of topic.
+
+## Check the purpose of each section
+
+Use the relevant checks together when a section contains a worked example.
+
+- **Concept.** Can a listener explain what changed, what stayed fixed and why the result follows?
+- **Coding tutorial.** Say when to run the code, where to pause and which value to check.
+- **Worked example.** Explain why each decision follows from the evidence. Say when the choice would change.
+- **How-to guide.** State who needs each step and how to confirm it worked. Assume the stated prerequisites.
 
 ## Review before recording
 

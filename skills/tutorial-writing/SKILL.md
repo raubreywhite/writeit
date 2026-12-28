@@ -1,11 +1,24 @@
 ---
 name: tutorial-writing
-description: Draft or review teaching material, including package vignettes, pkgdown articles, slide text and spoken scripts. Use before writing examples or approving a lesson.
+description: Draft or review concepts, coding tutorials, worked examples and how-to guides in vignettes, pkgdown articles, slides and spoken scripts. Use before writing examples or approving a lesson.
 ---
 
 # Write a tutorial
 
 Start with the question the reader needs to answer. Name the data, the decision and the result they need. Explain the idea before showing syntax.
+
+## Choose the purpose
+
+Ask what the reader needs to do next. Choose a purpose for each section. The presence of code tells you little about that choice.
+
+- A **concept** helps the reader explain or predict something. Show why correcting a count changes the data while choosing another region changes the argset.
+- A **coding tutorial** teaches a skill through practice. Guide the reader through building a plan. Let them change a count and check both totals.
+- A **worked example** explains a decision through a complete solution. Show why the reporting request determines which combinations of place and week to include.
+- A **how-to guide** helps an experienced reader complete a task. Show how to choose workers for their system and verify the result against a sequential run.
+
+A worked example can stand alone or appear inside another section. A case study can connect several decisions. Carry the same assumptions and outputs from one decision to the next.
+
+[Diátaxis](https://diataxis.fr/how-to-guides/) distinguishes getting a job done from learning a skill. Use the following sequence when introducing a new idea. A guide can assume the reader knows the concepts listed as prerequisites.
 
 ## Give each abstraction a purpose
 
@@ -13,7 +26,7 @@ Every abstraction MUST solve a problem the learner has already experienced in th
 
 Start with the simplest approach the learner knows. Let it work. Change one requirement and show where that approach becomes awkward or gives a wrong answer. Ask the learner to identify the problem before naming the new idea. Apply it to the same example and check the result.
 
-For example, sum daily visits in a regional file. Copy the script for two other regions. The report now needs Monday only. Update two scripts. Show the remaining script adding Monday's eight visits to Tuesday's twelve. Ask which total needs correcting before introducing a shared function.
+For example, sum daily visits in a regional file. Copy the script for two other regions. The report now needs Monday only. Update two scripts. Compare the Monday counts of 8, 15 and 6 with the reported totals of 8, 15 and 10. Ask which total needs correcting. Show where the last script still counts Tuesday before introducing a shared function.
 
 Repeat this check for each new idea, even halfway through a lesson. If the example already uses the proposed solution, simplify the starting point. If the example still works well, explain when to keep it simple.
 
@@ -47,15 +60,38 @@ Use a fresh copy for each lesson or article. Record the version and the page, cu
 
 Our workflow requires both passes after drafting. Complete them before paid narration or publication. The sources below inform the checks. The review schedule and any local duration or word limits are editorial decisions.
 
+### Select the checks for each section
+
+Record the purpose and use the matching checks. Include the worked example checks wherever you solve an example. Apply both review passes below.
+
+**Concept**
+
+- [ ] Show why the distinction matters. Trace one change through the diagram or explanation while holding the other inputs fixed.
+- [ ] Check that the reader can predict a new case and explain why. Allow an answer in words.
+
+**Coding tutorial**
+
+- [ ] Start from the stated setup. Have the learner run each step and compare the result with an expected value.
+- [ ] Leave one variation for the learner to try with less help. Give the solution after the attempt.
+
+**Worked example**
+
+- [ ] State the question and assumptions. Explain each choice at the point where it changes the result.
+- [ ] Trace the inputs to a verified result. Identify a change that would require a different choice.
+
+**How-to guide**
+
+- [ ] State the goal, prerequisites and constraints. Give a direct route for each supported case.
+- [ ] Show how to verify success, diagnose a likely failure and undo temporary setup where needed.
+
 ### Pass 1. Review the reasoning
 
 - [ ] Identify what the learner already knows and the task they can perform by the end.
-- [ ] Start with a familiar approach that works. Show a useful result early.
+- [ ] Show a useful result early. When teaching a new idea, start with a familiar approach that works.
 - [ ] For each abstraction, point to the earlier problem it solves. Check that the starting example does not already use it.
 - [ ] Change one thing at a time. Keep the same example through the difficulty, the fix and the check.
 - [ ] Give enough information to answer each question. Identify the misunderstanding a wrong answer would expose.
 - [ ] Explain why the answer follows. Show how to recognise and correct a plausible mistake.
-- [ ] After a worked example, let the learner try a variation with less help. Supply a way to check it.
 
 [Diátaxis on tutorials](https://diataxis.fr/tutorials/) covers early results and expected output. [The Carpentries on practice](https://carpentries.github.io/instructor-training/02-practice-learning.html) covers feedback and misconceptions. [NSW guidance on cognitive load](https://education.nsw.gov.au/about-us/education-data-and-research/cese/publications/practical-guides-for-educators/cognitive-load-theory-in-practice) covers worked examples and independent practice.
 
