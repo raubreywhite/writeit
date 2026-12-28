@@ -24,6 +24,10 @@ An AI agent reads the articles as pkgdown publishes them, `https://www.rwhite.no
 - Give each new article a line in the table of `writing-a-manuscript.Rmd` and in `tests/testthat/test-docs.R`.
 - The other packages and the skills name the articles and their level 2 headings. Before you rename one, search for its name there.
 
+## Teaching material
+
+Edit the teaching skills in `skills/` here. Review them when the manuscript articles change. Keep the examples fictional. The skills MUST work without the package or website.
+
 ## Licensing
 
 This package is `MIT + file LICENSE`. `LICENSE` holds exactly two lines, `YEAR:` and `COPYRIGHT HOLDER:`. `DESCRIPTION` `Authors@R` names the same holder with `role = "cph"`. The copyright holder is Richard Aubrey White.
