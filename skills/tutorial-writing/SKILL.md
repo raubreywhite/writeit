@@ -9,7 +9,7 @@ Start with the question the reader needs to answer. Name the data, the decision 
 
 ## Decide whether to add an article
 
-Start with the task a reader wants to complete. Find the closest existing article and example. A new public function triggers a coverage review. It does not justify a new article on its own.
+Use article-planning when deciding the mix or order of a collection, if available. Start with the task a reader wants to complete. Find the closest existing article and example. A new public function triggers a coverage review. It does not justify a new article on its own.
 
 - Use the function reference for the signature, defaults, return value and argument details.
 - If the reasoning stays the same, teach one representative function. Explain when to choose each variant and what changes.
