@@ -56,7 +56,7 @@ Consider [D3](https://d3js.org/) for a web article when changing an input helps 
 
 For example, show a simulation where each sample supplies a mean and a median. Ask how many tasks remain independent if another source links all the means. Let the learner switch on that source. Draw the new links and explain why the tasks now form one group.
 
-Use the same inputs and verified results in the article, slides and video. Let the video play straight through. Show each change as the narrator describes it. Keep optional interaction in the article. Show the before and after states with a short explanation wherever the learner cannot operate the controls.
+Use the same inputs and verified results in the article, slides and video. Let the video play straight through. The viewer decides when to pause or practise. Show each change as the narrator describes it. Keep optional interaction in the article. Show the before and after states with a short explanation wherever the learner cannot operate the controls.
 
 ## Edit the words
 
@@ -123,11 +123,12 @@ Record the purpose and use the matching checks. Include the worked example check
 
 - [ ] Follow the rendered page or silent storyboard in order, without the draft notes.
 - [ ] Run the examples from the stated starting point. Distinguish illustrative fragments from runnable code. Compare outputs, numbers, units and order.
-- [ ] Stop at each question. Check titles, labels, code, highlights, captions and speech for early answers. Leave time to respond.
+- [ ] At each question, check titles, labels, code, highlights, captions and speech for early answers.
 - [ ] Place labels near the values they describe. Keep the same names, group positions and units across examples.
 - [ ] Check readability at the intended viewing size. Check contrast, clipping and caption placement. Make meaning clear without colour.
 - [ ] For an interactive example, predict the result and try the change using a keyboard and a touch screen. Compare both states with the worked example. Check that the static explanation gives the same answer.
 - [ ] Read the narration aloud without the picture. Include the visual information needed to follow the reasoning.
+- [ ] Remove instructions to pause, rewind or resume. Remove timed waits for exercises. Keep natural phrasing between the question and the explanation.
 - [ ] Play the video straight through. Does each change happen while the narrator describes it? Check that the lesson works without clicks.
 - [ ] Check the next frame or paragraph for the actual answer and its explanation.
 

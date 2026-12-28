@@ -1,5 +1,6 @@
 # writeit 2027.1.9
 
+- Left playback to the viewer and added checks for playback instructions and timed exercise waits.
 - Added guidance on D3 for interactive articles and on timing the narration to the action in a video.
 - Added a skill for planning the mix, coverage and reading order of articles and lessons.
 - Grouped related functions in one worked example and added checks for when a task needs a separate article.

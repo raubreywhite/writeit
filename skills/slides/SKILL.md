@@ -25,7 +25,7 @@ For example, show one script, then two, then three. Highlight the copy that miss
 Use the relevant checks together when a section contains a worked example.
 
 - **Concept.** Can the learner trace the changed input and predict its effect from the diagram?
-- **Coding tutorial.** Can the learner read the command, pause to run it and compare the output?
+- **Coding tutorial.** Can the learner read the command and compare the output at normal playback speed?
 - **Worked example.** Can the learner see the evidence for each decision beside the result it affects?
 - **How-to guide.** Can the viewer find the relevant procedure and recognise success on their system?
 
@@ -34,6 +34,6 @@ Use the relevant checks together when a section contains a worked example.
 Use the review checklist in tutorial-writing when available. Apply these checks to the same draft.
 
 1. **Review the reasoning.** Trace the same example from the first difficulty to the corrected result. Check that each prediction follows from earlier frames.
-2. **Inspect the rendered slides.** Step through the silent storyboard at phone size. At each pause, check the title, diagram, highlights and captions for clues that give away the answer. Compare the next frame with the actual result. Make sure captions leave the data and code visible.
+2. **Inspect the rendered slides.** Step through the silent storyboard at phone size. At each question, check the title, diagram, highlights and captions for clues that give away the answer. Compare the next frame with the actual result. Make sure captions leave the data and code visible.
 
 After a correction, repeat the affected checks on the edited frames, adjacent transitions and any other slides that reuse the example. Complete both reviews before paid narration.
