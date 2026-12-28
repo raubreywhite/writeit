@@ -19,6 +19,8 @@ For example, say "East recorded six visits on Monday. The script also counted Tu
 - Define a new term through the example before using it in another definition. Assume viewers can start with this video.
 - Name the values that settle a comparison. For a changing figure, explain which input changed and what followed.
 - Refer to a group by name. Replace “As you can see here” with “The first and third counts belong to children.”
+- Match each spoken name or value to a visible part of the figure. Split the cue when the speaker changes groups or follows a connection.
+- Say which group changes and which stays the same. A listener should be able to follow the example without seeing the pointer.
 - Leave playback to the viewer. Never tell them to pause, rewind or resume. Keep natural speech breaks. Do not insert silence for an exercise.
 - Say what the code does. Read punctuation aloud only when the learner needs it to type the expression.
 - Use natural contractions. Cut introductions, repeated transitions and recaps. Read adjacent cues together and listen for abrupt changes.

@@ -231,6 +231,13 @@ Record the purpose and use the matching checks. Include the worked example check
 - [ ] Check readability at the intended viewing size. Check contrast, clipping and caption placement. Make meaning clear without colour.
 - [ ] For an interactive example, predict the result and try the change using a keyboard and a touch screen. Compare both states with the worked example. Check that the static explanation gives the same answer.
 - [ ] For an interactive figure, can readers change the input directly on the figure or beside it? On a phone, check that the input and its effect stay visible together.
+- [ ] Use meaningful group names in the data, diagram, script and narration. Can a reader follow one group from input to result?
+- [ ] Give each figure and table a number and a descriptive title. Number figures and tables separately within each article.
+- [ ] Link references such as “Figure 1” to the named item. Check that static and interactive versions share the same number.
+- [ ] Open the section link on a phone. Does the named figure immediately follow the instruction? Move intervening tables or link directly to the figure.
+- [ ] Compare each video diagram with the article. Keep the steps that explain the result. Remove web controls and unrelated selections.
+- [ ] At phone size, mute the video. Can you identify the selected group, follow the calculation and read its result?
+- [ ] Replay with sound. Does the mark move when the speaker changes group or value? Check adjacent frames for stale marks or early answers.
 - [ ] Read the narration aloud without the picture. Include the visual information needed to follow the reasoning.
 - [ ] Remove instructions to pause, rewind or resume. Remove timed waits for exercises. Keep natural phrasing between the question and the explanation.
 - [ ] Play the video straight through. Does each change happen while the narrator describes it? Check that the lesson works without clicks.

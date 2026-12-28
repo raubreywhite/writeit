@@ -1,5 +1,6 @@
 # writeit 2027.1.9
 
+- Added video checks for spoken names, diagram selections and legibility on phones.
 - Added guidance on building a diagram in layers and checking its alignment, countdown and playback.
 - Required reviewers to explain a changed example and verify the expected result for runnable examples.
 - Added checks for definitions, command context, data corrections and direct interaction with figures.
