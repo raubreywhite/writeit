@@ -2,6 +2,8 @@
 
 ## writeit 2027.1.9
 
+- Updated the teaching skills to show the problem each new idea solves
+  before introducing it.
 - Added writing skills for tutorials, slides and narration to the source
   repository.
 - The installed package no longer has the articles as a file, so
