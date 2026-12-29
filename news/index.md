@@ -2,6 +2,8 @@
 
 ## writeit 2027.1.9
 
+- Clarified which examples belong with a rule and added checks for moved
+  claims, generated prose and rendered math.
 - Distinguished reference tasks from teaching and added checks for the
   evidence behind scientific claims.
 - Added video checks for spoken names, diagram selections and legibility
