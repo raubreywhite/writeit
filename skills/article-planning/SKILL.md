@@ -9,7 +9,11 @@ Decide what readers need to do, where they can learn it and what they need to kn
 
 Complete each pass in order. Record the evidence, the decision and any remaining gap at each pass. Revisit earlier decisions when later checks expose a problem.
 
-Identify the reader's task in each section. A method reference lets readers check what a method computes. An evidence reference lets them verify a claim. Apply the teaching rules only to lessons, including a worked example inside a reference. If readers need the installed reference, link from it to the worked example on pkgdown.
+Identify the reader's task in each section. A method reference lets readers check what a method computes. An evidence reference lets them verify a claim.
+
+Keep a lookup example with the rule if it states who qualifies or whether a boundary value counts. An installed method reference MAY include a calculation needed to interpret the rule.
+
+A lesson teaches readers to make a decision or use a skill in a new case. Apply the teaching rules only to lessons, including a worked example inside a reference. If readers need the installed reference, link from it to the worked example on pkgdown.
 
 ## Publish teaching material on pkgdown
 
@@ -60,7 +64,7 @@ Start with what a new reader already knows. For each proposed article, state its
 
 When readers need to decide whether a package fits their work, the introduction SHOULD explain its purpose and concepts without code. Use the existing entry page. A small package for one familiar task MAY start with a practical guide. Record why the chosen opening fits the reader.
 
-Move any displaced examples to the closest tutorial, worked example or guide. Keep variants together. Update prerequisites, links, coverage records and lesson sources.
+Move displaced teaching examples to the closest tutorial, worked example or guide. Keep variants together. Update prerequisites, links, coverage records and lesson sources.
 
 Give the learning path a numbered order. Keep the function index, migration guide and optional procedures accessible without requiring readers to study them in sequence. Link back to the relevant prerequisite at each optional entry point.
 
@@ -77,6 +81,7 @@ Walk through the rendered collection from the first article. Use only the knowle
 - [ ] Can readers follow a shared example across articles, figures and lessons without relearning the labels or units?
 - [ ] Does each teaching article add a decision or skill that earlier articles did not teach?
 - [ ] Try the changed case using the lesson and its stated prerequisites. Record the decision, the reason and the result. Extend the explanation if the reader would have to guess.
+- [ ] After a move or split, check the text, headings and lead-ins against the source. Preserve the assumptions, qualifications, direction of the effect and scope of each cited finding.
 - [ ] After a move or split, follow the existing links and anchors. Repeat any lookup or verification that readers need in the installed package.
 - [ ] Can a returning reader find a variant, choose it and verify the result?
 - [ ] Does every supported function have a checked example? Does the inventory explain every exception?
