@@ -47,8 +47,10 @@ before it runs a file of another shape.
 section tells. Then it runs \code{blocks_file} in a new environment that finds
 their functions and constants.
 \item It calls the function of each block on the results object, in the order
-of \code{blocks}. After each call, it sets the options of R back to the
-options before the call. It rounds the value to the \code{digits} of the
+of \code{blocks}. After each call, it sets each option of R that
+existed before the call back to its earlier value. It removes the options that
+the call added, unless the call loaded a package. Then all added options stay,
+because the package can need them. It rounds the value to the \code{digits} of the
 block.
 \item It stops at the first block that gives an error or an invalid value. A
 block MUST return a data.frame. A block with a \code{\link[=figure]{figure()}} MAY return a named

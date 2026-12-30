@@ -167,6 +167,29 @@ test_that("make_blocks sets the options of R back after each block", {
   expect_identical(getOption("digits"), 7L)
 })
 
+test_that("a package that a block loads keeps the options that it sets", {
+  skip_if_not_installed("data.table")
+  # A new process, because data.table is loaded in the process of the tests.
+  got <- callr::r(
+    function(keep_options) {
+      environment(keep_options) <- globalenv()
+      restore <- keep_options()
+      loadNamespace("data.table")
+      options(digits = 3)
+      restore()
+      d <- data.table::data.table(x = 1:2)
+      d[x == 1]
+      return(list(
+        set = !is.null(getOption("datatable.optimize")),
+        digits = getOption("digits")
+      ))
+    },
+    args = list(keep_options = keep_options)
+  )
+  expect_true(got$set)
+  expect_identical(got$digits, 7L)
+})
+
 # The stamp -----------------------------------------------------------------
 
 # Two blocks with names that hold no number, a helper of blocks.R and a helper
