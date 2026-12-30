@@ -182,6 +182,7 @@ A coauthor reads a protocol, a statistical analysis plan or a methods text witho
 - [ ] Generate the document for unlike studies: one comparison, no washout, a negative control, a withheld result, a variable that the package computes. Check that each statement is true in each document.
 - [ ] Compare each category and its count with the data. Check a variable coded as the absence of a condition.
 - [ ] Replace names of variables, levels and functions with words. Keep a name only where the reader needs it to find the variable.
+- [ ] State each design choice once, with its reason. Cut a sentence that apologises for the choice, grades it or lists what a critic could say. Limitations belong in the Discussion of the paper, and method tests in the reference of the package.
 - [ ] Move a table that interrupts the plan, such as a product list, to an appendix.
 
 **Package introduction**
