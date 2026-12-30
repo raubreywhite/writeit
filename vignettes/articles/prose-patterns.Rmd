@@ -35,6 +35,7 @@ A plain sentence states one fact in literal words, with a real subject and a rea
 | Hidden actor | "It was agreed that...", "The files are kept..." when the actor matters | Name the actor, or state the fact. |
 | Signposting | "Here we set out...", "It should be stressed that...", "This section covers..." | Say the thing. |
 | Summary line | "To sum up", "In all", or a closing sentence that repeats the paragraph | Cut it. |
+| Self-criticism | An apology for a choice, a grade of it, or what a critic could say: "This rule is admittedly strict and could in theory favour one group." | State the choice and its reason: "We excluded clinics that closed during the study, because their records stop early." Limitations go in the Discussion, once each. |
 
 ### Words that often mark the patterns
 

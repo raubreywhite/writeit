@@ -123,6 +123,7 @@ Apply these rules to headings, diagram labels, captions and speech as well as pa
 - Use the same term for the same thing. Define a technical term when the reader first needs it.
 - Keep instructions within 20 words and descriptions within 25 words per sentence. Split at the change of thought.
 - Keep a qualification that changes the claim. Remove a hedge only after checking the evidence.
+- State a choice and its reason, then stop. Do not criticise your own work, apologise for a choice or argue with a critic who is not there. A limitation stands once, in the section for limitations.
 - Write whole sentences in paragraphs and captions. To meet a word limit, cut a topic or move it to its own article. Never drop the subject or the verb. Replace “Censoring: first excess week.” with “A woman is censored in the first week beyond the tolerance.”
 
 ## Write a pkgdown article

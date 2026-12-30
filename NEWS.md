@@ -1,3 +1,7 @@
+# writeit 2027.1.12
+
+- The article "Prose patterns" has the pattern "Self-criticism". The writing skill has the same rule, also for study documents: state a choice and its reason, and keep limitations in their own section.
+
 # writeit 2027.1.11
 
 - When a block loads a package, `make_blocks()` keeps the options that were added during the block. It removed the options of data.table, and the second block that used data.table stopped with an error.
