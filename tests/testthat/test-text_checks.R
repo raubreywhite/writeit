@@ -560,3 +560,37 @@ test_that("the text of make_checklists() and of the Methods holds no Word commen
   # The .md holds the comment as a span.
   expect_match(paste(readLines(file.path(folder, "a.md")), collapse = " "), "comment-start")
 })
+
+test_that("text_notes gives a label with a colon that stands for a sentence", {
+  f <- withr::local_tempfile(fileext = ".md")
+  writeLines(
+    c(
+      "A woman leaves the arm when she stops. Censoring: first excess week.",
+      "Truncation: 1st and 99th percentiles [11].",
+      "Lifetime washout: one initiation per comparison.",
+      "## Methods: weights",
+      "- Horizon: 1 year.",
+      "| Horizon: 1 year | 2 |",
+      "Abbreviations: aOR, adjusted odds ratio.",
+      "We used two horizons: one year and three years.",
+      "Women were followed until one of these events: death or loss.",
+      "The risk rose.  Fallback: linear.",
+      "## Methods. Censoring: first excess week.",
+      "- Follow-up. Censoring: first excess week.",
+      "1. Censoring: first excess week.",
+      "| One year. Censoring: first excess week. |",
+      "List of abbreviations: aOR, adjusted odds ratio.",
+      "Done. List of abbreviations: aOR, adjusted odds ratio.",
+      "Study abbreviations: aOR, adjusted odds ratio.",
+      "We used these abbreviations: aOR and CI. Censoring: first excess week."
+    ),
+    f
+  )
+  notes <- text_notes(f)
+  notes <- notes[notes$kind == "clipped sentence", ]
+  expect_identical(notes$line, c(1:3, 10L, 18L))
+  expect_identical(
+    notes$match,
+    c("Censoring:", "Truncation:", "Lifetime washout:", "Fallback:", "Censoring:")
+  )
+})

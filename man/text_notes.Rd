@@ -17,8 +17,8 @@ come by file, then by kind in the order above, then by line.
 }
 \description{
 \code{text_notes()} gives each unfinished marker, each word that often marks
-mannered prose, each corrective contrast and each reader instruction of the
-\code{.md} files \code{files}.
+mannered prose, each corrective contrast, each reader instruction and each
+clipped sentence of the \code{.md} files \code{files}.
 A note is a candidate for a human read: it is not a rule finding.
 }
 \details{
@@ -41,6 +41,10 @@ near "sheet" or "file". Text in quotation marks, such as an item of a
 questionnaire, and a reference section do not count. Only double quotes
 and curly quotes are quotation marks here. A scientific question
 gives a note too, and the reader drops it.
+\item \code{"clipped sentence"}: one to three words and a colon stand for the subject
+and the verb, such as "Censoring: first excess week." A lower-case word or a
+number follows the colon. A heading, a list, a table, a list of
+abbreviations and a reference section do not count.
 }
 }
 \examples{

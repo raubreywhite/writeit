@@ -1,6 +1,6 @@
 ---
 name: tutorial-writing
-description: Draft or review concepts, coding tutorials, worked examples and how-to guides in vignettes, pkgdown articles, slides and spoken scripts. Use before writing examples or approving a lesson. Include method and evidence sections in mixed articles.
+description: Draft or review concepts, coding tutorials, worked examples and how-to guides in vignettes, pkgdown articles, slides and spoken scripts. Use before writing examples or approving a lesson. Include method and evidence sections in mixed articles, and study documents that a package generates.
 ---
 
 # Write a tutorial
@@ -123,6 +123,7 @@ Apply these rules to headings, diagram labels, captions and speech as well as pa
 - Use the same term for the same thing. Define a technical term when the reader first needs it.
 - Keep instructions within 20 words and descriptions within 25 words per sentence. Split at the change of thought.
 - Keep a qualification that changes the claim. Remove a hedge only after checking the evidence.
+- Write whole sentences in paragraphs and captions. To meet a word limit, cut a topic or move it to its own article. Never drop the subject or the verb. Replace “Censoring: first excess week.” with “A woman is censored in the first week beyond the tolerance.”
 
 ## Write a pkgdown article
 
@@ -165,8 +166,23 @@ Record the purpose and use the matching checks for each task in the section. App
 
 - [ ] For a lookup, can readers find the setting, its accepted values and the conditions under which it applies?
 - [ ] Trace each scientific claim to its source or calculation. Check the named inputs, settings and time horizon where they affect the claim. Keep results that contradict the claim and state the conditions for each result. Repeat this check after a move, rewrite or split.
+- [ ] When a result contradicts a prediction, does the text state the prediction and say that it failed? Numbers alone hide the failure.
+- [ ] After a move, rewrite or split, list each rule, condition, warning and limitation of the source. Give its new place, or the reason to drop it.
+- [ ] Compare each name of a sheet, file, column or function with the current output of the package. Add a test where the text names a set that the code defines.
+- [ ] Does each figure show the case that the article is about? Compare its labels with the opening question.
 - [ ] Compare the text, surrounding headings and lead-ins with the source. Keep the assumptions, qualifications, direction of the effect and scope of each cited finding.
 - [ ] Follow existing links and anchors after the edit. Repeat any lookup or verification that readers need in the installed package.
+
+**Study document**
+
+A coauthor reads a protocol, a statistical analysis plan or a methods text without the code. Apply these checks also to text that a package generates.
+
+- [ ] Does one passage state the primary analysis in full? It names the comparison, outcome, measure and time horizon, and the causal contrast and weights where the study has them.
+- [ ] Does the text describe each analysis that the results report? Once results exist, does each analysis in the text have a result, or a statement that it was withheld or not done?
+- [ ] Generate the document for unlike studies: one comparison, no washout, a negative control, a withheld result, a variable that the package computes. Check that each statement is true in each document.
+- [ ] Compare each category and its count with the data. Check a variable coded as the absence of a condition.
+- [ ] Replace names of variables, levels and functions with words. Keep a name only where the reader needs it to find the variable.
+- [ ] Move a table that interrupts the plan, such as a product list, to an appendix.
 
 **Package introduction**
 

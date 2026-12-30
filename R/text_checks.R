@@ -82,6 +82,16 @@ text_instruction <- paste(
   collapse = "|"
 )
 
+# A clipped sentence of text_notes(): one to three words and a colon that stand for the subject
+# and the verb, as in "Censoring: first excess week." A lower-case word or a number follows. A
+# heading, a list line and a table line are skipped whole. A list of abbreviations and a marker in
+# capitals, such as TODO, are none.
+text_clipped <- paste0(
+  "^\\s*(?:#|\\||[-*+]\\s|[0-9]+[.)]\\s).*(*SKIP)(*F)|",
+  "(?:^|[.!?]\\s+)\\K(?!(?i:(?:[\\w-]+ ){0,2}abbreviations?:))",
+  "[A-Z][a-z][\\w-]*(?: [\\w-]+){0,2}:(?= +[a-z0-9])"
+)
+
 # The unfinished markers of text_notes().
 text_unfinished <- "TODO|\\[VERIFY|NOTE: "
 
@@ -300,8 +310,8 @@ rule_no_internal_names <- function(
 #' List the notes for the read of a manuscript text
 #'
 #' `text_notes()` gives each unfinished marker, each word that often marks
-#' mannered prose, each corrective contrast and each reader instruction of the
-#' `.md` files `files`.
+#' mannered prose, each corrective contrast, each reader instruction and each
+#' clipped sentence of the `.md` files `files`.
 #' A note is a candidate for a human read: it is not a rule finding.
 #'
 #' `text_notes()` reads each file as the rules `no_em_dash`,
@@ -322,6 +332,10 @@ rule_no_internal_names <- function(
 #'   questionnaire, and a reference section do not count. Only double quotes
 #'   and curly quotes are quotation marks here. A scientific question
 #'   gives a note too, and the reader drops it.
+#' - `"clipped sentence"`: one to three words and a colon stand for the subject
+#'   and the verb, such as "Censoring: first excess week." A lower-case word or a
+#'   number follows the colon. A heading, a list, a table, a list of
+#'   abbreviations and a reference section do not count.
 #'
 #' @param files The paths of the `.md` files.
 #' @return A data.frame with one row for each note. Its columns are `file`,
@@ -361,6 +375,13 @@ text_notes <- function(files) {
       i,
       "reader instruction",
       first_match(x[i], text_instruction)
+    )
+    i <- which(grepl(text_clipped, x, perl = TRUE) & !clean$ref)
+    out[[length(out) + 1]] <- notes_rows(
+      f,
+      i,
+      "clipped sentence",
+      first_match(x[i], text_clipped)
     )
   }
   return(do.call(rbind, out))

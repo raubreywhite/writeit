@@ -1,3 +1,9 @@
+# writeit 2027.1.10
+
+- `text_notes()` gives a note of the kind `"clipped sentence"` for a label with a colon that stands for a sentence, such as "Censoring: first excess week."
+- The tutorial skill asks for whole sentences under a word limit. It has a checklist for study documents that a package generates.
+- The checks of a method or evidence reference ask for failed predictions, the new place of each moved condition and the current names of sheets and files.
+
 # writeit 2027.1.9
 
 - Clarified which examples belong with a rule and added checks for moved claims, generated prose and rendered math.
