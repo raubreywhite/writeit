@@ -1,5 +1,13 @@
 # Changelog
 
+## writeit 2027.1.11
+
+- When a block loads a package,
+  [`make_blocks()`](https://www.rwhite.no/writeit/reference/make_blocks.md)
+  keeps the options that were added during the block. It removed the
+  options of data.table, and the second block that used data.table
+  stopped with an error.
+
 ## writeit 2027.1.10
 
 - [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
