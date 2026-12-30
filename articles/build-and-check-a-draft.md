@@ -181,7 +181,7 @@ Run these checks in this order. Fix each finding before the next check.
     [`text_notes()`](https://www.rwhite.no/writeit/reference/text_notes.md)
     on the rendered `.md`.** It lists each line with an unfinished
     marker, a word that often marks mannered prose, a corrective
-    contrast or a reader instruction.
+    contrast, a reader instruction or a clipped sentence.
 
 5.  **The walk of the journal rubric.** Mark each criterion of the
     rubric as met, not met, or out of scope with the reason.

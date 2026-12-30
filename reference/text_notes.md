@@ -1,9 +1,9 @@
 # List the notes for the read of a manuscript text
 
 `text_notes()` gives each unfinished marker, each word that often marks
-mannered prose, each corrective contrast and each reader instruction of
-the `.md` files `files`. A note is a candidate for a human read: it is
-not a rule finding.
+mannered prose, each corrective contrast, each reader instruction and
+each clipped sentence of the `.md` files `files`. A note is a candidate
+for a human read: it is not a rule finding.
 
 ## Usage
 
@@ -50,6 +50,11 @@ are no text. A line keeps its number. The kinds of note are:
   double quotes and curly quotes are quotation marks here. A scientific
   question gives a note too, and the reader drops it.
 
+- `"clipped sentence"`: one to three words and a colon stand for the
+  subject and the verb, such as "Censoring: first excess week." A
+  lower-case word or a number follows the colon. A heading, a list, a
+  table, a list of abbreviations and a reference section do not count.
+
 ## See also
 
 [`writeit_rules()`](https://www.rwhite.no/writeit/reference/writeit_rules.md)
@@ -65,8 +70,8 @@ writeLines(
 )
 text_notes(f)
 #>                                  file line                kind       match
-#> 1 /tmp/RtmpN4vt3i/file1a7141f46a7b.md    1   unfinished marker        <NA>
-#> 2 /tmp/RtmpN4vt3i/file1a7141f46a7b.md    1      mannered prose     Notably
-#> 3 /tmp/RtmpN4vt3i/file1a7141f46a7b.md    2 corrective contrast rather than
+#> 1 /tmp/Rtmpkrj8Tr/file19d664d1cd6d.md    1   unfinished marker        <NA>
+#> 2 /tmp/Rtmpkrj8Tr/file19d664d1cd6d.md    1      mannered prose     Notably
+#> 3 /tmp/Rtmpkrj8Tr/file19d664d1cd6d.md    2 corrective contrast rather than
 unlink(f)
 ```

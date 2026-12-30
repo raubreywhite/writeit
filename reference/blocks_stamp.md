@@ -237,7 +237,7 @@ write_results(
 str(blocks_stamp(results_file, blocks_file))
 #> List of 11
 #>  $ schema        : int 2
-#>  $ results_md5   : chr "3a5913130b3096117702cbd08ff49be1"
+#>  $ results_md5   : chr "fff1271612dc4ae06ae3698095ae099a"
 #>  $ results_file  : chr "results.qs2"
 #>  $ code_md5      : chr "7e8a14d7d15843b2fd24174f9ffe5822"
 #>  $ source_md5    : Named chr "fedcba9876543210fedcba9876543210"
