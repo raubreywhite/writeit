@@ -14,4 +14,4 @@ jobs:
     uses: raubreywhite/rwtemplate/.github/workflows/r-package.yml@main
     with:
       # The tests of the pages read each Word file with these programs.
-      system-packages: libreoffice-writer poppler-utils fonts-liberation
+      system-packages: libreoffice-writer-nogui poppler-utils fonts-liberation
