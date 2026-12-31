@@ -1,5 +1,11 @@
 # Changelog
 
+## writeit 2027.1.12
+
+- The article “Prose patterns” has the pattern “Self-criticism”. The
+  writing skill has the same rule, also for study documents: state a
+  choice and its reason, and keep limitations in their own section.
+
 ## writeit 2027.1.11
 
 - When a block loads a package,
